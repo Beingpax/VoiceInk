@@ -61,6 +61,8 @@ enum CorrectionDiffEngine {
         }
 
         let hunks = segmentHunks(from: originalSegments, to: correctedSegments)
+        guard keepsMostOfOriginal(originalSegments: originalSegments, correctedSegments: correctedSegments)
+        else { return [] }
         var seen = Set<String>()
         var extracted: [(candidate: DetectedCorrectionCandidate, pair: (source: String, destination: String))] = []
 
@@ -151,6 +153,17 @@ enum CorrectionDiffEngine {
             results.append(candidate)
         }
         return results
+    }
+
+    /// Rejects text that keeps too few of the dictated words, such as a new message.
+    /// Short dictations are left to the reviewers; case-only changes count as kept.
+    private static func keepsMostOfOriginal(originalSegments: [TextSegment],
+        correctedSegments: [TextSegment]) -> Bool {
+        let original = originalSegments.filter { !$0.isBoundary }.map { $0.text.lowercased() }
+        guard original.count > AutoLearnLocalReviewPolicy.maximumWords else { return true }
+        let corrected = correctedSegments.filter { !$0.isBoundary }.map { $0.text.lowercased() }
+        let keptCount = original.count - corrected.difference(from: original).removals.count
+        return keptCount * 2 + 1 >= original.count
     }
 
     private static func segments(in text: String) -> [TextSegment] {

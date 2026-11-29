@@ -10,6 +10,10 @@ final class AutoLearnAXRuntime: @unchecked Sendable {
         let baselineFieldText: String
         let pastedRange: NSRange
         let pastedText: String
+        var latestFieldText: String?
+        var latestFieldTextUptime: TimeInterval = 0
+        var unreadableSinceUptime: TimeInterval?
+        var wasSubmitted = false
     }
 
     private let queue = DispatchQueue(label: "com.prakashjoshipax.voiceink.auto-learn.accessibility")
@@ -78,14 +82,73 @@ final class AutoLearnAXRuntime: @unchecked Sendable {
         }
     }
 
+    func observedElement(token: AutoLearnPasteToken) async -> AXUIElement? {
+        await perform { [self] in
+            guard let active = session, active.token == token,
+                active.baselineFieldText.utf16.count <= AutoLearnLimits.maximumWatchedFieldUTF16Length
+            else { return nil }
+            return active.targetElement
+        }
+    }
+
+    /// Returns true when the message was sent and the session should end.
+    func recordFieldChange(token: AutoLearnPasteToken) async -> Bool {
+        await perform { [self] in
+            guard let active = session, active.token == token, !active.wasSubmitted else { return false }
+            guard let value = textReader.textValue(from: active.targetElement) else {
+                if active.unreadableSinceUptime == nil {
+                    session?.unreadableSinceUptime = ProcessInfo.processInfo.systemUptime
+                }
+                return false
+            }
+            session?.unreadableSinceUptime = nil
+            if looksSent(value.text, session: active) {
+                session?.wasSubmitted = true
+                let settled = latestEditIsSettled(active)
+                if !settled {
+                    // The last keystrokes may not have been read yet.
+                    session?.latestFieldText = nil
+                }
+                logger.notice("Auto Learn message was sent settled=\(settled, privacy: .public)")
+                return true
+            }
+            guard value.text.utf16.count <= AccessibilityTextReader.maximumFieldUTF16Length else { return false }
+            if active.latestFieldText.map({ textIsExactlyEqual($0, value.text) }) != true {
+                session?.latestFieldText = value.text
+                session?.latestFieldTextUptime = ProcessInfo.processInfo.systemUptime
+            }
+            return false
+        }
+    }
+
     func finishSnapshot(token: AutoLearnPasteToken) async -> AutoLearnFieldSnapshot? {
         await perform { [self] in
             guard let active = session, active.token == token else { return nil }
             session = nil
 
             defer { textReader.restoreWebAccessibility(processID: AXProcessID(active.appElement), appElement: active.appElement) }
-            guard let finalTextValue = textReader.textValue(from: active.targetElement) else { return nil }
-            let finalFieldText = finalTextValue.text
+            let finalFieldText: String
+            if active.wasSubmitted {
+                guard let latestFieldText = active.latestFieldText else { return nil }
+                finalFieldText = latestFieldText
+            } else if let currentText = textReader.textValue(from: active.targetElement)?.text {
+                // The send may not have been reported yet. Without a seen edit,
+                // the caret cannot tell when it moved, so only an empty field counts.
+                if looksSent(currentText, session: active, usesCaret: active.latestFieldText != nil) {
+                    guard let latestFieldText = active.latestFieldText, latestEditIsSettled(active) else { return nil }
+                    finalFieldText = latestFieldText
+                } else {
+                    finalFieldText = currentText
+                }
+            } else if let latestFieldText = active.latestFieldText,
+                (active.unreadableSinceUptime ?? ProcessInfo.processInfo.systemUptime)
+                    - active.latestFieldTextUptime >= AutoLearnLimits.minimumSettledEditSeconds
+            {
+                // The field is gone, e.g. the chat view replaced its composer.
+                finalFieldText = latestFieldText
+            } else {
+                return nil
+            }
             guard finalFieldText.utf16.count <= AccessibilityTextReader.maximumFieldUTF16Length else { return nil }
             guard !textIsExactlyEqual(finalFieldText, active.baselineFieldText) else { return nil }
 
@@ -123,6 +186,27 @@ final class AutoLearnAXRuntime: @unchecked Sendable {
 
     private func textIsExactlyEqual(_ lhs: String, _ rhs: String) -> Bool {
         lhs.utf16.elementsEqual(rhs.utf16)
+    }
+
+    private func latestEditIsSettled(_ session: Session) -> Bool {
+        ProcessInfo.processInfo.systemUptime - session.latestFieldTextUptime
+            >= AutoLearnLimits.minimumSettledEditSeconds
+    }
+
+    private func looksSent(_ text: String, session: Session, usesCaret: Bool = true) -> Bool {
+        AutoLearnFieldChange.looksSent(from: session.latestFieldText ?? session.baselineFieldText, to: text) {
+            usesCaret ? caretLocation(of: session.targetElement) : nil
+        }
+    }
+
+    private func caretLocation(of element: AXUIElement) -> Int? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &value) == .success,
+            let value, CFGetTypeID(value) == AXValueGetTypeID()
+        else { return nil }
+        var range = CFRange(location: 0, length: 0)
+        guard AXValueGetValue(value as! AXValue, .cfRange, &range), range.length == 0 else { return nil }
+        return range.location
     }
 
     private func rejectCapture(_ reason: String) -> AutoLearnPasteToken? {

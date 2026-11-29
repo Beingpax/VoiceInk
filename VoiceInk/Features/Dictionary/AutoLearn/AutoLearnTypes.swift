@@ -31,6 +31,25 @@ enum AutoLearnTextNormalizer {
     }
 }
 
+enum AutoLearnFieldChange {
+    /// The field is empty, or the app replaced its text and left the caret at
+    /// the start (a placeholder). A user's edit leaves the caret after the edit.
+    static func looksSent(from previous: String, to current: String, caretLocation: () -> Int?) -> Bool {
+        guard AutoLearnTextNormalizer.accessibilityComparable(previous)
+            != AutoLearnTextNormalizer.accessibilityComparable(current) else { return false }
+        if AutoLearnTextNormalizer.accessibilityComparable(current).isEmpty { return true }
+
+        // Match the unchanged end first so the edit sits as early as possible.
+        let old = Array(previous.utf16)
+        let new = Array(current.utf16)
+        var suffix = 0
+        while suffix < old.count, suffix < new.count, old[old.count - 1 - suffix] == new[new.count - 1 - suffix] {
+            suffix += 1
+        }
+        return new.count - suffix > 0 && caretLocation() == 0
+    }
+}
+
 struct AutoLearnPasteToken: Hashable, Sendable {
     let id: UUID
 }
@@ -140,4 +159,8 @@ enum AutoLearnLimits {
     static let maximumCandidateSegments = 24
     static let reviewContextSegmentsPerSide = 3
     static let maximumUnspacedCandidateCharacters = 32
+    /// Larger fields are not watched for text changes.
+    static let maximumWatchedFieldUTF16Length = 4_000
+    /// An edit newer than this at send time may miss its last keystrokes.
+    static let minimumSettledEditSeconds: TimeInterval = 0.25
 }
