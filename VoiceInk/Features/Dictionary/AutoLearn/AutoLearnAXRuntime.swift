@@ -123,16 +123,16 @@ final class AutoLearnAXRuntime: @unchecked Sendable {
             defer { textReader.restoreWebAccessibility(processID: AXProcessID(active.appElement), appElement: active.appElement) }
             // Learn from the field as it was while the dictated region was intact.
             let currentText = active.endUptime == nil ? textReader.textValue(from: active.targetElement)?.text : nil
+            // An edit seen just before the session ended may still miss its last keystrokes.
+            let settled = (active.endUptime ?? ProcessInfo.processInfo.systemUptime) - active.latestChangeUptime
+                >= AutoLearnLimits.minimumSettledEditSeconds
             let finalFieldText: String
             if let currentText, currentText.utf16.count <= AccessibilityTextReader.maximumFieldUTF16Length,
                 regionIsIntact(in: currentText, session: active)
             {
+                guard settled else { return nil }
                 finalFieldText = currentText
-            } else if let latestIntactFieldText = active.latestIntactFieldText,
-                // An edit seen just before the send may still miss its last keystrokes.
-                (active.endUptime ?? ProcessInfo.processInfo.systemUptime) - active.latestChangeUptime
-                    >= AutoLearnLimits.minimumSettledEditSeconds
-            {
+            } else if let latestIntactFieldText = active.latestIntactFieldText, settled {
                 finalFieldText = latestIntactFieldText
             } else {
                 return nil

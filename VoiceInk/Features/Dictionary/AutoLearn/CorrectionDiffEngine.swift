@@ -165,12 +165,15 @@ enum CorrectionDiffEngine {
 
     /// A correction leaves at least half of the dictated words unchanged; anything
     /// else is a rewrite or a different message. Case-only changes count as unchanged.
-    /// Unspaced scripts (Chinese, Japanese, Thai) have no word gaps to count.
+    /// Unspaced scripts (Chinese, Japanese, Thai) have no word gaps, so only spaced words are counted.
     private static func keepsMostWords(originalSegments: [TextSegment], correctedSegments: [TextSegment]) -> Bool {
-        guard !originalSegments.contains(where: { $0.text.unicodeScalars.contains(where: isCompactScriptScalar) })
-        else { return true }
-        let original = originalSegments.filter { !$0.isBoundary }.map { $0.text.lowercased() }
-        let corrected = correctedSegments.filter { !$0.isBoundary }.map { $0.text.lowercased() }
+        func spacedWords(_ segments: [TextSegment]) -> [String] {
+            segments.filter { !$0.isBoundary && !$0.text.unicodeScalars.contains(where: isCompactScriptScalar) }
+                .map { $0.text.lowercased() }
+        }
+        let original = spacedWords(originalSegments)
+        guard !original.isEmpty else { return true }
+        let corrected = spacedWords(correctedSegments)
         let changedCount = corrected.difference(from: original).removals.count
         return changedCount * 2 <= original.count
     }
