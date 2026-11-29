@@ -5,126 +5,248 @@ import SwiftUI
 final class NotificationManager {
     static let shared = NotificationManager()
 
-    private var notificationWindow: NSPanel?
+    // Room below the pill for the slide in and out.
+    static let slideDistance: CGFloat = 10
+
+    private let presentation = NotificationPresentation()
+    private var panel: NSPanel?
     private var dismissTimer: Timer?
-    private var notificationID: UUID?
+    private var isHiding = false
+    // Bumped by every show and hide, so a stale hide never closes a newer notification.
+    private var generation = 0
 
     private init() {}
 
+    @discardableResult
     func showNotification(
         title: String,
         type: AppNotificationView.NotificationType,
         duration: TimeInterval = 3.0,
         onTap: (() -> Void)? = nil,
         actionButton: (label: String, action: () -> Void)? = nil
-    ) {
-        dismissTimer?.invalidate()
-        dismissTimer = nil
-        let notificationID = UUID()
-        self.notificationID = notificationID
+    ) -> UUID {
+        let item = NotificationPresentation.Item(
+            id: UUID(),
+            title: title,
+            type: type,
+            duration: duration,
+            onTap: onTap,
+            actionButton: actionButton
+        )
+        let countdown = NotificationCountdown(duration: duration, deadline: Date().addingTimeInterval(duration))
 
-        if let existingWindow = notificationWindow {
-            existingWindow.close()
-            notificationWindow = nil
-        }
-
-        // Play esc sound for error notifications
         if type == .error {
             SoundManager.shared.playEscSound()
         }
 
-        let notificationView = AppNotificationView(
-            title: title,
-            type: type,
-            duration: duration,
-            onClose: { [weak self] in
-                Task { @MainActor in
-                    self?.dismissNotification(ifCurrent: notificationID)
+        generation += 1
+        isHiding = false
+        let size = Self.pillSize(for: item)
+
+        if let panel, panel.isVisible, presentation.item != nil, presentation.isShown {
+            // Replace in place: the text cross-fades and the pill resizes.
+            withAnimation(.easeInOut(duration: 0.2)) {
+                presentation.item = item
+                presentation.countdown = countdown
+            }
+            if let frame = Self.panelFrame(for: size, on: panel.screen ?? RecorderScreenResolver.resolve()) {
+                NSAnimationContext.runAnimationGroup { context in
+                    context.duration = 0.2
+                    context.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                    panel.animator().setFrame(frame, display: true)
                 }
-            },
-            onTap: onTap,
-            actionButton: actionButton
+            }
+        } else {
+            guard let frame = Self.panelFrame(for: size, on: RecorderScreenResolver.resolve()) else {
+                return item.id
+            }
+            let panel = self.panel ?? makePanel()
+            self.panel = panel
+            presentation.isShown = false
+            presentation.item = item
+            presentation.countdown = countdown
+            panel.setFrame(frame, display: true)
+            panel.orderFrontRegardless()
+            // Let the hidden state render once so the appearance animates.
+            DispatchQueue.main.async { [presentation] in
+                guard presentation.item?.id == item.id else { return }
+                withAnimation(Self.appearAnimation) {
+                    presentation.isShown = true
+                }
+            }
+        }
+
+        scheduleDismiss(after: duration, id: item.id)
+        NSAccessibility.post(
+            element: NSApp as Any,
+            notification: .announcementRequested,
+            userInfo: [
+                .announcement: title,
+                .priority: NSAccessibilityPriorityLevel.high.rawValue,
+            ]
         )
-        let hostingController = NSHostingController(rootView: notificationView)
-        let size = hostingController.view.fittingSize
+        return item.id
+    }
+
+    func dismissNotification() {
+        guard let panel, presentation.item != nil, !isHiding else { return }
+        dismissTimer?.invalidate()
+        dismissTimer = nil
+        isHiding = true
+        generation += 1
+        let hideGeneration = generation
+
+        withAnimation(.easeIn(duration: 0.2)) {
+            presentation.isShown = false
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.22) { [weak self] in
+            guard let self, self.generation == hideGeneration else { return }
+            panel.orderOut(nil)
+            self.presentation.item = nil
+            self.isHiding = false
+        }
+    }
+
+    func dismissNotification(ifCurrent notificationID: UUID) {
+        guard presentation.item?.id == notificationID, !isHiding else { return }
+        dismissNotification()
+    }
+
+    // MARK: - Private
+
+    private static var appearAnimation: Animation {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            ? .easeOut(duration: 0.2)
+            : .spring(response: 0.35, dampingFraction: 0.8)
+    }
+
+    private func makePanel() -> NSPanel {
+        let hostingView = NSHostingView(
+            rootView: NotificationHostView(
+                presentation: presentation,
+                onClose: { [weak self] id in self?.dismissNotification(ifCurrent: id) },
+                onHover: { [weak self] id, hovering in self?.setHovering(hovering, id: id) }
+            )
+        )
+        hostingView.sizingOptions = []
 
         let panel = NSPanel(
-            contentRect: NSRect(origin: .zero, size: size),
+            contentRect: .zero,
             styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
-
-        panel.contentView = hostingController.view
+        panel.contentView = hostingView
         panel.isFloatingPanel = true
-        panel.level = NSWindow.Level.mainMenu
-        panel.backgroundColor = NSColor.clear
+        panel.level = .mainMenu
+        panel.backgroundColor = .clear
+        panel.isOpaque = false
         panel.hasShadow = false
         panel.isMovableByWindowBackground = false
+        panel.hidesOnDeactivate = false
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        return panel
+    }
 
-        positionWindow(panel)
-        panel.alphaValue = 0
-        panel.makeKeyAndOrderFront(nil as Any?)
-
-        self.notificationWindow = panel
-
-        NSAnimationContext.runAnimationGroup({ context in
-            context.duration = 0.3
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            panel.animator().alphaValue = 1
-        })
-
-        // Schedule a new timer to dismiss the new notification.
-        dismissTimer = Timer.scheduledTimer(
-            withTimeInterval: duration,
-            repeats: false
-        ) { [weak self] _ in
+    private func scheduleDismiss(after delay: TimeInterval, id: UUID) {
+        dismissTimer?.invalidate()
+        dismissTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
             Task { @MainActor in
-                self?.dismissNotification(ifCurrent: notificationID)
+                self?.dismissNotification(ifCurrent: id)
             }
         }
     }
 
-    private func positionWindow(_ window: NSWindow) {
-        let activeScreen = NSApp.keyWindow?.screen ?? NSScreen.main ?? NSScreen.screens[0]
-        let screenRect = activeScreen.visibleFrame
-        let notificationRect = window.frame
+    // The countdown and its bar stop while the pointer is over the notification.
+    private func setHovering(_ hovering: Bool, id: UUID) {
+        guard presentation.item?.id == id, !isHiding else { return }
+        var countdown = presentation.countdown
+        if hovering {
+            guard countdown.pausedRemaining == nil else { return }
+            countdown.pausedRemaining = max(0, countdown.deadline.timeIntervalSinceNow)
+            dismissTimer?.invalidate()
+            dismissTimer = nil
+        } else {
+            guard let remaining = countdown.pausedRemaining else { return }
+            countdown.pausedRemaining = nil
+            countdown.deadline = Date().addingTimeInterval(remaining)
+            scheduleDismiss(after: remaining, id: id)
+        }
+        presentation.countdown = countdown
+    }
 
-        // Position notification centered horizontally on screen
-        let notificationX = screenRect.midX - (notificationRect.width / 2)
+    private static func pillSize(for item: NotificationPresentation.Item) -> NSSize {
+        NSHostingView(
+            rootView: AppNotificationView(
+                title: item.title,
+                type: item.type,
+                countdown: NotificationCountdown(duration: item.duration, deadline: .distantFuture),
+                onClose: {},
+                onTap: nil,
+                actionButton: item.actionButton
+            )
+        ).fittingSize
+    }
 
-        // Position notification near bottom of screen with appropriate spacing
+    // Same resting position as before; the panel adds room below for the slide.
+    private static func panelFrame(for pillSize: NSSize, on screen: NSScreen?) -> NSRect? {
+        guard let screen else { return nil }
+        let screenRect = screen.visibleFrame
         let bottomPadding: CGFloat = 24
         let componentHeight: CGFloat = 34
         let notificationSpacing: CGFloat = 16
-        let notificationY = screenRect.minY + bottomPadding + componentHeight + notificationSpacing
+        let pillY = screenRect.minY + bottomPadding + componentHeight + notificationSpacing
+        return NSRect(
+            x: screenRect.midX - pillSize.width / 2,
+            y: pillY - slideDistance,
+            width: pillSize.width,
+            height: pillSize.height + slideDistance
+        )
+    }
+}
 
-        window.setFrameOrigin(NSPoint(x: notificationX, y: notificationY))
+@MainActor
+final class NotificationPresentation: ObservableObject {
+    struct Item {
+        let id: UUID
+        let title: String
+        let type: AppNotificationView.NotificationType
+        let duration: TimeInterval
+        let onTap: (() -> Void)?
+        let actionButton: (label: String, action: () -> Void)?
     }
 
-    func dismissNotification() {
-        guard let window = notificationWindow else { return }
+    @Published var item: Item?
+    @Published var isShown = false
+    @Published var countdown = NotificationCountdown(duration: 1, deadline: .distantFuture)
+}
 
-        notificationWindow = nil
-        notificationID = nil
+private struct NotificationHostView: View {
+    @ObservedObject var presentation: NotificationPresentation
+    let onClose: (UUID) -> Void
+    let onHover: (UUID, Bool) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-        dismissTimer?.invalidate()
-        dismissTimer = nil
-
-        NSAnimationContext.runAnimationGroup(
-            { context in
-                context.duration = 0.2
-                context.timingFunction = CAMediaTimingFunction(name: .easeIn)
-                window.animator().alphaValue = 0
-            },
-            completionHandler: {
-                window.close()
-
-            })
-    }
-
-    private func dismissNotification(ifCurrent notificationID: UUID) {
-        guard self.notificationID == notificationID else { return }
-        dismissNotification()
+    var body: some View {
+        let moved = !presentation.isShown && !reduceMotion
+        ZStack(alignment: .top) {
+            if let item = presentation.item {
+                AppNotificationView(
+                    title: item.title,
+                    type: item.type,
+                    countdown: presentation.countdown,
+                    onClose: { onClose(item.id) },
+                    onTap: item.onTap,
+                    actionButton: item.actionButton,
+                    onHover: { hovering in onHover(item.id, hovering) }
+                )
+                .id(item.id)
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .offset(y: moved ? NotificationManager.slideDistance : 0)
+        .scaleEffect(moved ? 0.96 : 1, anchor: .bottom)
+        .opacity(presentation.isShown ? 1 : 0)
     }
 }
