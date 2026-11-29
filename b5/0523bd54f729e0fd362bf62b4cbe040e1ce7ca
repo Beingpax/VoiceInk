@@ -1,0 +1,19 @@
+VoiceInk/Infrastructure/SystemIntegration/Paste/CursorPaster.swift
+  s_59f0942df9dd5a::t_bf8547ba1ab910 182-183,312-314,319-320,332-334,341-349,352-355
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "b50523bd54f729e0fd362bf62b4cbe040e1ce7ca",
+  "prompts": {},
+  "sessions": {
+    "s_59f0942df9dd5a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94a78aa9-9644-430c-8df2-d7774e52b24f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
