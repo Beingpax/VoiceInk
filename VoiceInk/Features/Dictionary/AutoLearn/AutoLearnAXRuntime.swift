@@ -10,6 +10,11 @@ final class AutoLearnAXRuntime: @unchecked Sendable {
         let baselineFieldText: String
         let pastedRange: NSRange
         let pastedText: String
+        /// The last field text in which the dictated region was still being edited.
+        var latestIntactFieldText: String?
+        var latestChangeUptime: TimeInterval = 0
+        /// When the text was sent, committed or replaced; nil while still editing.
+        var endUptime: TimeInterval?
     }
 
     private let queue = DispatchQueue(label: "com.prakashjoshipax.voiceink.auto-learn.accessibility")
@@ -78,15 +83,60 @@ final class AutoLearnAXRuntime: @unchecked Sendable {
         }
     }
 
+    func observedElement(token: AutoLearnPasteToken) async -> AXUIElement? {
+        await perform { [self] in
+            guard let active = session, active.token == token else { return nil }
+            return active.targetElement
+        }
+    }
+
+    /// Reads the field after a change. Returns true when the dictated region left
+    /// the field (sent, cleared, or replaced at once by a placeholder or a new
+    /// message), so the session should end.
+    /// `committing` marks Return/Enter: the text is read one last time and the session ends.
+    func recordFieldChange(token: AutoLearnPasteToken, committing: Bool = false) async -> Bool {
+        await perform { [self] in
+            guard let active = session, active.token == token, active.endUptime == nil else { return false }
+            let now = ProcessInfo.processInfo.systemUptime
+            if committing { session?.endUptime = now }
+            guard let text = textReader.textValue(from: active.targetElement)?.text,
+                text.utf16.count <= AccessibilityTextReader.maximumFieldUTF16Length
+            else { return committing }
+            if regionIsIntact(in: text, session: active) {
+                if active.latestIntactFieldText.map({ textIsExactlyEqual($0, text) }) != true {
+                    session?.latestIntactFieldText = text
+                    session?.latestChangeUptime = ProcessInfo.processInfo.systemUptime
+                }
+                return committing
+            }
+            if !committing { session?.endUptime = now }
+            logger.notice("Auto Learn dictated text left the field")
+            return true
+        }
+    }
+
     func finishSnapshot(token: AutoLearnPasteToken) async -> AutoLearnFieldSnapshot? {
         await perform { [self] in
             guard let active = session, active.token == token else { return nil }
             session = nil
 
             defer { textReader.restoreWebAccessibility(processID: AXProcessID(active.appElement), appElement: active.appElement) }
-            guard let finalTextValue = textReader.textValue(from: active.targetElement) else { return nil }
-            let finalFieldText = finalTextValue.text
-            guard finalFieldText.utf16.count <= AccessibilityTextReader.maximumFieldUTF16Length else { return nil }
+            // Learn from the field as it was while the dictated region was intact.
+            let currentText = active.endUptime == nil ? textReader.textValue(from: active.targetElement)?.text : nil
+            // An edit seen just before the session ended may still miss its last keystrokes.
+            let settled = (active.endUptime ?? ProcessInfo.processInfo.systemUptime) - active.latestChangeUptime
+                >= AutoLearnLimits.minimumSettledEditSeconds
+            let finalFieldText: String
+            if let currentText, currentText.utf16.count <= AccessibilityTextReader.maximumFieldUTF16Length,
+                regionIsIntact(in: currentText, session: active)
+            {
+                guard settled else { return nil }
+                finalFieldText = currentText
+            } else if let latestIntactFieldText = active.latestIntactFieldText, settled {
+                finalFieldText = latestIntactFieldText
+            } else {
+                return nil
+            }
             guard !textIsExactlyEqual(finalFieldText, active.baselineFieldText) else { return nil }
 
             return AutoLearnFieldSnapshot(
@@ -123,6 +173,19 @@ final class AutoLearnAXRuntime: @unchecked Sendable {
 
     private func textIsExactlyEqual(_ lhs: String, _ rhs: String) -> Bool {
         lhs.utf16.elementsEqual(rhs.utf16)
+    }
+
+    /// The region is still there and this change kept most of its words. Typing
+    /// and backspacing touch a word at a time; a placeholder appearing or new text
+    /// replacing a selection removes most words in one change.
+    private func regionIsIntact(in text: String, session: Session) -> Bool {
+        func region(in text: String) -> String? {
+            FinalSnapshotDiffEngine.dictatedRegion(
+                in: text, baselineFieldText: session.baselineFieldText, pastedRange: session.pastedRange)
+        }
+        guard let current = region(in: text) else { return false }
+        let previous = region(in: session.latestIntactFieldText ?? session.baselineFieldText) ?? session.pastedText
+        return CorrectionDiffEngine.keepsMostWords(original: previous, corrected: current)
     }
 
     private func rejectCapture(_ reason: String) -> AutoLearnPasteToken? {
