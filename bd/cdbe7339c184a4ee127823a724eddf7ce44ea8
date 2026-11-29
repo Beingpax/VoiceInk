@@ -1,0 +1,21 @@
+VoiceInk/App/Notifications/NotificationManager.swift
+  s_59f0942df9dd5a::t_5f2fbac4591137 8-12,14-16,28-36,42-56,58-129,131,134,139,141-143,146-149,151-153,155,160-176,178-189,191-194,198-204,206,208-216,219-250
+VoiceInk/App/Notifications/Views/AppNotificationView.swift
+  s_59f0942df9dd5a::t_f9287094c74a71 6,10,113-117,123-125,127-128,130,132,134-173,175-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "bdcdbe7339c184a4ee127823a724eddf7ce44ea8",
+  "prompts": {},
+  "sessions": {
+    "s_59f0942df9dd5a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94a78aa9-9644-430c-8df2-d7774e52b24f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
