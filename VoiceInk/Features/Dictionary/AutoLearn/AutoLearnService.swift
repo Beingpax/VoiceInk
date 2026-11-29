@@ -19,6 +19,8 @@ actor AutoLearnService {
     private var activeToken: AutoLearnPasteToken?
     private var deadlineTask: Task<Void, Never>?
     private var focusFinalizationTask: Task<Void, Never>?
+    private var fieldCheckTask: Task<Void, Never>?
+    private var fieldCheckRequested = false
     private var reviewTask: Task<Void, Never>?
     private var reviewGeneration: UInt64 = 0
     private var claimedCandidateIDs = Set<UUID>()
@@ -350,6 +352,36 @@ actor AutoLearnService {
         }
     }
 
+    func fieldValueMayHaveChanged(token: AutoLearnPasteToken) {
+        guard isEnabled, activeToken == token else { return }
+        // One read at a time; it repeats if more changes arrived meanwhile.
+        fieldCheckRequested = true
+        guard fieldCheckTask == nil else { return }
+        fieldCheckTask = Task { [weak self] in
+            await self?.drainFieldChecks(token: token)
+        }
+    }
+
+    private func drainFieldChecks(token: AutoLearnPasteToken) async {
+        while fieldCheckRequested, !Task.isCancelled, activeToken == token, isEnabled {
+            fieldCheckRequested = false
+            if await accessibilityRuntime.recordFieldChange(token: token) {
+                guard !Task.isCancelled, activeToken == token else { break }
+                fieldCheckTask = nil
+                await completeSession(token: token)
+                return
+            }
+        }
+        if activeToken == token { fieldCheckTask = nil }
+    }
+
+    /// Return or Enter committed the text: learn from it as it is now.
+    func commitKeyPressed(token: AutoLearnPasteToken) async {
+        guard isEnabled, activeToken == token else { return }
+        _ = await accessibilityRuntime.recordFieldChange(token: token, committing: true)
+        await completeSession(token: token)
+    }
+
     private func beginObservation(
         text: String,
         processID: pid_t,
@@ -366,8 +398,10 @@ actor AutoLearnService {
                 processID: processID
             )
         else { return }
+        let targetElement = await accessibilityRuntime.observedElement(token: token)
 
-        guard lifecycleGeneration == generation,
+        guard let targetElement,
+            lifecycleGeneration == generation,
             !Task.isCancelled,
             isEnabled
         else {
@@ -376,9 +410,13 @@ actor AutoLearnService {
         }
 
         activeToken = token
-        focusObserver.start(processID: processID, token: token) { token in
+        focusObserver.start(processID: processID, targetElement: targetElement, token: token) { token, event in
             Task {
-                await AutoLearnService.shared.focusMayHaveChanged(token: token)
+                switch event {
+                case .focus: await AutoLearnService.shared.focusMayHaveChanged(token: token)
+                case .value: await AutoLearnService.shared.fieldValueMayHaveChanged(token: token)
+                case .commit: await AutoLearnService.shared.commitKeyPressed(token: token)
+                }
             }
         }
         scheduleDeadline(
@@ -394,6 +432,9 @@ actor AutoLearnService {
         deadlineTask = nil
         focusFinalizationTask?.cancel()
         focusFinalizationTask = nil
+        fieldCheckTask?.cancel()
+        fieldCheckTask = nil
+        fieldCheckRequested = false
         focusObserver.stop()
         activeToken = nil
         return token
