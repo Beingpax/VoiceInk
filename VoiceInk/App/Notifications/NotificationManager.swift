@@ -11,13 +11,14 @@ final class NotificationManager {
 
     private init() {}
 
+    @discardableResult
     func showNotification(
         title: String,
         type: AppNotificationView.NotificationType,
         duration: TimeInterval = 3.0,
         onTap: (() -> Void)? = nil,
         actionButton: (label: String, action: () -> Void)? = nil
-    ) {
+    ) -> UUID {
         dismissTimer?.invalidate()
         dismissTimer = nil
         let notificationID = UUID()
@@ -83,6 +84,7 @@ final class NotificationManager {
                 self?.dismissNotification(ifCurrent: notificationID)
             }
         }
+        return notificationID
     }
 
     private func positionWindow(_ window: NSWindow) {
@@ -123,7 +125,7 @@ final class NotificationManager {
             })
     }
 
-    private func dismissNotification(ifCurrent notificationID: UUID) {
+    func dismissNotification(ifCurrent notificationID: UUID) {
         guard self.notificationID == notificationID else { return }
         dismissNotification()
     }
