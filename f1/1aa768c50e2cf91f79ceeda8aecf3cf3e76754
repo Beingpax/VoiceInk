@@ -1,0 +1,21 @@
+VoiceInk/Features/Dictionary/AutoLearn/AutoLearnAXRuntime.swift
+  s_5a25b57975f26a::t_79a65fa7fda77e 126-128,133,135
+VoiceInk/Features/Dictionary/AutoLearn/CorrectionDiffEngine.swift
+  s_5a25b57975f26a::t_79a65fa7fda77e 168,170-176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "f11aa768c50e2cf91f79ceeda8aecf3cf3e76754",
+  "prompts": {},
+  "sessions": {
+    "s_5a25b57975f26a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b93575c4-4e40-49f0-9196-e4ceb1cbd1f1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
