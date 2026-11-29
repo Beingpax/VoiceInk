@@ -179,6 +179,8 @@ class CursorPaster {
             clipboardRestoreTask = keepTextOnClipboard(
                 textToDeliver,
                 watcher: readWatcher,
+                savedContents: savedContents,
+                shouldRestoreClipboard: shouldRestoreClipboard,
                 sessionID: sessionID,
                 requestNumber: requestNumber,
                 on: pasteboard
@@ -307,12 +309,15 @@ class CursorPaster {
             && pasteboard.string(forType: ClipboardManager.pasteSessionType) == sessionID
     }
 
-    /// Shows "Copied to clipboard". Takes it back if the app reads the text late;
-    /// otherwise replaces the promise with a normal clipboard entry.
+    /// Shows "Copied to clipboard". If the app reads the text late, takes the notice
+    /// back and restores like a normal paste; otherwise replaces the promise with a
+    /// normal clipboard entry.
     @MainActor
     private static func keepTextOnClipboard(
         _ text: String,
         watcher: PasteReadWatcher,
+        savedContents: ClipboardSnapshot,
+        shouldRestoreClipboard: Bool,
         sessionID: String,
         requestNumber: Int,
         on pasteboard: NSPasteboard
@@ -324,17 +329,30 @@ class CursorPaster {
         )
         let startedAt = ProcessInfo.processInfo.systemUptime
         return Task { @MainActor in
-            while ProcessInfo.processInfo.systemUptime - startedAt < lateReadWindow {
-                if pasteboard.changeCount != watcher.writtenChangeCount {
+            // Checks run after every wait, so nothing is replaced once the clipboard changes.
+            while true {
+                guard pasteboard.changeCount == watcher.writtenChangeCount else {
                     logger.notice("Paste not received; clipboard changed since id=\(sessionID, privacy: .public)")
                     return
                 }
                 if watcher.wasReadAfterCommand {
                     NotificationManager.shared.dismissNotification(ifCurrent: noticeID)
                     logger.notice("Paste read late id=\(sessionID, privacy: .public) afterMs=\(elapsedMilliseconds(since: startedAt), privacy: .public)")
+                    if shouldRestoreClipboard {
+                        await scheduleClipboardRestore(
+                            savedContents,
+                            expectedChangeCount: watcher.writtenChangeCount,
+                            sessionID: sessionID,
+                            requestNumber: requestNumber,
+                            on: pasteboard
+                        ).value
+                    }
                     return
                 }
-                if pasteRequestCount != requestNumber { break }
+                if pasteRequestCount != requestNumber
+                    || ProcessInfo.processInfo.systemUptime - startedAt >= lateReadWindow {
+                    break
+                }
                 await wait(clipboardPollInterval)
             }
             let copied = ClipboardManager.copyToClipboard(text)
