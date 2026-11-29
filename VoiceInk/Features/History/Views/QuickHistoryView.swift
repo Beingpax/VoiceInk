@@ -73,19 +73,37 @@ struct QuickHistoryView: View {
         }
     }
 
+    /// The same rows and day cards as the History page. A click highlights a row, a double-click
+    /// pastes it, and ⌘↵ (or Open Details in its right-click menu) opens it.
     private var resultsList: some View {
         ScrollViewReader { proxy in
-            HistoryList {
-                ForEach(viewModel.filteredTranscriptions) { transcription in
-                    HistoryTranscriptionRow(
-                        transcription: transcription,
-                        isSelected: viewModel.selectedID == transcription.id,
-                        onSelect: { viewModel.selectedID = transcription.id },
-                        onPaste: { onPaste(transcription) }
-                    )
-                    .id(transcription.id)
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(HistoryDaySection.sections(for: viewModel.filteredTranscriptions)) { section in
+                        HistoryDayHeading(section: section)
+
+                        HistoryDayGroup {
+                            ForEach(Array(section.items.enumerated()), id: \.element.id) { index, transcription in
+                                HistoryTranscriptRow(
+                                    transcription: transcription,
+                                    showsSeparator: index > 0,
+                                    isHighlighted: viewModel.selectedID == transcription.id,
+                                    onPaste: { onPaste(transcription) },
+                                    onTap: { viewModel.selectedID = transcription.id },
+                                    onOpen: { openDetail(transcription) }
+                                )
+                                .id(transcription.id)
+                            }
+                        }
+                        .padding(.bottom, 16)
+                    }
                 }
+                .padding(.horizontal, 14)
+                .padding(.top, HistoryLayout.listTopInset)
+                .padding(.bottom, HistoryLayout.listBottomInset)
             }
+            .scrollIndicators(.never)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .onChange(of: viewModel.keyboardSelectionID) { _, selectedID in
                 guard let selectedID else { return }
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.12)) {
@@ -95,21 +113,29 @@ struct QuickHistoryView: View {
         }
     }
 
+    private func openDetail(_ transcription: Transcription) {
+        viewModel.selectedID = transcription.id
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
+            viewModel.isShowingDetail = true
+        }
+    }
+
+    /// The same detail as the History page, framed for the panel: a back button instead of
+    /// previous / next and close, and Paste as the main action.
     @ViewBuilder
     private var detailView: some View {
         if let transcription = viewModel.selectedTranscription {
-            TranscriptionDetailView(
+            HistoryTranscriptDetail(
                 transcription: transcription,
-                isInfoPresented: $viewModel.isShowingInfo,
-                onBack: {
+                chrome: .panel(onBack: {
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
                         viewModel.isShowingDetail = false
                     }
-                },
-                onTranscriptionUpdated: { viewModel.reload(selecting: $0) },
-                presentation: .quickPanel,
-                onPaste: { onPaste(transcription) }
+                }),
+                onPaste: { onPaste(transcription) },
+                onTranscriptionUpdated: { viewModel.reload(selecting: $0) }
             )
+            .id(transcription.id)
         }
     }
 

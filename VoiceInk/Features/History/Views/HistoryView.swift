@@ -14,16 +14,20 @@ struct HistoryView: View {
     @FocusState private var isSearchFocused: Bool
     @State private var selectedTranscriptions: Set<Transcription> = []
     @State private var showDeleteConfirmation = false
-    @State private var isShowingInfo = false
+    /// A single recording waiting for delete confirmation (from its right-click menu).
+    @State private var pendingDeletion: Transcription?
     @State private var activePanel: HistoryPanel?
     @State private var displayedTranscriptions: [Transcription] = []
     @State private var isLoading = false
     @State private var hasMoreContent = true
     @State private var paginationCursor: PaginationCursor?
     @State private var isViewCurrentlyVisible = false
+    /// The mode name to show, or nil for every mode.
+    @State private var modeFilter: String?
+    @State private var modeOptions: [HistoryModeOption] = []
 
     private let exportService = VoiceInkCSVExportService()
-    private let pageSize = 20
+    private let pageSize = 40
 
     @Query(Self.createLatestTranscriptionIndicatorDescriptor()) private var latestTranscriptionIndicator:
         [Transcription]
@@ -70,10 +74,71 @@ struct HistoryView: View {
             }
         }
 
+        descriptor.predicate = limitedToModeFilter(descriptor.predicate)
+
         // Fetch one extra row so the UI can determine whether another page exists.
         descriptor.fetchLimit = pageSize + 1
 
         return descriptor
+    }
+
+    /// Narrows a predicate to the selected mode, if one is selected.
+    private func limitedToModeFilter(_ base: Predicate<Transcription>?) -> Predicate<Transcription>? {
+        guard let modeFilter else { return base }
+        let mode: String? = modeFilter
+        guard let base else {
+            return #Predicate<Transcription> { transcription in
+                transcription.modeName == mode
+            }
+        }
+        return #Predicate<Transcription> { transcription in
+            base.evaluate(transcription) && transcription.modeName == mode
+        }
+    }
+
+    /// Every mode that appears in history, most used first, with the icon it was recorded with.
+    /// Reads every row, so it runs on a throwaway background context: nothing it loads stays in
+    /// memory or blocks the main thread.
+    private func loadModeOptions() {
+        let container = modelContext.container
+        Task {
+            let options = await Task.detached(priority: .utility) { () -> [HistoryModeOption]? in
+                let context = ModelContext(container)
+                var descriptor = FetchDescriptor<Transcription>()
+                descriptor.propertiesToFetch = [\.modeName, \.modeEmoji]
+                guard let transcriptions = try? context.fetch(descriptor) else { return nil }
+
+                var counts: [String: Int] = [:]
+                var icons: [String: String] = [:]
+                for transcription in transcriptions {
+                    // Keep the stored name as is: the filter matches it exactly.
+                    guard let name = transcription.modeName,
+                        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    else { continue }
+                    counts[name, default: 0] += 1
+                    if icons[name] == nil, let emoji = transcription.modeEmoji {
+                        icons[name] = emoji
+                    }
+                }
+                return counts
+                    .map { HistoryModeOption(name: $0.key, iconValue: icons[$0.key], count: $0.value) }
+                    .sorted { $0.count == $1.count ? $0.name < $1.name : $0.count > $1.count }
+            }.value
+
+            if let options {
+                modeOptions = options
+            }
+        }
+    }
+
+    /// After a new dictation, adds its mode to the filter row if it's new, without rereading history.
+    private func includeMode(of transcription: Transcription?) {
+        guard let transcription,
+            let name = transcription.modeName,
+            !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            !modeOptions.contains(where: { $0.name == name })
+        else { return }
+        modeOptions.append(HistoryModeOption(name: name, iconValue: transcription.modeEmoji, count: 1))
     }
 
     private var allSelected: Bool {
@@ -82,42 +147,49 @@ struct HistoryView: View {
 
     private func openDetail(_ transcription: Transcription) {
         activePanel = nil
-        isShowingInfo = false
         isSearchFocused = false
         detailTranscription = transcription
     }
 
     private func closeDetail() {
         activePanel = nil
-        isShowingInfo = false
         detailTranscription = nil
         isSearchFocused = true
     }
 
     var body: some View {
         ZStack {
-            // Keep the list mounted so returning from details preserves its scroll position.
+            // Keep the list mounted so closing a recording preserves its scroll position.
+            // A light blur keeps the list recognisable behind the sheet. It runs on the same
+            // animation as the dim layer and the sheet, so all three move together.
             historyContent
-                .opacity(detailTranscription == nil ? 1 : 0)
+                .blur(radius: detailTranscription == nil ? 0 : 3)
                 .allowsHitTesting(detailTranscription == nil)
                 .disabled(detailTranscription != nil)
                 .accessibilityHidden(detailTranscription != nil)
+                .zIndex(0)
+
+            // Fixed stacking order, so nothing flashes in front of the sheet on close.
+            if detailTranscription != nil {
+                Color.black
+                    .opacity(0.12)
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: closeDetail)
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
 
             if let transcription = detailTranscription {
-                TranscriptionDetailView(
-                    transcription: transcription,
-                    isInfoPresented: $isShowingInfo,
-                    onBack: closeDetail,
-                    onTranscriptionUpdated: { updated in
-                        guard detailTranscription?.id == transcription.id else { return }
-                        isShowingInfo = false
-                        detailTranscription = updated
-                    }
-                )
-                .transition(.opacity)
+                detailView(for: transcription)
+                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                    .zIndex(2)
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: detailTranscription?.id)
+        // Fade only when the sheet opens or closes. Flipping between recordings swaps the
+        // content instantly, so two recordings never show on top of each other.
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: detailTranscription != nil)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea(.container, edges: .top)
         .sidePanel(
@@ -130,12 +202,12 @@ struct HistoryView: View {
             panelContent
         }
         .onExitCommand {
-            if isShowingInfo {
-                isShowingInfo = false
-            } else if activePanel != nil {
+            if activePanel != nil {
                 activePanel = nil
             } else if detailTranscription != nil {
                 closeDetail()
+            } else if !selectedTranscriptions.isEmpty {
+                selectedTranscriptions.removeAll()
             }
         }
         .alert("Delete Selected Items?", isPresented: $showDeleteConfirmation) {
@@ -153,6 +225,7 @@ struct HistoryView: View {
         .onAppear {
             isViewCurrentlyVisible = true
             isSearchFocused = true
+            loadModeOptions()
             Task { await loadInitialContent() }
         }
         .onDisappear {
@@ -164,9 +237,16 @@ struct HistoryView: View {
                 await loadInitialContent()
             }
         }
+        .onChange(of: modeFilter) { _, _ in
+            Task {
+                resetPagination()
+                await loadInitialContent()
+            }
+        }
         .onChange(of: latestTranscriptionIndicator.first?.id) { oldId, newId in
             guard isViewCurrentlyVisible else { return }
             if newId != oldId {
+                includeMode(of: latestTranscriptionIndicator.first)
                 Task {
                     resetPagination()
                     await loadInitialContent()
@@ -177,18 +257,76 @@ struct HistoryView: View {
 
     private var historyContent: some View {
         QuickPanelScaffold {
-            if displayedTranscriptions.isEmpty && !isLoading {
-                HistoryEmptyState(
-                    hasSearchQuery: !searchText.isEmpty,
-                    emptyMessage: "Your transcription history will appear here"
-                )
-            } else {
-                historyList
-            }
+            layoutContent
         } header: {
             searchHeader
         } footer: {
             selectionBar
+        }
+    }
+
+    private var layoutContent: some View {
+        HistoryInboxList(
+            transcriptions: displayedTranscriptions,
+            selectedTranscriptions: selectedTranscriptions,
+            hasMoreContent: hasMoreContent,
+            isLoading: isLoading,
+            modeOptions: modeOptions,
+            selectedMode: $modeFilter,
+            hasSearchQuery: !searchText.isEmpty,
+            onOpen: openDetail,
+            onToggleCheck: toggleSelection,
+            onDelete: { pendingDeletion = $0 },
+            onLoadMore: { Task { await loadMoreContent() } }
+        )
+        .alert(
+            "Delete This Transcription?",
+            isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } })
+        ) {
+            Button("Delete", role: .destructive) {
+                if let transcription = pendingDeletion {
+                    deleteTranscription(transcription)
+                }
+                pendingDeletion = nil
+            }
+            Button("Cancel", role: .cancel) {
+                pendingDeletion = nil
+            }
+        } message: {
+            Text("This action cannot be undone.")
+        }
+    }
+
+    // MARK: - Detail
+
+    private func detailView(for transcription: Transcription) -> some View {
+        HistoryJournalDetailView(
+            transcription: transcription,
+            onClose: closeDetail,
+            onNewer: adjacentAction(from: transcription, offset: -1),
+            onOlder: adjacentAction(from: transcription, offset: 1),
+            onTranscriptionUpdated: { updated in
+                guard detailTranscription?.id == transcription.id else { return }
+                detailTranscription = updated
+            }
+        )
+    }
+
+    /// Moves the open detail to the newer (-1) or older (+1) neighbour, or nil when there is none.
+    private func adjacentAction(from transcription: Transcription, offset: Int) -> (() -> Void)? {
+        guard let index = displayedTranscriptions.firstIndex(where: { $0.id == transcription.id }) else {
+            return nil
+        }
+        let targetIndex = index + offset
+        guard displayedTranscriptions.indices.contains(targetIndex) else { return nil }
+        let target = displayedTranscriptions[targetIndex]
+
+        return {
+            detailTranscription = target
+            // Fetch the next page early so flipping older never stops at the page edge.
+            if offset > 0, targetIndex >= displayedTranscriptions.count - 2, hasMoreContent {
+                Task { await loadMoreContent() }
+            }
         }
     }
 
@@ -229,15 +367,17 @@ struct HistoryView: View {
                 }
             }
 
-            if allSelected {
-                HistoryCommandButton("Deselect All") {
-                    selectedTranscriptions.removeAll()
-                }
-            } else {
+            if !allSelected {
                 HistoryCommandButton("Select All") {
                     Task { await selectAllTranscriptions() }
                 }
                 .disabled(displayedTranscriptions.isEmpty)
+            }
+
+            if !selectedTranscriptions.isEmpty {
+                HistoryCommandButton("Deselect All") {
+                    selectedTranscriptions.removeAll()
+                }
             }
 
             if selectedTranscriptions.isEmpty {
@@ -246,31 +386,6 @@ struct HistoryView: View {
         }
         .padding(.horizontal, 10)
         .frame(height: HistoryLayout.actionBarHeight)
-    }
-
-    // MARK: - History List
-
-    private var historyList: some View {
-        HistoryList {
-            ForEach(displayedTranscriptions) { transcription in
-                HistoryTranscriptionRow(
-                    transcription: transcription,
-                    isSelected: selectedTranscriptions.contains(transcription),
-                    onSelect: { openDetail(transcription) },
-                    onToggleCheck: { toggleSelection(transcription) },
-                    showsCopyButton: true
-                )
-                .id(transcription.id)
-            }
-
-            if hasMoreContent {
-                HistoryCommandButton("Load More") {
-                    Task { await loadMoreContent() }
-                }
-                .disabled(isLoading)
-                .padding(.vertical, 8)
-            }
-        }
     }
 
     // MARK: - Side Panel
@@ -373,6 +488,24 @@ struct HistoryView: View {
             do {
                 try modelContext.save()
                 NotificationCenter.default.post(name: .transcriptionDeleted, object: nil)
+                loadModeOptions()
+                await loadInitialContent()
+            } catch {
+                print("Error saving deletion: \(error.localizedDescription)")
+                await loadInitialContent()
+            }
+        }
+    }
+
+    /// Deletes one recording (from its right-click menu), leaving any other selection as it is.
+    private func deleteTranscription(_ transcription: Transcription) {
+        performDeletion(for: transcription)
+
+        Task {
+            do {
+                try modelContext.save()
+                NotificationCenter.default.post(name: .transcriptionDeleted, object: nil)
+                loadModeOptions()
                 await loadInitialContent()
             } catch {
                 print("Error saving deletion: \(error.localizedDescription)")
@@ -394,6 +527,7 @@ struct HistoryView: View {
                 }
             }
 
+            allDescriptor.predicate = limitedToModeFilter(allDescriptor.predicate)
             allDescriptor.propertiesToFetch = [\.id]
             let allTranscriptions = try modelContext.fetch(allDescriptor)
             selectedTranscriptions = Set(displayedTranscriptions)
@@ -407,4 +541,20 @@ struct HistoryView: View {
 private enum HistoryPanel {
     case analysis
     case settings
+}
+
+/// A mode that appears in history, for the filter row.
+struct HistoryModeOption: Identifiable, Equatable {
+    let name: String
+    let iconValue: String?
+    let count: Int
+
+    var id: String { name }
+
+    var icon: ModeIcon? {
+        guard let value = iconValue?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else {
+            return nil
+        }
+        return value.isValidEmoji ? .emoji(value) : .symbol(value)
+    }
 }
