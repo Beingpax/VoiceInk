@@ -41,6 +41,9 @@ struct DashboardContent: View {
     @FocusState private var isNameFieldFocused: Bool
     @Query(Self.recentTranscriptionsDescriptor()) private var recentTranscriptionCandidates: [Transcription]
     @State private var isWindowVisible = false
+    /// A recent transcript opened from Recent Transcripts, shown in the History detail sheet.
+    @State private var detailTranscription: Transcription?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private static func recentTranscriptionsDescriptor() -> FetchDescriptor<Transcription> {
         var descriptor = FetchDescriptor<Transcription>(
@@ -95,6 +98,11 @@ struct DashboardContent: View {
                 }
             }
         }
+        // Same treatment as History: a light blur and dim behind the sheet, all on one animation.
+        .blur(radius: detailTranscription == nil ? 0 : 3)
+        .allowsHitTesting(detailTranscription == nil)
+        .overlay { transcriptDetail }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: detailTranscription != nil)
         .task {
             refreshStats()
         }
@@ -173,7 +181,10 @@ struct DashboardContent: View {
 
             if !recentDashboardTranscriptions.isEmpty {
                 nameEditorDismissArea {
-                    DashboardTranscriptCards(transcriptions: recentDashboardTranscriptions)
+                    DashboardTranscriptCards(
+                        transcriptions: recentDashboardTranscriptions,
+                        onOpen: { detailTranscription = $0 }
+                    )
                 }
             }
 
@@ -188,6 +199,41 @@ struct DashboardContent: View {
             }
         }
         .frame(width: availableWidth, alignment: .topLeading)
+    }
+
+    @ViewBuilder
+    private var transcriptDetail: some View {
+        if let transcription = detailTranscription {
+            ZStack {
+                Color.black
+                    .opacity(0.12)
+                    .ignoresSafeArea()
+                    .contentShape(Rectangle())
+                    .onTapGesture { detailTranscription = nil }
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+
+                HistoryJournalDetailView(
+                    transcription: transcription,
+                    onClose: { detailTranscription = nil },
+                    onNewer: adjacentRecentTranscript(to: transcription, offset: -1),
+                    onOlder: adjacentRecentTranscript(to: transcription, offset: 1),
+                    onTranscriptionUpdated: { detailTranscription = $0 }
+                )
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+            }
+            .onExitCommand { detailTranscription = nil }
+        }
+    }
+
+    /// Moves the open sheet to the newer (-1) or older (+1) recent transcript, or nil at the ends.
+    private func adjacentRecentTranscript(to transcription: Transcription, offset: Int) -> (() -> Void)? {
+        let recent = recentDashboardTranscriptions
+        guard let index = recent.firstIndex(where: { $0.id == transcription.id }),
+            recent.indices.contains(index + offset)
+        else { return nil }
+        let target = recent[index + offset]
+        return { detailTranscription = target }
     }
 
     private var recentDashboardTranscriptions: [Transcription] {
