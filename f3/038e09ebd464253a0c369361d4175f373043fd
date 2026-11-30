@@ -1,0 +1,44 @@
+VoiceInk/Features/History/Components/HistorySheetComponents.swift
+  s_ceca1ddccbe137::t_ca593ef0309100 1-86
+VoiceInk/Features/Dashboard/Components/DashboardTranscriptCards.swift
+  s_ceca1ddccbe137::t_ca593ef0309100 3-4,7,16,18-23
+VoiceInk/Features/History/Views/HistoryJournalDetailView.swift
+  s_ceca1ddccbe137::t_ca593ef0309100 1-960
+VoiceInk/Features/History/Views/HistoryView.swift
+  s_ceca1ddccbe137::t_ca593ef0309100 17-18,25-27,30,77-78,85-143,162-164,166,170-182,185-187,190-192,205,209-210,228,240-245,249,260,268-332,370,377-382,491-508,530,545-559
+VoiceInk/Features/History/Components/HistoryDetailActions.swift
+  s_ceca1ddccbe137::t_ca593ef0309100 1-167
+VoiceInk/Features/Dashboard/Views/DashboardContent.swift
+  s_ceca1ddccbe137::t_ca593ef0309100 44-46,101-105,184-187,204-236
+VoiceInk/Features/History/Views/HistoryInboxList.swift
+  s_ceca1ddccbe137::t_ca593ef0309100 1-210
+VoiceInk/Features/History/Views/QuickHistoryView.swift
+  s_ceca1ddccbe137::t_ca593ef0309100 76-77,80-99,101-103,105-106,116-124,128,130,134-136,138
+VoiceInk/Features/History/Components/HistoryInfoPopover.swift
+  s_ceca1ddccbe137::t_ca593ef0309100 1-263
+VoiceInk/Features/History/Components/HistoryTranscriptRow.swift
+  s_ceca1ddccbe137::t_53ffe56c129460 104-105
+  s_ceca1ddccbe137::t_ca593ef0309100 1-67,71-103,106-312
+  s_ceca1ddccbe137::t_a1840e250bfa7f 68-70
+VoiceInk/Localizable.xcstrings
+  s_ceca1ddccbe137::t_0c1ef05ac4e03d 31069
+VoiceInk/Features/History/Components/HistoryListComponents.swift
+  s_ceca1ddccbe137::t_fa95f18c3e5b6e 97-101,104-105
+  s_ceca1ddccbe137::t_ca593ef0309100 1-96,102-103,106-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "f3038e09ebd464253a0c369361d4175f373043fd",
+  "prompts": {},
+  "sessions": {
+    "s_ceca1ddccbe137": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "332f1488-337b-473e-87a1-d288560a5b18",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
