@@ -4,7 +4,13 @@
     ".oklabs/**",
     ".github/workflows/**",
     "Package.swift",
-    "Tests/**"
+    "Tests/MeetingCaptureTests/**",
+    "Tests/MeetingCoreTests/**",
+    "Tests/MeetingSystemTests/**",
+    "Tests/OKLabsUpdaterTests/**",
+    "Tests/OKLabsVocabularyTests/**",
+    "Tests/ScribeBenchKitTests/**",
+    "Tests/ScribeCoreTests/**"
   ],
   "required_snippets": {
     "VoiceInk/App/VoiceInk.swift": ["ManagedSettings.applyAtLaunch()", "MeetingCoordinator(", "MeetingWindowView()", "MeetingDetectionBridge(meeting: meetingCoordinator)"],
