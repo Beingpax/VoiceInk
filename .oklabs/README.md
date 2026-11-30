@@ -191,7 +191,8 @@ preserved. macOS may request permission once when switching from an ad-hoc build
   for fork-contract regressions, including clean-but-incompatible merges and renamed fork files.
 - **Update on the Mac**: Sparkle is excluded from the OKLabs updater (`UpdaterViewModel.isSparkleDisabled`, and CI strips
   `SUFeedURL`/`SUPublicEDKey`), so upstream can never replace the fork build. Updates come from
-  `releases/latest` through the command below.
+  `releases/latest` through the command below, installed automatically by the LaunchAgent in
+  [Automatic update](#automatic-update).
 
   `VoiceInk/App/Updates/UpdaterViewModel.swift` retains the upstream implementation behind
   `#if !OKLABS`. The fork uses `VoiceInk/OKLabs/OKLabsUpdaterViewModel.swift`, an inert adapter
@@ -220,7 +221,7 @@ message that cannot be delivered is a warning in the log and never fails a job.
 A push whose diff since the previous release touches only CI, docs, tests or the bench
 (`.github/`, `*.md`, `Tests/`, `Package.swift`, `.oklabs/scribe-bench/`, `sync.sh`,
 `notify.sh`) is still released but not announced. A push that touches only docs,
-`oklabs-sync.yml`, `oklabs-autoresolve-pr.yml`, `sync.sh` or `notify.sh` is not released at all. Build inputs in `oklabs-release.yml`
+`oklabs-sync.yml`, `oklabs-autoresolve-pr.yml`, `sync.sh`, `notify.sh`, `.oklabs/baldr/` or `.oklabs/autoupdate/` is not released at all. Build inputs in `oklabs-release.yml`
 (`DEVELOPER_DIR`, `WHISPER_TAG`, `SIGN_IDENTITY`, `TEAM_ID`) count as app changes. Manual
 release runs are always announced. A re-run compares with the newest release on another
 commit, never with the release its own first attempt published.
@@ -299,6 +300,12 @@ Roll back to the previous build:
 pgrep -xq VoiceInk && osascript -e 'quit app "VoiceInk"'; sleep 2; rm -rf ~/Applications/VoiceInk.app && mv ~/Applications/VoiceInk.app.old ~/Applications/VoiceInk.app && open ~/Applications/VoiceInk.app
 ```
 
+After a manual rollback, hold automatic updates (`rm` the file to resume):
+
+```bash
+mkdir -p ~/Library/Application\ Support/voiceink-autoupdate && touch ~/Library/Application\ Support/voiceink-autoupdate/hold
+```
+
 Switch back to the upstream streaming engine without reinstalling (and forward again with `oklabs`):
 
 ```bash
@@ -310,6 +317,43 @@ grants belong to the old signature; Developer ID builds keep them across updates
 
 ```bash
 for s in Microphone Accessibility ScreenCapture AppleEvents PostEvent ListenEvent; do tccutil reset $s com.prakashjoshipax.VoiceInk; done
+```
+
+### Automatic update
+
+`.oklabs/autoupdate/` holds a per-user LaunchAgent (`uk.oklabs.voiceink-autoupdate`, no sudo)
+that runs the command above when a newer release is published. Install or reinstall it from a
+checkout; `--uninstall` removes it:
+
+```bash
+bash .oklabs/autoupdate/install.sh
+```
+
+It installs `~/.local/bin/voiceink-autoupdate`, compiles the `voiceink-state` probe into
+`~/.local/libexec/voiceink-autoupdate/` and loads `~/Library/LaunchAgents/uk.oklabs.voiceink-autoupdate.plist`
+(at login and every 15 minutes, which also covers wake). Each run:
+
+1. Reads the latest tag from the `releases/latest` redirect and release commits from
+   `git ls-remote` (no REST API, so the shared unauthenticated rate limit does not matter).
+   It updates only when the installed app's `OKLabsSourceRevision` is the commit of an older
+   published release; a local build of an unpublished commit is left alone.
+2. If VoiceInk is running, it defers to the next run unless VoiceInk's own microphone input is
+   off (CoreAudio `kAudioProcessPropertyIsRunningInput` for the VoiceInk process; dictation and
+   Meeting mode both capture the microphone), VoiceInk is not frontmost, the user has been idle
+   for at least 3 minutes (`HIDIdleTime`) and VoiceInk uses under 15% CPU (no local transcription).
+3. Moves an existing `VoiceInk.app.old` to `VoiceInk.app.old.before-<timestamp>` (the two newest
+   are kept), quits VoiceInk through `NSRunningApplication.terminate`, runs
+   `voiceink-oklabs-update` with `VOICEINK_NO_OPEN=1`, checks the new revision, signature and
+   team, relaunches VoiceInk in the background if it was running and posts a notification with
+   the old and new release. A failure keeps or restores the previous app, notifies once per
+   release and is retried at most three times.
+
+`voiceink-autoupdate --check` prints the decision without installing. Log:
+`~/Library/Logs/voiceink-autoupdate.log`; state: `~/Library/Application Support/voiceink-autoupdate/`.
+Disable without uninstalling (persists across logins; `install.sh` re-enables):
+
+```bash
+launchctl bootout gui/$(id -u)/uk.oklabs.voiceink-autoupdate; launchctl disable gui/$(id -u)/uk.oklabs.voiceink-autoupdate
 ```
 
 ## Settings: `oklabs.*` defaults keys

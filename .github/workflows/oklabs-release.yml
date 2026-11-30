@@ -17,6 +17,7 @@ on:
       - '.oklabs/ci/notify.sh'
       - '.github/workflows/oklabs-autoresolve-pr.yml'
       - '.oklabs/baldr/**'
+      - '.oklabs/autoupdate/**'
   workflow_dispatch:
     inputs:
       telegram_test:
