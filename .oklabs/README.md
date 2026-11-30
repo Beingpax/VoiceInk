@@ -335,7 +335,8 @@ It installs `~/.local/bin/voiceink-autoupdate`, compiles the `voiceink-state` pr
 
 1. Reads the latest tag from the `releases/latest` redirect and release commits from
    `git ls-remote` (no REST API, so the shared unauthenticated rate limit does not matter).
-   It updates only when the installed app's `OKLabsSourceRevision` is the commit of an older
+   It updates only when the installed app's source commit (version suffix `+oklabs.<UTC>.<sha7>`,
+   or `OKLabsSourceRevision` from `build-local.sh`) is the commit of an older
    published release; a local build of an unpublished commit is left alone.
 2. If VoiceInk is running, it defers to the next run unless VoiceInk's own microphone input is
    off (CoreAudio `kAudioProcessPropertyIsRunningInput` for the VoiceInk process; dictation and

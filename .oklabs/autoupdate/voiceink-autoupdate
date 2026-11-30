@@ -4,7 +4,7 @@
 # run by hand. `--check` reports what it would do without installing.
 #
 # Decision per run:
-#   1. latest release tag vs OKLabsSourceRevision of the installed app; only
+#   1. latest release tag vs the source revision of the installed app; only
 #      an installed published release with a lower run number is replaced
 #      (a local build of an unpublished commit is never touched)
 #   2. if VoiceInk runs: defer unless its microphone input is off (CoreAudio,
@@ -17,7 +17,7 @@ set -uo pipefail
 
 REPO=kossoy/VoiceInk
 TEAM_ID=LA9V2K2376
-APP="$HOME/Applications/VoiceInk.app"
+APP="${VOICEINK_APP:-$HOME/Applications/VoiceInk.app}"
 UPDATER="${VOICEINK_UPDATER:-$HOME/.local/bin/voiceink-oklabs-update}"
 STATE_BIN="${VOICEINK_STATE_BIN:-$HOME/.local/libexec/voiceink-autoupdate/voiceink-state}"
 STATE_DIR="${VOICEINK_AUTOUPDATE_STATE:-$HOME/Library/Application Support/voiceink-autoupdate}"
@@ -73,10 +73,22 @@ REL_SHA=$(awk -v t="$TAG" '$2 == t { print $1 }' <<<"$TAGS")
 REL_RUN=${TAG##*-}
 [ -n "$REL_SHA" ] || { log "release check failed: no ref for $TAG"; exit 0; }
 
-INST_SHA=$(plist OKLabsSourceRevision || true)
-# Highest release run built from the installed revision; empty for a local
-# build of an unpublished commit, which is never replaced automatically.
-INST_TAG=$(awk -v s="$INST_SHA" '$1 == s { print $3, $2 }' <<<"$TAGS" | sort -n | tail -1 | cut -d' ' -f2)
+# Source revision of the installed app, expanded to the full release commit when
+# known: build-local.sh writes OKLabsSourceRevision, release builds carry the
+# commit as the version suffix <upstream>+oklabs.<UTC yyyymmddHHMM>.<sha7>.
+app_rev() {
+    local rev
+    rev=$(plist OKLabsSourceRevision || true)
+    [ -n "$rev" ] || rev=$(plist CFBundleShortVersionString | sed -nE 's/.*\+oklabs\.[0-9]+\.([0-9a-f]{7,40})$/\1/p')
+    [ -n "$rev" ] || return 0
+    awk -v s="$rev" 'index($1, s) == 1 { print $1; exit }' <<<"$TAGS" | grep . || echo "$rev"
+}
+# Highest release run built from a commit; empty for an unpublished commit.
+tag_of() { awk -v s="$1" '$1 == s { print $3, $2 }' <<<"$TAGS" | sort -n | tail -1 | cut -d' ' -f2; }
+
+INST_SHA=$(app_rev)
+# A local build of an unpublished commit (no tag) is never replaced automatically.
+INST_TAG=$(tag_of "$INST_SHA")
 INST_VER="${INST_TAG:-unpublished} (${INST_SHA:0:7})"
 if [ -n "$INST_SHA" ] && [ "$INST_SHA" = "$REL_SHA" ]; then
     [ "$CHECK_ONLY" = 1 ] && echo "up to date: $INST_VER, latest $TAG"
@@ -133,8 +145,8 @@ fail() {
 }
 
 VOICEINK_NO_OPEN=1 /bin/bash "$UPDATER" >>"$LOG" 2>&1 || fail "updater exited with $?"
-NEW_SHA=$(plist OKLabsSourceRevision || true)
-NEW_TAG=$(awk -v s="$NEW_SHA" '$1 == s { print $3, $2 }' <<<"$TAGS" | sort -n | tail -1 | cut -d" " -f2)
+NEW_SHA=$(app_rev)
+NEW_TAG=$(tag_of "$NEW_SHA")
 NEW_VER="${NEW_TAG:-$TAG?} (${NEW_SHA:0:7}, $(plist CFBundleShortVersionString) build $(plist CFBundleVersion))"
 /usr/bin/codesign --verify --deep --strict "$APP" 2>>"$LOG" || fail "installed app signature invalid"
 case "$(/usr/bin/codesign -dv "$APP" 2>&1)" in *"TeamIdentifier=$TEAM_ID"*) ;; *) fail "unexpected team" ;; esac
