@@ -60,6 +60,8 @@ enum CorrectionDiffEngine {
             return []
         }
 
+        guard keepsMostWords(originalSegments: originalSegments, correctedSegments: correctedSegments)
+        else { return [] }
         let hunks = segmentHunks(from: originalSegments, to: correctedSegments)
         var seen = Set<String>()
         var extracted: [(candidate: DetectedCorrectionCandidate, pair: (source: String, destination: String))] = []
@@ -151,6 +153,29 @@ enum CorrectionDiffEngine {
             results.append(candidate)
         }
         return results
+    }
+
+    /// True while `corrected` can still be a correction of `original` rather than
+    /// different text (a new message, a placeholder, a rewrite).
+    static func keepsMostWords(original: String, corrected: String) -> Bool {
+        keepsMostWords(
+            originalSegments: segments(in: AutoLearnTextNormalizer.accessibilityComparable(original)),
+            correctedSegments: segments(in: AutoLearnTextNormalizer.accessibilityComparable(corrected)))
+    }
+
+    /// A correction leaves at least half of the dictated words unchanged; anything
+    /// else is a rewrite or a different message. Case-only changes count as unchanged.
+    /// Unspaced scripts (Chinese, Japanese, Thai) have no word gaps, so only spaced words are counted.
+    private static func keepsMostWords(originalSegments: [TextSegment], correctedSegments: [TextSegment]) -> Bool {
+        func spacedWords(_ segments: [TextSegment]) -> [String] {
+            segments.filter { !$0.isBoundary && !$0.text.unicodeScalars.contains(where: isCompactScriptScalar) }
+                .map { $0.text.lowercased() }
+        }
+        let original = spacedWords(originalSegments)
+        guard !original.isEmpty else { return true }
+        let corrected = spacedWords(correctedSegments)
+        let changedCount = corrected.difference(from: original).removals.count
+        return changedCount * 2 <= original.count
     }
 
     private static func segments(in text: String) -> [TextSegment] {

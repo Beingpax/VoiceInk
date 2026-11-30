@@ -140,4 +140,6 @@ enum AutoLearnLimits {
     static let maximumCandidateSegments = 24
     static let reviewContextSegmentsPerSide = 3
     static let maximumUnspacedCandidateCharacters = 32
+    /// An edit newer than this when the text is sent may miss its last keystrokes.
+    static let minimumSettledEditSeconds: TimeInterval = 0.25
 }
