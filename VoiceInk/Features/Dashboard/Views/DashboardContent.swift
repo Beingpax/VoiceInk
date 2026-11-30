@@ -309,7 +309,7 @@ struct DashboardContent: View {
     }
 
     private var insightsActionAccessibilityLabel: String {
-        canViewInsights ? "View insights" : "Insights locked"
+        canViewInsights ? String(localized: "View insights") : String(localized: "Insights locked")
     }
 
     private var accessibilityReminder: some View {

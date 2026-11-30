@@ -417,7 +417,7 @@ struct AssistantPanelView: View {
 
     private var fullConversationText: String {
         session.messages.map { msg in
-            let prefix = msg.role == .user ? "You" : "Assistant"
+            let prefix = msg.role == .user ? String(localized: "You") : String(localized: "Assistant")
             return "\(prefix): \(msg.content)"
         }.joined(separator: "\n\n")
     }

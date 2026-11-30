@@ -57,6 +57,63 @@
         }
       }
     },
+    " (drag to reorder)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (zum Neuordnen ziehen)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " (faites glisser pour réorganiser)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（ドラッグで並べ替え）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "（拖动以重新排序）"
+          }
+        }
+      }
+    },
+    " %@ was your most used mode." : {
+      "comment" : "Insights summary sentence. %@ is a mode name. Keep the leading space unless your language has no spaces between sentences.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " %@ war dein meistgenutzter Modus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " %@ a été votre mode le plus utilisé."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最もよく使ったモードは%@でした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你最常用的模式是 %@。"
+          }
+        }
+      }
+    },
     " %1$@ typically transcribed a recording in %2$@." : {
       "comment" : "Insights summary sentence. %1$@ is a model name, %2$@ is a duration. Keep the leading space unless your language has no spaces between sentences.",
       "localizations" : {
@@ -115,63 +172,6 @@
         }
       }
     },
-    " %@ was your most used mode." : {
-      "comment" : "Insights summary sentence. %@ is a mode name. Keep the leading space unless your language has no spaces between sentences.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " %@ war dein meistgenutzter Modus."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " %@ a été votre mode le plus utilisé."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最もよく使ったモードは%@でした。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你最常用的模式是 %@。"
-          }
-        }
-      }
-    },
-    " (drag to reorder)" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " (zum Neuordnen ziehen)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : " (faites glisser pour réorganiser)"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（ドラッグで並べ替え）"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "（拖动以重新排序）"
-          }
-        }
-      }
-    },
     " You're on a %@." : {
       "comment" : "Insights summary sentence. %@ is a streak such as '5-day streak'. Keep the leading space unless your language has no spaces between sentences.",
       "localizations" : {
@@ -197,6 +197,331 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你已%@。"
+          }
+        }
+      }
+    },
+    "Hello Chris, could we move our meeting from Tuesday morning to Wednesday afternoon? Please confirm when you have a moment. Thanks, Jamie." : {
+      "comment" : "Onboarding sample text the user reads aloud to try writing an email.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hallo Chris, können wir unser Treffen von Dienstagvormittag auf Mittwochnachmittag verschieben? Bitte bestätige, wenn du kurz Zeit hast. Danke, Jamie."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bonjour Chris, pourrions-nous déplacer notre réunion de mardi matin à mercredi après-midi ? Merci de confirmer dès que vous avez un moment. Merci, Jamie."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "こんにちは、Chrisさん。火曜日の午前の打ち合わせを水曜日の午後に変更できますか？お手すきの際にご確認ください。よろしくお願いします。Jamie"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你好 Chris，我们能把会议从周二上午改到周三下午吗？方便的时候请确认一下。谢谢，Jamie。"
+          }
+        }
+      }
+    },
+    "Insights locked" : {
+      "comment" : "VoiceOver label for the dashboard Insights button while Insights are locked.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einblicke gesperrt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Statistiques verrouillées"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インサイトはロック中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "洞察已锁定"
+          }
+        }
+      }
+    },
+    "No response was generated." : {
+      "comment" : "Shown in the assistant panel when the AI returned no response.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es wurde keine Antwort erzeugt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune réponse n'a été générée."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "応答が生成されませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未生成任何回复。"
+          }
+        }
+      }
+    },
+    "Please share the meeting notes before lunch." : {
+      "comment" : "Onboarding sample text the user reads aloud to try dictation.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte teile die Besprechungsnotizen vor dem Mittagessen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merci de partager les notes de réunion avant le déjeuner."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "お昼の前に会議メモを共有してください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在午饭前分享会议记录。"
+          }
+        }
+      }
+    },
+    "Read this" : {
+      "comment" : "Default label above onboarding sample text the user reads aloud.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lies das vor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisez ceci"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これを読み上げてください"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请朗读这段文字"
+          }
+        }
+      }
+    },
+    "Say \"%@\" to activate this mode" : {
+      "comment" : "Detail for a trigger-word suggestion. %@ is the trigger word.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sag „%@“, um diesen Modus zu aktivieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dites « %@ » pour activer ce mode"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」と言うとこのモードが有効になります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说出“%@”即可启用此模式"
+          }
+        }
+      }
+    },
+    "Um, tell the team we will meet on Thursday. Actually, no, Friday morning works better." : {
+      "comment" : "Onboarding sample text the user reads aloud to try enhancement. Keep the filler word and the self-correction.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ähm, sag dem Team, dass wir uns am Donnerstag treffen. Nein, eigentlich passt Freitagvormittag besser."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Euh, dis à l'équipe qu'on se voit jeudi. En fait, non, vendredi matin, c'est mieux."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "えーと、チームに木曜日に集まると伝えてください。やっぱり、金曜日の午前のほうがいいです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "嗯，告诉团队我们周四开会。哦不对，周五上午更合适。"
+          }
+        }
+      }
+    },
+    "View insights" : {
+      "comment" : "VoiceOver label for the dashboard button that opens Insights.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einblicke anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les statistiques"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インサイトを表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看洞察"
+          }
+        }
+      }
+    },
+    "VoiceInk automatically understands what you are working with and selects your preferred setup." : {
+      "comment" : "Subtitle of the onboarding context-awareness screen.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk erkennt automatisch, woran du arbeitest, und wählt deine bevorzugte Konfiguration aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk comprend automatiquement avec quoi vous travaillez et sélectionne votre configuration préférée."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk は作業中の内容を自動で判断し、お好みの設定を選びます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk 会自动识别你正在处理的内容，并选用你偏好的设置。"
+          }
+        }
+      }
+    },
+    "You" : {
+      "comment" : "Speaker label for the user when copying an assistant conversation.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなた"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你"
+          }
+        }
+      }
+    },
+    "· about %@ tokens" : {
+      "comment" : "A note that provides an estimate of the number of tokens used in an AI request. The argument is the number of tokens.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· etwa %@ Tokens"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· environ %@ jetons"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· 約 %@ トークン"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· 约 %@ 个令牌"
           }
         }
       }
@@ -2613,35 +2938,6 @@
         }
       }
     },
-    "%lld seconds" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld Sekunden"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld secondes"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld秒"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 秒"
-          }
-        }
-      }
-    },
     "%lld selected" : {
       "localizations" : {
         "de" : {
@@ -3201,296 +3497,6 @@
         }
       }
     },
-    "You dictated **%@ less** than the 7 days before." : {
-      "comment" : "Insights summary sentence. %@ is a percentage. Text between ** is shown in bold.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du hast **%@ weniger** diktiert als in den 7 Tagen davor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous avez dicté **%@ de moins** que les 7 jours précédents."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "過去7日間の音声入力量は、前の7日間より**%@少なく**なりました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "过去 7 天的听写量比前 7 天**少 %@**。"
-          }
-        }
-      }
-    },
-    "You dictated **%@ more** than the 7 days before." : {
-      "comment" : "Insights summary sentence. %@ is a percentage. Text between ** is shown in bold.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du hast **%@ mehr** diktiert als in den 7 Tagen davor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous avez dicté **%@ de plus** que les 7 jours précédents."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "過去7日間の音声入力量は、前の7日間より**%@多く**なりました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "过去 7 天的听写量比前 7 天**多 %@**。"
-          }
-        }
-      }
-    },
-    "You dictated **%@** in the last 7 days." : {
-      "comment" : "Insights summary sentence. %@ is a word count such as '1,234 words'. Text between ** is shown in bold.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du hast in den letzten 7 Tagen **%@** diktiert."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous avez dicté **%@** ces 7 derniers jours."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "過去7日間で**%@**を音声入力しました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "过去 7 天，你听写了 **%@**。"
-          }
-        }
-      }
-    },
-    "You dictated **about as much** as the 7 days before." : {
-      "comment" : "Insights summary sentence comparing words dictated with the previous 7 days. Text between ** is shown in bold.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du hast **etwa so viel** diktiert wie in den 7 Tagen davor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous avez dicté **à peu près autant** que les 7 jours précédents."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "過去7日間の音声入力量は、前の7日間と**ほぼ同じ**でした。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "过去 7 天的听写量与前 7 天**大致相同**。"
-          }
-        }
-      }
-    },
-    "You saved **%1$@** in the last 30 days, %2$@ less than the 30 days before." : {
-      "comment" : "Insights summary sentence. %1$@ is a duration such as '3 hr', %2$@ is a percentage. Text between ** is shown in bold.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du hast in den letzten 30 Tagen **%1$@** gespart, %2$@ weniger als in den 30 Tagen davor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous avez gagné **%1$@** ces 30 derniers jours, soit %2$@ de moins que les 30 jours précédents."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "過去30日間で**%1$@**を節約しました。前の30日間より%2$@減っています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "过去 30 天，你节省了 **%1$@**，比前 30 天少 %2$@。"
-          }
-        }
-      }
-    },
-    "You saved **%1$@** in the last 30 days, %2$@ more than the 30 days before." : {
-      "comment" : "Insights summary sentence. %1$@ is a duration such as '3 hr', %2$@ is a percentage. Text between ** is shown in bold.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du hast in den letzten 30 Tagen **%1$@** gespart, %2$@ mehr als in den 30 Tagen davor."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous avez gagné **%1$@** ces 30 derniers jours, soit %2$@ de plus que les 30 jours précédents."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "過去30日間で**%1$@**を節約しました。前の30日間より%2$@増えています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "过去 30 天，你节省了 **%1$@**，比前 30 天多 %2$@。"
-          }
-        }
-      }
-    },
-    "You saved **%@** in the last 30 days." : {
-      "comment" : "Insights summary sentence. %@ is a duration such as '3 hr'. Text between ** is shown in bold.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du hast in den letzten 30 Tagen **%@** gespart."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous avez gagné **%@** ces 30 derniers jours."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "過去30日間で**%@**を節約しました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "过去 30 天，你节省了 **%@**。"
-          }
-        }
-      }
-    },
-    "You've dictated **%@** today." : {
-      "comment" : "Insights summary sentence. %@ is a word count such as '1,234 words'. Text between ** is shown in bold.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du hast heute **%@** diktiert."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous avez dicté **%@** aujourd’hui."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今日は**%@**を音声入力しました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你今天听写了 **%@**。"
-          }
-        }
-      }
-    },
-    "You've saved **%@** this year." : {
-      "comment" : "Insights summary sentence. %@ is a duration such as '3 hr'. Text between ** is shown in bold.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du hast in diesem Jahr **%@** gespart."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous avez gagné **%@** cette année."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今年は**%@**を節約しました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今年你已节省 **%@**。"
-          }
-        }
-      }
-    },
-    "You've saved **%@** with VoiceInk." : {
-      "comment" : "Insights summary sentence. %@ is a duration such as '3 hr'. Text between ** is shown in bold.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Du hast mit VoiceInk **%@** gespart."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous avez gagné **%@** avec VoiceInk."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInkで**%@**を節約しました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你已借助 VoiceInk 节省 **%@**。"
-          }
-        }
-      }
-    },
     "••••••••" : {
       "localizations" : {
         "de" : {
@@ -3521,11 +3527,111 @@
     },
     "^[%lld recording](inflect: true)" : {
       "comment" : "A summary of the number of recordings and duration for a day in the History view. The argument is the number of recordings, and the second argument is the duration.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Aufnahme"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Aufnahmen"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld enregistrement"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld enregistrements"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld件の録音"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条录音"
+          }
+        }
+      }
     },
     "^[%lld word](inflect: true)" : {
       "comment" : "A footer showing the number of words in the transcription. The argument is the number of words in the transcription.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Wort"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Wörter"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mot"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld mots"
+                }
+              }
+            }
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld語"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个词"
+          }
+        }
+      }
     },
     "↵" : {
       "localizations" : {
@@ -6167,7 +6273,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajouter de l'espace après le collage"
+            "value" : "Ajouter un espace après le collage"
           }
         },
         "ja" : {
@@ -6384,7 +6490,33 @@
     },
     "Added" : {
       "comment" : "A label for a change that was added to a transcription.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzugefügt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouté"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追加"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新增"
+          }
+        }
+      }
     },
     "Added with Choose Apps? Click ⓘ next to VoiceInk and turn on Control Your Entire Mac and All Apps." : {
       "localizations" : {
@@ -6498,35 +6630,6 @@
         }
       }
     },
-    "Affiliate" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Partnerprogramm"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affiliation"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "アフィリエイト"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "联盟计划"
-          }
-        }
-      }
-    },
     "Affiliate Program" : {
       "comment" : "Title of a resource link that opens the VoiceInk affiliate program.",
       "isCommentAutoGenerated" : true,
@@ -6568,7 +6671,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amélioration de l'IA"
+            "value" : "Amélioration par IA"
           }
         },
         "ja" : {
@@ -6872,12 +6975,7 @@
         }
       }
     },
-    "AI request" : {
-      "comment" : "A label for a chip that opens a new screen with the AI request.",
-      "isCommentAutoGenerated" : true
-    },
     "AI Request" : {
-      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7160,7 +7258,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autoriser les autorisations"
+            "value" : "Accorder les autorisations"
           }
         },
         "ja" : {
@@ -7485,35 +7583,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "API 端点必须是有效的 URL"
-          }
-        }
-      }
-    },
-    "API key" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API-Schlüssel"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Clé API"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "APIキー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API 密钥"
           }
         }
       }
@@ -8051,66 +8120,6 @@
         }
       }
     },
-    "Around %@ tokens" : {
-      "comment" : "A label that shows an estimate of the number of tokens used in an AI request.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Etwa %@ Tokens"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autour des jetons %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "約 %@ トークン"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "约 %@ 个令牌"
-          }
-        }
-      }
-    },
-    "Arrow" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pfeil"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flèche"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "矢印"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "箭头"
-          }
-        }
-      }
-    },
     "Ask" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -8307,6 +8316,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "音频设备已不可用"
+          }
+        }
+      }
+    },
+    "Audio file" : {
+      "comment" : "A label for the audio file in the History detail.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audiodatei"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fichier audio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーディオファイル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频文件"
           }
         }
       }
@@ -8636,7 +8675,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Historique des transcriptions à suppression automatique"
+            "value" : "Supprimer automatiquement l'historique des transcriptions"
           }
         },
         "ja" : {
@@ -9097,7 +9136,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Moy. latence"
+            "value" : "Latence moy."
           }
         },
         "ja" : {
@@ -9125,7 +9164,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dos"
+            "value" : "Retour"
           }
         },
         "ja" : {
@@ -9185,7 +9224,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retour à l'histoire"
+            "value" : "Retour à l'historique"
           }
         },
         "ja" : {
@@ -9544,7 +9583,33 @@
     },
     "Canceled" : {
       "comment" : "Label for a history entry that is canceled.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgebrochen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulé"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンセル済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消"
+          }
+        }
+      }
     },
     "Cannot retry: Audio file not found" : {
       "localizations" : {
@@ -9728,7 +9793,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vérifiez les mises à jour…"
+            "value" : "Rechercher les mises à jour…"
           }
         },
         "ja" : {
@@ -10292,7 +10357,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clair"
+            "value" : "Effacer"
           }
         },
         "ja" : {
@@ -10518,7 +10583,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuage"
+            "value" : "Cloud"
           }
         },
         "ja" : {
@@ -10744,7 +10809,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Intégration complète"
+            "value" : "Terminer l'intégration"
           }
         },
         "ja" : {
@@ -11126,7 +11191,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conscience du contexte"
+            "value" : "Reconnaissance du contexte"
           }
         },
         "ja" : {
@@ -11231,35 +11296,6 @@
         }
       }
     },
-    "Convert transcription output to lowercase." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transkriptionsausgabe in Kleinbuchstaben umwandeln."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Convertissez la sortie de transcription en minuscules."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文字起こし結果を小文字に変換します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将转写输出转换为小写。"
-          }
-        }
-      }
-    },
     "Copied" : {
       "localizations" : {
         "de" : {
@@ -11327,7 +11363,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copié!"
+            "value" : "Copié !"
           }
         },
         "ja" : {
@@ -11357,7 +11393,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copie"
+            "value" : "Copier"
           }
         },
         "ja" : {
@@ -11370,6 +11406,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制"
+          }
+        }
+      }
+    },
+    "Copy AI request" : {
+      "comment" : "Accessibility label for the copy button in the History info popover.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KI-Anfrage kopieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier la demande d'IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIリクエストをコピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 AI 请求"
           }
         }
       }
@@ -11458,68 +11524,32 @@
         }
       }
     },
-    "Copy text" : {
-      "comment" : "Accessibility label for a button that copies the text of a transcription.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text kopieren"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copier le texte"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "テキストをコピー"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "复制文本"
-          }
-        }
-      }
-    },
     "Copy the final text (⇧⌘C)" : {
       "comment" : "A description of the keyboard shortcut to copy the final text.",
-      "isCommentAutoGenerated" : true
-    },
-    "Copy transcript" : {
-      "comment" : "Label for a button that copies the transcript text to the clipboard.",
-      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transkript kopieren"
+            "value" : "Endgültigen Text kopieren (⇧⌘C)"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copier la transcription"
+            "value" : "Copier le texte final (⇧⌘C)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字起こしをコピー"
+            "value" : "最終テキストをコピー（⇧⌘C）"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "复制转写文本"
+            "value" : "复制最终文本（⇧⌘C）"
           }
         }
       }
@@ -11556,7 +11586,33 @@
     },
     "Copy what you said, before enhancement" : {
       "comment" : "A description of the action to copy the user's speech before it's enhanced.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieren, was du gesagt hast – vor der Verbesserung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier ce que vous avez dit, avant l'amélioration"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI補正前の発言をコピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制润色前你说的内容"
+          }
+        }
+      }
     },
     "Could not add emoji." : {
       "localizations" : {
@@ -11928,11 +11984,63 @@
     },
     "Couldn't transcribe" : {
       "comment" : "Text displayed in a journal step when transcription fails.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkription fehlgeschlagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcription impossible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしできませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法转写"
+          }
+        }
+      }
     },
     "Couldn’t transcribe" : {
       "comment" : "A title when a transcription failed.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkription fehlgeschlagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcription impossible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしできませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法转写"
+          }
+        }
+      }
     },
     "Create & Select" : {
       "localizations" : {
@@ -11992,35 +12100,6 @@
         }
       }
     },
-    "Created" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erstellt"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créé"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作成日時"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建时间"
-          }
-        }
-      }
-    },
     "Current Entries Removed" : {
       "localizations" : {
         "de" : {
@@ -12060,7 +12139,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coutume"
+            "value" : "Personnalisé"
           }
         },
         "ja" : {
@@ -12683,35 +12762,6 @@
         }
       }
     },
-    "Date" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Datum"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Date"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日付"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日期"
-          }
-        }
-      }
-    },
     "Deactivate" : {
       "localizations" : {
         "de" : {
@@ -12807,7 +12857,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Défaut"
+            "value" : "Par défaut"
           }
         },
         "ja" : {
@@ -13168,7 +13218,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mode Supprimer ?"
+            "value" : "Supprimer le mode ?"
           }
         },
         "ja" : {
@@ -13301,7 +13351,33 @@
     },
     "Delete This Transcription?" : {
       "comment" : "A confirmation dialog that appears when the user tries to delete a transcription.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Transkription löschen?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer cette transcription ?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この文字起こしを削除しますか？"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除此转写？"
+          }
+        }
+      }
     },
     "Delete transcript history and related audio files after the retention period." : {
       "comment" : "A description of the transcription cleanup feature.",
@@ -13335,33 +13411,30 @@
     },
     "Delete…" : {
       "comment" : "The text of a button that deletes a recording.",
-      "isCommentAutoGenerated" : true
-    },
-    "Deleted" : {
-      "extractionState" : "manual",
+      "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gelöscht"
+            "value" : "Löschen…"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Supprimé"
+            "value" : "Supprimer…"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "削除済み"
+            "value" : "削除…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已删除"
+            "value" : "删除…"
           }
         }
       }
@@ -13500,7 +13573,33 @@
     },
     "Deselect" : {
       "comment" : "A button that toggles selection.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auswahl aufheben"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désélectionner"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選択解除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消选择"
+          }
+        }
+      }
     },
     "Deselect All" : {
       "localizations" : {
@@ -13554,6 +13653,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "详细信息"
+          }
+        }
+      }
+    },
+    "Details (⌘I)" : {
+      "comment" : "A keyboard shortcut to display the details of a transcription.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details (⌘I)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails (⌘I)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳細（⌘I）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "详细信息（⌘I）"
           }
         }
       }
@@ -14009,35 +14138,6 @@
         }
       }
     },
-    "Direct Typing stopped. Check the text field before trying again. Your transcription is available in History." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die direkte Texteingabe wurde angehalten. Prüfe das Textfeld, bevor du es erneut versuchst. Deine Transkription ist im Verlauf verfügbar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La saisie directe a été interrompue. Vérifiez le champ de texte avant de réessayer. Votre transcription est disponible dans l’historique."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "直接入力が停止しました。もう一度試す前に入力欄を確認してください。文字起こしは履歴から確認できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "直接输入已停止。重试前请检查文本框。你的转录仍可在历史记录中找到。"
-          }
-        }
-      }
-    },
     "Disabled" : {
       "localizations" : {
         "de" : {
@@ -14105,7 +14205,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rejeter"
+            "value" : "Fermer"
           }
         },
         "ja" : {
@@ -14133,7 +14233,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ignorer l'enregistreur"
+            "value" : "Fermer l'enregistreur"
           }
         },
         "ja" : {
@@ -14217,7 +14317,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ignorer l'enregistreur VoiceInk"
+            "value" : "Fermer l'enregistreur VoiceInk"
           }
         },
         "ja" : {
@@ -14359,7 +14459,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fait"
+            "value" : "Terminé"
           }
         },
         "ja" : {
@@ -14854,35 +14954,6 @@
         }
       }
     },
-    "Duration" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dauer"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Durée"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "長さ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "时长"
-          }
-        }
-      }
-    },
     "During recording, press Option + 1-9 to switch modes quickly." : {
       "localizations" : {
         "de" : {
@@ -15175,7 +15246,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mode édition"
+            "value" : "Modifier le mode"
           }
         },
         "ja" : {
@@ -15473,35 +15544,6 @@
         }
       }
     },
-    "Enabled" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aktiviert"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activé"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "オン"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已启用"
-          }
-        }
-      }
-    },
     "Endpoint must use HTTPS (plain HTTP is allowed only for localhost)" : {
       "comment" : "Error message when the endpoint URL is not using HTTPS.",
       "isCommentAutoGenerated" : true,
@@ -15621,7 +15663,33 @@
     },
     "Enhance again" : {
       "comment" : "A button to re-enhance a transcription.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut verbessern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Améliorer à nouveau"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度AI補正"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新润色"
+          }
+        }
+      }
     },
     "Enhanced" : {
       "localizations" : {
@@ -15651,37 +15719,6 @@
         }
       }
     },
-    "Enhanced transcription" : {
-      "comment" : "A label for a transcription that has been enhanced.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verbesserte Transkription"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transcription améliorée"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI補正後の文字起こし"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "增强后的转录"
-          }
-        }
-      }
-    },
     "Enhancement" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -15694,7 +15731,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Renforcement"
+            "value" : "Amélioration"
           }
         },
         "ja" : {
@@ -15713,7 +15750,33 @@
     },
     "Enhancement failed" : {
       "comment" : "Label for a history entry with an enhancement that failed.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbesserung fehlgeschlagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec de l'amélioration"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI補正に失敗しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色失败"
+          }
+        }
+      }
     },
     "Enhancement failed: %@" : {
       "localizations" : {
@@ -15739,6 +15802,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "润色失败：%@"
+          }
+        }
+      }
+    },
+    "Enhancement model" : {
+      "comment" : "Name of the model used for enhancing the transcription.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbesserungsmodell"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modèle d'amélioration"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI補正モデル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色模型"
           }
         }
       }
@@ -15885,8 +15978,9 @@
         }
       }
     },
-    "Enhancement Time" : {
-      "extractionState" : "stale",
+    "Enhancement time" : {
+      "comment" : "Label for the time it took to run the enhancement model.",
+      "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -15925,7 +16019,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Améliorer"
+            "value" : "Amélioration en cours"
           }
         },
         "ja" : {
@@ -15953,7 +16047,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Améliorer l'enregistrement"
+            "value" : "Amélioration de l'enregistrement"
           }
         },
         "ja" : {
@@ -16001,7 +16095,33 @@
     },
     "Enhancing…" : {
       "comment" : "Text for the \"Enhancing…\" button in the HistoryCardSheet.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird verbessert…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amélioration…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI補正中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在润色…"
+          }
+        }
+      }
     },
     "Enter a model ID for AI enhancement." : {
       "comment" : "A description of the error that occurs when an AI enhancement model is not selected.",
@@ -16113,35 +16233,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "输入要替换的词语或短语（多个用逗号分隔）"
-          }
-        }
-      }
-    },
-    "Enter your" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gib deinen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrez votre"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "入力："
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "输入你的"
           }
         }
       }
@@ -16271,7 +16362,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "S'échapper"
+            "value" : "Échap"
           }
         },
         "ja" : {
@@ -16712,7 +16803,33 @@
     },
     "Failed" : {
       "comment" : "Label for a history entry with a failed state.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlgeschlagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失敗"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失败"
+          }
+        }
+      }
     },
     "Failed to add '%@': %@" : {
       "localizations" : {
@@ -18421,11 +18538,63 @@
     },
     "Hide" : {
       "comment" : "A button title that hides the user's original text.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausblenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隠す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏"
+          }
+        }
+      }
     },
     "Hide changes" : {
       "comment" : "A button title that hides the changes made to the transcription.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen ausblenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer les modifications"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を隠す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏更改"
+          }
+        }
+      }
     },
     "Hide Dock Icon" : {
       "localizations" : {
@@ -18455,37 +18624,32 @@
         }
       }
     },
-    "Hide request" : {
-      "comment" : "A button title that hides the AI request.",
-      "isCommentAutoGenerated" : true
-    },
-    "Hide transcription info" : {
-      "comment" : "A button that hides transcription information.",
-      "extractionState" : "stale",
+    "Hides the AI request." : {
+      "comment" : "A hint that appears when the user taps the button to hide the AI request.",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Transkriptionsinformationen ausblenden"
+            "value" : "Blendet die KI-Anfrage aus."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masquer les informations de transcription"
+            "value" : "Masque la demande d'IA."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文字起こしの情報を隠す"
+            "value" : "AIリクエストを隠します。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隐藏转录信息"
+            "value" : "隐藏 AI 请求。"
           }
         }
       }
@@ -18531,7 +18695,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Histoire"
+            "value" : "Historique"
           }
         },
         "ja" : {
@@ -19562,35 +19726,6 @@
         }
       }
     },
-    "Info" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Info"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Informations"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "情報"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "信息"
-          }
-        }
-      }
-    },
     "Input %u" : {
       "comment" : "Audio input channel selection.",
       "localizations" : {
@@ -19721,7 +19856,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Informations verrouillées"
+            "value" : "Statistiques verrouillées"
           }
         },
         "ja" : {
@@ -19751,7 +19886,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Période de réflexion"
+            "value" : "Période des statistiques"
           }
         },
         "ja" : {
@@ -19767,10 +19902,6 @@
           }
         }
       }
-    },
-    "Instructions" : {
-      "comment" : "A label for the instructions part of the AI request.",
-      "isCommentAutoGenerated" : true
     },
     "Interface" : {
       "localizations" : {
@@ -20094,7 +20225,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rejoignez Discorde"
+            "value" : "Rejoindre Discord"
           }
         },
         "ja" : {
@@ -20550,7 +20681,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apprendre encore plus"
+            "value" : "En savoir plus"
           }
         },
         "ja" : {
@@ -20670,6 +20801,36 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "Length" : {
+      "comment" : "Label for the transcription duration.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Länge"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durée"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "長さ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时长"
           }
         }
       }
@@ -20967,7 +21128,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Autorisé"
+            "value" : "Sous licence"
           }
         },
         "ja" : {
@@ -21083,7 +21244,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lumière"
+            "value" : "Clair"
           }
         },
         "ja" : {
@@ -21214,10 +21375,7 @@
     },
     "Load more" : {
       "comment" : "A button that loads more content.",
-      "isCommentAutoGenerated" : true
-    },
-    "Load More" : {
-      "extractionState" : "stale",
+      "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -21388,7 +21546,33 @@
     },
     "Loading…" : {
       "comment" : "A placeholder text that appears when loading more data.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird geladen…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "読み込み中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在载入…"
+          }
+        }
+      }
     },
     "Local" : {
       "localizations" : {
@@ -21401,7 +21585,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Locale"
+            "value" : "Local"
           }
         },
         "ja" : {
@@ -21774,7 +21958,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fermé"
+            "value" : "Verrouillé"
           }
         },
         "ja" : {
@@ -21830,7 +22014,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Minuscules et Coller"
+            "value" : "Coller en minuscules"
           }
         },
         "ja" : {
@@ -22224,10 +22408,6 @@
         }
       }
     },
-    "Message" : {
-      "comment" : "A label for the user's message in the AI request.",
-      "isCommentAutoGenerated" : true
-    },
     "Microphone" : {
       "localizations" : {
         "de" : {
@@ -22297,7 +22477,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clic du milieu"
+            "value" : "Clic central"
           }
         },
         "ja" : {
@@ -22508,35 +22688,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模式快捷键"
-          }
-        }
-      }
-    },
-    "Mode:" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modus:"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mode:"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モード："
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模式："
           }
         }
       }
@@ -22792,64 +22943,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "模型设置"
-          }
-        }
-      }
-    },
-    "models" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modelle"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "modèles"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "モデル"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "模型"
-          }
-        }
-      }
-    },
-    "models available" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modelle verfügbar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "modèles disponibles"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "個のモデルが利用可能"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "个可用模型"
           }
         }
       }
@@ -23291,7 +23384,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pomme native"
+            "value" : "Apple natif"
           }
         },
         "ja" : {
@@ -23395,7 +23488,33 @@
     },
     "Newer recording" : {
       "comment" : "A hint for the user that they can swipe to see a newer recording.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuere Aufnahme"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement plus récent"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい録音"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "较新的录音"
+          }
+        }
+      }
     },
     "Next" : {
       "extractionState" : "manual",
@@ -23683,7 +23802,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun calendrier d'amélioration"
+            "value" : "Aucune durée d'amélioration"
           }
         },
         "ja" : {
@@ -24642,7 +24761,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucun horaire de transcription"
+            "value" : "Aucune durée de transcription"
           }
         },
         "ja" : {
@@ -24912,35 +25031,6 @@
         }
       }
     },
-    "None selected" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nichts ausgewählt"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun sélectionné"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未選択"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未选择"
-          }
-        }
-      }
-    },
     "Not configured" : {
       "localizations" : {
         "de" : {
@@ -25151,7 +25241,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Entailler"
+            "value" : "Encoche"
           }
         },
         "ja" : {
@@ -25223,10 +25313,6 @@
           }
         }
       }
-    },
-    "Nothing recorded in this mode" : {
-      "comment" : "A message displayed when the user has not recorded anything in a specific mode.",
-      "isCommentAutoGenerated" : true
     },
     "Nothing dictated in the last 7 days." : {
       "comment" : "A description of the experience when the user has not dictated in the last 7 days.",
@@ -25344,6 +25430,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天还没有听写内容。"
+          }
+        }
+      }
+    },
+    "Nothing recorded in this mode" : {
+      "comment" : "A message displayed when the user has not recorded anything in a specific mode.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In diesem Modus wurde noch nichts aufgenommen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun enregistrement dans ce mode"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このモードの録音はありません"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此模式下还没有录音"
           }
         }
       }
@@ -25468,37 +25584,6 @@
         }
       }
     },
-    "Offers word replacements on your Mac. Add a suggestion to keep it, or dismiss it." : {
-      "comment" : "Explains local Auto Learn suggestions in the information tip.",
-      "extractionState" : "manual",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schlägt Wortersetzungen auf deinem Mac vor. Füge einen Vorschlag hinzu, um ihn zu speichern, oder verwerfe ihn."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Propose des remplacements de mots sur votre Mac. Ajoutez une suggestion pour la conserver, ou ignorez-la."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mac 上で自動置換の候補を提案します。残したい候補は追加し、不要なものは無視してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在你的 Mac 上提供词语替换建议。添加建议以保存，或将其忽略。"
-          }
-        }
-      }
-    },
     "OK" : {
       "localizations" : {
         "de" : {
@@ -25510,7 +25595,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "D'ACCORD"
+            "value" : "OK"
           }
         },
         "ja" : {
@@ -25529,7 +25614,33 @@
     },
     "Older recording" : {
       "comment" : "A button that triggers the action for the older recording.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ältere Aufnahme"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistrement plus ancien"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "古い録音"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "较早的录音"
+          }
+        }
+      }
     },
     "Ollama request timed out" : {
       "localizations" : {
@@ -25800,7 +25911,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ouvrir les performances du modèle détaillé"
+            "value" : "Ouvrir les performances détaillées des modèles"
           }
         },
         "ja" : {
@@ -25819,11 +25930,63 @@
     },
     "Open details" : {
       "comment" : "The accessibility label for the button that opens the transcription details.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les détails"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳細を開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开详细信息"
+          }
+        }
+      }
     },
     "Open Details" : {
       "comment" : "The text of a button that opens the details of a history item.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details öffnen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les détails"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "詳細を開く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开详细信息"
+          }
+        }
+      }
     },
     "Open Modes settings" : {
       "comment" : "A button that opens the Modes settings.",
@@ -25838,7 +26001,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Paramètres des modes ouverts"
+            "value" : "Ouvrir les paramètres des modes"
           }
         },
         "ja" : {
@@ -25955,7 +26118,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Source ouverte"
+            "value" : "Open source"
           }
         },
         "ja" : {
@@ -26083,37 +26246,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开详情面板"
-          }
-        }
-      }
-    },
-    "Opens transcription details." : {
-      "comment" : "A hint for a button that opens transcription details.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Öffnet die Transkriptionsdetails"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvre les détails de la transcription"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文字起こしの詳細を開きます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打开转录详情"
           }
         }
       }
@@ -26258,37 +26390,6 @@
         }
       }
     },
-    "Original transcription" : {
-      "comment" : "A label for a transcription that is not enhanced.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Originaltranskription"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transcription originale"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "元の文字起こし"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "原始转录"
-          }
-        }
-      }
-    },
     "Original:" : {
       "localizations" : {
         "de" : {
@@ -26328,7 +26429,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sortir"
+            "value" : "Sortie"
           }
         },
         "ja" : {
@@ -26545,37 +26646,6 @@
         }
       }
     },
-    "Paste enhanced text when available, otherwise paste the original transcription" : {
-      "comment" : "A help message for the paste button.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verbesserten Text einfügen, falls verfügbar, andernfalls die Originaltranskription"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Collez le texte amélioré lorsqu'il est disponible, sinon collez la transcription originale"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI補正済みのテキストがあればそれを貼り付け、なければ元の文字起こしを貼り付けます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有增强文本时粘贴增强文本，否则粘贴原始转录"
-          }
-        }
-      }
-    },
     "Paste Last Enhanced Transcription" : {
       "localizations" : {
         "de" : {
@@ -26699,7 +26769,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Méthode Coller"
+            "value" : "Méthode de collage"
           }
         },
         "ja" : {
@@ -26748,7 +26818,33 @@
     },
     "Paste the final text where you were typing (↵)" : {
       "comment" : "A keyboard shortcut to paste the final text where you were typing.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endgültigen Text dort einfügen, wo du geschrieben hast (↵)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coller le texte final là où vous écriviez (↵)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力していた場所に最終テキストを貼り付け（↵）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将最终文本粘贴到你刚才输入的位置（↵）"
+          }
+        }
+      }
     },
     "Pasting" : {
       "localizations" : {
@@ -26761,7 +26857,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coller"
+            "value" : "Collage"
           }
         },
         "ja" : {
@@ -26901,15 +26997,93 @@
     },
     "Pick a mode and transcribe again" : {
       "comment" : "A description of the transcription process.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modus auswählen und erneut transkribieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un mode et retranscrivez"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モードを選んでもう一度文字起こし"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择模式并重新转写"
+          }
+        }
+      }
     },
     "Pick a prompt and enhance" : {
       "comment" : "A prompt for the user to choose a prompt to enhance the transcription.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prompt auswählen und verbessern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une invite et améliorez"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "プロンプトを選んでAI補正"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择提示词并润色"
+          }
+        }
+      }
     },
     "Pick another mode, or All." : {
       "comment" : "A description of the empty state when the user has not selected a mode.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen anderen Modus oder „Alle“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un autre mode, ou « Tous »."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "別のモードか「すべて」を選んでください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择其他模式，或选择“全部”。"
+          }
+        }
+      }
     },
     "Pick the microphone VoiceInk should use for recordings." : {
       "localizations" : {
@@ -27252,35 +27426,6 @@
         }
       }
     },
-    "Press your shortcut, ask the question, then press it again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drücke dein Tastenkürzel, stelle die Frage und drücke dann erneut."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appuyez sur votre raccourci, posez la question, puis appuyez à nouveau dessus."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ショートカットを押して質問を話し、もう一度ショートカットを押してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按下快捷键，提出问题，然后再次按下。"
-          }
-        }
-      }
-    },
     "Press your shortcut, read the sample text, then press it again." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -27321,7 +27466,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modèle de préchauffage (expérimental)"
+            "value" : "Préchauffer le modèle (expérimental)"
           }
         },
         "ja" : {
@@ -27548,7 +27693,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rapide"
+            "value" : "Invite"
           }
         },
         "ja" : {
@@ -27719,7 +27864,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pousser pour parler"
+            "value" : "Appuyer pour parler"
           }
         },
         "ja" : {
@@ -27973,7 +28118,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "TENDRE LA MAIN"
+            "value" : "NOUS CONTACTER"
           }
         },
         "ja" : {
@@ -28249,7 +28394,33 @@
     },
     "Recorded" : {
       "comment" : "Title of the first step in the transcription timeline.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufgenommen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enregistré"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已录音"
+          }
+        }
+      }
     },
     "Recorder Cancel" : {
       "localizations" : {
@@ -28262,7 +28433,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enregistreur Annuler"
+            "value" : "Annuler l'enregistrement"
           }
         },
         "ja" : {
@@ -28402,7 +28573,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enregistrement des sons"
+            "value" : "Sons d'enregistrement"
           }
         },
         "ja" : {
@@ -28572,7 +28743,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rafraîchissant"
+            "value" : "Actualisation"
           }
         },
         "ja" : {
@@ -29047,7 +29218,33 @@
     },
     "Removed" : {
       "comment" : "A label describing a change that was removed.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimé"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "削除"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除"
+          }
+        }
+      }
     },
     "Removed %@ and %@." : {
       "localizations" : {
@@ -29094,7 +29291,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modes de réorganisation"
+            "value" : "Réorganiser les modes"
           }
         },
         "ja" : {
@@ -29971,7 +30168,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retarder la reprise"
+            "value" : "Délai de reprise"
           }
         },
         "ja" : {
@@ -30040,37 +30237,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新转写此音频"
-          }
-        }
-      }
-    },
-    "Retranscribe with the selected mode" : {
-      "comment" : "A help label for the retry button.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mit dem ausgewählten Modus erneut transkribieren"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retranscrire avec le mode sélectionné"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選択したモードでもう一度文字起こし"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用所选模式重新转录"
           }
         }
       }
@@ -30389,7 +30555,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Récrire"
+            "value" : "Réécrire"
           }
         },
         "ja" : {
@@ -30755,7 +30921,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Économie"
+            "value" : "Enregistrement"
           }
         },
         "ja" : {
@@ -31000,97 +31166,32 @@
         }
       }
     },
-    "seconds" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sekunden"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "secondes"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "秒"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "秒"
-          }
-        }
-      }
-    },
     "Select" : {
       "comment" : "A button that toggles selection.",
-      "isCommentAutoGenerated" : true
-    },
-    "Select a mode and retranscribe" : {
-      "comment" : "A description of the action to select a mode and retranscribe.",
-      "extractionState" : "stale",
       "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modus auswählen und erneut transkribieren"
+            "value" : "Auswählen"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sélectionnez un mode et retranscrivez"
+            "value" : "Sélectionner"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "モードを選んでもう一度文字起こし"
+            "value" : "選択"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "选择模式并重新转录"
-          }
-        }
-      }
-    },
-    "Select a prompt and enhance" : {
-      "comment" : "A description of the action of selecting a prompt to enhance a transcription.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prompt auswählen und verbessern"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sélectionnez une invite et améliorez"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "プロンプトを選んでAI補正"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择提示词并增强"
+            "value" : "选择"
           }
         }
       }
@@ -31177,35 +31278,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全选"
-          }
-        }
-      }
-    },
-    "Select all text, press your shortcut, read the sample text aloud, then press it again." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gesamten Text auswählen, Tastenkürzel drücken, Beispieltext laut vorlesen, dann erneut drücken."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sélectionnez tout le texte, appuyez sur votre raccourci, lisez l'exemple de texte à haute voix, puis appuyez à nouveau dessus."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "テキストをすべて選択してショートカットを押し、サンプルテキストを読み上げてから、もう一度ショートカットを押してください。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选中所有文本，按下快捷键，朗读示例文本，然后再次按下。"
           }
         }
       }
@@ -31521,66 +31593,6 @@
         }
       }
     },
-    "Select transcription" : {
-      "comment" : "A toggle that allows the user to select a transcription.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transkription auswählen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sélectionner la transcription"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文字起こしを選択"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择转录"
-          }
-        }
-      }
-    },
-    "selected" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ausgewählt"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "choisi"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "選択中"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已选中"
-          }
-        }
-      }
-    },
     "Selected Microphone" : {
       "localizations" : {
         "de" : {
@@ -31661,37 +31673,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选中的文本"
-          }
-        }
-      }
-    },
-    "Selects this transcription. Double-click to paste." : {
-      "comment" : "A hint for the user on how to interact with this view.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wählt diese Transkription aus. Doppelklicke zum Einfügen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sélectionne cette transcription. Double-cliquez pour coller."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この文字起こしを選択します。ダブルクリックで貼り付けます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "选择此转录。双击即可粘贴。"
           }
         }
       }
@@ -31834,35 +31815,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "服务器错误（%d）。请稍后重试或联系支持人员。"
-          }
-        }
-      }
-    },
-    "Server:" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Server:"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serveur:"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "サーバー："
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "服务器："
           }
         }
       }
@@ -32592,7 +32544,33 @@
     },
     "Show changes" : {
       "comment" : "A toggle to show the changes made to the transcription.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les modifications"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "変更を表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示更改"
+          }
+        }
+      }
     },
     "Show Dock Icon" : {
       "localizations" : {
@@ -32680,71 +32658,35 @@
         }
       }
     },
-    "Show recording in Finder" : {
-      "comment" : "A help label for the button that shows a recording in Finder.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aufnahme im Finder anzeigen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher l'enregistrement dans le Finder"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "録音をFinderで表示"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在“访达”中显示录音"
-          }
-        }
-      }
-    },
-    "Show transcription info" : {
-      "comment" : "A label for a button that shows transcription information.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transkriptionsinformationen anzeigen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher les informations de transcription"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文字起こしの情報を表示"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "显示转录信息"
-          }
-        }
-      }
-    },
     "Showing the latest %lld" : {
       "comment" : "A footer in the history view showing the number of items shown. The argument is the number of items shown in the history view.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die neuesten %lld werden angezeigt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affichage des %lld plus récentes"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新の%lld件を表示中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示最近 %lld 条"
+          }
+        }
+      }
     },
     "Shows live text while recording with realtime models." : {
       "extractionState" : "manual",
@@ -32771,6 +32713,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用实时模型录音时显示实时文本。"
+          }
+        }
+      }
+    },
+    "Shows the AI request." : {
+      "comment" : "A hint for the user that shows the AI request.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die KI-Anfrage an."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche la demande d'IA."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AIリクエストを表示します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 AI 请求。"
           }
         }
       }
@@ -32859,35 +32831,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跳过"
-          }
-        }
-      }
-    },
-    "Skip API Setup" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API-Einrichtung überspringen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ignorer la configuration de l'API"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "API設定をスキップ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "跳过 API 设置"
           }
         }
       }
@@ -33472,7 +33415,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Étoile sur GitHub"
+            "value" : "Mettre une étoile sur GitHub"
           }
         },
         "ja" : {
@@ -33671,7 +33614,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Démarrer le son"
+            "value" : "Son de démarrage"
           }
         },
         "ja" : {
@@ -33811,7 +33754,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Arrêter le son"
+            "value" : "Son d'arrêt"
           }
         },
         "ja" : {
@@ -34369,8 +34312,9 @@
         }
       }
     },
-    "System Prompt" : {
-      "extractionState" : "stale",
+    "System prompt" : {
+      "comment" : "A label for the system's prompt in the AI request.",
+      "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -34609,7 +34553,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Essai…"
+            "value" : "Test…"
           }
         },
         "ja" : {
@@ -34972,7 +34916,33 @@
     },
     "The audio for this recording wasn't kept." : {
       "comment" : "A message that appears when the audio for a transcription isn't",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Audio dieser Aufnahme wurde nicht aufbewahrt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'audio de cet enregistrement n'a pas été conservé."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この録音の音声は保存されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此录音的音频未保留。"
+          }
+        }
+      }
     },
     "The audio format is not supported" : {
       "localizations" : {
@@ -35004,11 +34974,63 @@
     },
     "The audio was kept, so you can try again." : {
       "comment" : "A description of the transcription of a recording.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Audio wurde aufbewahrt, du kannst es also erneut versuchen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'audio a été conservé, vous pouvez donc réessayer."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声は保存されているので、もう一度試せます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频已保留，你可以重试。"
+          }
+        }
+      }
     },
     "The audio wasn't kept, so it can't be transcribed again." : {
       "comment" : "A message that appears when the audio isn't kept, so the transcription can't be done again.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Audio wurde nicht aufbewahrt und kann daher nicht erneut transkribiert werden."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'audio n'a pas été conservé, il ne peut donc pas être retranscrit."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声が保存されていないため、もう一度文字起こしできません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频未保留，因此无法重新转写。"
+          }
+        }
+      }
     },
     "The Auto-Learn model returned an invalid response. Corrections remain queued for review." : {
       "comment" : "Error message displayed when the Auto-Learn model returns an invalid response.",
@@ -35233,7 +35255,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le magnifique Gatsby"
+            "value" : "Gatsby le Magnifique"
           }
         },
         "ja" : {
@@ -35760,7 +35782,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pensée"
+            "value" : "Réflexion"
           }
         },
         "ja" : {
@@ -36253,35 +36275,6 @@
         }
       }
     },
-    "This will remove your" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dadurch wird dein"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cela supprimera votre"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "次のものを削除します："
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这将移除你的"
-          }
-        }
-      }
-    },
     "This will remove your %@ API key. You can add it again later." : {
       "localizations" : {
         "de" : {
@@ -36350,7 +36343,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Temps mort"
+            "value" : "Délai d'expiration"
           }
         },
         "ja" : {
@@ -36567,37 +36560,6 @@
         }
       }
     },
-    "Token count is estimated from the request text." : {
-      "comment" : "A tooltip that describes the token count.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Token-Anzahl wird aus dem Anfragetext geschätzt."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le nombre de jetons est estimé à partir du texte de la demande."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "トークン数は送信したテキストから推定しています。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "令牌数量根据请求文本估算。"
-          }
-        }
-      }
-    },
     "Tokens" : {
       "comment" : "Label for the unit of measurement for the number of tokens.",
       "isCommentAutoGenerated" : true,
@@ -36716,14 +36678,6 @@
         }
       }
     },
-    "Transcribe again" : {
-      "comment" : "Text for the transcribe again button in the history card.",
-      "isCommentAutoGenerated" : true
-    },
-    "Transcribed" : {
-      "comment" : "Transcription status when the transcription is complete.",
-      "isCommentAutoGenerated" : true
-    },
     "Transcribe %@" : {
       "comment" : "The first argument is the average transcription latency. The argument is the average enhancement share.",
       "isCommentAutoGenerated" : true,
@@ -36750,6 +36704,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "转写 %@"
+          }
+        }
+      }
+    },
+    "Transcribe again" : {
+      "comment" : "Text for the transcribe again button in the history card.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut transkribieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retranscrire"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度文字起こし"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新转写"
+          }
+        }
+      }
+    },
+    "Transcribed" : {
+      "comment" : "Transcription status when the transcription is complete.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkribiert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcrit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こし済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已转写"
           }
         }
       }
@@ -36784,7 +36798,33 @@
     },
     "Transcribing again…" : {
       "comment" : "A description of the transcription process.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird erneut transkribiert…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle transcription…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度文字起こし中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在重新转写…"
+          }
+        }
+      }
     },
     "Transcribing recording" : {
       "localizations" : {
@@ -36797,7 +36837,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enregistrement de transcription"
+            "value" : "Transcription de l'enregistrement"
           }
         },
         "ja" : {
@@ -36845,7 +36885,33 @@
     },
     "Transcribing…" : {
       "comment" : "Text for the transcribe again button when the transcription is being transcribed.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird transkribiert…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transcription…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こし中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在转写…"
+          }
+        }
+      }
     },
     "Transcript Cleanup" : {
       "localizations" : {
@@ -36871,37 +36937,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "转写记录清理"
-          }
-        }
-      }
-    },
-    "Transcript from %@" : {
-      "comment" : "A row in the dashboard's recent transcripts section. The first argument is the string “%1$arg • %2$arg”. The second argument is a preview of the transcript's content.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transkript von %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transcription de %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ の文字起こし"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "来自 %@ 的转写"
           }
         }
       }
@@ -36960,37 +36995,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "转写"
-          }
-        }
-      }
-    },
-    "Transcription Details" : {
-      "comment" : "A label displayed above the transcription details.",
-      "extractionState" : "stale",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transkriptionsdetails"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Détails de la transcription"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文字起こしの詳細"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "转录详情"
           }
         }
       }
@@ -37135,6 +37139,36 @@
         }
       }
     },
+    "Transcription model" : {
+      "comment" : "Name of the transcription model used for the transcription.",
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Transkriptionsmodell"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modèle de transcription"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしモデル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转写模型"
+          }
+        }
+      }
+    },
     "Transcription Model" : {
       "localizations" : {
         "de" : {
@@ -37219,8 +37253,9 @@
         }
       }
     },
-    "Transcription Time" : {
-      "extractionState" : "stale",
+    "Transcription time" : {
+      "comment" : "Label for the time it took to transcribe the audio.",
+      "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -37504,7 +37539,33 @@
     },
     "Try again" : {
       "comment" : "A button title that triggers the enhancement again.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度試す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
+          }
+        }
+      }
     },
     "Try another search term." : {
       "comment" : "A description of the empty state when there are no matching transcriptions.",
@@ -38263,8 +38324,9 @@
         }
       }
     },
-    "User Message" : {
-      "extractionState" : "stale",
+    "User message" : {
+      "comment" : "A label for the user's message in the AI request.",
+      "isCommentAutoGenerated" : true,
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -38644,7 +38706,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher les informations du tableau de bord"
+            "value" : "Afficher les statistiques du tableau de bord"
           }
         },
         "ja" : {
@@ -38702,7 +38764,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afficher les informations"
+            "value" : "Afficher les statistiques"
           }
         },
         "ja" : {
@@ -38827,35 +38889,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "词汇可帮助受支持的转写模型和 AI 润色保留重要的人名、专业术语和特殊拼写。"
-          }
-        }
-      }
-    },
-    "Vocabulary Words" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vokabular-Wörter"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mots de vocabulaire"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "登録単語"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "词汇"
           }
         }
       }
@@ -39491,7 +39524,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modes d'encre vocale"
+            "value" : "Modes VoiceInk"
           }
         },
         "ja" : {
@@ -39719,7 +39752,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enregistreur VoiceInk rejeté"
+            "value" : "Enregistreur VoiceInk fermé"
           }
         },
         "ja" : {
@@ -40055,7 +40088,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voicing, encre vocale"
+            "value" : "Voicing, Voice ink"
           }
         },
         "ja" : {
@@ -40083,7 +40116,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Voicing, encre vocale, voix"
+            "value" : "Voicing, Voice ink, Voiceing"
           }
         },
         "ja" : {
@@ -40111,7 +40144,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En attendant"
+            "value" : "En attente"
           }
         },
         "ja" : {
@@ -40158,7 +40191,34 @@
         }
       }
     },
-    "What you said" : {},
+    "What you said" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was du gesagt hast"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce que vous avez dit"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話した内容"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你说的内容"
+          }
+        }
+      }
+    },
     "Where you use VoiceInk" : {
       "comment" : "The title of the section that shows the apps the user uses the most.",
       "isCommentAutoGenerated" : true,
@@ -40447,35 +40507,6 @@
         }
       }
     },
-    "Words" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wörter"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mots"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "語数"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "词数"
-          }
-        }
-      }
-    },
     "Write an Email" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -40516,7 +40547,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Écrire des instructions rapides"
+            "value" : "Écrire les instructions de l'invite"
           }
         },
         "ja" : {
@@ -40535,7 +40566,33 @@
     },
     "Yesterday" : {
       "comment" : "A label for the day yesterday.",
-      "isCommentAutoGenerated" : true
+      "isCommentAutoGenerated" : true,
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestern"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨日"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "昨天"
+          }
+        }
+      }
     },
     "You Control It" : {
       "extractionState" : "manual",
@@ -40562,6 +40619,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "由你掌控"
+          }
+        }
+      }
+    },
+    "You dictated **%@ less** than the 7 days before." : {
+      "comment" : "Insights summary sentence. %@ is a percentage. Text between ** is shown in bold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast **%@ weniger** diktiert als in den 7 Tagen davor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez dicté **%@ de moins** que les 7 jours précédents."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去7日間の音声入力量は、前の7日間より**%@少なく**なりました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过去 7 天的听写量比前 7 天**少 %@**。"
+          }
+        }
+      }
+    },
+    "You dictated **%@ more** than the 7 days before." : {
+      "comment" : "Insights summary sentence. %@ is a percentage. Text between ** is shown in bold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast **%@ mehr** diktiert als in den 7 Tagen davor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez dicté **%@ de plus** que les 7 jours précédents."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去7日間の音声入力量は、前の7日間より**%@多く**なりました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过去 7 天的听写量比前 7 天**多 %@**。"
+          }
+        }
+      }
+    },
+    "You dictated **%@** in the last 7 days." : {
+      "comment" : "Insights summary sentence. %@ is a word count such as '1,234 words'. Text between ** is shown in bold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast in den letzten 7 Tagen **%@** diktiert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez dicté **%@** ces 7 derniers jours."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去7日間で**%@**を音声入力しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过去 7 天，你听写了 **%@**。"
+          }
+        }
+      }
+    },
+    "You dictated **about as much** as the 7 days before." : {
+      "comment" : "Insights summary sentence comparing words dictated with the previous 7 days. Text between ** is shown in bold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast **etwa so viel** diktiert wie in den 7 Tagen davor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez dicté **à peu près autant** que les 7 jours précédents."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去7日間の音声入力量は、前の7日間と**ほぼ同じ**でした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过去 7 天的听写量与前 7 天**大致相同**。"
           }
         }
       }
@@ -40672,6 +40845,93 @@
         }
       }
     },
+    "You saved **%@** in the last 30 days." : {
+      "comment" : "Insights summary sentence. %@ is a duration such as '3 hr'. Text between ** is shown in bold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast in den letzten 30 Tagen **%@** gespart."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez gagné **%@** ces 30 derniers jours."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去30日間で**%@**を節約しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过去 30 天，你节省了 **%@**。"
+          }
+        }
+      }
+    },
+    "You saved **%1$@** in the last 30 days, %2$@ less than the 30 days before." : {
+      "comment" : "Insights summary sentence. %1$@ is a duration such as '3 hr', %2$@ is a percentage. Text between ** is shown in bold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast in den letzten 30 Tagen **%1$@** gespart, %2$@ weniger als in den 30 Tagen davor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez gagné **%1$@** ces 30 derniers jours, soit %2$@ de moins que les 30 jours précédents."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去30日間で**%1$@**を節約しました。前の30日間より%2$@減っています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过去 30 天，你节省了 **%1$@**，比前 30 天少 %2$@。"
+          }
+        }
+      }
+    },
+    "You saved **%1$@** in the last 30 days, %2$@ more than the 30 days before." : {
+      "comment" : "Insights summary sentence. %1$@ is a duration such as '3 hr', %2$@ is a percentage. Text between ** is shown in bold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast in den letzten 30 Tagen **%1$@** gespart, %2$@ mehr als in den 30 Tagen davor."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez gagné **%1$@** ces 30 derniers jours, soit %2$@ de plus que les 30 jours précédents."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "過去30日間で**%1$@**を節約しました。前の30日間より%2$@増えています。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过去 30 天，你节省了 **%1$@**，比前 30 天多 %2$@。"
+          }
+        }
+      }
+    },
     "You'll see the introduction screens again the next time you launch the app." : {
       "localizations" : {
         "de" : {
@@ -40756,6 +41016,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你本周状态很好。继续保持进展。"
+          }
+        }
+      }
+    },
+    "You've dictated **%@** today." : {
+      "comment" : "Insights summary sentence. %@ is a word count such as '1,234 words'. Text between ** is shown in bold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast heute **%@** diktiert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez dicté **%@** aujourd’hui."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今日は**%@**を音声入力しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你今天听写了 **%@**。"
+          }
+        }
+      }
+    },
+    "You've saved **%@** this year." : {
+      "comment" : "Insights summary sentence. %@ is a duration such as '3 hr'. Text between ** is shown in bold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast in diesem Jahr **%@** gespart."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez gagné **%@** cette année."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年は**%@**を節約しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今年你已节省 **%@**。"
+          }
+        }
+      }
+    },
+    "You've saved **%@** with VoiceInk." : {
+      "comment" : "Insights summary sentence. %@ is a duration such as '3 hr'. Text between ** is shown in bold.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast mit VoiceInk **%@** gespart."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez gagné **%@** avec VoiceInk."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInkで**%@**を節約しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已借助 VoiceInk 节省 **%@**。"
           }
         }
       }
@@ -41095,7 +41442,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ton nom"
+            "value" : "votre nom"
           }
         },
         "ja" : {

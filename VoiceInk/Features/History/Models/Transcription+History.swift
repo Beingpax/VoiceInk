@@ -35,7 +35,8 @@ extension Transcription {
         return value.isValidEmoji ? .emoji(value) : .symbol(value)
     }
 
-    private var enhancedHistoryText: String? {
+    /// The enhanced text, or nil when there is none or enhancement failed.
+    var enhancedHistoryText: String? {
         guard let enhancedText = historyEnhancementDetailText else { return nil }
 
         let normalizedLowercasedText = enhancedText
