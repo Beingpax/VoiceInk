@@ -2,44 +2,60 @@ import SwiftUI
 
 struct DashboardInsightsView: View {
     @Binding var selectedPeriod: DashboardInsightPeriod
-    let dailyActivityPoints: [DashboardProductivityPoint]
-    let allTimeDailyActivityPoints: [DashboardProductivityPoint]
-    let peakHoursSummary: DashboardPeakHoursSummary
-    let isPeakHoursLocked: Bool
-    let timeSavedSummary: DashboardTimeSavedSummary
-    let modelUsage: ModelUsageSummary
-    let modelPerformanceSummaries: [ModelPerformanceSummary]
+    let summary: DashboardStatsSummary
     let onBack: () -> Void
     let onViewModelUsage: () -> Void
     let onViewModelPerformance: () -> Void
 
+    private var modelUsage: ModelUsageSummary {
+        summary.modelUsage(for: selectedPeriod)
+    }
+
+    private var modelPerformance: [ModelPerformanceSummary] {
+        summary.modelPerformance(for: selectedPeriod)
+    }
+
+    private var periodActivity: DashboardPeriodActivity {
+        summary.activity(for: selectedPeriod)
+    }
+
     var body: some View {
+        let colors = InsightModelColors(usage: modelUsage, performance: modelPerformance)
+
         VStack(alignment: .leading, spacing: 20) {
             header
 
-            DashboardEditorialSummaryCard(
-                summary: timeSavedSummary
+            InsightsSummaryCard(
+                summary: summary,
+                period: selectedPeriod,
+                colors: colors,
+                onOpenModelPerformance: onViewModelPerformance
             )
 
-            DashboardActivityCalendarCard(
-                points: allTimeDailyActivityPoints,
-                selectedPoints: dailyActivityPoints,
-                peakHoursSummary: peakHoursSummary,
-                isPeakHoursLocked: isPeakHoursLocked
+            InsightsTilesGrid(activity: periodActivity, usage: modelUsage)
+
+            // Hidden until there are sessions with a known app in this period.
+            if let apps = InsightsAppsModel(summary: summary, period: selectedPeriod) {
+                InsightsAppsCard(model: apps)
+            }
+
+            ShareRingsCard(
+                usage: modelUsage,
+                colors: colors,
+                onViewDetails: onViewModelUsage
             )
 
-            ModelUsageCard(
-                summary: modelUsage,
-                onViewMore: onViewModelUsage
-            )
-
-            ModelPerformanceCard(
-                summaries: modelPerformanceSummaries,
-                onViewMore: onViewModelPerformance
+            SpeedRingsCard(
+                performance: modelPerformance,
+                activity: periodActivity,
+                colors: colors,
+                onViewDetails: onViewModelPerformance
             )
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
+
+    // MARK: Header
 
     private var header: some View {
         HStack(alignment: .center, spacing: 14) {
@@ -52,23 +68,21 @@ struct DashboardInsightsView: View {
             .help("Back to dashboard")
             .accessibilityLabel("Back to dashboard")
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text("VoiceInk Insights")
-                    .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(AppTheme.Text.primary)
-
-                Text("A closer look at your VoiceInk usage.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(AppTheme.Text.secondary)
-            }
-            .layoutPriority(1)
+            Text("Insights")
+                .font(.system(size: 28, weight: .bold))
+                .tracking(-0.6)
+                .foregroundStyle(AppTheme.Text.primary)
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityAddTraits(.isHeader)
 
             Spacer(minLength: 16)
 
-            InsightPeriodPicker(
-                title: "Insights period",
-                selection: $selectedPeriod
-            )
+            // Chosen by header width only, so changing the period never flips it.
+            ViewThatFits(in: .horizontal) {
+                InsightsPeriodSwitcher(selection: $selectedPeriod, style: .segmented)
+                InsightsPeriodSwitcher(selection: $selectedPeriod, style: .compact)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

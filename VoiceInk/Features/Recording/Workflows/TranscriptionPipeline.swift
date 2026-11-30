@@ -279,7 +279,7 @@ class TranscriptionPipeline {
             transcription.transcriptionStatus = TranscriptionStatus.failed.rawValue
         }
 
-        func saveTranscriptionAndPostCompletion() {
+        func saveTranscriptionAndPostCompletion(targetApp: SessionMetricRecorder.TargetApp?) {
             var didInsertSessionMetric = false
 
             if transcription.transcriptionStatus == TranscriptionStatus.completed.rawValue {
@@ -287,7 +287,8 @@ class TranscriptionPipeline {
                     didInsertSessionMetric = try SessionMetricRecorder.recordRecorderSession(
                         transcription: transcription,
                         model: model,
-                        in: modelContext
+                        in: modelContext,
+                        targetApp: targetApp
                     )
                 } catch {
                     logger.error("Failed to record session metric: \(error, privacy: .public)")
@@ -310,7 +311,7 @@ class TranscriptionPipeline {
             return
         }
 
-        await delivery.deliver(
+        let targetApp = await delivery.deliver(
             TranscriptionDelivery.Request(
                 transcription: transcription,
                 text: finalText,
@@ -329,7 +330,7 @@ class TranscriptionPipeline {
             )
         )
 
-        saveTranscriptionAndPostCompletion()
+        saveTranscriptionAndPostCompletion(targetApp: targetApp)
     }
 
     private func metadata(for mode: ModeConfig?) -> (name: String?, emoji: String?) {
