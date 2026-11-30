@@ -1,7 +1,9 @@
 """Exercise the fork guard against real local Git histories, without network access."""
+import fnmatch
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -96,6 +98,32 @@ class ForkContractsTests(unittest.TestCase):
     def test_missing_integration_file_is_rejected(self):
         self.git("rm", "-q", "VoiceInk/App.swift")
         self.guard(self.commit("Remove integration"), "fork integration file missing: VoiceInk/App.swift")
+
+
+class RepositoryManifestTests(unittest.TestCase):
+    """Keep the real manifest in step with the fork's SwiftPM test targets."""
+
+    ROOT = Path(__file__).resolve().parents[3]
+
+    def setUp(self):
+        manifest = json.loads((self.ROOT / ".oklabs/ci/fork-contracts.json").read_text())
+        self.patterns = manifest["protected_paths"]
+
+    def protected(self, path):
+        return any(fnmatch.fnmatchcase(path, pattern) for pattern in self.patterns)
+
+    def test_every_package_test_directory_is_protected(self):
+        package = (self.ROOT / "Package.swift").read_text()
+        directories = re.findall(r'path:\s*"(Tests/[^"]+)"', package)
+        self.assertTrue(directories, "no SwiftPM test directories found in Package.swift")
+        for directory in directories:
+            self.assertTrue(self.protected(f"{directory}/Example.swift"), f"{directory} is not protected")
+
+    def test_upstream_xcode_test_targets_are_not_fork_owned(self):
+        # Upstream owns these Xcode targets; its new tests there are ordinary upstream changes.
+        for path in ("Tests/VoiceInkTests/ZoomScribeProviderTests.swift",
+                     "Tests/VoiceInkUITests/VoiceInkUITests.swift"):
+            self.assertFalse(self.protected(path), path)
 
 
 if __name__ == "__main__":

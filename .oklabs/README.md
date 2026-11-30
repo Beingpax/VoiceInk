@@ -120,7 +120,9 @@ preserved. macOS may request permission once when switching from an ad-hoc build
 
   The guard script and manifest come from the pre-merge fork `main`, so incoming code cannot
   remove its own checks. It rejects changes to `VoiceInk/OKLabs/`, `.oklabs/`, fork workflows,
-  `Package.swift` and `Tests/`, and checks the app hooks for Meeting mode, the ElevenLabs engine,
+  `Package.swift` and the fork's SwiftPM test directories (every `Tests/<dir>` that `Package.swift`
+  names; upstream's Xcode targets `Tests/VoiceInkTests` and `Tests/VoiceInkUITests` stay upstream's),
+  and checks the app hooks for Meeting mode, the ElevenLabs engine,
   vocabulary, verbatim output and the disabled upstream updater. Structural checks complement
   compiled tests; they do not prove runtime compatibility. Real Teams capture, speaker labels
   and macOS permissions still need a meeting smoke test after meaningful app changes.
