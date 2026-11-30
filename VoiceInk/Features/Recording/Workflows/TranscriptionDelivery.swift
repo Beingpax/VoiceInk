@@ -75,13 +75,13 @@ final class TranscriptionDelivery {
         SoundManager.shared.playStopSound()
 
         if let responseError = item.responseError {
-            await actions.failResponse("Enhancement failed: \(responseError)")
+            await actions.failResponse(String(format: String(localized: "Enhancement failed: %@"), responseError))
         } else if let text = item.text,
             item.responseConfig != nil
         {
             await actions.showResponse(text, item.transcription.aiRequestSystemMessage)
         } else {
-            await actions.failResponse("No response was generated.")
+            await actions.failResponse(String(localized: "No response was generated."))
         }
     }
 

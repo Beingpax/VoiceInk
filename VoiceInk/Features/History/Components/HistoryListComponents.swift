@@ -94,28 +94,15 @@ extension Transcription {
         return .plain
     }
 
-    /// The first sentence as a title and the rest as a preview, for the History list.
-    /// Without an early sentence end, the whole text is the title and the list truncates it.
-    var historyTitleAndPreview: (title: String, preview: String) {
-        let text = historyPreviewText
-        let characters = Array(text)
-
-        if characters.count > 14 {
-            for index in 12..<min(characters.count - 1, 90)
-            where ".?!:".contains(characters[index]) && characters[index + 1] == " " {
-                let title = String(characters[...index])
-                let rest = String(characters[(index + 2)...]).trimmingCharacters(in: .whitespaces)
-                return (title, rest)
-            }
-        }
-
-        return (text, "")
+    /// What was said, and what enhancement made of it (empty when it wasn't enhanced), each as
+    /// a single paragraph for a one-line row. Only the start of the text is processed so very
+    /// long transcriptions stay cheap to render.
+    var historyRowLines: (original: String, enhanced: String) {
+        (Self.historyRowLine(text), enhancedHistoryText.map(Self.historyRowLine) ?? "")
     }
 
-    /// A single-paragraph preview for the list. Only the start of the text is
-    /// processed so very long transcriptions stay cheap to render.
-    var historyPreviewText: String {
-        String(preferredHistoryText.prefix(700))
+    private static func historyRowLine(_ text: String) -> String {
+        String(text.prefix(700))
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
     }

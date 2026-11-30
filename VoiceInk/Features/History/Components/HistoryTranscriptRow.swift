@@ -65,8 +65,9 @@ struct HistoryDayGroup<Content: View>: View {
 // MARK: - Row
 
 /// One recording, as shown in History, Quick History and the Dashboard: the mode icon in the
-/// same circle the Modes page uses, the title with a one-line preview, and the time with the
-/// length under it. Hovering slides the time aside for a round copy button.
+/// same circle the Modes page uses, what was said in bold with the enhanced text under it in
+/// grey (only when it was enhanced), and the time with the length under it. Hovering slides
+/// the time aside for a round copy button.
 ///
 /// Each place turns on what it needs: multi-select (`onToggleCheck`, the icon becomes a
 /// checkbox), a keyboard highlight (`isHighlighted`), double-click to paste (`onPaste`) and
@@ -100,8 +101,8 @@ struct HistoryTranscriptRow: View {
                 : ""
             return (title, preview)
         }
-        let split = transcription.historyTitleAndPreview
-        return (split.title, split.preview.isEmpty ? (transcription.modeName ?? "") : split.preview)
+        let rowLines = transcription.historyRowLines
+        return (rowLines.original, rowLines.enhanced)
     }
 
     var body: some View {
