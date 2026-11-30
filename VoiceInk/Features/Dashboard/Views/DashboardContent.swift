@@ -13,20 +13,18 @@ struct DashboardContent: View {
     private static let displayNameMaxWidth: CGFloat = 280
     private static let displayNameHorizontalPadding: CGFloat = 8
     private static let insightsUnlockDuration: TimeInterval = 30 * 60
-    private static let peakHoursUnlockDuration: TimeInterval = 30 * 60
-    // Above this count, skip live auto-refresh (full reload is expensive); tab reopen still refreshes.
-    private static let automaticStatsRefreshMetricLimit = 2_000
+    // Bigger histories wait longer to batch back-to-back sessions.
+    private static let largeStatsHistoryMetricCount = 2_000
     private static let statsRefreshDebounceNanoseconds: UInt64 = 750_000_000
+    private static let largeStatsRefreshDebounceNanoseconds: UInt64 = 2_500_000_000
     let modelContext: ModelContext
     let licenseState: LicenseViewModel.LicenseState
     let onAddLicenseKey: () -> Void
 
     @State private var statsSummary: DashboardStatsSummary = .empty
     @State private var hasLoadedStatsSnapshot: Bool = false
-    @State private var statsSnapshotGeneratedAt: Date?
-    @State private var isDashboardStatsRefreshing = false
-    @State private var dashboardStatsTask: Task<Void, Never>?
-    @State private var dashboardStatsLoadGeneration = 0
+    /// Loads stats in the background. Not observed, so its bookkeeping never redraws this view.
+    @State private var statsRefresher = DashboardStatsRefresher()
     @State private var isModelPerformancePanelPresented = false
     @State private var isModelUsagePanelPresented = false
     @State private var isInsightsViewPresented = false
@@ -62,10 +60,8 @@ struct DashboardContent: View {
         self.onAddLicenseKey = onAddLicenseKey
 
         let cachedSummary = DashboardStatsCache.shared.currentSummary()
-        let cachedMetadata = DashboardStatsCache.shared.currentMetadata()
         _statsSummary = State(initialValue: cachedSummary ?? .empty)
         _hasLoadedStatsSnapshot = State(initialValue: cachedSummary != nil)
-        _statsSnapshotGeneratedAt = State(initialValue: cachedMetadata?.generatedAt)
     }
 
     var body: some View {
@@ -100,7 +96,7 @@ struct DashboardContent: View {
             }
         }
         .task {
-            scheduleDashboardStatsRefresh(allowSkipWhenFresh: hasLoadedStatsSnapshot)
+            refreshStats()
         }
         .onAppear {
             refreshAccessibilityStatus()
@@ -112,26 +108,32 @@ struct DashboardContent: View {
         .onReceive(NotificationCenter.default.publisher(for: .sessionMetricsDidChange)) { _ in
             DashboardStatsCache.shared.markStale()
 
-            if shouldRefreshStatsAfterMetricChange {
-                scheduleDashboardStatsRefresh(debounce: true, allowSkipWhenFresh: false)
+            // Reload only when visible; a hidden window reloads once shown.
+            if isWindowVisible {
+                refreshStats(debounce: statsRefreshDebounce)
             }
         }
+        .onChange(of: isWindowVisible) { _, isVisible in
+            // Reload if the stats went stale while hidden.
+            guard isVisible else { return }
+            refreshStats()
+        }
         .onDisappear {
-            dashboardStatsTask?.cancel()
-            dashboardStatsTask = nil
-            dashboardStatsLoadGeneration += 1
-            isDashboardStatsRefreshing = false
+            statsRefresher.stop()
         }
         .sidePanel(isPresented: $isModelPerformancePanelPresented) {
-            ModelPerformancePanel(
-                summaries: selectedModelPerformance
+            SpeedExplorerPanel(
+                performance: selectedModelPerformance,
+                usage: selectedModelUsage,
+                colors: selectedModelColors
             ) {
                 isModelPerformancePanelPresented = false
             }
         }
         .sidePanel(isPresented: $isModelUsagePanelPresented) {
-            ModelUsagePanel(
-                summary: selectedModelUsage
+            RingExplorerPanel(
+                usage: selectedModelUsage,
+                colors: selectedModelColors
             ) {
                 isModelUsagePanelPresented = false
             }
@@ -217,10 +219,6 @@ struct DashboardContent: View {
         return text.range(of: "Transcription Failed:", options: [.caseInsensitive, .anchored]) == nil
     }
 
-    private var selectedDailyActivityPoints: [DashboardProductivityPoint] {
-        statsSummary.dailyActivity(for: selectedInsightPeriod)
-    }
-
     private var selectedModelPerformance: [ModelPerformanceSummary] {
         statsSummary.modelPerformance(for: selectedInsightPeriod)
     }
@@ -229,20 +227,9 @@ struct DashboardContent: View {
         statsSummary.modelUsage(for: selectedInsightPeriod)
     }
 
-    private var selectedPeakHours: DashboardPeakHoursSummary {
-        statsSummary.peakHours(for: selectedInsightPeriod)
-    }
-
-    private var selectedTotals: DashboardMetricTotals {
-        statsSummary.totals(for: selectedInsightPeriod)
-    }
-
-    private var selectedTimeSavedSummary: DashboardTimeSavedSummary {
-        return DashboardTimeSavedSummary(
-            timeSaved: DashboardTimeSaving.timeSaved(words: selectedTotals.words, duration: selectedTotals.duration),
-            wordCount: selectedTotals.words,
-            sessionCount: selectedTotals.count
-        )
+    /// Same colors as the cards, so a model keeps its color in the panels.
+    private var selectedModelColors: InsightModelColors {
+        InsightModelColors(usage: selectedModelUsage, performance: selectedModelPerformance)
     }
 
     private var canViewInsights: Bool {
@@ -253,16 +240,10 @@ struct DashboardContent: View {
         hasLoadedStatsSnapshot && !canViewInsights
     }
 
-    private var canViewPeakHours: Bool {
-        hasLoadedStatsSnapshot && selectedTotals.duration >= Self.peakHoursUnlockDuration && selectedPeakHours.hasData
-    }
-
-    private var shouldLockPeakHours: Bool {
-        hasLoadedStatsSnapshot && !canViewPeakHours
-    }
-
-    private var shouldRefreshStatsAfterMetricChange: Bool {
-        !hasLoadedStatsSnapshot || statsSummary.totalCount < Self.automaticStatsRefreshMetricLimit
+    private var statsRefreshDebounce: UInt64 {
+        statsSummary.totalCount < Self.largeStatsHistoryMetricCount
+            ? Self.statsRefreshDebounceNanoseconds
+            : Self.largeStatsRefreshDebounceNanoseconds
     }
 
     private var insightsActionTitle: LocalizedStringKey {
@@ -396,102 +377,14 @@ struct DashboardContent: View {
         isModelUsagePanelPresented = true
     }
 
-    @MainActor
-    private func scheduleDashboardStatsRefresh(
-        debounce: Bool = false,
-        allowSkipWhenFresh: Bool = false
-    ) {
-        dashboardStatsTask?.cancel()
-        dashboardStatsLoadGeneration += 1
-
-        let generation = dashboardStatsLoadGeneration
-        let modelContainer = modelContext.container
-
-        dashboardStatsTask = Task {
-            if debounce {
-                try? await Task.sleep(nanoseconds: Self.statsRefreshDebounceNanoseconds)
-                guard !Task.isCancelled else {
-                    return
-                }
+    /// Refreshes stats in the background; the dashboard updates once they're ready.
+    private func refreshStats(debounce: UInt64 = 0) {
+        statsRefresher.request(container: modelContext.container, debounce: debounce) { summary in
+            hasLoadedStatsSnapshot = true
+            // Skip the redraw when nothing changed.
+            if statsSummary != summary {
+                statsSummary = summary
             }
-
-            await loadDashboardStatsEfficiently(
-                from: modelContainer,
-                generation: generation,
-                allowSkipWhenFresh: allowSkipWhenFresh
-            )
-        }
-    }
-
-    private func loadDashboardStatsEfficiently(
-        from modelContainer: ModelContainer,
-        generation: Int,
-        allowSkipWhenFresh: Bool
-    ) async {
-        do {
-            if allowSkipWhenFresh {
-                let shouldRefreshAutomatically =
-                    SessionMetricMigrationService.shared.isRunning
-                    || DashboardStatsCache.shared.shouldRefreshSnapshotAutomatically()
-
-                guard shouldRefreshAutomatically else {
-                    return
-                }
-            }
-
-            let shouldStartRefresh = await MainActor.run {
-                guard generation == dashboardStatsLoadGeneration else {
-                    return false
-                }
-
-                self.isDashboardStatsRefreshing = true
-                return true
-            }
-
-            guard shouldStartRefresh else {
-                return
-            }
-
-            let summary = try await DashboardStatsLoader.load(from: modelContainer)
-
-            guard !Task.isCancelled else {
-                await finishDashboardStatsRefresh(generation: generation)
-                return
-            }
-
-            let shouldAcceptSummary = summary.totalCount > 0 || !SessionMetricMigrationService.shared.isRunning
-
-            await MainActor.run {
-                guard generation == dashboardStatsLoadGeneration else {
-                    return
-                }
-
-                self.isDashboardStatsRefreshing = false
-
-                guard shouldAcceptSummary else {
-                    return
-                }
-
-                self.statsSummary = summary
-                let metadata = DashboardStatsCache.shared.update(summary)
-                self.statsSnapshotGeneratedAt = metadata.generatedAt
-                self.hasLoadedStatsSnapshot = true
-            }
-        } catch is CancellationError {
-            await finishDashboardStatsRefresh(generation: generation)
-        } catch {
-            await finishDashboardStatsRefresh(generation: generation)
-            logger.error("Error loading dashboard stats: \(error, privacy: .public)")
-        }
-    }
-
-    private func finishDashboardStatsRefresh(generation: Int) async {
-        await MainActor.run {
-            guard generation == dashboardStatsLoadGeneration else {
-                return
-            }
-
-            self.isDashboardStatsRefreshing = false
         }
     }
 
@@ -526,13 +419,7 @@ struct DashboardContent: View {
     private var dashboardInsightsView: some View {
         DashboardInsightsView(
             selectedPeriod: $selectedInsightPeriod,
-            dailyActivityPoints: selectedDailyActivityPoints,
-            allTimeDailyActivityPoints: statsSummary.allTimeDailyActivity,
-            peakHoursSummary: selectedPeakHours,
-            isPeakHoursLocked: shouldLockPeakHours,
-            timeSavedSummary: selectedTimeSavedSummary,
-            modelUsage: selectedModelUsage,
-            modelPerformanceSummaries: selectedModelPerformance,
+            summary: statsSummary,
             onBack: { isInsightsViewPresented = false },
             onViewModelUsage: openModelUsagePanel,
             onViewModelPerformance: openModelPerformancePanel
@@ -892,7 +779,7 @@ private struct DashboardNoModesReminder: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(AppTheme.Accent.fill)
 
-                Image(systemName: "square.grid.2x2")
+                Image(systemName: ViewType.modes.icon)
                     .font(.system(size: 15, weight: .medium))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(AppTheme.Accent.primary)

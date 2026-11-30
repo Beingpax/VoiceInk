@@ -3,6 +3,12 @@ import OSLog
 import SwiftData
 
 enum SessionMetricRecorder {
+    /// The app a dictation was pasted into. Only its identifier and name are kept.
+    struct TargetApp: Equatable, Sendable {
+        let bundleID: String
+        let name: String
+    }
+
     private static let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "SessionMetricRecorder")
     private static let source = "recorder"
 
@@ -11,7 +17,8 @@ enum SessionMetricRecorder {
         transcription: Transcription,
         model: (any TranscriptionModel)?,
         in modelContext: ModelContext,
-        timestamp: Date = Date()
+        timestamp: Date = Date(),
+        targetApp: TargetApp? = nil
     ) throws -> Bool {
         guard transcription.transcriptionStatus == TranscriptionStatus.completed.rawValue else {
             return false
@@ -51,7 +58,9 @@ enum SessionMetricRecorder {
             modeName: transcription.modeName,
             aiEnhancementModelName: transcription.aiEnhancementModelName,
             enhancementDuration: enhancementDuration,
-            enhancementEstimatedTokenCount: enhancementTokenEstimate?.tokenCount
+            enhancementEstimatedTokenCount: enhancementTokenEstimate?.tokenCount,
+            targetAppBundleID: targetApp?.bundleID,
+            targetAppName: targetApp?.name
         )
 
         modelContext.insert(metric)

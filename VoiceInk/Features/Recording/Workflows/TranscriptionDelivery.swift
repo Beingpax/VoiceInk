@@ -24,34 +24,37 @@ final class TranscriptionDelivery {
         let failResponse: (String) async -> Void
     }
 
-    func deliver(_ request: Request, actions: Actions) async {
+    /// Returns the app the text was pasted into, or nil when nothing was pasted into another app.
+    @discardableResult
+    func deliver(_ request: Request, actions: Actions) async -> SessionMetricRecorder.TargetApp? {
         guard request.transcription.transcriptionStatus == TranscriptionStatus.completed.rawValue else {
             await actions.dismiss()
-            return
+            return nil
         }
 
         if request.isAssistantFollowUp {
             await deliverFollowUp(request, actions: actions)
-            return
+            return nil
         }
 
         if request.output.outputMode == .respond,
             request.responseConfig != nil || request.responseError != nil
         {
             await deliverResponse(request, actions: actions)
-            return
+            return nil
         }
 
         if request.output.outputMode == .customCommand {
             await deliverCustomCommand(request, actions: actions)
-            return
+            return nil
         }
 
         if let text = request.text {
             let sendKey = request.sendAfterPaste ? FinishAndSendSettings.selectedKey : request.output.autoSendKey
-            await paste(text, sendKey: sendKey, actions: actions)
+            return await paste(text, sendKey: sendKey, actions: actions)
         } else {
             await actions.dismiss()
+            return nil
         }
     }
 
@@ -164,7 +167,7 @@ final class TranscriptionDelivery {
         String(format: "%.3f", duration)
     }
 
-    private func paste(_ text: String, sendKey: FinishAndSendKey, actions: Actions) async {
+    private func paste(_ text: String, sendKey: FinishAndSendKey, actions: Actions) async -> SessionMetricRecorder.TargetApp? {
         let textToPaste = deliverableText(from: text)
         let appendSpace = UserDefaults.standard.bool(forKey: "AppendTrailingSpace")
         let pastedText = textToPaste + (appendSpace ? " " : "")
@@ -172,6 +175,8 @@ final class TranscriptionDelivery {
         SoundManager.shared.playStopSound()
         await actions.dismiss()
 
+        // Read once, right before pasting: the app in front is the one receiving the text.
+        let targetApp = Self.frontmostTargetApp()
         let pasteTask = CursorPaster.startPasteAtCursor(pastedText, sendKey: sendKey)
 
         Task { @MainActor in
@@ -185,6 +190,22 @@ final class TranscriptionDelivery {
                 CursorPaster.performSendKey(sendKey)
             }
         }
+
+        return targetApp
+    }
+
+    /// The app in front, unless it is VoiceInk itself. Needs no permission and never blocks.
+    private static func frontmostTargetApp() -> SessionMetricRecorder.TargetApp? {
+        guard let app = NSWorkspace.shared.frontmostApplication,
+            let bundleID = app.bundleIdentifier,
+            !bundleID.isEmpty,
+            bundleID != Bundle.main.bundleIdentifier
+        else {
+            return nil
+        }
+
+        let name = app.localizedName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return SessionMetricRecorder.TargetApp(bundleID: bundleID, name: name.isEmpty ? bundleID : name)
     }
 
     private func deliverableText(from text: String) -> String {

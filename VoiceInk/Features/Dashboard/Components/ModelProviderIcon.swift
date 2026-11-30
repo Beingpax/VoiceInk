@@ -262,3 +262,35 @@ private struct ModelProviderIdentity {
         value.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
+
+/// Whether a transcription model runs on this Mac. Matches `ModelProviderIcon`'s lookup.
+enum ModelLocality {
+    private static let onDeviceProviders: Set<ModelProvider> = [.whisper, .fluidAudio, .transcribeCpp, .nativeApple]
+
+    static func isOnDevice(transcriptionModelName modelName: String) -> Bool {
+        let trimmedName = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let model = TranscriptionModelRegistry.models.first(where: { model in
+            matches(model.displayName, trimmedName) || matches(model.name, trimmedName)
+        }) {
+            if model is TranscribeCppModel {
+                return true
+            }
+            return onDeviceProviders.contains(model.provider)
+        }
+
+        let lowercaseName = trimmedName.lowercased()
+        if lowercaseName.contains("parakeet") || lowercaseName.contains("nemotron")
+            || lowercaseName.contains("cohere") || lowercaseName.contains("apple")
+        {
+            return true
+        }
+
+        let identifierTokens = lowercaseName.split { !$0.isLetter && !$0.isNumber }
+        return identifierTokens.contains("whisper")
+    }
+
+    private static func matches(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(rhs) == .orderedSame
+    }
+}

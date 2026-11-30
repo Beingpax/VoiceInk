@@ -71,6 +71,8 @@ enum AppTheme {
             dark: NSColor(srgbRed: 0.42, green: 0.68, blue: 1.0, alpha: 1)
         )
         static let grid = Color.primary.opacity(0.075)
+        /// Groove behind rings and dials.
+        static let groove = Color.primary.opacity(0.055)
 
         private static func neutral(light: CGFloat, dark: CGFloat) -> Color {
             dynamic(light: NSColor(white: light, alpha: 1), dark: NSColor(white: dark, alpha: 1))

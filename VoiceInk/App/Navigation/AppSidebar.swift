@@ -90,20 +90,6 @@ private extension ViewType {
         #endif
     }
 
-    var icon: String {
-        switch self {
-        case .dashboard: return "gauge.medium"
-        case .transcribeAudio: return "waveform.path"
-        case .history: return "doc.text.fill"
-        case .models: return "cpu"
-        case .modes: return "sparkles.square.fill.on.square"
-        case .audio: return "mic.fill"
-        case .dictionary: return "text.book.closed.fill"
-        case .settings: return "gearshape.fill"
-        case .license: return "checkmark.seal.fill"
-        }
-    }
-
     var sidebarIconStyle: SidebarIconStyle {
         switch self {
         case .dashboard:
@@ -124,6 +110,23 @@ private extension ViewType {
             return .init(background: AppTheme.Sidebar.fallback)
         case .license:
             return .init(background: AppTheme.Sidebar.license)
+        }
+    }
+}
+
+extension ViewType {
+    /// Each section's symbol, reused elsewhere so a feature keeps one icon.
+    var icon: String {
+        switch self {
+        case .dashboard: return "gauge.medium"
+        case .transcribeAudio: return "waveform.path"
+        case .history: return "doc.text.fill"
+        case .models: return "cpu"
+        case .modes: return "sparkles.square.fill.on.square"
+        case .audio: return "mic.fill"
+        case .dictionary: return "text.book.closed.fill"
+        case .settings: return "gearshape.fill"
+        case .license: return "checkmark.seal.fill"
         }
     }
 }
