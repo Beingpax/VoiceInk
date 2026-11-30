@@ -1,0 +1,19 @@
+VoiceInk/Infrastructure/SystemIntegration/Lifecycle/MemoryRelief.swift
+  s_83c60de1122f99::t_42c76183717648 1-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "b75b1f1b9cb594b062e069558ec1071b30d6afff",
+  "prompts": {},
+  "sessions": {
+    "s_83c60de1122f99": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8f052b7e-2871-4d80-8374-97e1317a4fa1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
