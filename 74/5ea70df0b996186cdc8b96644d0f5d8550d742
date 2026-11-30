@@ -1,0 +1,58 @@
+VoiceInk/Features/Dashboard/Components/InsightsVisuals.swift
+  s_ceca1ddccbe137::t_751739081e087e 67
+  s_ceca1ddccbe137::t_c002460e508fb2 69
+VoiceInk/Infrastructure/Persistence/Models/Transcription.swift
+  s_ceca1ddccbe137::t_bc401f7f86d3db 58
+  s_ceca1ddccbe137::t_755fdb70669ee9 16-17,19-21
+  s_ceca1ddccbe137::t_b656b2a1eb79e8 41
+  s_ceca1ddccbe137::t_d95ca120d84d18 86
+  s_ceca1ddccbe137::t_ad8e4dc1f246ca 75-80
+VoiceInk/Features/History/Views/HistoryJournalDetailView.swift
+  s_ceca1ddccbe137::t_517f7d1748f295 1127-1137,1139-1143,1156-1159,1176-1179,1181,1184-1189,1192-1195,1197-1200,1203-1204,1229,1253-1254,1262,1264-1265,1269-1277,1284,1286-1287,1290,1298,1302,1304-1305,1308,1313-1318,1321-1323,1327,1329-1332,1335-1336,1344,1348-1349,1351-1353,1355-1356,1359,1361-1379,1385-1391,1393-1399,1401-1424,1426-1427,1429-1430,1433-1434,1437
+  s_ceca1ddccbe137::t_2b0edae04b38bd 1319-1320
+  s_ceca1ddccbe137::t_edd867be3619d9 1144-1151,1153-1155,1161-1165,1180,1183,1196,1205,1207-1228,1231-1252,1255-1261,1263,1266-1268,1278-1283,1285,1288-1289,1292-1297,1299-1301,1303,1307,1309-1311,1324-1325,1328,1337-1343,1346-1347,1350,1354,1357-1358,1360,1380-1384,1392,1400
+  s_ceca1ddccbe137::t_4cb5316eb39177 55,58,313,401,403,418,420,422-425,427-429,434-485
+  s_ceca1ddccbe137::t_dfd2e5fc1f678b 1166-1174
+  s_ceca1ddccbe137::t_63620dac0d8547 8
+  s_ceca1ddccbe137::t_2d93b7fd40011b 90-97,304-305,389-395,647-660,667,672-686,690-691,695,697-704,717,721-722,733,765-786
+  s_ceca1ddccbe137::t_3d5fb4bb7c3a73 254-255,267,275,281,283-285,293-296,298-303,306-312,314-326
+  s_ceca1ddccbe137::t_1b7a817cbe6ef9 6-7,56,70-74,98,235,240,256,282,297,373,397-400,402,661-666,668-671,687-689,692-694,696,705-708
+  s_ceca1ddccbe137::t_53c5a7514774f0 99
+  s_ceca1ddccbe137::t_80a0ce549d510b 9-10
+  s_ceca1ddccbe137::t_b12441d4ae7eea 57
+  s_ceca1ddccbe137::t_51c7a0fa4c22af 379
+  s_ceca1ddccbe137::t_471cc0e4d9dfad 406-417,419,421,426,430-433,486-488
+VoiceInk/Features/Dashboard/Components/InsightsModelCards.swift
+  s_ceca1ddccbe137::t_c002460e508fb2 66,218
+VoiceInk/Localizable.xcstrings
+  s_ceca1ddccbe137::t_50b1946b9d0d53 449-477,683-707
+  s_ceca1ddccbe137::t_649cc4645e95c2 361-389,595-619
+  s_ceca1ddccbe137::t_419475b7ae528d 204-360,390-418,536-560
+VoiceInk/Features/Recording/Workflows/TranscriptionPipeline.swift
+  s_ceca1ddccbe137::t_ce3a058a8bb4c1 124,165,281
+VoiceInk/Features/Onboarding/Models/OnboardingExperienceModels.swift
+  s_ceca1ddccbe137::t_c002460e508fb2 171
+VoiceInk/Features/Dashboard/Components/InsightsTiles.swift
+  ai_agent 196
+  s_ceca1ddccbe137::t_c002460e508fb2 137,143,189-190,206
+VoiceInk/Features/History/Workflows/AudioFileTranscriptionService.swift
+  s_ceca1ddccbe137::t_ce3a058a8bb4c1 77,138,175,208
+VoiceInk/Features/AudioImport/Workflows/AudioFileTranscriptionManager.swift
+  s_ceca1ddccbe137::t_ce3a058a8bb4c1 181,225,245,261
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "745ea70df0b996186cdc8b96644d0f5d8550d742",
+  "prompts": {},
+  "sessions": {
+    "s_ceca1ddccbe137": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "332f1488-337b-473e-87a1-d288560a5b18",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
