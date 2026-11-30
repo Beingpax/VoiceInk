@@ -63,7 +63,7 @@ struct ShareRingsCard: View {
             if let lead = usage.enhancementModels.first, totalTokens > 0 {
                 let color = colors.color(for: lead.name, kind: .enhancement)
                 let share = InsightsFormat.percent(Double(lead.estimatedTokens) / Double(totalTokens))
-                Text("\(Text(lead.name).foregroundStyle(color)) polished \(Text(share).foregroundStyle(color)) of your text.")
+                Text("\(Text(lead.name).foregroundStyle(color)) enhanced \(Text(share).foregroundStyle(color)) of your text.")
             }
         }
     }
@@ -215,7 +215,7 @@ struct SpeedRingsCard: View {
             if let fastest = fastestEnhancement {
                 let color = colors.color(for: fastest.name, kind: .enhancement)
                 let time = InsightsFormat.latency(fastest.typicalDuration)
-                Text("\(Text(fastest.name).foregroundStyle(color)) polishes in \(Text(time).foregroundStyle(color)).")
+                Text("\(Text(fastest.name).foregroundStyle(color)) enhances in \(Text(time).foregroundStyle(color)).")
             }
         }
     }

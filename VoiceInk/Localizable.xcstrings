@@ -201,6 +201,221 @@
         }
       }
     },
+    "%@ enhanced %@ of your text." : {
+      "comment" : "Insights line: the share of the user's text a model enhanced. %1$@ is the model name, %2$@ a percentage.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ hat %2$@ deines Textes verbessert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ enhanced %2$@ of your text."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ a amélioré %2$@ de votre texte."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@がテキストの%2$@をAI補正しました。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 润色了你 %2$@ 的文本。"
+          }
+        }
+      }
+    },
+    "%@ enhances in %@." : {
+      "comment" : "Insights line: how long a model typically takes to enhance a transcript. %1$@ is the model name, %2$@ a duration.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ verbessert in %2$@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ enhances in %2$@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ améliore le texte en %2$@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@は%2$@でAI補正します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 润色只需 %2$@。"
+          }
+        }
+      }
+    },
+    "%lld enhanced" : {
+      "comment" : "Insights split-bar label: the number of dictations enhanced by AI.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld verbessert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld améliorées"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI補正 %lld件"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条已润色"
+          }
+        }
+      }
+    },
+    "AI enhancement" : {
+      "comment" : "Insights tile title for the share of dictations enhanced by AI.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KI-Verbesserung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amélioration IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI補正"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI 润色"
+          }
+        }
+      }
+    },
+    "Combines transcription with an LLM to create an enhanced version." : {
+      "comment" : "Onboarding subtitle for the Try Enhancement step.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kombiniert Transkription mit einem LLM, um eine verbesserte Version zu erstellen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combine la transcription avec un LLM pour créer une version améliorée."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしとLLMを組み合わせて、AI補正した文章に仕上げます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将转写与 LLM 结合，生成润色后的版本。"
+          }
+        }
+      }
+    },
+    "Copy what you said, before processing" : {
+      "comment" : "Help for the button that copies the transcription model's own words, before filtering, vocabulary, formatting and word replacements.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieren, was du gesagt hast – vor der Verarbeitung"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier ce que vous avez dit, avant le traitement"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理前の発言をコピー"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制处理前你说的内容"
+          }
+        }
+      }
+    },
+    "Enhance %@" : {
+      "comment" : "Insights split-bar label: the typical enhancement time. %@ is a duration.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbesserung %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amélioration %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "AI補正 %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "润色 %@"
+          }
+        }
+      }
+    },
     "Hello Chris, could we move our meeting from Tuesday morning to Wednesday afternoon? Please confirm when you have a moment. Thanks, Jamie." : {
       "comment" : "Onboarding sample text the user reads aloud to try writing an email.",
       "extractionState" : "manual",
@@ -227,6 +442,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你好 Chris，我们能把会议从周二上午改到周三下午吗？方便的时候请确认一下。谢谢，Jamie。"
+          }
+        }
+      }
+    },
+    "Hide processing" : {
+      "comment" : "Help and VoiceOver label for the − in the History timeline that hides the Processed step.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verarbeitung ausblenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer le traitement"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理を隠す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏处理过程"
           }
         }
       }
@@ -289,6 +533,35 @@
         }
       }
     },
+    "of dictations enhanced by AI" : {
+      "comment" : "Insights tile caption under a percentage of dictations enhanced by AI.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "der Diktate von KI verbessert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "des dictées améliorées par l’IA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "の音声入力をAIが補正"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "的听写经过 AI 润色"
+          }
+        }
+      }
+    },
     "Please share the meeting notes before lunch." : {
       "comment" : "Onboarding sample text the user reads aloud to try dictation.",
       "extractionState" : "manual",
@@ -315,6 +588,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请在午饭前分享会议记录。"
+          }
+        }
+      }
+    },
+    "Processed" : {
+      "comment" : "History timeline step: the transcript after filtering, vocabulary, formatting and word replacements.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verarbeitet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traité"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已处理"
           }
         }
       }
@@ -374,6 +676,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "说出“%@”即可启用此模式"
+          }
+        }
+      }
+    },
+    "Show processing" : {
+      "comment" : "Help and VoiceOver label for the + in the History timeline that reveals the Processed step.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verarbeitung anzeigen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le traitement"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "処理を表示"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示处理过程"
           }
         }
       }
@@ -1147,78 +1478,6 @@
         }
       }
     },
-    "%@ polished %@ of your text." : {
-      "comment" : "A line that shows the share of the user's text that was polished by a specific model.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ hat %2$@ deines Textes verbessert."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ polished %2$@ of your text."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ a amélioré %2$@ de votre texte."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@がテキストの%2$@をAI補正しました。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 润色了你 %2$@ 的文本。"
-          }
-        }
-      }
-    },
-    "%@ polishes in %@." : {
-      "comment" : "A line that displays the time it takes for a model to polish audio. The argument is the time in seconds.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ verbessert in %2$@."
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ polishes in %2$@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ améliore le texte en %2$@."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@は%2$@でAI補正します。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ 润色只需 %2$@。"
-          }
-        }
-      }
-    },
     "%@ requires macOS 26 or later" : {
       "localizations" : {
         "de" : {
@@ -1893,36 +2152,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "%lld cleaned up" : {
-      "comment" : "The first argument is the number of dictations that were cleaned up by AI, the second argument is the number of dictations that were not cleaned up.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld verbessert"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld améliorées"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI補正 %lld件"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 条已润色"
           }
         }
       }
@@ -6861,36 +7090,6 @@
         }
       }
     },
-    "AI polish" : {
-      "comment" : "Tile title for the AI polish section of the Insights view.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KI-Verbesserung"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amélioration IA"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI補正"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI 润色"
-          }
-        }
-      }
-    },
     "AI Provider" : {
       "localizations" : {
         "de" : {
@@ -10682,34 +10881,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "云服务提供商会根据其各自的隐私政策处理音频和文本。"
-          }
-        }
-      }
-    },
-    "Combines transcription with an LLM to create a polished version." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kombiniert Transkription mit einem LLM, um eine ausgefeilte Version zu erstellen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Combine la transcription avec un LLM pour créer une version raffinée."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "文字起こしとLLMを組み合わせて、整った文章に仕上げます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将转写与 LLM 结合，生成润色后的版本。"
           }
         }
       }
@@ -25464,36 +25635,6 @@
         }
       }
     },
-    "of dictations cleaned up by AI" : {
-      "comment" : "Text displayed in a tile showing the percentage of dictations that were cleaned up by AI.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "der Diktate von KI verbessert"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "des dictées améliorées par l’IA"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "の音声入力をAIが補正"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "的听写经过 AI 润色"
-          }
-        }
-      }
-    },
     "of sessions" : {
       "comment" : "A caption describing the share of a model's usage relative to the total number of sessions.",
       "isCommentAutoGenerated" : true,
@@ -27279,36 +27420,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请重新启动 App。如果问题仍然存在，请联系支持人员。"
-          }
-        }
-      }
-    },
-    "Polish %@" : {
-      "comment" : "The trailing text for the split bar.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verbesserung %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amélioration %@"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "AI補正 %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "润色 %@"
           }
         }
       }

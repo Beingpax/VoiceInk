@@ -134,13 +134,13 @@ struct InsightsWaitTile: View {
                 InsightSplitBar(
                     segments: [
                         InsightSplitBarSegment(id: "transcribe", value: activity.averageTranscriptionDuration, color: InsightsPalette.transcribeStep),
-                        InsightSplitBarSegment(id: "polish", value: activity.averageEnhancementShare, color: InsightsPalette.polishStep),
+                        InsightSplitBarSegment(id: "enhance", value: activity.averageEnhancementShare, color: InsightsPalette.enhanceStep),
                     ],
                     height: 8
                 )
                 InsightsTileKeys(
                     leading: String(localized: "Transcribe \(InsightsFormat.latency(activity.averageTranscriptionDuration))"),
-                    trailing: String(localized: "Polish \(InsightsFormat.latency(activity.averageEnhancementShare))")
+                    trailing: String(localized: "Enhance \(InsightsFormat.latency(activity.averageEnhancementShare))")
                 )
             } else {
                 Text("No timed dictations in this period.")
@@ -186,14 +186,14 @@ struct InsightsPolishTile: View {
     }
 
     var body: some View {
-        InsightsTile(icon: "sparkles", title: "AI polish") {
-            InsightsTileValue(value: InsightsFormat.percent(fraction), caption: "of dictations cleaned up by AI")
+        InsightsTile(icon: "sparkles", title: "AI enhancement") {
+            InsightsTileValue(value: InsightsFormat.percent(fraction), caption: "of dictations enhanced by AI")
 
             Spacer(minLength: 4)
 
             InsightSplitBar(
                 segments: [
-                    InsightSplitBarSegment(id: "polished", value: Double(activity.enhancedSessionCount), color: InsightsPalette.polish),
+                    InsightSplitBarSegment(id: "enhanced", value: Double(activity.enhancedSessionCount), color: InsightsPalette.enhanced),
                     InsightSplitBarSegment(
                         id: "raw",
                         value: Double(activity.sessionCount - activity.enhancedSessionCount),
@@ -203,7 +203,7 @@ struct InsightsPolishTile: View {
                 height: 8
             )
             InsightsTileKeys(
-                leading: String(localized: "\(activity.enhancedSessionCount) cleaned up"),
+                leading: String(localized: "\(activity.enhancedSessionCount) enhanced"),
                 trailing: String(localized: "\(activity.sessionCount - activity.enhancedSessionCount) pasted as spoken")
             )
         }
