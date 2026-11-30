@@ -182,6 +182,7 @@ class AudioTranscriptionManager: ObservableObject {
                 context: transcriptionConfiguration.requestContext.withVocabulary(vocabulary)
             )
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
+            let modelOutput = text
             text = TranscriptionOutputFilter.filter(text, language: transcriptionConfiguration.language)
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
             text = try await vocabulary.correctTranscription(text)
@@ -225,6 +226,7 @@ class AudioTranscriptionManager: ObservableObject {
                     )
                     transcription = Transcription(
                         text: cleanedText,
+                        rawText: modelOutput,
                         duration: duration,
                         enhancedText: enhancementResult.text,
                         audioFileURL: permanentURL.absoluteString,
@@ -244,6 +246,7 @@ class AudioTranscriptionManager: ObservableObject {
                     let failureMessage = EnhancementFailureFormatter.message(for: error)
                     transcription = Transcription(
                         text: cleanedText,
+                        rawText: modelOutput,
                         duration: duration,
                         enhancedText: failureMessage,
                         audioFileURL: permanentURL.absoluteString,
@@ -259,6 +262,7 @@ class AudioTranscriptionManager: ObservableObject {
             } else {
                 transcription = Transcription(
                     text: cleanedText,
+                    rawText: modelOutput,
                     duration: duration,
                     audioFileURL: permanentURL.absoluteString,
                     transcriptionModelName: currentModel.displayName,

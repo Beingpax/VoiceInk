@@ -121,6 +121,7 @@ class TranscriptionPipeline {
                 )
             }
             let vocabulary = vocabularyPreparation.finish()
+            let modelOutput = text
             text = TranscriptionOutputFilter.filter(text, language: transcriptionConfiguration.language)
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
 
@@ -161,6 +162,7 @@ class TranscriptionPipeline {
             let actualDuration = await AudioFileMetadata.duration(for: audioURL)
 
             transcription.text = cleanedText
+            transcription.rawText = Transcription.storedRawText(modelOutput, processedText: cleanedText)
             transcription.duration = actualDuration
             transcription.transcriptionModelName = model.displayName
             transcription.transcriptionDuration = transcriptionDuration
@@ -276,6 +278,7 @@ class TranscriptionPipeline {
             }
 
             transcription.text = String(format: String(localized: "Transcription Failed: %@"), errorDescription)
+            transcription.rawText = nil
             transcription.transcriptionStatus = TranscriptionStatus.failed.rawValue
         }
 

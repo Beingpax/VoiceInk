@@ -3,10 +3,11 @@ import SwiftUI
 
 /// The History detail: a sheet over the cards with a short, quiet timeline.
 ///
-/// Each step is one line (recorded, transcribed, enhanced). Only the final text is shown in
-/// full; the original and the exact changes are one click away. Transcribe again and enhance
-/// again sit in the step they redo. The ⓘ button in the header opens the full details and
-/// the AI request.
+/// Each step is one line (recorded, transcribed, enhanced). When processing changed the model's
+/// words, a + on the line reveals a Processed step between them. Only the final text is shown in full; earlier versions and each step's
+/// changes against what was first transcribed are one click away. Transcribe again and enhance again
+/// sit in the step they redo. The ⓘ button in the header opens the full details and the AI
+/// request.
 struct HistoryJournalDetailView: View {
     let transcription: Transcription
     let onClose: () -> Void
@@ -51,7 +52,10 @@ struct HistoryTranscriptDetail: View {
 
     @State private var showsOriginal = false
     @State private var showsChanges = false
-    @State private var changes: AttributedString?
+    @State private var changes: [HistoryDiffLine]?
+    @State private var showsProcessing = false
+    @State private var showsProcessedChanges = false
+    @State private var processedChanges: [HistoryDiffLine]?
     @State private var words: Int?
     @State private var didCopy = false
     @State private var didCopyOriginal = false
@@ -63,6 +67,11 @@ struct HistoryTranscriptDetail: View {
     private var enhancedText: String? { transcription.historyEnhancementDetailText }
     /// Transcription itself failed or was canceled (enhancement failures have their own step).
     private var transcriptionFailed: Bool { state == .failed || state == .canceled }
+    /// Processing changed the model's words, so the + can show the Processed step.
+    private var hasProcessing: Bool { !transcriptionFailed && transcription.rawText != nil }
+    /// The model's own words while the Processed step is shown; nil while it's hidden, so
+    /// Transcribed holds the processed text as the version that was used.
+    private var shownRawText: String? { showsProcessing ? transcription.rawText : nil }
 
     private var animation: Animation? {
         reduceMotion ? nil : .easeOut(duration: 0.16)
@@ -78,6 +87,16 @@ struct HistoryTranscriptDetail: View {
                 VStack(alignment: .leading, spacing: 0) {
                     recordedStep
                     transcribedStep
+                    if hasProcessing && !showsProcessing {
+                        JournalCollapsedStep(
+                            tint: AppTheme.Data.purple,
+                            title: "Processed",
+                            help: "Show processing",
+                            continuesLine: enhancedText != nil,
+                            action: toggleProcessing
+                        )
+                    }
+                    processedStep
                     if enhancedText != nil {
                         enhancedStep
                     }
@@ -213,12 +232,12 @@ struct HistoryTranscriptDetail: View {
                     transcribeChip(title: "Try again")
                 }
             }
-        } else if isFinal {
+        } else if shownRawText == nil && isFinal {
             JournalStep(
                 tint: AppTheme.Data.transcript,
                 title: "Transcribed",
                 detail: detail,
-                isLast: enhancedText == nil,
+                isLast: enhancedText == nil && !hasProcessing,
                 isFinal: true
             ) {
                 EmptyView()
@@ -232,6 +251,9 @@ struct HistoryTranscriptDetail: View {
                 }
             }
         } else {
+            // The model's own words when processing changed them, else the transcript before
+            // enhancement. Either way a later step holds the text that was used.
+            let heard = shownRawText ?? transcription.text
             JournalStep(
                 tint: AppTheme.Data.transcript,
                 title: "Transcribed",
@@ -242,14 +264,7 @@ struct HistoryTranscriptDetail: View {
                     withAnimation(animation) { showsOriginal.toggle() }
                 }
             } content: {
-                Text(transcription.text)
-                    .font(.system(size: 13))
-                    .lineSpacing(3)
-                    .foregroundStyle(AppTheme.Text.secondary)
-                    .lineLimit(showsOriginal ? nil : 1)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                earlierText(Text(heard), expanded: showsOriginal)
                 HStack(spacing: 8) {
                     transcribeChip(title: "Transcribe again")
                     if showsOriginal {
@@ -257,15 +272,58 @@ struct HistoryTranscriptDetail: View {
                             didCopyOriginal ? "Copied" : "Copy",
                             systemImage: didCopyOriginal ? "checkmark" : "doc.on.doc"
                         ) {
-                            _ = ClipboardManager.copyToClipboard(transcription.text)
+                            _ = ClipboardManager.copyToClipboard(heard)
                             didCopyOriginal = true
                             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                                 didCopyOriginal = false
                             }
                         }
-                        .help("Copy what you said, before enhancement")
+                        .help(
+                            shownRawText == nil
+                                ? "Copy what you said, before enhancement"
+                                : "Copy what you said, before processing"
+                        )
                         .transition(.opacity)
                     }
+                }
+            }
+        }
+    }
+
+    /// Filtering, vocabulary, formatting and word replacements, when they changed the model's
+    /// words. Its changes compare it with what was transcribed.
+    @ViewBuilder
+    private var processedStep: some View {
+        if !transcriptionFailed, let rawText = shownRawText {
+            let isFinal = !transcription.hasEnhancedHistoryText
+            JournalStep(
+                tint: AppTheme.Data.purple,
+                title: "Processed",
+                detail: "",
+                isLast: enhancedText == nil,
+                isFinal: isFinal,
+                titleAction: JournalTitleAction(help: "Hide processing", perform: toggleProcessing)
+            ) {
+                JournalLink(
+                    showsProcessedChanges ? "Hide changes" : "Show changes",
+                    systemImage: "plus.forwardslash.minus",
+                    isActive: showsProcessedChanges
+                ) {
+                    if processedChanges == nil {
+                        processedChanges = HistoryTextDiff.lines(from: rawText, to: transcription.text)
+                    }
+                    withAnimation(animation) { showsProcessedChanges.toggle() }
+                }
+            } content: {
+                if showsProcessedChanges, let processedChanges {
+                    changesView(processedChanges, isFinal: isFinal)
+                } else if isFinal {
+                    finalText(Text(transcription.text))
+                } else {
+                    earlierText(Text(transcription.text), expanded: false)
+                }
+                if enhancedText == nil {
+                    enhanceChip(title: "Enhance")
                 }
             }
         }
@@ -312,25 +370,119 @@ struct HistoryTranscriptDetail: View {
                         isActive: showsChanges
                     ) {
                         if changes == nil {
-                            changes = HistoryTextDiff.attributed(from: transcription.text, to: enhancedText)
+                            changes = enhancedChanges()
                         }
                         withAnimation(animation) { showsChanges.toggle() }
                     }
                 } content: {
                     if showsChanges, let changes {
-                        VStack(alignment: .leading, spacing: 10) {
-                            finalText(Text(changes))
-                            HStack(spacing: 14) {
-                                legend(AppTheme.Status.error, "Removed")
-                                legend(AppTheme.Status.positive, "Added")
-                            }
-                        }
+                        changesView(changes, isFinal: true)
                     } else {
                         finalText(Text(enhancedText))
                     }
                     enhanceChip(title: "Enhance again")
                 }
             }
+        }
+    }
+
+    /// Shows or hides the Processed step. Diffs are measured from the first version shown, so an
+    /// open enhanced diff is measured again.
+    private func toggleProcessing() {
+        withAnimation(animation) {
+            showsProcessing.toggle()
+            showsProcessedChanges = false
+            changes = showsChanges ? enhancedChanges() : nil
+        }
+    }
+
+    /// The enhanced text marked against the first version shown: the model's own words while
+    /// the Processed step is shown, else the transcript.
+    private func enhancedChanges() -> [HistoryDiffLine]? {
+        guard let enhancedText else { return nil }
+        return HistoryTextDiff.lines(from: shownRawText ?? transcription.text, to: enhancedText)
+    }
+
+    /// A version before the final one: quieter, one line unless expanded.
+    private func earlierText(_ text: Text, expanded: Bool) -> some View {
+        text
+            .font(.system(size: 13))
+            .lineSpacing(3)
+            .foregroundStyle(AppTheme.Text.secondary)
+            .lineLimit(expanded ? nil : 1)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A step's text marked against what was first transcribed, line by line, with the legend.
+    @ViewBuilder
+    private func changesView(_ changes: [HistoryDiffLine], isFinal: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(changes) { line in
+                    diffRow(line, isFinal: isFinal)
+                }
+            }
+            .textSelection(.enabled)
+            .padding(.top, isFinal ? 2 : 0)
+
+            HStack(spacing: 14) {
+                legend(AppTheme.Status.error, "Removed")
+                legend(AppTheme.Status.positive, "Added")
+            }
+        }
+    }
+
+    /// One line of a diff: unchanged and edited lines read as text, removed and added lines sit
+    /// on a tinted row with a − or + in the gutter.
+    private func diffRow(_ line: HistoryDiffLine, isFinal: Bool) -> some View {
+        let tint: Color? = switch line.kind {
+        case .removed: AppTheme.Status.error
+        case .added: AppTheme.Status.positive
+        case .same, .changed: nil
+        }
+        let marker = switch line.kind {
+        case .removed: "−"
+        case .added: "+"
+        case .same, .changed: ""
+        }
+        let isBlank = line.text.characters.allSatisfy(\.isWhitespace)
+        // A blank line keeps its height; a blank added or removed line shows where the break was.
+        let text: AttributedString = isBlank ? AttributedString(tint == nil ? " " : "¶") : line.text
+
+        return HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(verbatim: marker)
+                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(tint ?? .clear)
+                .frame(width: 8)
+                .accessibilityHidden(true)
+
+            Text(text)
+                .font(.system(size: isFinal ? 14 : 13))
+                .lineSpacing(isFinal ? 4 : 3)
+                .foregroundStyle(
+                    line.kind == .removed || isBlank || !isFinal ? AppTheme.Text.secondary : AppTheme.Text.primary
+                )
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.vertical, 3)
+        .padding(.horizontal, 6)
+        .background(
+            RoundedRectangle(cornerRadius: 5, style: .continuous)
+                .fill((tint ?? .clear).opacity(0.09))
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(diffAccessibilityLabel(line))
+    }
+
+    private func diffAccessibilityLabel(_ line: HistoryDiffLine) -> Text {
+        let text = Text(String(line.text.characters))
+        switch line.kind {
+        case .removed: return Text("Removed") + Text(verbatim: ": ") + text
+        case .added: return Text("Added") + Text(verbatim: ": ") + text
+        case .same, .changed: return text
         }
     }
 
@@ -492,6 +644,68 @@ struct HistoryTranscriptDetail: View {
 
 // MARK: - Step
 
+/// A title that does something when clicked, with a chevron after it: the Processed step's
+/// title hides the step again.
+private struct JournalTitleAction {
+    let help: LocalizedStringKey
+    let perform: () -> Void
+}
+
+/// A step left out of the timeline until asked for: a hollow dot on the line and the step's
+/// muted title with a chevron, where the step would be. Clicking it shows the step.
+private struct JournalCollapsedStep: View {
+    let tint: Color
+    let title: LocalizedStringKey
+    let help: LocalizedStringKey
+    /// A step follows, so the line runs on below.
+    let continuesLine: Bool
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    private static var nodeColumn: CGFloat { 12 }
+    private static var headerHeight: CGFloat { 20 }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: action) {
+                HStack(spacing: 14) {
+                    Circle()
+                        .strokeBorder(tint.opacity(isHovered ? 0.9 : 0.55), lineWidth: 1.5)
+                        .frame(width: 8, height: 8)
+                        .frame(width: Self.nodeColumn, height: Self.headerHeight)
+
+                    HStack(spacing: 4) {
+                        Text(title)
+                            .font(.system(size: 12, weight: .semibold))
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 8.5, weight: .semibold))
+                    }
+                    .foregroundStyle(isHovered ? AppTheme.Text.secondary : AppTheme.Text.muted)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { isHovered = $0 }
+            .help(help)
+            .accessibilityHint(help)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, continuesLine ? 18 : 0)
+        .background(alignment: .topLeading) {
+            if continuesLine {
+                Rectangle()
+                    .fill(AppTheme.Border.tint)
+                    .frame(width: 1)
+                    .frame(maxHeight: .infinity)
+                    .padding(.top, Self.headerHeight - 2)
+                    .padding(.leading, Self.nodeColumn / 2 - 0.5)
+            }
+        }
+    }
+}
+
 /// One line of the timeline: a dot, a title with its details, an optional link on the
 /// right, and optional content below. The final step gets a larger, ringed dot.
 private struct JournalStep<Trailing: View, Content: View>: View {
@@ -500,8 +714,11 @@ private struct JournalStep<Trailing: View, Content: View>: View {
     let detail: String
     let isLast: Bool
     var isFinal = false
+    var titleAction: JournalTitleAction? = nil
     @ViewBuilder let trailing: () -> Trailing
     @ViewBuilder let content: () -> Content
+
+    @State private var isTitleHovered = false
 
     private static var nodeColumn: CGFloat { 12 }
     private static var headerHeight: CGFloat { 20 }
@@ -513,9 +730,7 @@ private struct JournalStep<Trailing: View, Content: View>: View {
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(title)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(AppTheme.Text.primary)
+                    titleView
 
                     if !detail.isEmpty {
                         Text(verbatim: detail)
@@ -544,6 +759,31 @@ private struct JournalStep<Trailing: View, Content: View>: View {
                     .padding(.top, Self.headerHeight - 2)
                     .padding(.leading, Self.nodeColumn / 2 - 0.5)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var titleView: some View {
+        if let titleAction {
+            Button(action: titleAction.perform) {
+                HStack(spacing: 4) {
+                    Text(title)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppTheme.Text.primary)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 8.5, weight: .semibold))
+                        .foregroundStyle(isTitleHovered ? AppTheme.Text.secondary : AppTheme.Text.muted)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { isTitleHovered = $0 }
+            .help(titleAction.help)
+            .accessibilityHint(titleAction.help)
+        } else {
+            Text(title)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(AppTheme.Text.primary)
         }
     }
 
@@ -884,77 +1124,320 @@ private struct JournalPromptPopover: View {
     }
 }
 
-// MARK: - Word Diff
+// MARK: - Diff
 
-/// Word-by-word comparison of the original transcript and the enhanced text.
+/// One row of a step's changes.
+struct HistoryDiffLine: Identifiable {
+    enum Kind {
+        case same
+        /// An edited line: its removed and added words are marked inside it.
+        case changed
+        case removed
+        case added
+    }
+
+    let id: Int
+    let kind: Kind
+    let text: AttributedString
+}
+
+/// Compares two versions of a transcript the way a code review does, simplified for prose.
+///
+/// Lines first, so unchanged lines stay plain and line breaks stay where they are. Each run of
+/// changed lines is then compared word by word, with line breaks as words of their own, so a
+/// paragraph that became an email keeps its words marked line by line and its new breaks show
+/// as added rows. When too little of a run survives, as with a translation or an assistant's
+/// answer to a question, it is shown as removed rows and then added rows, the way Git and
+/// GitHub show a rewrite.
 enum HistoryTextDiff {
-    /// Above this many word pairs the comparison is skipped to keep the view responsive.
-    private static let maximumComparisons = 4_000_000
+    /// A run of changed lines is compared word by word while at least this share of its words
+    /// survives. Very short runs always are.
+    private static let editedSimilarity = 0.4
+    private static let alwaysEditedWordCount = 3
+    /// Past these sizes the comparison gives up and shows rows whole, to stay responsive.
+    private static let maximumLineComparisons = 1_000_000
+    private static let maximumWordComparisons = 250_000
 
-    static func attributed(from original: String, to revised: String) -> AttributedString {
-        let oldWords = original.split(whereSeparator: \.isWhitespace).map(String.init)
-        let newWords = revised.split(whereSeparator: \.isWhitespace).map(String.init)
+    /// Stands for a line break among words. Words never contain one, as they come from lines.
+    private static let lineBreak = "\n"
+    /// How a removed line break shows inside the line it joined.
+    private static let removedBreakMark = "¶"
 
-        guard oldWords.count * newWords.count <= maximumComparisons else {
-            return AttributedString(revised)
+    private struct Row {
+        let kind: HistoryDiffLine.Kind
+        let text: AttributedString
+
+        init(_ kind: HistoryDiffLine.Kind, _ text: AttributedString) {
+            self.kind = kind
+            self.text = text
+        }
+    }
+
+    static func lines(from original: String, to revised: String) -> [HistoryDiffLine] {
+        let oldLines = lines(in: original)
+        let newLines = lines(in: revised)
+        guard oldLines.count * newLines.count <= maximumLineComparisons else {
+            return numbered(newLines.map { Row(.same, AttributedString($0)) })
         }
 
-        var removed = Set<Int>()
-        var inserted = Set<Int>()
-        for change in newWords.difference(from: oldWords) {
-            switch change {
-            case .remove(let offset, _, _): removed.insert(offset)
-            case .insert(let offset, _, _): inserted.insert(offset)
-            }
+        var rows: [Row] = []
+        var removed: [String] = []
+        var added: [String] = []
+        func flushHunk() {
+            rows += hunk(removed: removed, added: added)
+            removed = []
+            added = []
         }
 
-        var result = AttributedString()
-        var oldIndex = 0
-        var newIndex = 0
-
-        func append(_ word: String, kind: Kind) {
-            if !result.characters.isEmpty {
-                result += AttributedString(" ")
+        for operation in operations(from: oldLines, to: newLines) {
+            switch operation {
+            case .same(let line):
+                flushHunk()
+                rows.append(Row(.same, AttributedString(line)))
+            case .removed(let line):
+                removed.append(line)
+            case .added(let line):
+                added.append(line)
             }
-            var run = AttributedString(word)
-            switch kind {
-            case .same:
-                break
-            case .removed:
-                run.foregroundColor = AppTheme.Status.error
-                run.strikethroughStyle = .single
-                run.backgroundColor = AppTheme.Status.error.opacity(0.12)
-            case .added:
-                run.backgroundColor = AppTheme.Status.positive.opacity(0.20)
-            }
-            result += run
         }
+        flushHunk()
+        return numbered(rows)
+    }
 
-        while oldIndex < oldWords.count || newIndex < newWords.count {
-            if oldIndex < oldWords.count, removed.contains(oldIndex) {
-                append(oldWords[oldIndex], kind: .removed)
-                oldIndex += 1
-            } else if newIndex < newWords.count, inserted.contains(newIndex) {
-                append(newWords[newIndex], kind: .added)
-                newIndex += 1
-            } else if oldIndex < oldWords.count, newIndex < newWords.count {
-                append(newWords[newIndex], kind: .same)
-                oldIndex += 1
-                newIndex += 1
-            } else if oldIndex < oldWords.count {
-                append(oldWords[oldIndex], kind: .removed)
-                oldIndex += 1
+    // MARK: Hunks
+
+    /// One run of removed and added lines.
+    private static func hunk(removed: [String], added: [String]) -> [Row] {
+        guard !removed.isEmpty || !added.isEmpty else { return [] }
+        let wholeRows = removed.map { Row(.removed, AttributedString($0)) }
+            + added.map { Row(.added, AttributedString($0)) }
+        guard !removed.isEmpty, !added.isEmpty else { return wholeRows }
+
+        let oldTokens = tokens(in: removed)
+        let newTokens = tokens(in: added)
+        guard oldTokens.count * newTokens.count <= maximumWordComparisons else { return wholeRows }
+
+        let edits = operations(from: oldTokens, to: newTokens)
+        let oldWordCount = oldTokens.filter { $0 != lineBreak }.count
+        let newWordCount = newTokens.filter { $0 != lineBreak }.count
+        let longest = max(oldWordCount, newWordCount)
+        if longest > alwaysEditedWordCount {
+            let kept = edits.filter { $0.isSame && $0.value != lineBreak }.count
+            guard Double(kept) / Double(longest) >= editedSimilarity else { return wholeRows }
+        }
+        return editedRows(readable(edits))
+    }
+
+    /// Splits word changes back into rows at the line breaks the new text has. A removed break
+    /// stays inside the line it joined, as a struck mark.
+    private static func editedRows(_ edits: [Operation<String>]) -> [Row] {
+        var rows: [Row] = []
+        var current: [Operation<String>] = []
+
+        func endRow(breakKind: OperationKind?) {
+            let kinds = Set(current.map(\.kind))
+            let kind: HistoryDiffLine.Kind
+            if current.isEmpty {
+                kind = breakKind == .added ? .added : .same
+            } else if kinds == [.added] {
+                kind = .added
+            } else if kinds == [.removed] {
+                kind = .removed
+            } else if kinds == [.same] {
+                kind = .same
             } else {
-                append(newWords[newIndex], kind: .added)
-                newIndex += 1
+                kind = .changed
             }
+            rows.append(Row(kind, rendered(current, marked: kind == .changed)))
+            current = []
+        }
+
+        for edit in edits {
+            if edit.value == lineBreak {
+                if edit.kind == .removed {
+                    current.append(.removed(removedBreakMark))
+                } else {
+                    endRow(breakKind: edit.kind)
+                }
+            } else {
+                current.append(edit)
+            }
+        }
+        if !current.isEmpty {
+            endRow(breakKind: nil)
+        }
+        return rows
+    }
+
+    private static func lines(in text: String) -> [String] {
+        text.replacingOccurrences(of: "\r\n", with: "\n")
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map { String($0) }
+    }
+
+    /// The words of `lines`, with a line break between each line.
+    private static func tokens(in lines: [String]) -> [String] {
+        var tokens: [String] = []
+        for (index, line) in lines.enumerated() {
+            if index > 0 { tokens.append(lineBreak) }
+            tokens += line.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+        }
+        return tokens
+    }
+
+    private static func numbered(_ rows: [Row]) -> [HistoryDiffLine] {
+        rows.enumerated().map { HistoryDiffLine(id: $0.offset, kind: $0.element.kind, text: $0.element.text) }
+    }
+
+    // MARK: Words
+
+    /// Fewer, larger changes, as diff-match-patch's semantic cleanup does: a single word kept
+    /// between two changes joins them when it is no longer than the changes on either side,
+    /// and each change lists what was removed before what was added.
+    private static func readable(_ edits: [Operation<String>]) -> [Operation<String>] {
+        var runs: [[Operation<String>]] = []
+        for edit in edits {
+            if let last = runs.last, last[0].isSame == edit.isSame {
+                runs[runs.count - 1].append(edit)
+            } else {
+                runs.append([edit])
+            }
+        }
+
+        var merged = runs
+        for index in runs.indices where index > 0 && index < runs.count - 1 {
+            guard runs[index].count == 1, case .same(let word) = runs[index][0], word != lineBreak else { continue }
+            if word.count <= changeSize(runs[index - 1]) && word.count <= changeSize(runs[index + 1]) {
+                merged[index] = [.removed(word), .added(word)]
+            }
+        }
+
+        var result: [Operation<String>] = []
+        var removed: [String] = []
+        var added: [String] = []
+        func flush() {
+            result += removed.map { Operation<String>.removed($0) }
+            result += added.map { Operation<String>.added($0) }
+            removed = []
+            added = []
+        }
+        for edit in merged.joined() {
+            switch edit {
+            case .same:
+                flush()
+                result.append(edit)
+            case .removed(let word):
+                removed.append(word)
+            case .added(let word):
+                added.append(word)
+            }
+        }
+        flush()
+        return result
+    }
+
+    /// The larger of what a run of changes removed and added, in characters.
+    private static func changeSize(_ run: [Operation<String>]) -> Int {
+        let removed = run.filter { $0.kind == .removed }.reduce(0) { $0 + $1.value.count }
+        let added = run.filter { $0.kind == .added }.reduce(0) { $0 + $1.value.count }
+        return max(removed, added)
+    }
+
+    /// The words of a row joined by spaces; with `marked`, removed and added words are styled.
+    private static func rendered(_ edits: [Operation<String>], marked: Bool) -> AttributedString {
+        var result = AttributedString()
+        var previous: Operation<String>?
+        for edit in edits {
+            if let previous {
+                var space = AttributedString(" ")
+                // A space inside a run of changes is marked too, so the run reads as one block.
+                if marked && previous.kind == edit.kind { style(&space, edit.kind) }
+                result += space
+            }
+            var word = AttributedString(edit.value)
+            if marked { style(&word, edit.kind) }
+            result += word
+            previous = edit
         }
         return result
     }
 
-    private enum Kind {
+    private static func style(_ run: inout AttributedString, _ kind: OperationKind) {
+        switch kind {
+        case .same:
+            break
+        case .removed:
+            run.foregroundColor = AppTheme.Status.error
+            run.strikethroughStyle = .single
+            run.backgroundColor = AppTheme.Status.error.opacity(0.14)
+        case .added:
+            run.backgroundColor = AppTheme.Status.positive.opacity(0.22)
+        }
+    }
+
+    // MARK: Operations
+
+    private enum OperationKind: Hashable {
         case same
         case removed
         case added
+    }
+
+    private enum Operation<Element: Hashable> {
+        case same(Element)
+        case removed(Element)
+        case added(Element)
+
+        var isSame: Bool { kind == .same }
+
+        var kind: OperationKind {
+            switch self {
+            case .same: .same
+            case .removed: .removed
+            case .added: .added
+            }
+        }
+
+        var value: Element {
+            switch self {
+            case .same(let value), .removed(let value), .added(let value): value
+            }
+        }
+    }
+
+    /// The edit script from `old` to `new`, in reading order.
+    private static func operations<Element: Hashable>(from old: [Element], to new: [Element]) -> [Operation<Element>] {
+        var removedOffsets = Set<Int>()
+        var insertedOffsets = Set<Int>()
+        for change in new.difference(from: old) {
+            switch change {
+            case .remove(let offset, _, _): removedOffsets.insert(offset)
+            case .insert(let offset, _, _): insertedOffsets.insert(offset)
+            }
+        }
+
+        var result: [Operation<Element>] = []
+        var oldIndex = 0
+        var newIndex = 0
+        while oldIndex < old.count || newIndex < new.count {
+            if oldIndex < old.count, removedOffsets.contains(oldIndex) {
+                result.append(.removed(old[oldIndex]))
+                oldIndex += 1
+            } else if newIndex < new.count, insertedOffsets.contains(newIndex) {
+                result.append(.added(new[newIndex]))
+                newIndex += 1
+            } else if oldIndex < old.count, newIndex < new.count {
+                result.append(.same(new[newIndex]))
+                oldIndex += 1
+                newIndex += 1
+            } else if oldIndex < old.count {
+                result.append(.removed(old[oldIndex]))
+                oldIndex += 1
+            } else {
+                result.append(.added(new[newIndex]))
+                newIndex += 1
+            }
+        }
+        return result
     }
 }

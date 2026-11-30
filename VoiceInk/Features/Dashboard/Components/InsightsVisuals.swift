@@ -64,9 +64,9 @@ enum InsightsPalette {
         modes[min(max(index, 0), modes.count - 1)]
     }
 
-    static let polish = Color(nsColor: .systemPurple)
+    static let enhanced = Color(nsColor: .systemPurple)
     static let transcribeStep = Color(nsColor: .systemBlue)
-    static let polishStep = Color(nsColor: .systemOrange)
+    static let enhanceStep = Color(nsColor: .systemOrange)
     static let streak = Color(nsColor: .systemOrange)
     static let warning = Color(nsColor: .systemRed)
 }
