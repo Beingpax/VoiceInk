@@ -149,12 +149,6 @@ class AudioTranscriptionManager: ObservableObject {
             let accessing = item.url.startAccessingSecurityScopedResource()
             defer { if accessing { item.url.stopAccessingSecurityScopedResource() } }
 
-            let samples = try await audioProcessor.processAudioToSamples(item.url)
-            try Task.checkCancellation()
-
-            let audioAsset = AVURLAsset(url: item.url)
-            let duration = CMTimeGetSeconds(try await audioAsset.load(.duration))
-
             let recordingsDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[
                 0
             ]
@@ -164,8 +158,18 @@ class AudioTranscriptionManager: ObservableObject {
             let fileName = "transcribed_\(UUID().uuidString).wav"
             let permanentURL = recordingsDirectory.appendingPathComponent(fileName)
 
-            try FileManager.default.createDirectory(at: recordingsDirectory, withIntermediateDirectories: true)
-            try audioProcessor.saveSamplesAsWav(samples: samples, to: permanentURL)
+            // Release the decoded samples before transcription reads the file.
+            let duration: Double
+            do {
+                let samples = try await audioProcessor.processAudioToSamples(item.url)
+                try Task.checkCancellation()
+
+                let audioAsset = AVURLAsset(url: item.url)
+                duration = CMTimeGetSeconds(try await audioAsset.load(.duration))
+
+                try FileManager.default.createDirectory(at: recordingsDirectory, withIntermediateDirectories: true)
+                try audioProcessor.saveSamplesAsWav(samples: samples, to: permanentURL)
+            }
             try Task.checkCancellation()
 
             // Phase: Transcribing
