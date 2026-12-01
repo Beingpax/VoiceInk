@@ -1,0 +1,19 @@
+VoiceInk/Infrastructure/Audio/AudioFileProcessor.swift
+  s_bd2ad07a07112e::t_391d18ddfc2412 84-86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "e32e5703c202220e5a015bf03c24b7c92386d545",
+  "prompts": {},
+  "sessions": {
+    "s_bd2ad07a07112e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4d7652de-1f44-4b22-8078-d3c9f3c49fcb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
