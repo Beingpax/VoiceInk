@@ -1,32 +1,20 @@
 import Combine
 import Foundation
-import SwiftData
 import os
 
 @MainActor
 final class ModelPrewarmService: ObservableObject {
     private let transcriptionModelManager: TranscriptionModelManager
-    private let whisperModelManager: WhisperModelManager
-    private let modelContext: ModelContext
-    private let fluidAudioService: FluidAudioTranscriptionService
+    // Shared with dictation so the model isn't loaded twice.
+    private let serviceRegistry: TranscriptionServiceRegistry
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "ModelPrewarm")
-    private lazy var serviceRegistry = TranscriptionServiceRegistry(
-        modelProvider: whisperModelManager,
-        modelsDirectory: whisperModelManager.modelsDirectory,
-        modelContext: modelContext
-    )
     private let prewarmAudioURL = Bundle.main.url(forResource: "sound7", withExtension: "wav")
     private let prewarmEnabledKey = "PrewarmModelOnWake"
     private var lifecycleCancellable: AnyCancellable?
 
-    init(
-        transcriptionModelManager: TranscriptionModelManager, whisperModelManager: WhisperModelManager,
-        modelContext: ModelContext, fluidAudioService: FluidAudioTranscriptionService
-    ) {
+    init(transcriptionModelManager: TranscriptionModelManager, serviceRegistry: TranscriptionServiceRegistry) {
         self.transcriptionModelManager = transcriptionModelManager
-        self.whisperModelManager = whisperModelManager
-        self.modelContext = modelContext
-        self.fluidAudioService = fluidAudioService
+        self.serviceRegistry = serviceRegistry
         lifecycleCancellable = LifecycleObserver.shared.publisher(for: .systemDidWake).sink {
             [weak self] _ in
             Task { @MainActor in
@@ -78,7 +66,7 @@ final class ModelPrewarmService: ObservableObject {
             if currentModel.provider == .fluidAudio,
                 FluidAudioModelManager.isParakeetUnifiedModel(named: currentModel.name)
             {
-                try await fluidAudioService.prewarmUnifiedModel(
+                try await serviceRegistry.fluidAudioTranscriptionService.prewarmUnifiedModel(
                     isRealtime: transcriptionConfiguration.isRealtimeEnabled
                 )
             } else {
