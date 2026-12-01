@@ -51,22 +51,6 @@ struct ProviderBrandIcon: View {
     }
 }
 
-struct ProviderSectionHeader: View {
-    let title: LocalizedStringKey
-    let subtitle: LocalizedStringKey
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title)
-                .font(.system(size: 15, weight: .semibold))
-            Text(subtitle)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
 struct ProviderConfigurationGroup<Content: View>: View {
     let title: LocalizedStringKey
     let content: () -> Content

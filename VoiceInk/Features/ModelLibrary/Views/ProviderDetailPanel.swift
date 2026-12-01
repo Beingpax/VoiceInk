@@ -70,14 +70,7 @@ struct ProviderDetailPanel: View {
 
             Spacer()
 
-            AppIconButton(
-                systemName: "xmark",
-                help: "Close",
-                size: 28,
-                iconSize: 14,
-                cornerRadius: AppTheme.Radius.control,
-                action: onClose
-            )
+            CatalogCloseButton(action: onClose)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)
@@ -198,34 +191,22 @@ struct ProviderDetailPanel: View {
                         }
                         Text(isVerifying ? LocalizedStringKey("Verifying") : LocalizedStringKey("Verify"))
                     }
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 12, weight: .semibold))
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .catalogPrimaryButton()
                 .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isVerifying)
-                .opacity(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isVerifying ? 0.55 : 1)
             }
 
             if let consoleURL = descriptor.apiConsoleURL {
                 Link(destination: consoleURL) {
-                    HStack(spacing: 7) {
-                        Image(systemName: "link")
-                            .font(.system(size: 11, weight: .semibold))
-
+                    HStack(spacing: 5) {
                         Text(String(format: String(localized: "Get %@ API Key"), descriptor.displayName))
-                            .font(.system(size: 12, weight: .medium))
-
-                        Image(systemName: "arrow.up.right.square")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.secondary)
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 10, weight: .semibold))
                     }
-                    .foregroundStyle(.primary)
-                    .contentShape(Rectangle())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(neutralLinkButtonBackground)
+                    .font(.system(size: 12, weight: .medium))
                 }
-                .buttonStyle(.plain)
+                .catalogSecondaryButton()
                 .help(String(format: String(localized: "Open %@ API key page"), descriptor.displayName))
             }
         }
@@ -245,15 +226,6 @@ struct ProviderDetailPanel: View {
                         RoundedRectangle(cornerRadius: 8)
                             .stroke(AppTheme.Border.control.opacity(0.45), lineWidth: 1)
                     )
-            )
-    }
-
-    private var neutralLinkButtonBackground: some View {
-        RoundedRectangle(cornerRadius: 7)
-            .fill(AppTheme.Surface.control)
-            .overlay(
-                RoundedRectangle(cornerRadius: 7)
-                    .stroke(AppTheme.Border.control.opacity(0.45), lineWidth: 1)
             )
     }
 
@@ -361,8 +333,7 @@ struct ProviderDetailPanel: View {
                 }
                 .font(.system(size: 12, weight: .medium))
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+            .catalogSecondaryButton()
             .disabled(isRefreshingOpenRouterModels)
         }
         .padding(.vertical, 8)
