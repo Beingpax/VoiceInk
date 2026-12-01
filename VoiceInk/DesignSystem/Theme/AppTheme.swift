@@ -24,6 +24,20 @@ enum AppTheme {
         static let clear = Color.clear
     }
 
+    /// A grouped list card, styled like a grouped form section: near-opaque and lifted in light
+    /// mode, a faint lighter area in dark mode.
+    enum GroupedCard {
+        static let fill = dynamic(light: NSColor(white: 1, alpha: 0.94), dark: NSColor(white: 1, alpha: 0.075))
+        static let border = dynamic(light: NSColor(white: 0, alpha: 0.09), dark: NSColor(white: 1, alpha: 0.09))
+        static let shadow = dynamic(light: NSColor(white: 0, alpha: 0.05), dark: NSColor(white: 0, alpha: 0))
+
+        private static func dynamic(light: NSColor, dark: NSColor) -> Color {
+            Color(nsColor: NSColor(name: nil) { appearance in
+                appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
+            })
+        }
+    }
+
     enum Border {
         static let subtle = Color(nsColor: .separatorColor).opacity(0.28)
         static let card = Color(nsColor: .separatorColor).opacity(0.35)

@@ -17,6 +17,31 @@ struct AppCardBackground: View {
     }
 }
 
+/// The card behind grouped lists (the AI Models catalog, History, Quick History and the
+/// Dashboard's recent transcripts). Use `.appGroupedCard()` so the content is clipped to match.
+struct AppGroupedCardBackground: View {
+    var cornerRadius: CGFloat = AppTheme.Radius.card
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            .fill(AppTheme.GroupedCard.fill)
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .strokeBorder(AppTheme.GroupedCard.border, lineWidth: 1)
+            )
+            .shadow(color: AppTheme.GroupedCard.shadow, radius: 2, y: 1)
+    }
+}
+
+extension View {
+    /// Places the content on a grouped card. The content is clipped before the card is drawn
+    /// behind it, so row highlights keep the card's corners and the shadow stays visible.
+    func appGroupedCard(cornerRadius: CGFloat = AppTheme.Radius.card) -> some View {
+        clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .background(AppGroupedCardBackground(cornerRadius: cornerRadius))
+    }
+}
+
 struct AppMaterialCardBackground: View {
     var isSelected: Bool = false
     var cornerRadius: CGFloat = 12

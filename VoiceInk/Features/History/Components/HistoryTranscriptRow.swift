@@ -48,7 +48,7 @@ struct HistoryDayHeading: View {
 
 // MARK: - Day Group
 
-/// The card that holds one day's rows: the same card the Dashboard and Modes pages use. Lazy, so
+/// The card that holds one day's rows: the same grouped card as the AI Models catalog. Lazy, so
 /// a long day only builds the rows on screen.
 struct HistoryDayGroup<Content: View>: View {
     @ViewBuilder let content: () -> Content
@@ -57,8 +57,7 @@ struct HistoryDayGroup<Content: View>: View {
         LazyVStack(spacing: 0) {
             content()
         }
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .background(AppCardBackground(cornerRadius: 14))
+        .appGroupedCard()
     }
 }
 

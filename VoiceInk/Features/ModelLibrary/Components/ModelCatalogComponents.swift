@@ -11,35 +11,6 @@ enum ModelCatalogLayout {
     static let tileSize: CGFloat = 30
 }
 
-// MARK: - Surfaces
-
-enum CatalogSurface {
-    /// Row groups sit clearly above the window background in both appearances.
-    static let card = dynamic(light: NSColor(white: 1, alpha: 0.94), dark: NSColor(white: 1, alpha: 0.075))
-    static let cardBorder = dynamic(light: NSColor(white: 0, alpha: 0.09), dark: NSColor(white: 1, alpha: 0.09))
-    static let cardShadow = dynamic(light: NSColor(white: 0, alpha: 0.05), dark: NSColor(white: 0, alpha: 0))
-
-    private static func dynamic(light: NSColor, dark: NSColor) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
-        })
-    }
-}
-
-struct CatalogCardBackground: View {
-    var cornerRadius: CGFloat = AppTheme.Radius.card
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .fill(CatalogSurface.card)
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(CatalogSurface.cardBorder, lineWidth: 1)
-            )
-            .shadow(color: CatalogSurface.cardShadow, radius: 2, y: 1)
-    }
-}
-
 // MARK: - Icons
 
 /// A brand logo, symbol or the app icon, styled like provider logos.

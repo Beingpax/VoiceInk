@@ -272,8 +272,7 @@ struct ModelManagementView: View {
                     }
                 }
             }
-            .background(CatalogCardBackground())
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.card))
+            .appGroupedCard()
         }
     }
 
