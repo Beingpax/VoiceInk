@@ -228,10 +228,16 @@ struct DashboardPeriodActivity: Codable, Equatable, Sendable {
     var sessionCount = 0
     /// Sessions per mode name. Sessions without a mode are counted in `unassignedModeSessionCount`.
     var modeSessionCounts: [String: Int] = [:]
+    /// Words per mode name. Optional for older snapshots.
+    var modeWordCounts: [String: Int]? = nil
     var unassignedModeSessionCount = 0
+    /// Sessions whose AI enhancement succeeded.
     var enhancedSessionCount = 0
+    /// Sessions whose AI enhancement ran and failed, leaving the transcript as it was.
+    var failedEnhancementCount = 0
     var timedTranscriptionCount = 0
     var transcriptionDurationTotal: TimeInterval = 0
+    /// Sessions with a timed AI step, and their AI time.
     var timedEnhancementCount = 0
     var enhancementDurationTotal: TimeInterval = 0
 
@@ -240,14 +246,9 @@ struct DashboardPeriodActivity: Codable, Equatable, Sendable {
         timedTranscriptionCount > 0 ? transcriptionDurationTotal / Double(timedTranscriptionCount) : 0
     }
 
-    /// Average enhancement time over all timed sessions; skipped enhancement counts as zero.
-    var averageEnhancementShare: TimeInterval {
-        timedTranscriptionCount > 0 ? enhancementDurationTotal / Double(timedTranscriptionCount) : 0
-    }
-
-    /// Typical wait from the end of a recording to finished text.
-    var averageWait: TimeInterval {
-        averageTranscriptionDuration + averageEnhancementShare
+    /// Average AI time, over enhanced sessions only.
+    var averageEnhancementDuration: TimeInterval {
+        timedEnhancementCount > 0 ? enhancementDurationTotal / Double(timedEnhancementCount) : 0
     }
 }
 
@@ -376,6 +377,22 @@ struct DashboardStatsSummary: Codable, Equatable, Sendable {
     var highlights: DashboardHighlightData? = nil
     /// First session with a known target app. Optional for older snapshots.
     var appTrackingStart: Date? = nil
+    /// Dictations from the last seven days, oldest first, capped. Optional for older snapshots.
+    var recentSessions: [DashboardSessionSample]? = nil
+    /// Recordings in the last seven days that failed or were cancelled. Optional for older snapshots.
+    var recentFailedCount: Int? = nil
+    var recentCanceledCount: Int? = nil
+    /// When those failures happened, oldest first. Optional for older snapshots.
+    var recentFailureDates: [Date]? = nil
+}
+
+/// One dictation from the last seven days: when it ran, how long, and whether its AI enhancement failed.
+struct DashboardSessionSample: Codable, Equatable, Sendable {
+    static let limit = 2_000
+
+    let timestamp: Date
+    let audioDuration: TimeInterval
+    let enhancementFailed: Bool
 }
 
 extension DashboardStatsSummary {
@@ -501,60 +518,6 @@ enum DashboardTimeSaving {
 
     static func timeSaved(words: Int, duration: TimeInterval) -> TimeInterval {
         max(estimatedTypingTime(words: words) - duration, 0)
-    }
-}
-
-enum DashboardProgressBenchmark {
-    enum Equivalence {
-        case matched(title: String)
-        case repeated(title: String, count: Int)
-        case remaining(words: Int, title: String)
-    }
-
-    private struct Milestone {
-        let title: LocalizedStringResource
-        let wordCount: Int
-
-        var localizedTitle: String {
-            String(localized: title)
-        }
-    }
-
-    private static let repeatBenchmark = Milestone(
-        title: "Tolstoy's War and Peace",
-        wordCount: 700_000
-    )
-
-    private static let oneTimeMilestones = [
-        Milestone(title: "The Metamorphosis", wordCount: 21_180),
-        Milestone(title: "Animal Farm", wordCount: 29_966),
-        Milestone(title: "The Great Gatsby", wordCount: 47_094),
-        Milestone(title: "Homer's Iliad", wordCount: 114_715),
-        Milestone(title: "Homer's Odyssey", wordCount: 121_365),
-        Milestone(title: "Homer's Iliad and Odyssey", wordCount: 236_080),
-    ]
-
-    static func equivalence(for words: Int) -> Equivalence {
-        if words >= repeatBenchmark.wordCount {
-            let wholeMultiple = words / repeatBenchmark.wordCount
-
-            if wholeMultiple >= 2 {
-                return .repeated(title: repeatBenchmark.localizedTitle, count: wholeMultiple)
-            }
-
-            return .matched(title: repeatBenchmark.localizedTitle)
-        }
-
-        if let milestone = oneTimeMilestones.last(where: { words >= $0.wordCount }) {
-            return .matched(title: milestone.localizedTitle)
-        }
-
-        guard let firstMilestone = oneTimeMilestones.first else {
-            return .remaining(words: 0, title: "")
-        }
-
-        let remainingWords = firstMilestone.wordCount - words
-        return .remaining(words: remainingWords, title: firstMilestone.localizedTitle)
     }
 }
 

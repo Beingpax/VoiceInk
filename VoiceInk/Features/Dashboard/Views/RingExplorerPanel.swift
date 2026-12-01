@@ -24,7 +24,7 @@ struct RingExplorerPanel: View {
         } header: {
             ModelInsightPanelHeader(title: "AI Model Usage", onClose: onClose)
         }
-        .background(AppTheme.Insights.page)
+        .background(AppTheme.Surface.window)
     }
 }
 
@@ -55,10 +55,12 @@ private struct RingExplorerContent: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 12) {
             rings
-                .frame(width: 240, height: 240)
+                .frame(width: 236, height: 236)
                 .frame(maxWidth: .infinity)
+                .padding(.vertical, 18)
+                .background(AppGroupedCardBackground(cornerRadius: AppTheme.Dashboard.tileRadius))
 
             if let activeSelection {
                 profile(activeSelection)
@@ -112,14 +114,11 @@ private struct RingExplorerContent: View {
         ) {
             if let selected {
                 VStack(spacing: 3) {
-                    Text(selected.name)
-                        .font(.system(size: 11))
-                        .foregroundStyle(AppTheme.Text.secondary)
-                        .truncationMode(.tail)
+                    InsightSelectedName(name: selected.name, color: colors.color(for: selected.name, kind: selected.kind))
                     Text(InsightsFormat.percent(share(of: selected)))
-                        .font(.system(size: 30, weight: .heavy))
+                        .font(.system(size: 30, weight: .heavy, design: .rounded))
                         .tracking(-1)
-                        .foregroundStyle(colors.color(for: selected.name, kind: selected.kind))
+                        .foregroundStyle(AppTheme.Text.primary)
                     Text(shareCaption(for: selected))
                         .font(.system(size: 9.5))
                         .foregroundStyle(AppTheme.Text.secondary)
@@ -154,7 +153,7 @@ private struct RingExplorerContent: View {
     private func profile(_ selection: RingExplorerSelection) -> some View {
         let color = colors.color(for: selection.name, kind: selection.kind)
 
-        return InsightModelProfileCard(name: selection.name, kind: selection.kind, color: color, facts: facts(for: selection)) {
+        return InsightModelProfileCard(name: selection.name, kind: selection.kind, facts: facts(for: selection)) {
             InsightModelUsageExtras(usage: usage, kind: selection.kind, name: selection.name, color: color) { kind, name in
                 select(id: RingExplorerSelection(kind: kind, name: name).id)
             }
@@ -186,8 +185,7 @@ private struct RingExplorerContent: View {
 
     private var allModels: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("All models")
-                .font(.system(size: 13, weight: .semibold))
+            DashboardHomeTileLabel("All models")
 
             if !usage.transcriptionModels.isEmpty {
                 sectionLabel("Transcription", unit: "Sessions")
@@ -215,8 +213,8 @@ private struct RingExplorerContent: View {
                 }
             }
         }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(AppTheme.Insights.card))
+        .padding(16)
+        .background(AppGroupedCardBackground(cornerRadius: AppTheme.Dashboard.tileRadius))
     }
 
     private func sectionLabel(_ title: LocalizedStringKey, unit: LocalizedStringKey) -> some View {
@@ -236,30 +234,14 @@ private struct RingExplorerContent: View {
         return Button {
             select(id: selection.id)
         } label: {
-            HStack(spacing: 10) {
-                InsightSwatch(color: color)
-                Text(selection.name)
-                    .font(.system(size: 13, weight: .medium))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer(minLength: 8)
+            InsightModelRow(name: selection.name, color: color, isSelected: isSelected) {
                 Text(detail)
                     .font(.system(size: 11))
                     .foregroundStyle(AppTheme.Text.secondary)
                 Text(InsightsFormat.percent(share))
-                    .font(.system(size: 13, weight: .semibold))
-                    .monospacedDigit()
-                    .frame(minWidth: 40, alignment: .trailing)
+                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .frame(minWidth: 44, alignment: .trailing)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(AppTheme.Insights.elevated))
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(color, lineWidth: 2)
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -306,10 +288,8 @@ struct InsightModelUsageExtras: View {
         let modes = modeCounts
         if !modes.isEmpty {
             let total = modes.reduce(0) { $0 + $1.count }
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Used most for")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(AppTheme.Text.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                DashboardHomeTileLabel("Used most for")
                 ForEach(Array(modes.prefix(3).enumerated()), id: \.offset) { _, mode in
                     HStack(spacing: 8) {
                         Text(mode.name)
@@ -321,12 +301,12 @@ struct InsightModelUsageExtras: View {
                                 InsightSplitBarSegment(id: "value", value: Double(mode.count), color: color),
                                 InsightSplitBarSegment(id: "rest", value: Double(max(total - mode.count, 0)), color: .clear),
                             ],
-                            height: 6
+                            height: 7
                         )
                         Text(InsightsFormat.percent(Double(mode.count) / Double(max(total, 1))))
-                            .font(.system(size: 11))
+                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
                             .foregroundStyle(AppTheme.Text.secondary)
-                            .frame(width: 36, alignment: .trailing)
+                            .frame(width: 40, alignment: .trailing)
                     }
                 }
             }
@@ -335,9 +315,7 @@ struct InsightModelUsageExtras: View {
         let partners = pairedModels
         if !partners.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Paired with")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(AppTheme.Text.secondary)
+                DashboardHomeTileLabel("Paired with")
                 InsightFlowLayout(spacing: 6) {
                     ForEach(partners.prefix(4), id: \.id) { partner in
                         Button {
@@ -352,8 +330,7 @@ struct InsightModelUsageExtras: View {
                             .padding(.leading, 4)
                             .padding(.trailing, 10)
                             .frame(height: 28)
-                            .background(Capsule().fill(AppTheme.Insights.elevated))
-                            .overlay(Capsule().strokeBorder(AppTheme.Insights.border, lineWidth: 1))
+                            .background(Capsule().fill(AppTheme.Dashboard.groove))
                             .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
@@ -395,24 +372,67 @@ struct InsightModelUsageExtras: View {
     }
 }
 
+struct InsightSelectedName: View {
+    let name: String
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Circle().fill(color).frame(width: 6, height: 6)
+            Text(name)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(AppTheme.Text.secondary)
+                .truncationMode(.tail)
+        }
+    }
+}
+
+/// A selectable model in a panel's "All models" list.
+struct InsightModelRow<Trailing: View>: View {
+    let name: String
+    let color: Color
+    let isSelected: Bool
+    @ViewBuilder let trailing: () -> Trailing
+
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            InsightSwatch(color: color)
+            Text(name)
+                .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: 8)
+            trailing()
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(isSelected ? AppTheme.Dashboard.groove : (isHovered ? AppTheme.Insights.hover : .clear))
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .onHover { isHovered = $0 }
+    }
+}
+
 struct InsightProfileFact {
     let value: String
     let label: String
     var help: String? = nil
 }
 
-/// The selected model's header and facts in a detail panel, tinted with its color.
+/// The selected model's header and facts in a detail panel.
 struct InsightModelProfileCard<Extra: View>: View {
     let name: String
     let kind: ModelInsightKind
-    let color: Color
     let facts: [InsightProfileFact]
     @ViewBuilder let extra: () -> Extra
 
-    init(name: String, kind: ModelInsightKind, color: Color, facts: [InsightProfileFact], @ViewBuilder extra: @escaping () -> Extra) {
+    init(name: String, kind: ModelInsightKind, facts: [InsightProfileFact], @ViewBuilder extra: @escaping () -> Extra) {
         self.name = name
         self.kind = kind
-        self.color = color
         self.facts = facts
         self.extra = extra
     }
@@ -423,7 +443,8 @@ struct InsightModelProfileCard<Extra: View>: View {
                 ModelProviderIcon(modelName: name, kind: kind, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.system(size: 16, weight: .bold))
+                        .tracking(-0.3)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Text(kind.localizedTitle)
@@ -437,7 +458,8 @@ struct InsightModelProfileCard<Extra: View>: View {
                 ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
                     VStack(alignment: .leading, spacing: 3) {
                         Text(fact.value)
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.system(size: 18, weight: .heavy, design: .rounded))
+                            .tracking(-0.5)
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -449,7 +471,7 @@ struct InsightModelProfileCard<Extra: View>: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(AppTheme.Insights.elevated))
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(AppTheme.Dashboard.groove))
                     .help(fact.help ?? "")
                 }
             }
@@ -457,20 +479,13 @@ struct InsightModelProfileCard<Extra: View>: View {
             extra()
         }
         .padding(16)
-        .background {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(AppTheme.Insights.card)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(RadialGradient(colors: [color.opacity(0.22), .clear], center: .topTrailing, startRadius: 0, endRadius: 320))
-                }
-        }
+        .background(AppGroupedCardBackground(cornerRadius: AppTheme.Dashboard.tileRadius))
     }
 }
 
 extension InsightModelProfileCard where Extra == EmptyView {
-    init(name: String, kind: ModelInsightKind, color: Color, facts: [InsightProfileFact]) {
-        self.init(name: name, kind: kind, color: color, facts: facts) { EmptyView() }
+    init(name: String, kind: ModelInsightKind, facts: [InsightProfileFact]) {
+        self.init(name: name, kind: kind, facts: facts) { EmptyView() }
     }
 }
 

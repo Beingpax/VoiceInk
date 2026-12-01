@@ -7,7 +7,8 @@ struct ModelInsightPanelHeader: View {
     var body: some View {
         HStack(spacing: 10) {
             Text(title)
-                .font(.headline.weight(.semibold))
+                .font(.system(size: 17, weight: .bold))
+                .tracking(-0.3)
 
             Spacer()
 

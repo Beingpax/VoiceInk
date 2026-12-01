@@ -1,8 +1,8 @@
 import SwiftUI
 
-// MARK: - AI Model Usage · Share Rings
+// MARK: - AI Model Usage
 
-struct ShareRingsCard: View {
+struct ModelUsageCard: View {
     let usage: ModelUsageSummary
     let colors: InsightModelColors
     let onViewDetails: () -> Void
@@ -29,18 +29,13 @@ struct ShareRingsCard: View {
             )
 
             if usage.hasData {
-                headline
-                    .font(.system(size: 20, weight: .semibold))
-                    .tracking(-0.3)
-                    .fixedSize(horizontal: false, vertical: true)
-
                 ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: 24) {
-                        rings.frame(width: 190, height: 190)
-                        legends.frame(minWidth: 280)
+                    HStack(alignment: .center, spacing: 20) {
+                        rings.frame(width: 170, height: 170)
+                        legends.frame(minWidth: 250)
                     }
                     VStack(alignment: .leading, spacing: 18) {
-                        rings.frame(width: 190, height: 190).frame(maxWidth: .infinity)
+                        rings.frame(width: 170, height: 170).frame(maxWidth: .infinity)
                         legends
                     }
                 }
@@ -49,23 +44,8 @@ struct ShareRingsCard: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+        .frame(maxHeight: .infinity, alignment: .top)
         .dashboardInsightCardStyle(padding: 20, alignment: .topLeading)
-    }
-
-    /// One line each for transcription and enhancement.
-    private var headline: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if let lead = usage.transcriptionModels.first, totalAudio > 0 {
-                let color = colors.color(for: lead.name, kind: .transcription)
-                let share = InsightsFormat.percent(lead.totalAudioDuration / totalAudio)
-                Text("\(Text(lead.name).foregroundStyle(color)) transcribed \(Text(share).foregroundStyle(color)) of your audio.")
-            }
-            if let lead = usage.enhancementModels.first, totalTokens > 0 {
-                let color = colors.color(for: lead.name, kind: .enhancement)
-                let share = InsightsFormat.percent(Double(lead.estimatedTokens) / Double(totalTokens))
-                Text("\(Text(lead.name).foregroundStyle(color)) enhanced \(Text(share).foregroundStyle(color)) of your text.")
-            }
-        }
     }
 
     private var rings: some View {
@@ -85,27 +65,28 @@ struct ShareRingsCard: View {
                 )
             }
         ) {
-            ringCenter
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
+            VStack(spacing: 1) {
+                Text("Audio")
+                    .textCase(.uppercase)
+                    .font(.system(size: 9, weight: .semibold))
+                    .tracking(0.6)
+                    .foregroundStyle(AppTheme.Text.muted)
+                Text(InsightsFormat.audio(totalAudio))
+                    .font(.system(size: 20, weight: .semibold))
+                    .tracking(-0.4)
+                    .monospacedDigit()
+                    .foregroundStyle(AppTheme.Text.primary)
+                if totalTokens > 0 {
+                    Text("\(InsightsFormat.tokens(totalTokens)) tokens")
+                        .font(.system(size: 10.5))
+                        .foregroundStyle(AppTheme.Text.secondary)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Share of audio and tokens by model")
-    }
-
-    private var ringCenter: some View {
-        VStack(spacing: 1) {
-            InsightRingCenterLabel(title: "Audio")
-            Text(InsightsFormat.audio(totalAudio))
-                .font(.system(size: 22, weight: .semibold))
-                .tracking(-0.4)
-                .monospacedDigit()
-            if totalTokens > 0 {
-                Text("\(InsightsFormat.tokens(totalTokens)) tokens")
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(AppTheme.Text.secondary)
-            }
-        }
     }
 
     private var legends: some View {
@@ -149,11 +130,10 @@ struct ShareRingsCard: View {
     }
 }
 
-// MARK: - AI Model Performance · Speed Rings
+// MARK: - AI Model Performance
 
-struct SpeedRingsCard: View {
+struct ModelPerformanceCard: View {
     let performance: [ModelPerformanceSummary]
-    let activity: DashboardPeriodActivity
     let colors: InsightModelColors
     let onViewDetails: () -> Void
 
@@ -163,12 +143,6 @@ struct SpeedRingsCard: View {
 
     private var enhancement: [ModelPerformanceSummary] {
         performance.filter { $0.kind == .enhancement }.sortedForPerformanceDisplay()
-    }
-
-    private var fastestEnhancement: ModelPerformanceSummary? {
-        enhancement
-            .filter { ($0.typicalDuration ?? 0) > 0 }
-            .min { ($0.typicalDuration ?? .infinity) < ($1.typicalDuration ?? .infinity) }
     }
 
     var body: some View {
@@ -183,114 +157,12 @@ struct SpeedRingsCard: View {
             if performance.isEmpty {
                 InsightEmptyState(title: "No model performance", icon: ViewType.models.icon)
             } else {
-                headline
-                    .font(.system(size: 20, weight: .semibold))
-                    .tracking(-0.3)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: 24) {
-                        dial.frame(width: 190, height: 190)
-                        legends.frame(minWidth: 280)
-                    }
-                    VStack(alignment: .leading, spacing: 18) {
-                        dial.frame(width: 190, height: 190).frame(maxWidth: .infinity)
-                        legends
-                    }
-                }
+                legends
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+        .frame(maxHeight: .infinity, alignment: .top)
         .dashboardInsightCardStyle(padding: 20, alignment: .topLeading)
-    }
-
-    /// One line each for transcription and enhancement.
-    private var headline: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if let lead = transcription.first, let speed = lead.averageSpeedFactor {
-                let color = colors.color(for: lead.name, kind: .transcription)
-                let factor = InsightsFormat.speed(speed)
-                Text("\(Text(lead.name).foregroundStyle(color)) transcribes \(Text(factor).foregroundStyle(color)) faster than real time.")
-            }
-            if let fastest = fastestEnhancement {
-                let color = colors.color(for: fastest.name, kind: .enhancement)
-                let time = InsightsFormat.latency(fastest.typicalDuration)
-                Text("\(Text(fastest.name).foregroundStyle(color)) enhances in \(Text(time).foregroundStyle(color)).")
-            }
-        }
-    }
-
-    private var dial: some View {
-        let lead = transcription.first
-        let mainEnhancement = enhancement.first
-        let leadColor = lead.map { colors.color(for: $0.name, kind: .transcription) } ?? InsightsPalette.transcription[0]
-        let enhancementColor = mainEnhancement.map { colors.color(for: $0.name, kind: .enhancement) }
-            ?? InsightsPalette.enhancement[0]
-        let hole = mainEnhancement == nil ? InsightRingMetrics.soloDialHole : InsightRingMetrics.dialHole
-
-        return ZStack {
-            InsightDialTrack(
-                fill: InsightDialScale.transcription(lead?.averageSpeedFactor ?? 0),
-                colors: [leadColor.opacity(0.35), leadColor],
-                markers: transcription.dropFirst().compactMap { model in
-                    model.averageSpeedFactor.map {
-                        InsightDialMarker(
-                            id: model.id,
-                            position: InsightDialScale.transcription($0),
-                            color: colors.color(for: model.name, kind: .transcription)
-                        )
-                    }
-                },
-                innerRadius: InsightRingMetrics.dialOuterBand.lowerBound,
-                outerRadius: InsightRingMetrics.dialOuterBand.upperBound
-            )
-
-            if mainEnhancement != nil {
-                InsightDialTrack(
-                    fill: InsightDialScale.enhancement(mainEnhancement?.typicalDuration ?? 0),
-                    colors: [enhancementColor.opacity(0.35), enhancementColor],
-                    markers: enhancement.dropFirst().compactMap { model in
-                        model.typicalDuration.map {
-                            InsightDialMarker(
-                                id: model.id,
-                                position: InsightDialScale.enhancement($0),
-                                color: colors.color(for: model.name, kind: .enhancement)
-                            )
-                        }
-                    },
-                    innerRadius: InsightRingMetrics.dialInnerBand.lowerBound,
-                    outerRadius: InsightRingMetrics.dialInnerBand.upperBound,
-                    markerSize: 8,
-                    revealDelay: InsightRingMetrics.innerRevealDelay
-                )
-            }
-
-            InsightRingHole(innerRadius: hole) {
-                VStack(spacing: 1) {
-                    InsightRingCenterLabel(title: "typical wait")
-                    Text(activity.timedTranscriptionCount > 0 ? InsightsFormat.latency(activity.averageWait) : "–")
-                        .font(.system(size: 22, weight: .semibold))
-                        .tracking(-0.4)
-                        .monospacedDigit()
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
-            }
-        }
-        .overlay(alignment: .bottom) {
-            HStack {
-                Text("slower")
-                Spacer()
-                Text("faster")
-            }
-            .font(.system(size: 9.5, weight: .semibold))
-            .foregroundStyle(AppTheme.Text.secondary)
-            // Sits just under each end of the dial.
-            .padding(.horizontal, 20)
-            .offset(y: -12)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Speed of your models and your typical wait")
     }
 
     private var legends: some View {

@@ -26,7 +26,7 @@ enum DashboardStatsLoader {
                 if accumulator.rowCount + newer == count {
                     try ingest(into: &accumulator, after: last, from: modelContainer)
                     if accumulator.rowCount == count {
-                        return (accumulator.makeSummary(), accumulator)
+                        return (withRecordingOutcomes(accumulator.makeSummary(), context: context), accumulator)
                     }
                 }
             }
@@ -34,7 +34,7 @@ enum DashboardStatsLoader {
             var accumulator = Accumulator()
             try ingest(into: &accumulator, after: nil, from: modelContainer)
             try Task.checkCancellation()
-            return (accumulator.makeSummary(), accumulator)
+            return (withRecordingOutcomes(accumulator.makeSummary(), context: context), accumulator)
         }
 
         return try await withTaskCancellationHandler {
@@ -42,6 +42,37 @@ enum DashboardStatsLoader {
         } onCancel: {
             task.cancel()
         }
+    }
+
+    /// Adds the last seven days' failed and cancelled recordings. They have no session metric,
+    /// so they're counted from the transcripts.
+    private static func withRecordingOutcomes(
+        _ summary: DashboardStatsSummary,
+        context: ModelContext
+    ) -> DashboardStatsSummary {
+        var summary = summary
+        let start = DashboardPeriodWindows().recentSevenDayInterval.start
+        let failed = TranscriptionStatus.failed.rawValue
+        let canceled = TranscriptionStatus.canceled.rawValue
+        var failures = FetchDescriptor<Transcription>(
+            predicate: #Predicate { $0.timestamp >= start && $0.transcriptionStatus == failed },
+            sortBy: [SortDescriptor(\.timestamp)]
+        )
+        failures.propertiesToFetch = [\.timestamp]
+        failures.fetchLimit = DashboardSessionSample.limit
+        let failureDates = (try? context.fetch(failures))?.map(\.timestamp)
+        summary.recentFailureDates = failureDates
+        summary.recentFailedCount = try? context.fetchCount(
+            FetchDescriptor<Transcription>(
+                predicate: #Predicate { $0.timestamp >= start && $0.transcriptionStatus == failed }
+            )
+        )
+        summary.recentCanceledCount = try? context.fetchCount(
+            FetchDescriptor<Transcription>(
+                predicate: #Predicate { $0.timestamp >= start && $0.transcriptionStatus == canceled }
+            )
+        )
+        return summary
     }
 
     /// Reads sessions newer than `after` (all when nil) in time order, in batches, and adds them.
@@ -544,22 +575,31 @@ private extension DashboardPeriodActivity {
 
         if let modeName = metric.modeName {
             modeSessionCounts[modeName, default: 0] += 1
+            if modeWordCounts == nil {
+                modeWordCounts = [:]
+            }
+            modeWordCounts?[modeName, default: 0] += metric.wordCount
         } else {
             unassignedModeSessionCount += 1
         }
 
         if metric.aiEnhancementModelName != nil {
-            enhancedSessionCount += 1
+            if metric.enhancementFailed {
+                failedEnhancementCount += 1
+            } else {
+                enhancedSessionCount += 1
+            }
         }
 
         if let transcriptionDuration = metric.transcriptionDuration, transcriptionDuration > 0 {
             timedTranscriptionCount += 1
             transcriptionDurationTotal += transcriptionDuration
+        }
 
-            if let enhancementDuration = metric.enhancementDuration, enhancementDuration > 0 {
-                timedEnhancementCount += 1
-                enhancementDurationTotal += enhancementDuration
-            }
+        // Every enhanced dictation with a timing, whether or not its transcription was timed.
+        if let enhancementDuration = metric.enhancementDuration, enhancementDuration > 0 {
+            timedEnhancementCount += 1
+            enhancementDurationTotal += enhancementDuration
         }
     }
 }
@@ -660,6 +700,7 @@ extension DashboardStatsLoader {
         fileprivate var lastThirtyDayActivity: DashboardPeriodActivity
         fileprivate var thisYearActivity: DashboardPeriodActivity
         fileprivate var allTimeActivity: DashboardPeriodActivity
+        fileprivate var recentSessions: [DashboardSessionSample]
         fileprivate var highlightDayCount: Int
         fileprivate var todayStart: Date
         fileprivate var highlightStart: Date
@@ -854,6 +895,7 @@ extension DashboardStatsLoader {
             self.lastThirtyDayActivity = lastThirtyDayActivity
             self.thisYearActivity = thisYearActivity
             self.allTimeActivity = allTimeActivity
+            self.recentSessions = []
             self.highlightDayCount = highlightDayCount
             self.todayStart = todayStart
             self.highlightStart = highlightStart
@@ -980,6 +1022,17 @@ extension DashboardStatsLoader {
             }
             if windows.recentSevenDayInterval.contains(metric.timestamp) {
                 lastSevenDayActivity.add(metric)
+                recentSessions.append(
+                    DashboardSessionSample(
+                        timestamp: metric.timestamp,
+                        audioDuration: metric.audioDuration,
+                        enhancementFailed: metric.enhancementFailed
+                    )
+                )
+                // Keep the newest; trim in chunks so it isn't shifted on every session.
+                if recentSessions.count > DashboardSessionSample.limit + 500 {
+                    recentSessions.removeFirst(recentSessions.count - DashboardSessionSample.limit)
+                }
             }
             if windows.recentThirtyDayInterval.contains(metric.timestamp) {
                 lastThirtyDayActivity.add(metric)
@@ -1091,7 +1144,7 @@ extension DashboardStatsLoader {
                 longestStreak: streaks.longest
             )
 
-            return DashboardStatsSummary(
+            var summary = DashboardStatsSummary(
                 totalCount: rowCount,
                 totalWords: words,
                 totalDuration: duration,
@@ -1172,6 +1225,8 @@ extension DashboardStatsLoader {
                 highlights: highlights,
                 appTrackingStart: appTrackingStart
             )
+            summary.recentSessions = Array(recentSessions.suffix(DashboardSessionSample.limit))
+            return summary
         }
     }
 }
@@ -1223,6 +1278,12 @@ fileprivate struct MetricRow {
         enhancementEstimatedTokenCount = metric.enhancementEstimatedTokenCount
         targetAppBundleID = sanitizedModelName(metric.targetAppBundleID)
         targetAppName = sanitizedModelName(metric.targetAppName)
+    }
+
+    /// AI enhancement ran but produced no result: a failed enhancement keeps its model name and
+    /// records no time.
+    var enhancementFailed: Bool {
+        aiEnhancementModelName != nil && (enhancementDuration ?? 0) <= 0
     }
 }
 

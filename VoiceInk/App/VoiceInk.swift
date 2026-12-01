@@ -358,8 +358,12 @@ struct VoiceInkApp: App {
                         .environmentObject(transcriptionModelManager)
                         .environmentObject(aiService)
                         .environmentObject(enhancementService)
-                        .frame(width: AppWindowLayout.width)
-                        .frame(minHeight: AppWindowLayout.minimumHeight)
+                        .frame(
+                            minWidth: AppWindowLayout.minimumWidth,
+                            maxWidth: .infinity,
+                            minHeight: AppWindowLayout.minimumHeight,
+                            maxHeight: .infinity
+                        )
                         .background(
                             WindowAccessor { window in
                                 WindowManager.shared.configureWindow(window)
@@ -376,7 +380,7 @@ struct VoiceInkApp: App {
             }
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: AppWindowLayout.width, height: AppWindowLayout.minimumHeight)
+        .defaultSize(width: AppWindowLayout.defaultWidth, height: AppWindowLayout.defaultHeight)
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .newItem) {}

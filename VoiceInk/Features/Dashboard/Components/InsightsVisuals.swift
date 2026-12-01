@@ -46,29 +46,13 @@ enum ModelUsageText {
 
 enum InsightsPalette {
     static let transcription: [Color] = [
-        Color(nsColor: .systemBlue), Color(nsColor: .systemIndigo), Color(nsColor: .systemTeal),
-        Color(nsColor: .systemMint), Color(nsColor: .systemCyan), Color(nsColor: .systemGray),
+        AppTheme.Dashboard.blue, AppTheme.Dashboard.blueSoft, AppTheme.Dashboard.violet,
+        AppTheme.Dashboard.sky, AppTheme.Dashboard.mint, AppTheme.Dashboard.slate,
     ]
     static let enhancement: [Color] = [
-        Color(nsColor: .systemOrange), Color(nsColor: .systemPink), Color(nsColor: .systemPurple),
-        Color(nsColor: .systemYellow), Color(nsColor: .systemBrown), Color(nsColor: .systemRed),
+        AppTheme.Dashboard.limeDeep, AppTheme.Dashboard.amber, AppTheme.Dashboard.coral,
+        AppTheme.Dashboard.pink, AppTheme.Dashboard.mint, AppTheme.Dashboard.slate,
     ]
-    static let modes: [Color] = [
-        Color(nsColor: .systemBlue), Color(nsColor: .systemTeal), Color(nsColor: .systemYellow),
-        Color(nsColor: .systemPurple), Color(nsColor: .systemGreen), Color(nsColor: .systemGray),
-    ]
-    static let onDevice = Color(nsColor: .systemGreen)
-
-    /// Mode colors follow rank; modes past the palette share its last color.
-    static func modeColor(at index: Int) -> Color {
-        modes[min(max(index, 0), modes.count - 1)]
-    }
-
-    static let enhanced = Color(nsColor: .systemPurple)
-    static let transcribeStep = Color(nsColor: .systemBlue)
-    static let enhanceStep = Color(nsColor: .systemOrange)
-    static let streak = Color(nsColor: .systemOrange)
-    static let warning = Color(nsColor: .systemRed)
 }
 
 /// One stable color per model, assigned in usage order.
@@ -111,19 +95,13 @@ struct InsightModelColors {
 
 // MARK: - Ring metrics
 
-/// Shared ring and dial proportions. Radii are fractions of the half-size; gaps and corners are points.
+/// Shared ring proportions. Radii are fractions of the half-size; gaps and corners are points.
 enum InsightRingMetrics {
     static let outerBand: ClosedRange<CGFloat> = 0.79...0.95
     static let innerBand: ClosedRange<CGFloat> = 0.58...0.72
     /// Groove behind both rings.
     static let plate: ClosedRange<CGFloat> = 0.555...0.975
     static let hole: CGFloat = 0.555
-
-    static let dialOuterBand: ClosedRange<CGFloat> = 0.80...0.95
-    static let dialInnerBand: ClosedRange<CGFloat> = 0.56...0.70
-    static let dialHole: CGFloat = 0.53
-    /// For a dial with no inner track.
-    static let soloDialHole: CGFloat = 0.77
 
     static let segmentGap: CGFloat = 3
     static let groovePadding: CGFloat = 3
@@ -282,31 +260,14 @@ struct InsightRingHole<Content: View>: View {
     }
 }
 
-/// Small caps label above a ring's center value.
-struct InsightRingCenterLabel: View {
-    let title: LocalizedStringKey
-
-    var body: some View {
-        Text(title)
-            .textCase(.uppercase)
-            .font(.system(size: 9, weight: .semibold))
-            .tracking(0.6)
-            .foregroundStyle(AppTheme.Text.muted)
-    }
-}
-
-/// Color key shaped like a ring segment.
+/// Color key.
 struct InsightSwatch: View {
     let color: Color
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 2, style: .continuous)
-            .fill(color.opacity(0.4))
-            .overlay {
-                RoundedRectangle(cornerRadius: 2, style: .continuous)
-                    .strokeBorder(color, lineWidth: 1.25)
-            }
-            .frame(width: 11, height: 8)
+        RoundedRectangle(cornerRadius: 3, style: .continuous)
+            .fill(color)
+            .frame(width: 9, height: 9)
     }
 }
 
@@ -339,7 +300,7 @@ struct InsightDoubleRing<Center: View>: View {
         GeometryReader { geometry in
             ZStack {
                 InsightAnnulus(innerRadius: Metrics.plate.lowerBound, outerRadius: Metrics.plate.upperBound)
-                    .fill(AppTheme.Insights.groove, style: FillStyle(eoFill: true))
+                    .fill(AppTheme.Dashboard.groove, style: FillStyle(eoFill: true))
 
                 ring(outerArcs, band: Metrics.outerBand, progress: outerProgress)
                 ring(innerArcs, band: Metrics.innerBand, progress: innerProgress)
@@ -448,154 +409,6 @@ struct InsightDoubleRing<Center: View>: View {
     }
 }
 
-/// Maps transcription speed and enhancement response time onto a 270° dial.
-enum InsightDialScale {
-    static let startAngle = -Double.pi * 0.75
-    static let endAngle = Double.pi * 0.75
-
-    /// 5× to 100× real time, logarithmic.
-    static func transcription(_ speedFactor: Double) -> Double {
-        clamp((log(max(speedFactor, 0.01)) - log(5)) / (log(100) - log(5)))
-    }
-
-    /// 6 seconds (empty) to 0.2 seconds (full), logarithmic. Fuller is faster.
-    static func enhancement(_ seconds: TimeInterval) -> Double {
-        clamp(1 - (log(max(seconds, 0.01)) - log(0.2)) / (log(6) - log(0.2)))
-    }
-
-    static func angle(_ fraction: Double) -> Double {
-        startAngle + (endAngle - startAngle) * clamp(fraction)
-    }
-
-    private static func clamp(_ value: Double) -> Double {
-        min(max(value, 0), 1)
-    }
-}
-
-struct InsightDialMarker: Identifiable {
-    let id: String
-    let position: Double
-    let color: Color
-}
-
-/// A 270° track with a gradient fill and dots for other models. The fill sweeps in on appear.
-struct InsightDialTrack: View {
-    let fill: Double
-    let colors: [Color]
-    let markers: [InsightDialMarker]
-    let innerRadius: CGFloat
-    let outerRadius: CGFloat
-    var selectedMarkerID: String? = nil
-    var slowTick: Double? = nil
-    var markerSize: CGFloat = 9
-    /// Fades the track while the selection is on the other one.
-    var isDimmed = false
-    var revealDelay: Double = 0
-    var onSelect: ((String) -> Void)? = nil
-    /// The hovered marker, or nil.
-    var onHover: ((String?) -> Void)? = nil
-
-    @State private var progress: Double = 0
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        GeometryReader { geometry in
-            let size = min(geometry.size.width, geometry.size.height)
-            let radius = size / 2
-            let middle = radius * (innerRadius + outerRadius) / 2
-            let center = CGPoint(x: geometry.size.width / 2, y: geometry.size.height / 2)
-            let padding = InsightRingMetrics.groovePadding
-            let hasSelection = markers.contains { $0.id == selectedMarkerID }
-
-            ZStack {
-                InsightAnnularSector(
-                    startAngle: InsightDialScale.startAngle - Double(padding / max(middle, 1)),
-                    endAngle: InsightDialScale.endAngle + Double(padding / max(middle, 1)),
-                    innerRadius: innerRadius - padding / max(radius, 1),
-                    outerRadius: outerRadius + padding / max(radius, 1),
-                    cornerRadius: .greatestFiniteMagnitude
-                )
-                .fill(AppTheme.Insights.groove)
-
-                if fill > 0 {
-                    InsightAnnularSector(
-                        startAngle: InsightDialScale.startAngle,
-                        endAngle: InsightDialScale.angle(fill * progress),
-                        innerRadius: innerRadius,
-                        outerRadius: outerRadius,
-                        cornerRadius: .greatestFiniteMagnitude
-                    )
-                    .fill(
-                        // SwiftUI angles start at 3 o'clock, the dial's at 12.
-                        AngularGradient(
-                            colors: colors,
-                            center: .center,
-                            startAngle: .radians(InsightDialScale.startAngle - .pi / 2),
-                            endAngle: .radians(max(InsightDialScale.angle(fill), InsightDialScale.startAngle + 0.01) - .pi / 2)
-                        )
-                    )
-                    .opacity(isDimmed ? 0.3 : 1)
-                }
-
-                if let slowTick {
-                    let angle = InsightDialScale.angle(slowTick)
-                    Path { path in
-                        path.move(to: point(center, radius * (innerRadius - 0.05), angle))
-                        path.addLine(to: point(center, radius * (outerRadius + 0.05), angle))
-                    }
-                    .stroke(AppTheme.Text.primary.opacity(0.5), style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                }
-
-                ForEach(markers) { marker in
-                    let isSelected = selectedMarkerID == marker.id
-                    let diameter = isSelected ? markerSize * 1.6 : markerSize
-                    ZStack {
-                        // The halo keeps the selected dot visible on a fill of the same color.
-                        if isSelected {
-                            Circle()
-                                .stroke(marker.color.opacity(0.35), lineWidth: 4)
-                                .frame(width: diameter + 8, height: diameter + 8)
-                        }
-                        Circle()
-                            .fill(marker.color)
-                            .overlay(Circle().strokeBorder(AppTheme.Insights.elevated, lineWidth: isSelected ? 2.5 : 2))
-                            .frame(width: diameter, height: diameter)
-                            .shadow(color: .black.opacity(isSelected ? 0.2 : 0), radius: 2, y: 1)
-                    }
-                        .onHover { inside in
-                            if inside {
-                                onHover?(marker.id)
-                            } else if selectedMarkerID == marker.id {
-                                onHover?(nil)
-                            }
-                        }
-                        .opacity((isSelected || (!hasSelection && !isDimmed) ? 1 : 0.35) * progress)
-                        .position(point(center, middle, InsightDialScale.angle(marker.position)))
-                        .onTapGesture { onSelect?(marker.id) }
-                        .allowsHitTesting(onSelect != nil || onHover != nil)
-                }
-            }
-            .animation(InsightRingMetrics.highlight, value: selectedMarkerID)
-            .animation(InsightRingMetrics.highlight, value: isDimmed)
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .onAppear(perform: reveal)
-    }
-
-    private func point(_ center: CGPoint, _ radius: CGFloat, _ angle: Double) -> CGPoint {
-        CGPoint(x: center.x + radius * CGFloat(sin(angle)), y: center.y - radius * CGFloat(cos(angle)))
-    }
-
-    private func reveal() {
-        guard progress < 1 else { return }
-        if reduceMotion {
-            progress = 1
-            return
-        }
-        withAnimation(InsightRingMetrics.reveal.delay(revealDelay)) { progress = 1 }
-    }
-}
-
 // MARK: - Small charts
 
 struct InsightSplitBarSegment: Identifiable {
@@ -626,14 +439,14 @@ struct InsightSplitBar: View {
             .clipShape(Capsule())
         }
         .frame(height: height)
-        .background(Capsule().fill(AppTheme.Insights.grid))
+        .background(Capsule().fill(AppTheme.Dashboard.groove))
         .accessibilityHidden(true)
     }
 }
 
 // MARK: - Controls
 
-/// A capsule segmented control that matches the Insights cards.
+/// A capsule segmented control.
 struct InsightsSegmentedControl<Value: Hashable>: View {
     enum Size {
         case small
@@ -665,8 +478,13 @@ struct InsightsSegmentedControl<Value: Hashable>: View {
                 }
             }
         }
-        .padding(3)
-        .background(Capsule().fill(AppTheme.Insights.hover))
+        .padding(4)
+        .background {
+            Capsule()
+                .fill(AppTheme.GroupedCard.fill)
+                .overlay(Capsule().strokeBorder(AppTheme.GroupedCard.border, lineWidth: 1))
+                .shadow(color: AppTheme.GroupedCard.shadow, radius: 2, y: 1)
+        }
         .fixedSize()
     }
 }
@@ -684,16 +502,20 @@ private struct InsightsSegment<Value: Hashable>: View {
         Button(action: action) {
             Text(title)
                 .font(.system(size: size.fontSize, weight: .semibold))
-                .foregroundStyle(isSelected || isHovered ? AppTheme.Text.primary : AppTheme.Text.secondary)
+                .foregroundStyle(
+                    isSelected ? Color.white : (isHovered ? AppTheme.Text.primary : AppTheme.Text.secondary)
+                )
                 .lineLimit(1)
                 .padding(.horizontal, size.horizontalPadding)
                 .frame(height: size.height)
                 .background {
                     if isSelected {
                         Capsule()
-                            .fill(AppTheme.Insights.elevated)
-                            .shadow(color: .black.opacity(0.12), radius: 1, y: 1)
+                            .fill(AppTheme.Dashboard.blue)
+                            .shadow(color: AppTheme.Dashboard.blue.opacity(0.4), radius: 6, y: 3)
                             .matchedGeometryEffect(id: "selection", in: namespace)
+                    } else if isHovered {
+                        Capsule().fill(AppTheme.Insights.hover)
                     }
                 }
                 .contentShape(Capsule())
@@ -705,42 +527,6 @@ private struct InsightsSegment<Value: Hashable>: View {
 }
 
 // MARK: - Legend
-
-/// Modes with session counts in one horizontally scrolling row.
-struct InsightsModeLegend: View {
-    let modes: [InsightModeCount]
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 14) {
-                ForEach(Array(modes.enumerated()), id: \.offset) { index, mode in
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(InsightsPalette.modeColor(at: index))
-                            .frame(width: 7, height: 7)
-                        Text(mode.name)
-                            .foregroundStyle(AppTheme.Text.primary)
-                        Text(Formatters.formattedNumber(mode.count))
-                            .monospacedDigit()
-                            .foregroundStyle(AppTheme.Text.secondary)
-                    }
-                    .fixedSize()
-                    .accessibilityElement(children: .combine)
-                }
-            }
-            .font(.system(size: 11.5, weight: .medium))
-            .padding(.vertical, 2)
-        }
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-        .mask {
-            HStack(spacing: 0) {
-                Rectangle()
-                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
-                    .frame(width: 16)
-            }
-        }
-    }
-}
 
 struct InsightLegendRow: Identifiable {
     let id: String
@@ -778,7 +564,7 @@ struct InsightLegendSection: View {
                 HStack(spacing: 8) {
                     InsightSwatch(color: row.color)
                     Text(row.title)
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.system(size: 12.5, weight: .medium))
                         .lineLimit(1)
                         .truncationMode(.tail)
                     Spacer(minLength: 8)
@@ -787,13 +573,12 @@ struct InsightLegendSection: View {
                         .foregroundStyle(AppTheme.Text.secondary)
                         .lineLimit(1)
                     Text(row.value)
-                        .font(.system(size: 13, weight: .semibold))
-                        .monospacedDigit()
-                        .frame(minWidth: 44, alignment: .trailing)
+                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                        .frame(minWidth: 48, alignment: .trailing)
                 }
                 .background {
                     RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(isHighlighted ? AppTheme.Insights.hover : .clear)
+                        .fill(isHighlighted ? AppTheme.Dashboard.groove : .clear)
                         .padding(.horizontal, -6)
                         .padding(.vertical, -3)
                 }
@@ -844,11 +629,8 @@ struct InsightCardHeader: View {
     let onViewMore: () -> Void
 
     var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Text(title)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(AppTheme.Text.primary)
-                .lineLimit(1)
+        HStack(alignment: .center, spacing: 6) {
+            DashboardHomeTileLabel(title)
 
             if let infoTip {
                 InfoTip(infoTip)

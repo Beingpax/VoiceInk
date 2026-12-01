@@ -72,31 +72,71 @@ enum AppTheme {
     }
 
     enum Insights {
-        static let page = neutral(light: 0.995, dark: 0.065)
-        static let card = neutral(light: 0.955, dark: 0.105)
         static let elevated = neutral(light: 1.0, dark: 0.145)
         static let hover = Color.primary.opacity(0.045)
-        static let border = AppTheme.Border.tint
-        static let productivity = Color(nsColor: .systemBlue)
-        static let activity = Color(nsColor: .systemTeal)
-        static let selection = productivity.opacity(0.12)
-        static let selectionText = dynamic(
-            light: NSColor(srgbRed: 0.10, green: 0.32, blue: 0.66, alpha: 1),
-            dark: NSColor(srgbRed: 0.42, green: 0.68, blue: 1.0, alpha: 1)
-        )
-        static let grid = Color.primary.opacity(0.075)
         /// Groove behind rings and dials.
         static let groove = Color.primary.opacity(0.055)
 
         private static func neutral(light: CGFloat, dark: CGFloat) -> Color {
-            dynamic(light: NSColor(white: light, alpha: 1), dark: NSColor(white: dark, alpha: 1))
+            Color(nsColor: NSColor(name: nil) { appearance in
+                appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+                    ? NSColor(white: dark, alpha: 1)
+                    : NSColor(white: light, alpha: 1)
+            })
+        }
+    }
+
+    enum Dashboard {
+        static let blue = dynamic(light: 0x3043FF, dark: 0x4252FF)
+        static let blueSoft = dynamic(light: 0x6A78FF, dark: 0x7280FF)
+        static let blueDeep = dynamic(light: 0x2536E8, dark: 0x2635D6)
+        static let violet = rgb(0x7B4DFF)
+        static let lime = rgb(0xD8FF5C)
+        static let limeDeep = rgb(0xC3F03A)
+        static let limeEdge = rgb(0x9FC420)
+        static let ink = rgb(0x0F1024)
+        /// Extra hues for charts with many series, such as one per AI model.
+        static let sky = dynamic(light: 0x1FA8E0, dark: 0x4CC9F0)
+        static let mint = dynamic(light: 0x22B07D, dark: 0x3DD6A5)
+        static let amber = dynamic(light: 0xF5A300, dark: 0xFFC53D)
+        static let coral = dynamic(light: 0xF2663F, dark: 0xFF8A65)
+        static let pink = dynamic(light: 0xE8458B, dark: 0xF472B6)
+        static let slate = dynamic(light: 0x8B8FA8, dark: 0x6E7290)
+        /// Opaque so stacked sheets hide the ones beneath.
+        static let paper = dynamic(light: 0xFFFFFF, dark: NSColor(white: 0.30, alpha: 1))
+        static let paperLine = dynamic(light: 0xECEEFF, dark: NSColor(white: 0.44, alpha: 1))
+        /// Ghost bars, ring grooves and empty days.
+        static let groove = dynamic(light: 0xECEEFF, dark: NSColor(white: 1, alpha: 0.10))
+        static let accentText = dynamic(light: 0x3043FF, dark: 0x9AA4FF)
+        static let typingBar = dynamic(light: 0xC9CAD6, dark: 0x585A6C)
+        static let timeTokenFill = dynamic(light: 0x0F1024, dark: 0xFFFFFF)
+        static let timeTokenText = dynamic(light: 0xFFFFFF, dark: 0x0F1024)
+        static let timeTokenIcon = dynamic(light: 0xD8FF5C, dark: 0x3043FF)
+        static let tileRadius: CGFloat = 20
+
+        private static func rgb(_ hex: Int) -> Color {
+            Color(nsColor: nsColor(hex))
         }
 
-        private static func dynamic(light: NSColor, dark: NSColor) -> Color {
+        private static func dynamic(light: Int, dark: Int) -> Color {
             Color(nsColor: NSColor(name: nil) { appearance in
-                let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-                return isDark ? dark : light
+                appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? nsColor(dark) : nsColor(light)
             })
+        }
+
+        private static func dynamic(light: Int, dark: NSColor) -> Color {
+            Color(nsColor: NSColor(name: nil) { appearance in
+                appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : nsColor(light)
+            })
+        }
+
+        private static func nsColor(_ hex: Int) -> NSColor {
+            NSColor(
+                srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
+                green: CGFloat((hex >> 8) & 0xFF) / 255,
+                blue: CGFloat(hex & 0xFF) / 255,
+                alpha: 1
+            )
         }
     }
 

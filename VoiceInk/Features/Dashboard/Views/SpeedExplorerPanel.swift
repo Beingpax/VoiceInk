@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// AI Model Performance details, laid out like AI Model Usage.
+/// AI Model Performance details: the selected model's profile above a list of every model.
 struct SpeedExplorerPanel: View {
     let performance: [ModelPerformanceSummary]
     /// Same-period usage, for "Used most for" and "Paired with".
@@ -26,7 +26,7 @@ struct SpeedExplorerPanel: View {
         } header: {
             ModelInsightPanelHeader(title: "AI Model Performance", onClose: onClose)
         }
-        .background(AppTheme.Insights.page)
+        .background(AppTheme.Surface.window)
     }
 }
 
@@ -68,14 +68,10 @@ private struct SpeedExplorerContent: View {
         let enhancement = models(.enhancement)
         let selected = selected(transcription: transcription, enhancement: enhancement)
 
-        VStack(alignment: .leading, spacing: 18) {
-            dial(transcription: transcription, enhancement: enhancement, selected: selected)
-                .frame(width: 240, height: 240)
-                .frame(maxWidth: .infinity)
-
+        VStack(alignment: .leading, spacing: 12) {
             if let selected {
                 let color = colors.color(for: selected.name, kind: selected.kind)
-                InsightModelProfileCard(name: selected.name, kind: selected.kind, color: color, facts: facts(for: selected)) {
+                InsightModelProfileCard(name: selected.name, kind: selected.kind, facts: facts(for: selected)) {
                     InsightModelUsageExtras(usage: usage, kind: selected.kind, name: selected.name, color: color) { kind, name in
                         select(kind: kind, name: name, among: transcription + enhancement)
                     }
@@ -83,8 +79,7 @@ private struct SpeedExplorerContent: View {
             }
 
             VStack(alignment: .leading, spacing: 10) {
-                Text("All models")
-                    .font(.system(size: 13, weight: .semibold))
+                DashboardHomeTileLabel("All models")
 
                 if !transcription.isEmpty {
                     section("Transcription", models: transcription, selectedID: selected?.id)
@@ -94,102 +89,9 @@ private struct SpeedExplorerContent: View {
                     section("Enhancement", models: enhancement, selectedID: selected?.id)
                 }
             }
-            .padding(14)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(AppTheme.Insights.card))
+            .padding(16)
+            .background(AppGroupedCardBackground(cornerRadius: AppTheme.Dashboard.tileRadius))
         }
-    }
-
-    // MARK: Dial
-
-    /// Transcription outside, enhancement inside, one dot per model; further round is faster.
-    /// The other track stays filled to its most used model, faded.
-    private func dial(
-        transcription: [ModelPerformanceSummary],
-        enhancement: [ModelPerformanceSummary],
-        selected: ModelPerformanceSummary?
-    ) -> some View {
-        let hasEnhancement = !enhancement.isEmpty
-        let hole = hasEnhancement ? InsightRingMetrics.dialHole : InsightRingMetrics.soloDialHole
-
-        return ZStack {
-            track(transcription, selected: selected, band: InsightRingMetrics.dialOuterBand, markerSize: 10)
-
-            if hasEnhancement {
-                track(
-                    enhancement,
-                    selected: selected,
-                    band: InsightRingMetrics.dialInnerBand,
-                    markerSize: 9,
-                    revealDelay: InsightRingMetrics.innerRevealDelay
-                )
-            }
-
-            InsightRingHole(innerRadius: hole) {
-                if let selected {
-                    VStack(spacing: 3) {
-                        Text(selected.name)
-                            .font(.system(size: 11))
-                            .foregroundStyle(AppTheme.Text.secondary)
-                            .truncationMode(.tail)
-                        Text(InsightsFormat.latency(selected.typicalDuration))
-                            .font(.system(size: 30, weight: .heavy))
-                            .tracking(-1)
-                            .monospacedDigit()
-                            .foregroundStyle(colors.color(for: selected.name, kind: selected.kind))
-                        Text("median")
-                            .font(.system(size: 9.5))
-                            .foregroundStyle(AppTheme.Text.secondary)
-                    }
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                }
-            }
-        }
-        .overlay(alignment: .bottom) {
-            HStack {
-                Text("slower")
-                Spacer()
-                Text("faster")
-            }
-            .font(.system(size: 9.5, weight: .semibold))
-            .foregroundStyle(AppTheme.Text.secondary)
-            // Sits just under each end of the dial.
-            .padding(.horizontal, 28)
-            .offset(y: -18)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Median time of each model. Select a model below to see its details.")
-    }
-
-    private func track(
-        _ models: [ModelPerformanceSummary],
-        selected: ModelPerformanceSummary?,
-        band: ClosedRange<CGFloat>,
-        markerSize: CGFloat,
-        revealDelay: Double = 0
-    ) -> some View {
-        let selectedHere = models.first { $0.id == selected?.id }
-        let shown = selectedHere ?? mostUsed(models)
-        let fillColor = shown.map { colors.color(for: $0.name, kind: $0.kind) } ?? .clear
-
-        return InsightDialTrack(
-            fill: shown.map { SpeedDialScale.position($0) } ?? 0,
-            colors: [fillColor.opacity(0.35), fillColor],
-            markers: models.map { model in
-                InsightDialMarker(
-                    id: model.id,
-                    position: SpeedDialScale.position(model),
-                    color: colors.color(for: model.name, kind: model.kind)
-                )
-            },
-            innerRadius: band.lowerBound,
-            outerRadius: band.upperBound,
-            selectedMarkerID: selectedHere?.id,
-            markerSize: markerSize,
-            isDimmed: selected != nil && selectedHere == nil,
-            revealDelay: revealDelay,
-            onSelect: { selectedID = $0 }
-        )
     }
 
     // MARK: List
@@ -218,27 +120,11 @@ private struct SpeedExplorerContent: View {
         return Button {
             selectedID = model.id
         } label: {
-            HStack(spacing: 10) {
-                InsightSwatch(color: color)
-                Text(model.name)
-                    .font(.system(size: 13, weight: .medium))
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Spacer(minLength: 8)
+            InsightModelRow(name: model.name, color: color, isSelected: isSelected) {
                 Text(InsightsFormat.latency(model.typicalDuration))
-                    .font(.system(size: 13, weight: .semibold))
-                    .monospacedDigit()
-                    .frame(minWidth: 40, alignment: .trailing)
+                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .frame(minWidth: 52, alignment: .trailing)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(AppTheme.Insights.elevated))
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(color, lineWidth: 2)
-                }
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -262,17 +148,5 @@ private struct SpeedExplorerContent: View {
             ),
             InsightProfileFact(value: Formatters.formattedNumber(model.sessionCount), label: String(localized: "sessions")),
         ]
-    }
-}
-
-/// Places a median time on a log scale from 8 s (empty) to 0.1 s (full).
-private enum SpeedDialScale {
-    private static let slowest: TimeInterval = 8
-    private static let fastest: TimeInterval = 0.1
-
-    static func position(_ model: ModelPerformanceSummary) -> Double {
-        let seconds = max(model.typicalDuration ?? slowest, 0.001)
-        let fraction = 1 - (log(seconds) - log(fastest)) / (log(slowest) - log(fastest))
-        return min(max(fraction, 0), 1)
     }
 }

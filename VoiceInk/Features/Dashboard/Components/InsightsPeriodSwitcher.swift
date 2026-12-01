@@ -47,7 +47,16 @@ private struct InsightsPeriodMenuButton: View {
             .foregroundStyle(AppTheme.Text.primary)
             .padding(.horizontal, 14)
             .frame(height: 36)
-            .background(Capsule().fill(isHovered || isPresented ? AppTheme.Insights.selection.opacity(0.35) : AppTheme.Insights.hover))
+            .background {
+                Capsule()
+                    .fill(AppTheme.GroupedCard.fill)
+                    .overlay(Capsule().strokeBorder(AppTheme.GroupedCard.border, lineWidth: 1))
+                    .overlay {
+                        if isHovered || isPresented {
+                            Capsule().fill(AppTheme.Insights.hover)
+                        }
+                    }
+            }
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

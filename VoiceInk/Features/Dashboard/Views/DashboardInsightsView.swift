@@ -1,11 +1,20 @@
 import SwiftUI
 
+/// Insights: the home's design for any period. The picker changes the story and every tile
+/// together; "Since you started" always covers all time.
 struct DashboardInsightsView: View {
     @Binding var selectedPeriod: DashboardInsightPeriod
     let summary: DashboardStatsSummary
+    let width: CGFloat
     let onBack: () -> Void
     let onViewModelUsage: () -> Void
     let onViewModelPerformance: () -> Void
+
+    private static let gap = DashboardHomeGrid.gap
+
+    private var column: CGFloat { max((width - Self.gap * 3) / 4, 0) }
+    private var double: CGFloat { column * 2 + Self.gap }
+    private var triple: CGFloat { column * 3 + Self.gap * 2 }
 
     private var modelUsage: ModelUsageSummary {
         summary.modelUsage(for: selectedPeriod)
@@ -15,44 +24,83 @@ struct DashboardInsightsView: View {
         summary.modelPerformance(for: selectedPeriod)
     }
 
-    private var periodActivity: DashboardPeriodActivity {
-        summary.activity(for: selectedPeriod)
-    }
-
     var body: some View {
+        let model = InsightsPeriodModel(summary: summary, period: selectedPeriod)
         let colors = InsightModelColors(usage: modelUsage, performance: modelPerformance)
 
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 18) {
             header
 
-            InsightsSummaryCard(
-                summary: summary,
-                period: selectedPeriod,
-                colors: colors,
-                onOpenModelPerformance: onViewModelPerformance
+            DashboardHomeStory(
+                pieces: model.story,
+                accessibilityText: model.storyText,
+                fontSize: width > 900 ? 34 : 30
             )
+            .padding(.bottom, 4)
 
-            InsightsTilesGrid(activity: periodActivity, usage: modelUsage)
+            VStack(spacing: Self.gap) {
+                HStack(alignment: .top, spacing: Self.gap) {
+                    DashboardJourneyTile(journey: DashboardHomeDetails.journey(summary: summary))
+                        .frame(width: triple)
 
-            // Hidden until there are sessions with a known app in this period.
-            if let apps = InsightsAppsModel(summary: summary, period: selectedPeriod) {
-                InsightsAppsCard(model: apps)
+                    VStack(spacing: Self.gap) {
+                        InsightsSavedTile(saved: model.saved, words: model.totals.words)
+                            .frame(minHeight: 140)
+                        InsightsDictationsTile(totals: model.totals)
+                            .frame(minHeight: 140)
+                    }
+                    .frame(width: column)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+
+                row(minHeight: 184) {
+                    InsightsModesTile(modes: model.modes)
+                        .frame(width: double)
+                    DashboardWaitTile(wait: model.wait)
+                        .frame(width: double)
+                }
+
+                row(minHeight: 184) {
+                    DashboardEnhancementTile(enhanced: model.enhancedSessions, sessions: model.sessions)
+                        .frame(width: column)
+                    if let share = model.localShare, share.isWorthShowing {
+                        InsightsOnDeviceTile(share: share)
+                            .frame(width: column)
+                    } else {
+                        DashboardPagesTile(words: model.totals.words)
+                            .frame(width: column)
+                    }
+                    DashboardAppsTile(apps: model.apps)
+                        .frame(width: double)
+                }
+
+                row(minHeight: 0) {
+                    ModelUsageCard(
+                        usage: modelUsage,
+                        colors: colors,
+                        onViewDetails: onViewModelUsage
+                    )
+                    .frame(width: double)
+
+                    ModelPerformanceCard(
+                        performance: modelPerformance,
+                        colors: colors,
+                        onViewDetails: onViewModelPerformance
+                    )
+                    .frame(width: double)
+                }
             }
-
-            ShareRingsCard(
-                usage: modelUsage,
-                colors: colors,
-                onViewDetails: onViewModelUsage
-            )
-
-            SpeedRingsCard(
-                performance: modelPerformance,
-                activity: periodActivity,
-                colors: colors,
-                onViewDetails: onViewModelPerformance
-            )
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .frame(width: width, alignment: .topLeading)
+    }
+
+    /// Tiles side by side, all as tall as the tallest and at least `minHeight`.
+    private func row<Content: View>(minHeight: CGFloat, @ViewBuilder content: () -> Content) -> some View {
+        HStack(alignment: .top, spacing: Self.gap) {
+            content()
+        }
+        .environment(\.dashboardTileMinHeight, minHeight)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Header
@@ -62,14 +110,14 @@ struct DashboardInsightsView: View {
             Button(action: onBack) {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 12, weight: .semibold))
-                    .frame(width: 36, height: 36)
+                    .frame(width: 34, height: 34)
             }
             .buttonStyle(DashboardInsightButtonStyle())
             .help("Back to dashboard")
             .accessibilityLabel("Back to dashboard")
 
             Text("Insights")
-                .font(.system(size: 28, weight: .bold))
+                .font(.system(size: 23, weight: .bold))
                 .tracking(-0.6)
                 .foregroundStyle(AppTheme.Text.primary)
                 .lineLimit(1)
