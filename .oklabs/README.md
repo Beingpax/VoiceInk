@@ -110,6 +110,19 @@ preserved. macOS may request permission once when switching from an ad-hoc build
   Keep the input file before the variadic architecture list: `lipo "$binary" -verify_arch arm64`.
   Release version metadata is read from the unique app Release configuration, independently of
   project-file key order.
+- **Release heal** (`oklabs-release-heal.yml`, `workflow_run` after every failed `oklabs-release`):
+  fetches the failed attempt's jobs and log and lets `.oklabs/ci/release_heal.py` decide. A known
+  transient failure before publish (runner offline, Apple CloudKit/notary blip, HTTP 5xx, `hdiutil`
+  busy, runner lost or no log) re-runs the failed jobs, up to attempt 3; the re-run publishes
+  `oklabs-<version>-<run>-a<attempt>` and announces it as usual. A failed download check after
+  publish dispatches the no-build `oklabs-verify-release` for that tag; nothing published is ever
+  rebuilt. A real verdict (Swift compile error, failed tests, notary `Invalid`/`Rejected`, fork
+  contract), an unknown failure, used-up attempts or a newer push on another commit get no re-run.
+  Every decision is one Telegram follow-up. The workflow runs from the default branch, so a failed
+  commit cannot change its own healing. `package.sh` also retries `stapler`/`spctl`, which ask
+  Apple over the network. New transient signatures go into `TRANSIENT_PATTERNS` with a test in
+  `.oklabs/ci/tests/test_release_heal.py`. To reuse in another repo, copy both files and adjust
+  the workflow name and the publish/verify step names in `release_heal.py`.
 - **Sync** (`oklabs-sync.yml`, nightly 01:17 UTC or manual): fetches Beingpax `main`; if it moved,
   merges it with existing fork history and pushes **only `oklabs/upstream-sync`**. Before touching
   `main` or the `upstream` mirror, it checks fork contracts, runs the regression and Swift tests,
@@ -212,6 +225,7 @@ message that cannot be delivered is a warning in the log and never fails a job.
 |---|---|
 | `oklabs-release` published a build | «Новая сборка VoiceInk `<version>`», one line on what changed since the previous release on another commit (upstream +N commits with their subjects, new fork commits, changed build inputs), the update command below, the release link. Sent even if the download check after publish failed, with a line saying so |
 | any `oklabs-release` job failed or was cancelled | «VoiceInk release упал», the job results, the run URL |
+| `oklabs-release-heal` decided on a failed run | «VoiceInk release: автопочинка …»: re-run started, no-build verify started, or why it did not act (code fix needed, unknown cause, 3 attempts used, newer push), the failed step, the deciding log line, run and heal URLs |
 | `oklabs-sync` merge conflict | «VoiceInk sync: конфликт с upstream», the incoming upstream commit, conflicting files, a note that the auto-resolver on baldr will try, manual merge recovery commands and the run URL |
 | auto-resolver pushed `oklabs/auto-resolve/<sha10>` | «VoiceInk sync: конфликт разрешён агентом» from `oklabs-autoresolve-pr`: upstream commit, files, the PR link; checks run on the PR, merge is manual |
 | auto-resolver failed (baldr) | «VoiceInk auto-resolve не справился»: reason, nothing pushed, the `ssh baldr tail` command for the run log |

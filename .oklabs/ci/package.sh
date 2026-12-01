@@ -10,12 +10,25 @@ DIST="$OUT_DIR/dist"
 WORK="$OUT_DIR/package"
 rm -rf "$WORK" "$DIST/VoiceInk-oklabs.zip" "$DIST/VoiceInk-oklabs.dmg" "$DIST/SHA256SUMS"; mkdir -p "$DIST" "$WORK"
 
+# stapler and spctl ask Apple (CloudKit ticket lookup) over the network. Hosted runners
+# drop the network for seconds now and then (run 46710134289: stapler validate, -1009
+# offline, Error 68). Retry those calls; a real rejection still fails after the last try.
+net() {
+    local attempt
+    for attempt in 1 2 3 4; do
+        "$@" && return 0
+        [[ $attempt == 4 ]] && { echo "error: failed 4 times: $*" >&2; return 1; }
+        echo "warning: attempt $attempt failed: $*; retrying in $((attempt * 15)) s" >&2
+        sleep $((attempt * 15))
+    done
+}
+
 echo "==> notarize app"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$WORK/notarization-app.zip"
 bash "$HERE/notarize.sh" "$WORK/notarization-app.zip"
-xcrun stapler staple "$APP"
-xcrun stapler validate "$APP"
-spctl -a -t exec -vv "$APP"
+net xcrun stapler staple "$APP"
+net xcrun stapler validate "$APP"
+net spctl -a -t exec -vv "$APP"
 
 echo "==> release zip"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$DIST/VoiceInk-oklabs.zip"
@@ -25,7 +38,7 @@ mkdir "$WORK/fresh"
 ditto -x -k "$DIST/VoiceInk-oklabs.zip" "$WORK/fresh"
 xattr -w com.apple.quarantine "0083;$(printf '%x' "$(date +%s)");Safari;$(uuidgen)" "$WORK/fresh/VoiceInk.app"
 codesign --verify --deep --strict --verbose=2 "$WORK/fresh/VoiceInk.app"
-spctl -a -t exec -vv "$WORK/fresh/VoiceInk.app"
+net spctl -a -t exec -vv "$WORK/fresh/VoiceInk.app"
 
 echo "==> DMG"
 mkdir "$WORK/dmg-root"
@@ -43,17 +56,17 @@ done
 codesign --force --timestamp --keychain "$KC" --sign "$SIGN_IDENTITY" "$DMG"
 codesign --verify --strict --verbose=2 "$DMG"
 bash "$HERE/notarize.sh" "$DMG"
-xcrun stapler staple "$DMG"
-xcrun stapler validate "$DMG"
-spctl -a -t open --context context:primary-signature -vv "$DMG"
+net xcrun stapler staple "$DMG"
+net xcrun stapler validate "$DMG"
+net spctl -a -t open --context context:primary-signature -vv "$DMG"
 
 echo "==> DMG contents"
 MNT="$(mktemp -d)"
 hdiutil attach -readonly -nobrowse -mountpoint "$MNT" "$DMG" >/dev/null
 trap 'hdiutil detach "$MNT" >/dev/null 2>&1 || true' EXIT
 codesign --verify --deep --strict --verbose=2 "$MNT/VoiceInk.app"
-xcrun stapler validate "$MNT/VoiceInk.app"
-spctl -a -t exec -vv "$MNT/VoiceInk.app"
+net xcrun stapler validate "$MNT/VoiceInk.app"
+net spctl -a -t exec -vv "$MNT/VoiceInk.app"
 [[ -L "$MNT/Applications" ]]
 hdiutil detach "$MNT" >/dev/null; trap - EXIT
 
