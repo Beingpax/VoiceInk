@@ -1,0 +1,127 @@
+# OKLabs fork: heal a failed oklabs-release run without a human.
+# Fires when an oklabs-release run ends in failure, reads its failed jobs and log,
+# and lets .oklabs/ci/release_heal.py decide:
+#   rerun   known transient failure (runner offline, Apple/CloudKit/notary blip, 5xx,
+#           hdiutil busy, runner lost) before publish: re-run the failed jobs, at most
+#           until attempt 3. The re-run publishes the release and sends the usual
+#           «Новая сборка» message; a further failure comes back here.
+#   verify  the release was published and only the download check failed: dispatch the
+#           no-build oklabs-verify-release for that tag.
+#   none    superseded by a newer push, real code/notary verdict, unknown failure or
+#           attempts used up: nothing is re-run.
+# Every decision is one Telegram follow-up to the «VoiceInk release упал» message.
+# workflow_run always executes this file from the default branch, never from the
+# failed commit, so a broken commit cannot change how it is healed.
+name: oklabs-release-heal
+
+on:
+  workflow_run:
+    workflows: [oklabs-release]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: oklabs-release-heal-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  heal:
+    name: Classify and heal
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Collect facts
+        run: |
+          D="$RUNNER_TEMP/heal"; mkdir -p "$D"; echo "D=$D" >> "$GITHUB_ENV"
+          gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT" > "$D/run.json"
+          gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" > "$D/jobs.json"
+          gh api "repos/$REPO/actions/workflows/oklabs-release.yml/runs?branch=main&per_page=20" > "$D/runs.json"
+          gh run view "$RUN_ID" --repo "$REPO" --attempt "$ATTEMPT" --log-failed > "$D/failed.log" 2>"$D/log.err" \
+            || { echo "::warning::failed log unavailable: $(cat "$D/log.err")"; : > "$D/failed.log"; }
+          wc -l "$D/failed.log"
+
+      - name: Decide
+        id: decide
+        run: |
+          python3 .oklabs/ci/release_heal.py --run "$D/run.json" --jobs "$D/jobs.json" \
+            --log "$D/failed.log" --runs "$D/runs.json" --max-attempts 3 | tee "$D/decision.json"
+          for k in action kind reason failed evidence; do
+            v="$(jq -r --arg k "$k" '.[$k]' "$D/decision.json" | tr '\n' ' ' | cut -c1-200)"
+            echo "$k=$v" >> "$GITHUB_OUTPUT"
+          done
+          {
+            echo "### oklabs-release run $RUN_ID attempt $ATTEMPT"
+            echo; echo '```json'; jq . "$D/decision.json"; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Re-run failed jobs
+        id: rerun
+        if: steps.decide.outputs.action == 'rerun'
+        run: gh run rerun "$RUN_ID" --repo "$REPO" --failed
+
+      - name: Verify the published release (no rebuild)
+        id: verify
+        if: steps.decide.outputs.action == 'verify'
+        run: |
+          TAG="$(gh api "repos/$REPO/releases?per_page=20" \
+            --jq "[.[] | select(.target_commitish == \"$HEAD_SHA\" and (.draft | not))][0].tag_name // empty")"
+          [ -n "$TAG" ] || { echo "no published release for $HEAD_SHA"; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          gh workflow run oklabs-verify-release.yml --repo "$REPO" --ref main -f tag="$TAG" -f commit="$HEAD_SHA"
+
+      - name: Telegram
+        if: always()
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ACTION: ${{ steps.decide.outputs.action }}
+          KIND: ${{ steps.decide.outputs.kind }}
+          REASON: ${{ steps.decide.outputs.reason }}
+          FAILED: ${{ steps.decide.outputs.failed }}
+          EVIDENCE: ${{ steps.decide.outputs.evidence }}
+          RERUN: ${{ steps.rerun.outcome }}
+          VERIFY: ${{ steps.verify.outcome }}
+          TAG: ${{ steps.verify.outputs.tag }}
+        run: |
+          [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ] || { echo "::warning::Telegram secrets not set"; exit 0; }
+          RUN_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$RUN_ID"
+          case "$ACTION/$RERUN/$VERIFY" in
+            rerun/success/*)  HEAD="VoiceInk release: автопочинка — перезапуск (сбой временный)";;
+            verify/*/success) HEAD="VoiceInk release: автопочинка — release уже опубликован, запущена проверка скачивания $TAG без пересборки";;
+            rerun/*|verify/*) HEAD="VoiceInk release: автопочинка не смогла запустить действие ($ACTION), нужен человек";;
+            *)
+              case "$KIND" in
+                superseded) HEAD="VoiceInk release: автопочинка не нужна — новый push уже собирается";;
+                code)       HEAD="VoiceInk release: нужна правка кода — повтор не поможет";;
+                exhausted)  HEAD="VoiceInk release: временный сбой повторился 3 раза — перезапуски остановлены, нужен человек";;
+                unknown)    HEAD="VoiceInk release: причина не распознана — автоперезапуска не было, нужен человек";;
+                '')         HEAD="VoiceInk release: автопочинка сама упала, смотри heal run";;
+                *)          HEAD="VoiceInk release: автопочинка ничего не делала ($KIND)";;
+              esac;;
+          esac
+          HEAL_URL="$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID"
+          TEXT="$(printf '%s\ncommit %s, attempt %s\nГде: %s\nПочему: %s\n%s\nrun: %s\nheal: %s' \
+            "$HEAD" "${HEAD_SHA::7}" "$ATTEMPT" "${FAILED:-?}" "${REASON:-?}" "${EVIDENCE:+Лог: $EVIDENCE}" "$RUN_URL" "$HEAL_URL")"
+          curl -sS -m 20 --retry 3 --retry-delay 5 -o /dev/null -w 'Telegram: HTTP %{http_code}\n' \
+            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" --data-urlencode "text=$TEXT" \
+            --data-urlencode disable_web_page_preview=true \
+            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" || true

@@ -2,7 +2,8 @@
 # Developer ID, notarize + staple app and DMG, publish a GitHub release.
 # Stable download URL: https://github.com/kossoy/VoiceInk/releases/latest/download/VoiceInk-oklabs.zip
 # Telegram (.oklabs/ci/notify.sh): a message after a published release whose app code
-# changed, and one when any job fails. Manual run with telegram_test = one [TEST]
+# changed, and one when any job fails. A failed run is then healed by oklabs-release-heal.yml
+# (transient failures re-run automatically, a follow-up message says what it did). Manual run with telegram_test = one [TEST]
 # message, no build.
 name: oklabs-release
 
@@ -18,6 +19,9 @@ on:
       - '.github/workflows/oklabs-autoresolve-pr.yml'
       - '.oklabs/baldr/**'
       - '.oklabs/autoupdate/**'
+      - '.github/workflows/oklabs-release-heal.yml'
+      - '.oklabs/ci/release_heal.py'
+      - '.oklabs/ci/tests/test_release_heal.py'
   workflow_dispatch:
     inputs:
       telegram_test:
@@ -248,7 +252,7 @@ jobs:
         run: |
           [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ] || { echo "::warning::Telegram secrets not set"; exit 0; }
           RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          TEXT="$(printf 'VoiceInk release упал\n%s\ncommit %s (%s)\nПоследний удачный release остаётся latest, если сбой был до publish.\n%s' \
+          TEXT="$(printf 'VoiceInk release упал\n%s\ncommit %s (%s)\nПоследний удачный release остаётся latest, если сбой был до publish.\nАвтопочинка (oklabs-release-heal) разберёт причину и напишет следом.\n%s' \
             "$RESULTS" "${GITHUB_SHA::7}" "$GITHUB_EVENT_NAME" "$RUN_URL")"
           curl -sS -m 20 --retry 3 --retry-delay 5 -o /dev/null -w 'Telegram: HTTP %{http_code}\n' \
             --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" --data-urlencode "text=$TEXT" \
