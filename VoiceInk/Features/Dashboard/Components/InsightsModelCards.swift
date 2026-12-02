@@ -1,5 +1,11 @@
 import SwiftUI
 
+/// Shared by the two model cards that sit side by side, so their lists start at the same height.
+enum InsightModelCardMetrics {
+    static let visualHeight: CGFloat = 236
+    static let ringSize: CGFloat = 196
+}
+
 // MARK: - AI Model Usage
 
 struct ModelUsageCard: View {
@@ -29,16 +35,11 @@ struct ModelUsageCard: View {
             )
 
             if usage.hasData {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: 20) {
-                        rings.frame(width: 170, height: 170)
-                        legends.frame(minWidth: 250)
-                    }
-                    VStack(alignment: .leading, spacing: 18) {
-                        rings.frame(width: 170, height: 170).frame(maxWidth: .infinity)
-                        legends
-                    }
-                }
+                rings
+                    .frame(width: InsightModelCardMetrics.ringSize, height: InsightModelCardMetrics.ringSize)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: InsightModelCardMetrics.visualHeight)
+                legends
             } else {
                 InsightEmptyState(title: "No model usage", icon: ViewType.models.icon)
             }
@@ -134,6 +135,7 @@ struct ModelUsageCard: View {
 
 struct ModelPerformanceCard: View {
     let performance: [ModelPerformanceSummary]
+    let activity: DashboardPeriodActivity
     let colors: InsightModelColors
     let onViewDetails: () -> Void
 
@@ -154,10 +156,25 @@ struct ModelPerformanceCard: View {
                 onViewMore: onViewDetails
             )
 
-            if performance.isEmpty {
+            let waitHumps = InsightWaitHumps(activity: activity)
+            if performance.isEmpty && waitHumps == nil {
                 InsightEmptyState(title: "No model performance", icon: ViewType.models.icon)
             } else {
-                legends
+                Group {
+                    if let waitHumps {
+                        waitHumps
+                    } else {
+                        Text("No timed dictations in this period.")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(AppTheme.Text.secondary)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                }
+                .frame(height: InsightModelCardMetrics.visualHeight)
+
+                if !performance.isEmpty {
+                    legends
+                }
             }
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -196,7 +213,6 @@ struct ModelPerformanceCard: View {
                             id: model.id,
                             color: colors.color(for: model.name, kind: .enhancement),
                             title: model.name,
-                            detail: model.slowProcessingDuration.map { String(localized: "slow \(InsightsFormat.latency($0))") } ?? "",
                             value: InsightsFormat.latency(model.typicalDuration)
                         )
                     }

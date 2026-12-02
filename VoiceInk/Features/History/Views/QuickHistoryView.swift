@@ -73,8 +73,7 @@ struct QuickHistoryView: View {
         }
     }
 
-    /// The same rows and day cards as the History page. A click highlights a row, a double-click
-    /// pastes it, and ⌘↵ (or Open Details in its right-click menu) opens it.
+    /// The History rows: click highlights, double-click pastes, ⌘↵ opens.
     private var resultsList: some View {
         ScrollViewReader { proxy in
             ScrollView {
@@ -120,8 +119,7 @@ struct QuickHistoryView: View {
         }
     }
 
-    /// The same detail as the History page, framed for the panel: a back button instead of
-    /// previous / next and close, and Paste as the main action.
+    /// The History detail framed for the panel, with a back button and Paste as the main action.
     @ViewBuilder
     private var detailView: some View {
         if let transcription = viewModel.selectedTranscription {

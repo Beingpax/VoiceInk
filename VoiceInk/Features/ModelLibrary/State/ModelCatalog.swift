@@ -43,9 +43,14 @@ enum ModelCatalogItem: Identifiable {
     case customTranscription(CustomCloudModel)
     case customEnhancement(CustomAIProviderConfig)
 
+    /// The ID of the local model row with this name.
+    static func localModelID(named name: String) -> String {
+        "local:\(name)"
+    }
+
     var id: String {
         switch self {
-        case .localModel(let model): return "local:\(model.name)"
+        case .localModel(let model): return Self.localModelID(named: model.name)
         case .refine: return "refine"
         case .ollama: return "ollama"
         case .localCLI: return "local-cli"
@@ -95,6 +100,9 @@ struct ModelCatalogSection: Identifiable {
         case transcription
         case enhancement
     }
+
+    /// The on-device transcription models, the only section that collapses to recommended models.
+    static let localTranscriptionID = "local"
 
     let id: String
     let title: LocalizedStringKey
@@ -329,8 +337,9 @@ struct LocalModelController {
             }
             return transcribeCppModelManager.isModelDownloaded(model) ? .downloaded : .notDownloaded
         case let model as WhisperModel:
-            if isWhisperDownloading(model.name) {
-                return .downloading(progress: whisperProgress(model.name), isIndeterminate: false)
+            if whisperModelManager.isDownloading(modelNamed: model.name) {
+                return .downloading(
+                    progress: whisperModelManager.downloadFraction(modelNamed: model.name), isIndeterminate: false)
             }
             if warmupCoordinator.isWarming(modelNamed: model.name) {
                 return .optimizing
@@ -424,21 +433,6 @@ struct LocalModelController {
             NSWorkspace.shared.selectFile(url.path, inFileViewerRootedAtPath: "")
         }
     }
-
-    // MARK: Whisper progress (main file plus optional Core ML encoder)
-
-    private func isWhisperDownloading(_ name: String) -> Bool {
-        whisperModelManager.downloadProgress[name + "_main"] != nil
-            || whisperModelManager.downloadProgress[name + "_coreml"] != nil
-    }
-
-    private func whisperProgress(_ name: String) -> Double {
-        let main = whisperModelManager.downloadProgress[name + "_main"] ?? 0
-        let supportsCoreML = !name.contains("q5") && !name.contains("q8")
-        guard supportsCoreML else { return main }
-        let coreML = whisperModelManager.downloadProgress[name + "_coreml"] ?? 0
-        return main * 0.5 + coreML * 0.5
-    }
 }
 
 // MARK: - Building the list
@@ -457,7 +451,8 @@ struct ModelCatalogBuilder {
     private var allSections: [ModelCatalogSection] {
         [
             ModelCatalogSection(
-                id: "local", title: "Local Transcription", items: localModels.map(ModelCatalogItem.localModel)),
+                id: ModelCatalogSection.localTranscriptionID, title: "Local Transcription",
+                items: localModels.map(ModelCatalogItem.localModel)),
             ModelCatalogSection(id: "local-enhancement", title: "Local Enhancement", items: [.refine, .ollama, .localCLI]),
             ModelCatalogSection(id: "cloud", title: "Cloud Providers", items: providers.map(ModelCatalogItem.provider)),
             ModelCatalogSection(
@@ -500,7 +495,7 @@ struct ModelCatalogBuilder {
 
             // Start with the recommended models; searching shows every match.
             var hiddenCount = 0
-            let isLocalTranscription = section.id == "local"
+            let isLocalTranscription = section.id == ModelCatalogSection.localTranscriptionID
             let isExpandable = isLocalTranscription && !isSearching
             if isLocalTranscription {
                 items = RecommendedLocalModels.sortedFirst(items)

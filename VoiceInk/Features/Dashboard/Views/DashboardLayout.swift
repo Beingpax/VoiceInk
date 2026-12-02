@@ -8,9 +8,7 @@ enum DashboardLayout {
     static let contentBottomOffset: CGFloat = 56
     static let footerTopSpacing: CGFloat = 20
     static let footerButtonHeight: CGFloat = 36
-    static let cardCornerRadius: CGFloat = 16
-    /// Past this the page stops growing and stays centred, so tiles and lines don't sprawl
-    /// across a wide window.
+    /// The page stops growing past this and stays centred.
     static let maximumContentWidth: CGFloat = 1100
 
     static func contentWidth(for availableWidth: CGFloat) -> CGFloat {

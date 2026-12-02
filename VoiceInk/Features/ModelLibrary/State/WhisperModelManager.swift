@@ -11,7 +11,11 @@ struct WhisperModelFile: Identifiable {
     let name: String
     let url: URL
     var coreMLEncoderURL: URL?  // Path to the unzipped .mlmodelc directory
-    var isCoreMLDownloaded: Bool { coreMLEncoderURL != nil }
+
+    /// Only non-quantized models have a Core ML encoder, and only they are warmed up after download.
+    static func hasCoreMLEncoder(modelNamed name: String) -> Bool {
+        !name.contains("q5") && !name.contains("q8")
+    }
 
     var downloadURL: String {
         "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/\(filename)"
@@ -23,14 +27,8 @@ struct WhisperModelFile: Identifiable {
 
     // Core ML related properties
     var coreMLZipDownloadURL: String? {
-        // Only non-quantized models have Core ML versions
-        guard !name.contains("q5") && !name.contains("q8") else { return nil }
+        guard Self.hasCoreMLEncoder(modelNamed: name) else { return nil }
         return "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/\(name)-encoder.mlmodelc.zip"
-    }
-
-    var coreMLEncoderDirectoryName: String? {
-        guard coreMLZipDownloadURL != nil else { return nil }
-        return "\(name)-encoder.mlmodelc"
     }
 }
 
@@ -446,7 +444,20 @@ class WhisperModelManager: ObservableObject {
     }
 
     private func shouldWarmup(_ model: WhisperModel) -> Bool {
-        !model.name.contains("q5") && !model.name.contains("q8")
+        WhisperModelFile.hasCoreMLEncoder(modelNamed: model.name)
+    }
+
+    /// True while the model file or its Core ML encoder is downloading.
+    func isDownloading(modelNamed name: String) -> Bool {
+        downloadProgress[name + "_main"] != nil || downloadProgress[name + "_coreml"] != nil
+    }
+
+    /// Download progress across the model file and, when it has one, its Core ML encoder.
+    func downloadFraction(modelNamed name: String) -> Double {
+        let main = downloadProgress[name + "_main"] ?? 0
+        guard WhisperModelFile.hasCoreMLEncoder(modelNamed: name) else { return main }
+        let coreML = downloadProgress[name + "_coreml"] ?? 0
+        return main * 0.5 + coreML * 0.5
     }
 
     private func handleModelDownloadError(_ model: WhisperModel, _ error: Error) {
@@ -482,17 +493,6 @@ class WhisperModelManager: ObservableObject {
             whisperContext = nil
             isModelLoaded = false
         }
-    }
-
-    func clearDownloadedModels() async {
-        for model in availableModels {
-            do {
-                try FileManager.default.removeItem(at: model.url)
-            } catch {
-                logError("Error deleting model during cleanup", error)
-            }
-        }
-        availableModels.removeAll()
     }
 
     // MARK: - Resource Management

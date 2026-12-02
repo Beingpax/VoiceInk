@@ -2,12 +2,7 @@ import Foundation
 import SwiftData
 
 enum DashboardStatsLoader {
-    static func load(from modelContainer: ModelContainer) async throws -> DashboardStatsSummary {
-        try await load(from: modelContainer, reusing: nil).summary
-    }
-
-    /// Builds the Insights summary, adding only new sessions to `previous` when it's still valid
-    /// (same hour, locale and time zone), otherwise rebuilding. Returns totals for the next refresh.
+    /// Builds the summary, adding only new sessions to `previous` while it's still valid, else rebuilding.
     static func load(
         from modelContainer: ModelContainer,
         reusing previous: Accumulator?
@@ -44,34 +39,67 @@ enum DashboardStatsLoader {
         }
     }
 
-    /// Adds the last seven days' failed and cancelled recordings. They have no session metric,
-    /// so they're counted from the transcripts.
+    /// Adds failed and cancelled recordings from transcripts: their times for the last seven days,
+    /// and counts for every period.
     private static func withRecordingOutcomes(
         _ summary: DashboardStatsSummary,
         context: ModelContext
     ) -> DashboardStatsSummary {
         var summary = summary
-        let start = DashboardPeriodWindows().recentSevenDayInterval.start
         let failed = TranscriptionStatus.failed.rawValue
         let canceled = TranscriptionStatus.canceled.rawValue
-        var failures = FetchDescriptor<Transcription>(
-            predicate: #Predicate { $0.timestamp >= start && $0.transcriptionStatus == failed },
+
+        // Transcripts have no index on status, so read the few problem rows once
+        // instead of counting each period with its own table scan.
+        var descriptor = FetchDescriptor<Transcription>(
+            predicate: #Predicate { $0.transcriptionStatus == failed || $0.transcriptionStatus == canceled },
             sortBy: [SortDescriptor(\.timestamp)]
         )
-        failures.propertiesToFetch = [\.timestamp]
-        failures.fetchLimit = DashboardSessionSample.limit
-        let failureDates = (try? context.fetch(failures))?.map(\.timestamp)
-        summary.recentFailureDates = failureDates
-        summary.recentFailedCount = try? context.fetchCount(
-            FetchDescriptor<Transcription>(
-                predicate: #Predicate { $0.timestamp >= start && $0.transcriptionStatus == failed }
+        descriptor.propertiesToFetch = [\.timestamp, \.transcriptionStatus]
+        guard let rows = try? context.fetch(descriptor) else { return summary }
+
+        let windows = DashboardPeriodWindows()
+        let periodStarts: [(period: DashboardInsightPeriod, start: Date)] = [
+            (.today, windows.todayInterval.start),
+            (.lastSevenDays, windows.recentSevenDayInterval.start),
+            (.lastThirtyDays, windows.recentThirtyDayInterval.start),
+            (.thisYear, windows.thisYearInterval.start),
+            (.allTime, .distantPast),
+        ]
+        var failedCounts = Array(repeating: 0, count: periodStarts.count)
+        var canceledCounts = Array(repeating: 0, count: periodStarts.count)
+        var recentFailures: [Date] = []
+        let recentStart = windows.recentSevenDayInterval.start
+
+        for row in rows {
+            let timestamp = row.timestamp
+            let isFailed = row.transcriptionStatus == failed
+            for (index, period) in periodStarts.enumerated() where timestamp >= period.start {
+                if isFailed {
+                    failedCounts[index] += 1
+                } else {
+                    canceledCounts[index] += 1
+                }
+            }
+            if isFailed, timestamp >= recentStart {
+                recentFailures.append(timestamp)
+            }
+        }
+
+        var periodOutcomes: [String: DashboardRecordingOutcomes] = [:]
+        for (index, period) in periodStarts.enumerated() {
+            periodOutcomes[period.period.rawValue] = DashboardRecordingOutcomes(
+                failed: failedCounts[index],
+                canceled: canceledCounts[index]
             )
-        )
-        summary.recentCanceledCount = try? context.fetchCount(
-            FetchDescriptor<Transcription>(
-                predicate: #Predicate { $0.timestamp >= start && $0.transcriptionStatus == canceled }
-            )
-        )
+        }
+        summary.periodRecordingOutcomes = periodOutcomes
+
+        let recent = periodOutcomes[DashboardInsightPeriod.lastSevenDays.rawValue]
+        summary.recentFailedCount = recent?.failed
+        summary.recentCanceledCount = recent?.canceled
+        // The newest, matching the recent sessions they're merged with.
+        summary.recentFailureDates = Array(recentFailures.suffix(DashboardSessionSample.limit))
         return summary
     }
 
@@ -122,83 +150,24 @@ enum DashboardStatsLoader {
         return HalfOpenInterval(start: interval.start, end: interval.end)
     }
 
-    /// The bundle ID of the app a session was pasted into, if it was recorded.
-    fileprivate static func targetAppID(of metric: MetricRow) -> String? {
-        metric.targetAppBundleID
-    }
-
-    /// Current streak, counted from yesterday when today has no sessions yet.
-    private static func streaks(activeDays: Set<Date>, today: Date, calendar: Calendar) -> (current: Int, longest: Int) {
-        guard !activeDays.isEmpty else { return (0, 0) }
-
-        var current = 0
+    /// Consecutive active days up to today, counted from yesterday when today has no sessions yet.
+    private static func currentStreak(activeDays: Set<Date>, today: Date, calendar: Calendar) -> Int {
+        var streak = 0
         var cursor = activeDays.contains(today) ? today : (calendar.date(byAdding: .day, value: -1, to: today) ?? today)
         while activeDays.contains(cursor) {
-            current += 1
+            streak += 1
             guard let previous = calendar.date(byAdding: .day, value: -1, to: cursor) else { break }
             cursor = calendar.startOfDay(for: previous)
         }
-
-        var longest = 0
-        var run = 0
-        var previousDay: Date?
-        for day in activeDays.sorted() {
-            if let previousDay,
-                let expected = calendar.date(byAdding: .day, value: 1, to: previousDay),
-                calendar.isDate(expected, inSameDayAs: day)
-            {
-                run += 1
-            } else {
-                run = 1
-            }
-            longest = max(longest, run)
-            previousDay = day
-        }
-
-        return (current, max(longest, current))
+        return streak
     }
 
-    private static func monthlyProductivityPoints(
+    /// One point per day from `startDate` through `endDate`, with that day's words.
+    private static func dailyPoints(
         from startDate: Date,
         through endDate: Date,
         calendar: Calendar,
-        wordsByMonth: [Date: Int] = [:]
-    ) -> [DashboardProductivityPoint] {
-        let startMonth = startOfMonth(for: startDate, calendar: calendar)
-        let endMonth = startOfMonth(for: endDate, calendar: calendar)
-        guard let monthCount = calendar.dateComponents([.month], from: startMonth, to: endMonth).month else {
-            return []
-        }
-
-        let labelFormatter = DateFormatter()
-        labelFormatter.calendar = calendar
-        labelFormatter.locale = .current
-        labelFormatter.dateFormat = "MMM"
-
-        let accessibilityFormatter = DateFormatter()
-        accessibilityFormatter.calendar = calendar
-        accessibilityFormatter.locale = .current
-        accessibilityFormatter.dateFormat = "MMMM yyyy"
-
-        return (0...max(monthCount, 0)).compactMap { offset in
-            guard let date = calendar.date(byAdding: .month, value: offset, to: startMonth) else {
-                return nil
-            }
-
-            return DashboardProductivityPoint(
-                date: startOfMonth(for: date, calendar: calendar),
-                label: labelFormatter.string(from: date),
-                accessibilityLabel: accessibilityFormatter.string(from: date),
-                words: wordsByMonth[startOfMonth(for: date, calendar: calendar), default: 0]
-            )
-        }
-    }
-
-    private static func dailyProductivityPoints(
-        from startDate: Date,
-        through endDate: Date,
-        calendar: Calendar,
-        wordsByDay: [Date: Int] = [:]
+        wordsByDay: [Date: Int]
     ) -> [DashboardProductivityPoint] {
         let firstDay = calendar.startOfDay(for: startDate)
         let lastDay = calendar.startOfDay(for: endDate)
@@ -206,105 +175,34 @@ enum DashboardStatsLoader {
             return []
         }
 
-        let labelFormatter = DateFormatter()
-        labelFormatter.calendar = calendar
-        labelFormatter.locale = .current
-        labelFormatter.setLocalizedDateFormatFromTemplate("MMM d")
-
-        let accessibilityFormatter = DateFormatter()
-        accessibilityFormatter.calendar = calendar
-        accessibilityFormatter.locale = .current
-        accessibilityFormatter.dateStyle = .full
-
         return (0...max(dayCount, 0)).compactMap { offset in
             guard let date = calendar.date(byAdding: .day, value: offset, to: firstDay) else {
                 return nil
             }
 
             let day = calendar.startOfDay(for: date)
-            return DashboardProductivityPoint(
-                date: day,
-                label: labelFormatter.string(from: day),
-                accessibilityLabel: accessibilityFormatter.string(from: day),
-                words: wordsByDay[day, default: 0]
-            )
+            return DashboardProductivityPoint(date: day, words: wordsByDay[day, default: 0])
         }
     }
+}
 
-    private static func hourlyProductivityPoints(
-        now: Date,
-        calendar: Calendar
-    ) -> [DashboardProductivityPoint] {
-        let todayStart = calendar.startOfDay(for: now)
-        let labelFormatter = Formatters.localizedHourFormatter(calendar: calendar)
-        let accessibilityFormatter = Formatters.localizedHourFormatter(calendar: calendar)
+// MARK: - Per-period totals
 
-        return (0..<24).compactMap { offset in
-            guard let date = calendar.date(byAdding: .hour, value: offset, to: todayStart) else {
-                return nil
-            }
+/// Running totals for one Insights period.
+private struct PeriodAccumulator {
+    var totals = DashboardMetricTotals()
+    var transcriptionPerformance: [String: ModelPerformanceAccumulator] = [:]
+    var enhancementPerformance: [String: ModelPerformanceAccumulator] = [:]
+    var transcriptionAudioUsage: [String: TranscriptionAudioUsageAccumulator] = [:]
+    var enhancementTokenUsage: [String: EnhancementTokenUsageAccumulator] = [:]
+    var peakHours: [Int: DashboardPeakHourAccumulator] = [:]
+    var activity = DashboardPeriodActivity()
 
-            return DashboardProductivityPoint(
-                date: startOfHour(for: date, calendar: calendar),
-                label: labelFormatter.string(from: date),
-                accessibilityLabel: accessibilityFormatter.string(from: date)
-            )
-        }
-    }
+    mutating func add(_ metric: MetricRow, hour: Int) {
+        totals.count += 1
+        totals.words += metric.wordCount
+        totals.duration += metric.audioDuration
 
-    private static func productivityPoints(
-        dayCount: Int,
-        now: Date,
-        calendar: Calendar,
-        labelStyle: DashboardProductivityLabelStyle
-    ) -> [DashboardProductivityPoint] {
-        guard let startDate = calendar.date(byAdding: .day, value: -(dayCount - 1), to: calendar.startOfDay(for: now))
-        else {
-            return []
-        }
-
-        let labelFormatter = DateFormatter()
-        labelFormatter.calendar = calendar
-        labelFormatter.locale = .current
-        labelFormatter.dateFormat = labelStyle.dateFormat
-
-        let accessibilityFormatter = DateFormatter()
-        accessibilityFormatter.calendar = calendar
-        accessibilityFormatter.locale = .current
-        accessibilityFormatter.dateStyle = .medium
-
-        return (0..<dayCount).compactMap { offset in
-            guard let date = calendar.date(byAdding: .day, value: offset, to: startDate) else {
-                return nil
-            }
-
-            return DashboardProductivityPoint(
-                date: calendar.startOfDay(for: date),
-                label: labelFormatter.string(from: date),
-                accessibilityLabel: accessibilityFormatter.string(from: date)
-            )
-        }
-    }
-
-    private static func modelPerformance(
-        transcription: [String: ModelPerformanceAccumulator],
-        enhancement: [String: ModelPerformanceAccumulator]
-    ) -> [ModelPerformanceSummary] {
-        let transcriptionSummaries = transcription.map { name, accumulator in
-            accumulator.summary(kind: .transcription, name: name)
-        }
-        let enhancementSummaries = enhancement.map { name, accumulator in
-            accumulator.summary(kind: .enhancement, name: name)
-        }
-
-        return transcriptionSummaries.sortedForPerformanceDisplay() + enhancementSummaries.sortedForPerformanceDisplay()
-    }
-
-    private static func addModelPerformance(
-        for metric: MetricRow,
-        transcriptionPerformance: inout [String: ModelPerformanceAccumulator],
-        enhancementPerformance: inout [String: ModelPerformanceAccumulator]
-    ) {
         if let modelName = metric.transcriptionModelName,
             let transcriptionDuration = metric.transcriptionDuration,
             transcriptionDuration > 0
@@ -323,14 +221,41 @@ enum DashboardStatsLoader {
                 processingDuration: enhancementDuration
             )
         }
+
+        if let modelName = metric.transcriptionModelName, metric.audioDuration > 0 {
+            transcriptionAudioUsage[modelName, default: TranscriptionAudioUsageAccumulator()].add(
+                audioDuration: metric.audioDuration,
+                words: metric.wordCount,
+                modeName: metric.modeName,
+                enhancementModelName: metric.aiEnhancementModelName
+            )
+        }
+
+        if let modelName = metric.aiEnhancementModelName {
+            enhancementTokenUsage[modelName, default: EnhancementTokenUsageAccumulator()].add(
+                tokens: max(metric.enhancementEstimatedTokenCount ?? 0, 0),
+                modeName: metric.modeName
+            )
+        }
+
+        peakHours[hour, default: DashboardPeakHourAccumulator()].add(words: metric.wordCount)
+        activity.add(metric)
     }
 
-    private static func modelUsage(
-        transcriptionAudio: [String: TranscriptionAudioUsageAccumulator],
-        enhancementTokens: [String: EnhancementTokenUsageAccumulator]
-    ) -> ModelUsageSummary {
+    var modelPerformance: [ModelPerformanceSummary] {
+        let transcriptionSummaries = transcriptionPerformance.map { name, accumulator in
+            accumulator.summary(kind: .transcription, name: name)
+        }
+        let enhancementSummaries = enhancementPerformance.map { name, accumulator in
+            accumulator.summary(kind: .enhancement, name: name)
+        }
+
+        return transcriptionSummaries.sortedForPerformanceDisplay() + enhancementSummaries.sortedForPerformanceDisplay()
+    }
+
+    var modelUsage: ModelUsageSummary {
         let transcriptionSummaries =
-            transcriptionAudio
+            transcriptionAudioUsage
             .map { name, accumulator in accumulator.summary(name: name) }
             .sorted { lhs, rhs in
                 if lhs.totalAudioDuration != rhs.totalAudioDuration {
@@ -345,7 +270,7 @@ enum DashboardStatsLoader {
             }
 
         let enhancementSummaries =
-            enhancementTokens
+            enhancementTokenUsage
             .map { name, accumulator in accumulator.summary(name: name) }
             .sorted { lhs, rhs in
                 if lhs.estimatedTokens != rhs.estimatedTokens {
@@ -365,52 +290,10 @@ enum DashboardStatsLoader {
         )
     }
 
-    private static func addModelUsage(
-        for metric: MetricRow,
-        transcriptionAudioUsage: inout [String: TranscriptionAudioUsageAccumulator],
-        enhancementTokenUsage: inout [String: EnhancementTokenUsageAccumulator]
-    ) {
-        let modeName = metric.modeName
-        let enhancementModelName = metric.aiEnhancementModelName
-
-        if let modelName = metric.transcriptionModelName,
-            metric.audioDuration > 0
-        {
-            transcriptionAudioUsage[modelName, default: TranscriptionAudioUsageAccumulator()].add(
-                audioDuration: metric.audioDuration,
-                words: metric.wordCount,
-                modeName: modeName,
-                enhancementModelName: enhancementModelName
-            )
-        }
-
-        if let modelName = enhancementModelName {
-            let tokens = max(metric.enhancementEstimatedTokenCount ?? 0, 0)
-            enhancementTokenUsage[modelName, default: EnhancementTokenUsageAccumulator()].add(
-                tokens: tokens,
-                modeName: modeName
-            )
-        }
-    }
-
-    private static func addPeakHour(
-        for metric: MetricRow,
-        hour: Int,
-        day: Date,
-        to peakHours: inout [Int: DashboardPeakHourAccumulator]
-    ) {
-        peakHours[hour, default: DashboardPeakHourAccumulator()].add(
-            words: metric.wordCount,
-            audioDuration: metric.audioDuration,
-            day: day
-        )
-    }
-
-    private static func peakHoursSummary(from peakHours: [Int: DashboardPeakHourAccumulator])
-        -> DashboardPeakHoursSummary
-    {
+    /// Words per hour of the day, and the busiest two-hour window.
+    var peakHoursSummary: DashboardPeakHoursSummary {
         let hourlyActivity = (0..<24).map { hour in
-            peakHours[hour, default: DashboardPeakHourAccumulator()].point(hour: hour)
+            DashboardHourlyActivityPoint(hour: hour, wordCount: peakHours[hour]?.wordCount ?? 0)
         }
 
         var bestStartHour = 0
@@ -442,26 +325,6 @@ enum DashboardStatsLoader {
     }
 }
 
-private func startOfMonth(for date: Date, calendar: Calendar) -> Date {
-    calendar.dateInterval(of: .month, for: date)?.start ?? calendar.startOfDay(for: date)
-}
-
-private func startOfHour(for date: Date, calendar: Calendar) -> Date {
-    calendar.dateInterval(of: .hour, for: date)?.start ?? date
-}
-
-private enum DashboardProductivityLabelStyle {
-    case weekday
-    case dayOfMonth
-
-    var dateFormat: String {
-        switch self {
-        case .weekday: return "E"
-        case .dayOfMonth: return "d"
-        }
-    }
-}
-
 private struct ModelPerformanceAccumulator {
     var sessionCount = 0
     var totalProcessingDuration: TimeInterval = 0
@@ -477,10 +340,6 @@ private struct ModelPerformanceAccumulator {
 
     func summary(kind: ModelInsightKind, name: String) -> ModelPerformanceSummary {
         let sorted = processingDurations.sorted()
-        var histogram = Array(repeating: 0, count: ModelTimeHistogram.binCount)
-        for duration in processingDurations where duration > 0 {
-            histogram[ModelTimeHistogram.bin(for: duration)] += 1
-        }
         return ModelPerformanceSummary(
             kind: kind,
             name: name,
@@ -490,8 +349,7 @@ private struct ModelPerformanceAccumulator {
                 ? totalAudioDuration / totalProcessingDuration : nil,
             fastProcessingDuration: percentile(sorted, 0.1),
             typicalProcessingDuration: percentile(sorted, 0.5),
-            slowProcessingDuration: percentile(sorted, 0.9),
-            processingHistogram: sorted.isEmpty ? nil : histogram
+            slowProcessingDuration: percentile(sorted, 0.9)
         )
     }
 }
@@ -561,7 +419,7 @@ private extension DashboardPeriodActivity {
     mutating func add(_ metric: MetricRow) {
         sessionCount += 1
 
-        if let appID = DashboardStatsLoader.targetAppID(of: metric) {
+        if let appID = metric.targetAppBundleID {
             if appUsage == nil {
                 appUsage = [:]
             }
@@ -579,8 +437,6 @@ private extension DashboardPeriodActivity {
                 modeWordCounts = [:]
             }
             modeWordCounts?[modeName, default: 0] += metric.wordCount
-        } else {
-            unassignedModeSessionCount += 1
         }
 
         if metric.aiEnhancementModelName != nil {
@@ -591,45 +447,38 @@ private extension DashboardPeriodActivity {
             }
         }
 
+        // The whole wait, split by whether AI polished the text. Failed AI runs fit neither.
         if let transcriptionDuration = metric.transcriptionDuration, transcriptionDuration > 0 {
-            timedTranscriptionCount += 1
-            transcriptionDurationTotal += transcriptionDuration
+            if metric.aiEnhancementModelName == nil {
+                Self.record(transcriptionDuration, in: &plainWaitHistogram)
+            } else if let enhancementDuration = metric.enhancementDuration, enhancementDuration > 0 {
+                Self.record(transcriptionDuration + enhancementDuration, in: &enhancedWaitHistogram)
+            }
         }
+    }
 
-        // Every enhanced dictation with a timing, whether or not its transcription was timed.
-        if let enhancementDuration = metric.enhancementDuration, enhancementDuration > 0 {
-            timedEnhancementCount += 1
-            enhancementDurationTotal += enhancementDuration
+    static func record(_ duration: TimeInterval, in histogram: inout [Int]?) {
+        if histogram == nil {
+            histogram = Array(repeating: 0, count: ModelTimeHistogram.binCount)
         }
+        histogram?[ModelTimeHistogram.bin(for: duration)] += 1
     }
 }
 
 private struct DashboardPeakHourAccumulator {
     var wordCount = 0
     var sessionCount = 0
-    var audioDuration: TimeInterval = 0
-    var activeDays: Set<Date> = []
 
-    mutating func add(words: Int, audioDuration: TimeInterval, day: Date) {
+    mutating func add(words: Int) {
         wordCount += words
         sessionCount += 1
-        self.audioDuration += audioDuration
-        activeDays.insert(day)
-    }
-
-    func point(hour: Int) -> DashboardHourlyActivityPoint {
-        DashboardHourlyActivityPoint(
-            hour: hour,
-            wordCount: wordCount,
-            sessionCount: sessionCount,
-            audioDuration: audioDuration,
-            activeDayCount: activeDays.count
-        )
     }
 }
 
+// MARK: - Accumulator
+
 extension DashboardStatsLoader {
-    /// Running totals behind the summary. A value type, so a cancelled refresh leaves the saved copy intact.
+    /// Running totals behind the summary; a value type, so a cancelled refresh can't corrupt it.
     struct Accumulator: @unchecked Sendable {
         /// Valid until the end of the hour they were started in.
         let validUntil: Date
@@ -637,85 +486,29 @@ extension DashboardStatsLoader {
         private(set) var rowCount = 0
         private(set) var lastTimestamp: Date?
 
-        fileprivate var words: Int
-        fileprivate var duration: TimeInterval
-        fileprivate var todayCount: Int
-        fileprivate var todayWords: Int
-        fileprivate var todayDuration: TimeInterval
-        fileprivate var recentSevenDayCount: Int
-        fileprivate var recentSevenDayWords: Int
-        fileprivate var recentSevenDayDuration: TimeInterval
-        fileprivate var previousSevenDayCount: Int
-        fileprivate var previousSevenDayWords: Int
-        fileprivate var previousSevenDayDuration: TimeInterval
-        fileprivate var lastThirtyDayCount: Int
-        fileprivate var lastThirtyDayWords: Int
-        fileprivate var lastThirtyDayDuration: TimeInterval
-        fileprivate var thisYearCount: Int
-        fileprivate var thisYearWords: Int
-        fileprivate var thisYearDuration: TimeInterval
-        fileprivate var lastSevenDayTranscriptionPerformance: [String: ModelPerformanceAccumulator]
-        fileprivate var lastSevenDayEnhancementPerformance: [String: ModelPerformanceAccumulator]
-        fileprivate var lastThirtyDayTranscriptionPerformance: [String: ModelPerformanceAccumulator]
-        fileprivate var lastThirtyDayEnhancementPerformance: [String: ModelPerformanceAccumulator]
-        fileprivate var thisYearTranscriptionPerformance: [String: ModelPerformanceAccumulator]
-        fileprivate var thisYearEnhancementPerformance: [String: ModelPerformanceAccumulator]
-        fileprivate var allTimeTranscriptionPerformance: [String: ModelPerformanceAccumulator]
-        fileprivate var allTimeEnhancementPerformance: [String: ModelPerformanceAccumulator]
-        fileprivate var todayTranscriptionPerformance: [String: ModelPerformanceAccumulator]
-        fileprivate var todayEnhancementPerformance: [String: ModelPerformanceAccumulator]
-        fileprivate var lastSevenDayTranscriptionAudioUsage: [String: TranscriptionAudioUsageAccumulator]
-        fileprivate var lastSevenDayEnhancementTokenUsage: [String: EnhancementTokenUsageAccumulator]
-        fileprivate var lastThirtyDayTranscriptionAudioUsage: [String: TranscriptionAudioUsageAccumulator]
-        fileprivate var lastThirtyDayEnhancementTokenUsage: [String: EnhancementTokenUsageAccumulator]
-        fileprivate var thisYearTranscriptionAudioUsage: [String: TranscriptionAudioUsageAccumulator]
-        fileprivate var thisYearEnhancementTokenUsage: [String: EnhancementTokenUsageAccumulator]
-        fileprivate var allTimeTranscriptionAudioUsage: [String: TranscriptionAudioUsageAccumulator]
-        fileprivate var allTimeEnhancementTokenUsage: [String: EnhancementTokenUsageAccumulator]
-        fileprivate var todayTranscriptionAudioUsage: [String: TranscriptionAudioUsageAccumulator]
-        fileprivate var todayEnhancementTokenUsage: [String: EnhancementTokenUsageAccumulator]
-        fileprivate var todayPeakHours: [Int: DashboardPeakHourAccumulator]
-        fileprivate var lastSevenDayPeakHours: [Int: DashboardPeakHourAccumulator]
-        fileprivate var lastThirtyDayPeakHours: [Int: DashboardPeakHourAccumulator]
-        fileprivate var thisYearPeakHours: [Int: DashboardPeakHourAccumulator]
-        fileprivate var allTimePeakHours: [Int: DashboardPeakHourAccumulator]
-        fileprivate var allTimeMonthWords: [Date: Int]
-        fileprivate var allTimeDayWords: [Date: Int]
+        fileprivate let windows: DashboardPeriodWindows
+        fileprivate let calendar: Calendar
+        fileprivate let todayStart: Date
+        /// Day start to index in the daily highlight arrays.
+        fileprivate let highlightDayIndices: [Date: Int]
+
+        fileprivate var today = PeriodAccumulator()
+        fileprivate var lastSevenDays = PeriodAccumulator()
+        fileprivate var lastThirtyDays = PeriodAccumulator()
+        fileprivate var thisYear = PeriodAccumulator()
+        fileprivate var allTime = PeriodAccumulator()
+
         fileprivate var firstMetricDate: Date?
-        fileprivate var windows: DashboardPeriodWindows
-        fileprivate var now: Date
-        fileprivate var calendar: Calendar
-        fileprivate var todayProductivity: [DashboardProductivityPoint]
-        fileprivate var lastSevenDayProductivity: [DashboardProductivityPoint]
-        fileprivate var lastThirtyDayProductivity: [DashboardProductivityPoint]
-        fileprivate var thisYearProductivity: [DashboardProductivityPoint]
-        fileprivate var thisYearDailyActivity: [DashboardProductivityPoint]
-        fileprivate var todayHourIndices: [Date: Int]
-        fileprivate var sevenDayIndices: [Date: Int]
-        fileprivate var thirtyDayIndices: [Date: Int]
-        fileprivate var thisYearMonthIndices: [Date: Int]
-        fileprivate var thisYearDayIndices: [Date: Int]
-        fileprivate var todayActivity: DashboardPeriodActivity
-        fileprivate var lastSevenDayActivity: DashboardPeriodActivity
-        fileprivate var lastThirtyDayActivity: DashboardPeriodActivity
-        fileprivate var thisYearActivity: DashboardPeriodActivity
-        fileprivate var allTimeActivity: DashboardPeriodActivity
-        fileprivate var recentSessions: [DashboardSessionSample]
-        fileprivate var highlightDayCount: Int
-        fileprivate var todayStart: Date
-        fileprivate var highlightStart: Date
-        fileprivate var highlightDayIndices: [Date: Int]
+        fileprivate var allTimeDayWords: [Date: Int] = [:]
         fileprivate var highlightWords: [Int]
         fileprivate var highlightSessions: [Int]
-        fileprivate var highlightAudio: [TimeInterval]
-        fileprivate var previousSevenDayAppWords: [String: Int]
-        fileprivate var previousThirtyDayAppWords: [String: Int]
-        fileprivate var appTrackingStart: Date?
-        fileprivate var dayCache: HalfOpenInterval
-        fileprivate var hourCache: HalfOpenInterval
-        fileprivate var cachedMonthStart: Date
-        fileprivate var cachedHour: Int
-        fileprivate var dayIndices: DayIndices
+        fileprivate var recentSessions: [DashboardSessionSample] = []
+
+        // Records arrive in order, so day and hour bounds are only recomputed when they change.
+        fileprivate var dayCache = HalfOpenInterval.empty
+        fileprivate var hourCache = HalfOpenInterval.empty
+        fileprivate var cachedHour = 0
+        fileprivate var cachedHighlightIndex: Int?
 
         init(startedAt date: Date = Date()) {
             // Lay windows out to the end of this hour so later sessions still fit.
@@ -725,93 +518,17 @@ extension DashboardStatsLoader {
             validUntil = hourEnd
             localeIdentifier = Locale.current.identifier
 
-            var words = 0
-            var duration: TimeInterval = 0
-            var todayCount = 0
-            var todayWords = 0
-            var todayDuration: TimeInterval = 0
-            var recentSevenDayCount = 0
-            var recentSevenDayWords = 0
-            var recentSevenDayDuration: TimeInterval = 0
-            var previousSevenDayCount = 0
-            var previousSevenDayWords = 0
-            var previousSevenDayDuration: TimeInterval = 0
-            var lastThirtyDayCount = 0
-            var lastThirtyDayWords = 0
-            var lastThirtyDayDuration: TimeInterval = 0
-            var thisYearCount = 0
-            var thisYearWords = 0
-            var thisYearDuration: TimeInterval = 0
-            var lastSevenDayTranscriptionPerformance: [String: ModelPerformanceAccumulator] = [:]
-            var lastSevenDayEnhancementPerformance: [String: ModelPerformanceAccumulator] = [:]
-            var lastThirtyDayTranscriptionPerformance: [String: ModelPerformanceAccumulator] = [:]
-            var lastThirtyDayEnhancementPerformance: [String: ModelPerformanceAccumulator] = [:]
-            var thisYearTranscriptionPerformance: [String: ModelPerformanceAccumulator] = [:]
-            var thisYearEnhancementPerformance: [String: ModelPerformanceAccumulator] = [:]
-            var allTimeTranscriptionPerformance: [String: ModelPerformanceAccumulator] = [:]
-            var allTimeEnhancementPerformance: [String: ModelPerformanceAccumulator] = [:]
-            var todayTranscriptionPerformance: [String: ModelPerformanceAccumulator] = [:]
-            var todayEnhancementPerformance: [String: ModelPerformanceAccumulator] = [:]
-            var lastSevenDayTranscriptionAudioUsage: [String: TranscriptionAudioUsageAccumulator] = [:]
-            var lastSevenDayEnhancementTokenUsage: [String: EnhancementTokenUsageAccumulator] = [:]
-            var lastThirtyDayTranscriptionAudioUsage: [String: TranscriptionAudioUsageAccumulator] = [:]
-            var lastThirtyDayEnhancementTokenUsage: [String: EnhancementTokenUsageAccumulator] = [:]
-            var thisYearTranscriptionAudioUsage: [String: TranscriptionAudioUsageAccumulator] = [:]
-            var thisYearEnhancementTokenUsage: [String: EnhancementTokenUsageAccumulator] = [:]
-            var allTimeTranscriptionAudioUsage: [String: TranscriptionAudioUsageAccumulator] = [:]
-            var allTimeEnhancementTokenUsage: [String: EnhancementTokenUsageAccumulator] = [:]
-            var todayTranscriptionAudioUsage: [String: TranscriptionAudioUsageAccumulator] = [:]
-            var todayEnhancementTokenUsage: [String: EnhancementTokenUsageAccumulator] = [:]
-            var todayPeakHours: [Int: DashboardPeakHourAccumulator] = [:]
-            var lastSevenDayPeakHours: [Int: DashboardPeakHourAccumulator] = [:]
-            var lastThirtyDayPeakHours: [Int: DashboardPeakHourAccumulator] = [:]
-            var thisYearPeakHours: [Int: DashboardPeakHourAccumulator] = [:]
-            var allTimePeakHours: [Int: DashboardPeakHourAccumulator] = [:]
-            var allTimeMonthWords: [Date: Int] = [:]
-            var allTimeDayWords: [Date: Int] = [:]
-            var firstMetricDate: Date?
             let windows = DashboardPeriodWindows(now: effectiveNow)
-            let now = windows.now
             let calendar = windows.calendar
-            var todayProductivity = DashboardStatsLoader.hourlyProductivityPoints(now: now, calendar: calendar)
-            var lastSevenDayProductivity = DashboardStatsLoader.productivityPoints(
-                dayCount: 7, now: now, calendar: calendar, labelStyle: .weekday)
-            var lastThirtyDayProductivity = DashboardStatsLoader.productivityPoints(
-                dayCount: 30, now: now, calendar: calendar, labelStyle: .dayOfMonth)
-            var thisYearProductivity = DashboardStatsLoader.monthlyProductivityPoints(
-                from: windows.thisYearStart, through: now, calendar: calendar)
-            var thisYearDailyActivity = DashboardStatsLoader.dailyProductivityPoints(
-                from: windows.thisYearStart, through: now, calendar: calendar)
-            let todayHourIndices = Dictionary(
-                uniqueKeysWithValues: todayProductivity.enumerated().map { index, point in
-                    (startOfHour(for: point.date, calendar: calendar), index)
-                })
-            let sevenDayIndices = Dictionary(
-                uniqueKeysWithValues: lastSevenDayProductivity.enumerated().map { index, point in
-                    (calendar.startOfDay(for: point.date), index)
-                })
-            let thirtyDayIndices = Dictionary(
-                uniqueKeysWithValues: lastThirtyDayProductivity.enumerated().map { index, point in
-                    (calendar.startOfDay(for: point.date), index)
-                })
-            let thisYearMonthIndices = Dictionary(
-                uniqueKeysWithValues: thisYearProductivity.enumerated().map { index, point in
-                    (startOfMonth(for: point.date, calendar: calendar), index)
-                })
-            let thisYearDayIndices = Dictionary(
-                uniqueKeysWithValues: thisYearDailyActivity.enumerated().map { index, point in
-                    (calendar.startOfDay(for: point.date), index)
-                })
-            var todayActivity = DashboardPeriodActivity()
-            var lastSevenDayActivity = DashboardPeriodActivity()
-            var lastThirtyDayActivity = DashboardPeriodActivity()
-            var thisYearActivity = DashboardPeriodActivity()
-            var allTimeActivity = DashboardPeriodActivity()
             let highlightDayCount = DashboardHighlightData.dayCount
-            let todayStart = calendar.startOfDay(for: now)
+            let todayStart = calendar.startOfDay(for: windows.now)
             let highlightStart =
                 calendar.date(byAdding: .day, value: -(highlightDayCount - 1), to: todayStart) ?? todayStart
-            let highlightDayIndices = Dictionary(
+
+            self.windows = windows
+            self.calendar = calendar
+            self.todayStart = todayStart
+            self.highlightDayIndices = Dictionary(
                 (0..<highlightDayCount).compactMap { offset -> (Date, Int)? in
                     guard let date = calendar.date(byAdding: .day, value: offset, to: highlightStart) else {
                         return nil
@@ -820,97 +537,8 @@ extension DashboardStatsLoader {
                 },
                 uniquingKeysWith: { first, _ in first }
             )
-            var highlightWords = Array(repeating: 0, count: highlightDayCount)
-            var highlightSessions = Array(repeating: 0, count: highlightDayCount)
-            var highlightAudio = Array(repeating: TimeInterval(0), count: highlightDayCount)
-            var previousSevenDayAppWords: [String: Int] = [:]
-            var previousThirtyDayAppWords: [String: Int] = [:]
-            var appTrackingStart: Date?
-            var dayCache = HalfOpenInterval.empty
-            var hourCache = HalfOpenInterval.empty
-            var cachedMonthStart = Date.distantPast
-            var cachedHour = 0
-            var dayIndices = DayIndices()
-
-            self.words = words
-            self.duration = duration
-            self.todayCount = todayCount
-            self.todayWords = todayWords
-            self.todayDuration = todayDuration
-            self.recentSevenDayCount = recentSevenDayCount
-            self.recentSevenDayWords = recentSevenDayWords
-            self.recentSevenDayDuration = recentSevenDayDuration
-            self.previousSevenDayCount = previousSevenDayCount
-            self.previousSevenDayWords = previousSevenDayWords
-            self.previousSevenDayDuration = previousSevenDayDuration
-            self.lastThirtyDayCount = lastThirtyDayCount
-            self.lastThirtyDayWords = lastThirtyDayWords
-            self.lastThirtyDayDuration = lastThirtyDayDuration
-            self.thisYearCount = thisYearCount
-            self.thisYearWords = thisYearWords
-            self.thisYearDuration = thisYearDuration
-            self.lastSevenDayTranscriptionPerformance = lastSevenDayTranscriptionPerformance
-            self.lastSevenDayEnhancementPerformance = lastSevenDayEnhancementPerformance
-            self.lastThirtyDayTranscriptionPerformance = lastThirtyDayTranscriptionPerformance
-            self.lastThirtyDayEnhancementPerformance = lastThirtyDayEnhancementPerformance
-            self.thisYearTranscriptionPerformance = thisYearTranscriptionPerformance
-            self.thisYearEnhancementPerformance = thisYearEnhancementPerformance
-            self.allTimeTranscriptionPerformance = allTimeTranscriptionPerformance
-            self.allTimeEnhancementPerformance = allTimeEnhancementPerformance
-            self.todayTranscriptionPerformance = todayTranscriptionPerformance
-            self.todayEnhancementPerformance = todayEnhancementPerformance
-            self.lastSevenDayTranscriptionAudioUsage = lastSevenDayTranscriptionAudioUsage
-            self.lastSevenDayEnhancementTokenUsage = lastSevenDayEnhancementTokenUsage
-            self.lastThirtyDayTranscriptionAudioUsage = lastThirtyDayTranscriptionAudioUsage
-            self.lastThirtyDayEnhancementTokenUsage = lastThirtyDayEnhancementTokenUsage
-            self.thisYearTranscriptionAudioUsage = thisYearTranscriptionAudioUsage
-            self.thisYearEnhancementTokenUsage = thisYearEnhancementTokenUsage
-            self.allTimeTranscriptionAudioUsage = allTimeTranscriptionAudioUsage
-            self.allTimeEnhancementTokenUsage = allTimeEnhancementTokenUsage
-            self.todayTranscriptionAudioUsage = todayTranscriptionAudioUsage
-            self.todayEnhancementTokenUsage = todayEnhancementTokenUsage
-            self.todayPeakHours = todayPeakHours
-            self.lastSevenDayPeakHours = lastSevenDayPeakHours
-            self.lastThirtyDayPeakHours = lastThirtyDayPeakHours
-            self.thisYearPeakHours = thisYearPeakHours
-            self.allTimePeakHours = allTimePeakHours
-            self.allTimeMonthWords = allTimeMonthWords
-            self.allTimeDayWords = allTimeDayWords
-            self.firstMetricDate = firstMetricDate
-            self.windows = windows
-            self.now = now
-            self.calendar = calendar
-            self.todayProductivity = todayProductivity
-            self.lastSevenDayProductivity = lastSevenDayProductivity
-            self.lastThirtyDayProductivity = lastThirtyDayProductivity
-            self.thisYearProductivity = thisYearProductivity
-            self.thisYearDailyActivity = thisYearDailyActivity
-            self.todayHourIndices = todayHourIndices
-            self.sevenDayIndices = sevenDayIndices
-            self.thirtyDayIndices = thirtyDayIndices
-            self.thisYearMonthIndices = thisYearMonthIndices
-            self.thisYearDayIndices = thisYearDayIndices
-            self.todayActivity = todayActivity
-            self.lastSevenDayActivity = lastSevenDayActivity
-            self.lastThirtyDayActivity = lastThirtyDayActivity
-            self.thisYearActivity = thisYearActivity
-            self.allTimeActivity = allTimeActivity
-            self.recentSessions = []
-            self.highlightDayCount = highlightDayCount
-            self.todayStart = todayStart
-            self.highlightStart = highlightStart
-            self.highlightDayIndices = highlightDayIndices
-            self.highlightWords = highlightWords
-            self.highlightSessions = highlightSessions
-            self.highlightAudio = highlightAudio
-            self.previousSevenDayAppWords = previousSevenDayAppWords
-            self.previousThirtyDayAppWords = previousThirtyDayAppWords
-            self.appTrackingStart = appTrackingStart
-            self.dayCache = dayCache
-            self.hourCache = hourCache
-            self.cachedMonthStart = cachedMonthStart
-            self.cachedHour = cachedHour
-            self.dayIndices = dayIndices
+            self.highlightWords = Array(repeating: 0, count: highlightDayCount)
+            self.highlightSessions = Array(repeating: 0, count: highlightDayCount)
         }
 
         func isReusable(at date: Date) -> Bool {
@@ -925,109 +553,30 @@ extension DashboardStatsLoader {
                 firstMetricDate = metric.timestamp
             }
 
-            // Records arrive in order, so only recompute day and hour bounds when they change.
             if !dayCache.contains(metric.timestamp) {
                 dayCache = DashboardStatsLoader.boundary(of: .day, for: metric.timestamp, calendar: calendar)
-                cachedMonthStart = startOfMonth(for: metric.timestamp, calendar: calendar)
                 // Looked up once per day, not per session.
-                let day = dayCache.start
-                dayIndices = DayIndices(
-                    sevenDay: sevenDayIndices[day],
-                    thirtyDay: thirtyDayIndices[day],
-                    thisYearDay: thisYearDayIndices[day],
-                    thisYearMonth: thisYearMonthIndices[cachedMonthStart],
-                    highlight: highlightDayIndices[day]
-                )
+                cachedHighlightIndex = highlightDayIndices[dayCache.start]
             }
             if !hourCache.contains(metric.timestamp) {
                 hourCache = DashboardStatsLoader.boundary(of: .hour, for: metric.timestamp, calendar: calendar)
                 cachedHour = calendar.component(.hour, from: metric.timestamp)
             }
 
-            words += metric.wordCount
-            duration += metric.audioDuration
-
-            if windows.todayInterval.contains(metric.timestamp) {
-                todayCount += 1
-                todayWords += metric.wordCount
-                todayDuration += metric.audioDuration
-            }
-
-            if windows.recentSevenDayInterval.contains(metric.timestamp) {
-                recentSevenDayCount += 1
-                recentSevenDayWords += metric.wordCount
-                recentSevenDayDuration += metric.audioDuration
-            } else if windows.previousSevenDayInterval.contains(metric.timestamp) {
-                previousSevenDayCount += 1
-                previousSevenDayWords += metric.wordCount
-                previousSevenDayDuration += metric.audioDuration
-            }
-
-            if windows.recentThirtyDayInterval.contains(metric.timestamp) {
-                lastThirtyDayCount += 1
-                lastThirtyDayWords += metric.wordCount
-                lastThirtyDayDuration += metric.audioDuration
-            }
-
-            if windows.thisYearInterval.contains(metric.timestamp) {
-                thisYearCount += 1
-                thisYearWords += metric.wordCount
-                thisYearDuration += metric.audioDuration
-            }
-
-            if let todayHourIndex = todayHourIndices[hourCache.start] {
-                todayProductivity[todayHourIndex].words += metric.wordCount
-            }
-
-            let metricDay = dayCache.start
-            if let weekIndex = dayIndices.sevenDay {
-                lastSevenDayProductivity[weekIndex].words += metric.wordCount
-            }
-            if let monthIndex = dayIndices.thirtyDay {
-                lastThirtyDayProductivity[monthIndex].words += metric.wordCount
-            }
-            if windows.thisYearInterval.contains(metric.timestamp) {
-                if let thisYearIndex = dayIndices.thisYearMonth {
-                    thisYearProductivity[thisYearIndex].words += metric.wordCount
-                }
-                if let thisYearDayIndex = dayIndices.thisYearDay {
-                    thisYearDailyActivity[thisYearDayIndex].words += metric.wordCount
-                }
-            }
-            allTimeMonthWords[cachedMonthStart, default: 0] += metric.wordCount
-            allTimeDayWords[metricDay, default: 0] += metric.wordCount
-
-            if let highlightIndex = dayIndices.highlight {
+            allTimeDayWords[dayCache.start, default: 0] += metric.wordCount
+            if let highlightIndex = cachedHighlightIndex {
                 highlightWords[highlightIndex] += metric.wordCount
                 highlightSessions[highlightIndex] += 1
-                highlightAudio[highlightIndex] += max(metric.audioDuration, 0)
             }
 
-            if let appID = DashboardStatsLoader.targetAppID(of: metric) {
-                // Records arrive oldest first, so the first one seen is the earliest.
-                if appTrackingStart == nil {
-                    appTrackingStart = metric.timestamp
-                }
-                if windows.previousSevenDayInterval.contains(metric.timestamp) {
-                    previousSevenDayAppWords[appID, default: 0] += metric.wordCount
-                }
-                if windows.previousThirtyDayInterval.contains(metric.timestamp) {
-                    previousThirtyDayAppWords[appID, default: 0] += metric.wordCount
-                }
-            }
-
-            allTimeActivity.add(metric)
+            allTime.add(metric, hour: cachedHour)
             if windows.todayInterval.contains(metric.timestamp) {
-                todayActivity.add(metric)
+                today.add(metric, hour: cachedHour)
             }
             if windows.recentSevenDayInterval.contains(metric.timestamp) {
-                lastSevenDayActivity.add(metric)
+                lastSevenDays.add(metric, hour: cachedHour)
                 recentSessions.append(
-                    DashboardSessionSample(
-                        timestamp: metric.timestamp,
-                        audioDuration: metric.audioDuration,
-                        enhancementFailed: metric.enhancementFailed
-                    )
+                    DashboardSessionSample(timestamp: metric.timestamp, enhancementFailed: metric.enhancementFailed)
                 )
                 // Keep the newest; trim in chunks so it isn't shifted on every session.
                 if recentSessions.count > DashboardSessionSample.limit + 500 {
@@ -1035,209 +584,76 @@ extension DashboardStatsLoader {
                 }
             }
             if windows.recentThirtyDayInterval.contains(metric.timestamp) {
-                lastThirtyDayActivity.add(metric)
+                lastThirtyDays.add(metric, hour: cachedHour)
             }
             if windows.thisYearInterval.contains(metric.timestamp) {
-                thisYearActivity.add(metric)
+                thisYear.add(metric, hour: cachedHour)
             }
-
-            let metricHour = cachedHour
-
-            if windows.todayInterval.contains(metric.timestamp) {
-                DashboardStatsLoader.addModelPerformance(
-                    for: metric,
-                    transcriptionPerformance: &todayTranscriptionPerformance,
-                    enhancementPerformance: &todayEnhancementPerformance
-                )
-                DashboardStatsLoader.addModelUsage(
-                    for: metric,
-                    transcriptionAudioUsage: &todayTranscriptionAudioUsage,
-                    enhancementTokenUsage: &todayEnhancementTokenUsage
-                )
-                DashboardStatsLoader.addPeakHour(for: metric, hour: metricHour, day: metricDay, to: &todayPeakHours)
-            }
-            if windows.recentSevenDayInterval.contains(metric.timestamp) {
-                DashboardStatsLoader.addModelPerformance(
-                    for: metric,
-                    transcriptionPerformance: &lastSevenDayTranscriptionPerformance,
-                    enhancementPerformance: &lastSevenDayEnhancementPerformance
-                )
-                DashboardStatsLoader.addModelUsage(
-                    for: metric,
-                    transcriptionAudioUsage: &lastSevenDayTranscriptionAudioUsage,
-                    enhancementTokenUsage: &lastSevenDayEnhancementTokenUsage
-                )
-                DashboardStatsLoader.addPeakHour(for: metric, hour: metricHour, day: metricDay, to: &lastSevenDayPeakHours)
-            }
-            if windows.recentThirtyDayInterval.contains(metric.timestamp) {
-                DashboardStatsLoader.addModelPerformance(
-                    for: metric,
-                    transcriptionPerformance: &lastThirtyDayTranscriptionPerformance,
-                    enhancementPerformance: &lastThirtyDayEnhancementPerformance
-                )
-                DashboardStatsLoader.addModelUsage(
-                    for: metric,
-                    transcriptionAudioUsage: &lastThirtyDayTranscriptionAudioUsage,
-                    enhancementTokenUsage: &lastThirtyDayEnhancementTokenUsage
-                )
-                DashboardStatsLoader.addPeakHour(for: metric, hour: metricHour, day: metricDay, to: &lastThirtyDayPeakHours)
-            }
-            if windows.thisYearInterval.contains(metric.timestamp) {
-                DashboardStatsLoader.addModelPerformance(
-                    for: metric,
-                    transcriptionPerformance: &thisYearTranscriptionPerformance,
-                    enhancementPerformance: &thisYearEnhancementPerformance
-                )
-                DashboardStatsLoader.addModelUsage(
-                    for: metric,
-                    transcriptionAudioUsage: &thisYearTranscriptionAudioUsage,
-                    enhancementTokenUsage: &thisYearEnhancementTokenUsage
-                )
-                DashboardStatsLoader.addPeakHour(for: metric, hour: metricHour, day: metricDay, to: &thisYearPeakHours)
-            }
-            DashboardStatsLoader.addModelPerformance(
-                for: metric,
-                transcriptionPerformance: &allTimeTranscriptionPerformance,
-                enhancementPerformance: &allTimeEnhancementPerformance
-            )
-            DashboardStatsLoader.addModelUsage(
-                for: metric,
-                transcriptionAudioUsage: &allTimeTranscriptionAudioUsage,
-                enhancementTokenUsage: &allTimeEnhancementTokenUsage
-            )
-            DashboardStatsLoader.addPeakHour(for: metric, hour: metricHour, day: metricDay, to: &allTimePeakHours)
         }
 
         func makeSummary() -> DashboardStatsSummary {
-            var lastSevenDayActivity = lastSevenDayActivity
-            var lastThirtyDayActivity = lastThirtyDayActivity
-
-            let allTimeProductivity: [DashboardProductivityPoint] = {
-                guard let firstMetricDate else { return [] }
-                return DashboardStatsLoader.monthlyProductivityPoints(
+            let allTimeDailyActivity = firstMetricDate.map { firstMetricDate in
+                DashboardStatsLoader.dailyPoints(
                     from: firstMetricDate,
-                    through: now,
-                    calendar: calendar,
-                    wordsByMonth: allTimeMonthWords
-                )
-            }()
-            let allTimeDailyActivity: [DashboardProductivityPoint] = {
-                guard let firstMetricDate else { return [] }
-                return DashboardStatsLoader.dailyProductivityPoints(
-                    from: firstMetricDate,
-                    through: now,
+                    through: windows.now,
                     calendar: calendar,
                     wordsByDay: allTimeDayWords
                 )
-            }()
+            } ?? []
 
-            lastSevenDayActivity.previousAppWords = previousSevenDayAppWords
-            lastThirtyDayActivity.previousAppWords = previousThirtyDayAppWords
-
-            let streaks = DashboardStatsLoader.streaks(activeDays: Set(allTimeDayWords.keys), today: todayStart, calendar: calendar)
             let highlights = DashboardHighlightData(
                 lastDay: todayStart,
                 dailyWords: highlightWords,
                 dailySessions: highlightSessions,
-                dailyAudioDuration: highlightAudio,
-                currentStreak: streaks.current,
-                longestStreak: streaks.longest
+                currentStreak: DashboardStatsLoader.currentStreak(
+                    activeDays: Set(allTimeDayWords.keys), today: todayStart, calendar: calendar)
             )
 
             var summary = DashboardStatsSummary(
                 totalCount: rowCount,
-                totalWords: words,
-                totalDuration: duration,
-                todayCount: todayCount,
-                todayWords: todayWords,
-                todayDuration: todayDuration,
-                recentSevenDayCount: recentSevenDayCount,
-                recentSevenDayWords: recentSevenDayWords,
-                recentSevenDayDuration: recentSevenDayDuration,
-                previousSevenDayCount: previousSevenDayCount,
-                previousSevenDayWords: previousSevenDayWords,
-                previousSevenDayDuration: previousSevenDayDuration,
-                lastThirtyDayCount: lastThirtyDayCount,
-                lastThirtyDayWords: lastThirtyDayWords,
-                lastThirtyDayDuration: lastThirtyDayDuration,
-                thisYearCount: thisYearCount,
-                thisYearWords: thisYearWords,
-                thisYearDuration: thisYearDuration,
-                todayProductivity: todayProductivity,
-                lastSevenDayProductivity: lastSevenDayProductivity,
-                lastThirtyDayProductivity: lastThirtyDayProductivity,
-                thisYearProductivity: thisYearProductivity,
-                allTimeProductivity: allTimeProductivity,
-                thisYearDailyActivity: thisYearDailyActivity,
+                totalWords: allTime.totals.words,
+                totalDuration: allTime.totals.duration,
+                todayCount: today.totals.count,
+                todayWords: today.totals.words,
+                todayDuration: today.totals.duration,
+                recentSevenDayCount: lastSevenDays.totals.count,
+                recentSevenDayWords: lastSevenDays.totals.words,
+                recentSevenDayDuration: lastSevenDays.totals.duration,
+                lastThirtyDayCount: lastThirtyDays.totals.count,
+                lastThirtyDayWords: lastThirtyDays.totals.words,
+                lastThirtyDayDuration: lastThirtyDays.totals.duration,
+                thisYearCount: thisYear.totals.count,
+                thisYearWords: thisYear.totals.words,
+                thisYearDuration: thisYear.totals.duration,
                 allTimeDailyActivity: allTimeDailyActivity,
-                todayModelPerformance: DashboardStatsLoader.modelPerformance(
-                    transcription: todayTranscriptionPerformance,
-                    enhancement: todayEnhancementPerformance
-                ),
-                lastSevenDayModelPerformance: DashboardStatsLoader.modelPerformance(
-                    transcription: lastSevenDayTranscriptionPerformance,
-                    enhancement: lastSevenDayEnhancementPerformance
-                ),
-                lastThirtyDayModelPerformance: DashboardStatsLoader.modelPerformance(
-                    transcription: lastThirtyDayTranscriptionPerformance,
-                    enhancement: lastThirtyDayEnhancementPerformance
-                ),
-                thisYearModelPerformance: DashboardStatsLoader.modelPerformance(
-                    transcription: thisYearTranscriptionPerformance,
-                    enhancement: thisYearEnhancementPerformance
-                ),
-                allTimeModelPerformance: DashboardStatsLoader.modelPerformance(
-                    transcription: allTimeTranscriptionPerformance,
-                    enhancement: allTimeEnhancementPerformance
-                ),
-                todayModelUsage: DashboardStatsLoader.modelUsage(
-                    transcriptionAudio: todayTranscriptionAudioUsage,
-                    enhancementTokens: todayEnhancementTokenUsage
-                ),
-                lastSevenDayModelUsage: DashboardStatsLoader.modelUsage(
-                    transcriptionAudio: lastSevenDayTranscriptionAudioUsage,
-                    enhancementTokens: lastSevenDayEnhancementTokenUsage
-                ),
-                lastThirtyDayModelUsage: DashboardStatsLoader.modelUsage(
-                    transcriptionAudio: lastThirtyDayTranscriptionAudioUsage,
-                    enhancementTokens: lastThirtyDayEnhancementTokenUsage
-                ),
-                thisYearModelUsage: DashboardStatsLoader.modelUsage(
-                    transcriptionAudio: thisYearTranscriptionAudioUsage,
-                    enhancementTokens: thisYearEnhancementTokenUsage
-                ),
-                allTimeModelUsage: DashboardStatsLoader.modelUsage(
-                    transcriptionAudio: allTimeTranscriptionAudioUsage,
-                    enhancementTokens: allTimeEnhancementTokenUsage
-                ),
-                todayPeakHours: DashboardStatsLoader.peakHoursSummary(from: todayPeakHours),
-                lastSevenDayPeakHours: DashboardStatsLoader.peakHoursSummary(from: lastSevenDayPeakHours),
-                lastThirtyDayPeakHours: DashboardStatsLoader.peakHoursSummary(from: lastThirtyDayPeakHours),
-                thisYearPeakHours: DashboardStatsLoader.peakHoursSummary(from: thisYearPeakHours),
-                allTimePeakHours: DashboardStatsLoader.peakHoursSummary(from: allTimePeakHours),
+                todayModelPerformance: today.modelPerformance,
+                lastSevenDayModelPerformance: lastSevenDays.modelPerformance,
+                lastThirtyDayModelPerformance: lastThirtyDays.modelPerformance,
+                thisYearModelPerformance: thisYear.modelPerformance,
+                allTimeModelPerformance: allTime.modelPerformance,
+                todayModelUsage: today.modelUsage,
+                lastSevenDayModelUsage: lastSevenDays.modelUsage,
+                lastThirtyDayModelUsage: lastThirtyDays.modelUsage,
+                thisYearModelUsage: thisYear.modelUsage,
+                allTimeModelUsage: allTime.modelUsage,
+                todayPeakHours: today.peakHoursSummary,
+                lastSevenDayPeakHours: lastSevenDays.peakHoursSummary,
+                lastThirtyDayPeakHours: lastThirtyDays.peakHoursSummary,
+                thisYearPeakHours: thisYear.peakHoursSummary,
+                allTimePeakHours: allTime.peakHoursSummary,
                 periodActivity: [
-                    DashboardInsightPeriod.today.rawValue: todayActivity,
-                    DashboardInsightPeriod.lastSevenDays.rawValue: lastSevenDayActivity,
-                    DashboardInsightPeriod.lastThirtyDays.rawValue: lastThirtyDayActivity,
-                    DashboardInsightPeriod.thisYear.rawValue: thisYearActivity,
-                    DashboardInsightPeriod.allTime.rawValue: allTimeActivity,
+                    DashboardInsightPeriod.today.rawValue: today.activity,
+                    DashboardInsightPeriod.lastSevenDays.rawValue: lastSevenDays.activity,
+                    DashboardInsightPeriod.lastThirtyDays.rawValue: lastThirtyDays.activity,
+                    DashboardInsightPeriod.thisYear.rawValue: thisYear.activity,
+                    DashboardInsightPeriod.allTime.rawValue: allTime.activity,
                 ],
-                highlights: highlights,
-                appTrackingStart: appTrackingStart
+                highlights: highlights
             )
             summary.recentSessions = Array(recentSessions.suffix(DashboardSessionSample.limit))
             return summary
         }
     }
-}
-
-/// Positions of the current day in the loader's daily and monthly tables. Nil where the day is outside a table.
-fileprivate struct DayIndices {
-    var sevenDay: Int?
-    var thirtyDay: Int?
-    var thisYearDay: Int?
-    var thisYearMonth: Int?
-    var highlight: Int?
 }
 
 /// `start <= date < end`. Unlike `DateInterval.contains`, the end itself is outside.
@@ -1251,8 +667,7 @@ fileprivate struct HalfOpenInterval {
     }
 }
 
-/// One session's values, read from SwiftData once; repeated property reads dominated the load.
-/// Names are pre-trimmed (nil when empty).
+/// One session's values, read from SwiftData once for speed. Names are trimmed, nil when empty.
 fileprivate struct MetricRow {
     let timestamp: Date
     let wordCount: Int
@@ -1270,28 +685,28 @@ fileprivate struct MetricRow {
         timestamp = metric.timestamp
         wordCount = metric.wordCount
         audioDuration = metric.audioDuration
-        transcriptionModelName = sanitizedModelName(metric.transcriptionModelName)
+        transcriptionModelName = nonEmptyTrimmed(metric.transcriptionModelName)
         transcriptionDuration = metric.transcriptionDuration
-        modeName = sanitizedModelName(metric.modeName)
-        aiEnhancementModelName = sanitizedModelName(metric.aiEnhancementModelName)
+        modeName = nonEmptyTrimmed(metric.modeName)
+        aiEnhancementModelName = nonEmptyTrimmed(metric.aiEnhancementModelName)
         enhancementDuration = metric.enhancementDuration
         enhancementEstimatedTokenCount = metric.enhancementEstimatedTokenCount
-        targetAppBundleID = sanitizedModelName(metric.targetAppBundleID)
-        targetAppName = sanitizedModelName(metric.targetAppName)
+        targetAppBundleID = nonEmptyTrimmed(metric.targetAppBundleID)
+        targetAppName = nonEmptyTrimmed(metric.targetAppName)
     }
 
-    /// AI enhancement ran but produced no result: a failed enhancement keeps its model name and
-    /// records no time.
+    /// Enhancement ran but failed: the model name is kept but no time is recorded.
     var enhancementFailed: Bool {
         aiEnhancementModelName != nil && (enhancementDuration ?? 0) <= 0
     }
 }
 
-private func sanitizedModelName(_ name: String?) -> String? {
-    guard let name else {
+/// The text without surrounding whitespace, or nil when that leaves nothing.
+private func nonEmptyTrimmed(_ text: String?) -> String? {
+    guard let text else {
         return nil
     }
 
-    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     return trimmed.isEmpty ? nil : trimmed
 }

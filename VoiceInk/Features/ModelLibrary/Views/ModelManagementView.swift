@@ -36,7 +36,7 @@ struct ModelManagementView: View {
         var itemID: String? {
             switch self {
             case .settings: return nil
-            case .localModel(let name): return "local:\(name)"
+            case .localModel(let name): return ModelCatalogItem.localModelID(named: name)
             case .refine: return ModelCatalogItem.refine.id
             case .ollama: return ModelCatalogItem.ollama.id
             case .localCLI: return ModelCatalogItem.localCLI.id
@@ -256,7 +256,7 @@ struct ModelManagementView: View {
                 }
 
                 // Import shows only in the full list, below the Whisper models.
-                if section.id == "local" && section.isExpandable && showsAllLocalModels {
+                if section.id == ModelCatalogSection.localTranscriptionID && section.isExpandable && showsAllLocalModels {
                     Divider()
                         .opacity(0.6)
                     importRow

@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Insights: the home's design for any period. The picker changes the story and every tile
-/// together; "Since you started" always covers all time.
+/// Insights: Home's layout for any period. "Since you started" always covers all time.
 struct DashboardInsightsView: View {
     @Binding var selectedPeriod: DashboardInsightPeriod
     let summary: DashboardStatsSummary
@@ -15,6 +14,7 @@ struct DashboardInsightsView: View {
     private var column: CGFloat { max((width - Self.gap * 3) / 4, 0) }
     private var double: CGFloat { column * 2 + Self.gap }
     private var triple: CGFloat { column * 3 + Self.gap * 2 }
+    private var third: CGFloat { max((width - Self.gap * 2) / 3, 0) }
 
     private var modelUsage: ModelUsageSummary {
         summary.modelUsage(for: selectedPeriod)
@@ -54,24 +54,32 @@ struct DashboardInsightsView: View {
                 .fixedSize(horizontal: false, vertical: true)
 
                 row(minHeight: 184) {
-                    InsightsModesTile(modes: model.modes)
+                    DashboardModesTile(modes: model.modes)
+                        .frame(width: double)
+                    DashboardAppsTile(apps: model.apps)
+                        .frame(width: double)
+                }
+
+                row(minHeight: 196) {
+                    DashboardPagesTile(words: model.totals.words)
                         .frame(width: double)
                     DashboardWaitTile(wait: model.wait)
                         .frame(width: double)
                 }
 
+                // Three small tiles. Reliability stands in when "On this Mac" isn't worth showing.
                 row(minHeight: 184) {
                     DashboardEnhancementTile(enhanced: model.enhancedSessions, sessions: model.sessions)
-                        .frame(width: column)
+                        .frame(width: third)
                     if let share = model.localShare, share.isWorthShowing {
                         InsightsOnDeviceTile(share: share)
-                            .frame(width: column)
+                            .frame(width: third)
                     } else {
-                        DashboardPagesTile(words: model.totals.words)
-                            .frame(width: column)
+                        DashboardReliabilityTile(reliability: model.reliability, emptyText: "Nothing recorded in this period.")
+                            .frame(width: third)
                     }
-                    DashboardAppsTile(apps: model.apps)
-                        .frame(width: double)
+                    DashboardDaypartsTile(dayparts: model.dayparts)
+                        .frame(width: third)
                 }
 
                 row(minHeight: 0) {
@@ -84,6 +92,7 @@ struct DashboardInsightsView: View {
 
                     ModelPerformanceCard(
                         performance: modelPerformance,
+                        activity: summary.activity(for: selectedPeriod),
                         colors: colors,
                         onViewDetails: onViewModelPerformance
                     )

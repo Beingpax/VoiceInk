@@ -2,8 +2,7 @@ import SwiftUI
 
 // MARK: - Colours
 
-/// The app's own colours, so History, Quick History and the Dashboard match every other page:
-/// the standard card, separator, hover and selection tints, all of which follow light and dark mode.
+/// History's row colours, taken from the app theme so they match every other page.
 enum HistoryInboxColors {
     static let separator = AppTheme.Border.subtle
     static let hover = AppTheme.Insights.hover
@@ -48,8 +47,7 @@ struct HistoryDayHeading: View {
 
 // MARK: - Day Group
 
-/// The card that holds one day's rows: the same grouped card as the AI Models catalog. Lazy, so
-/// a long day only builds the rows on screen.
+/// The grouped card holding one day's rows. Lazy, so only on-screen rows are built.
 struct HistoryDayGroup<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
@@ -63,14 +61,7 @@ struct HistoryDayGroup<Content: View>: View {
 
 // MARK: - Row
 
-/// One recording, as shown in History, Quick History and the Dashboard: the mode icon in the
-/// same circle the Modes page uses, what was said in bold with the enhanced text under it in
-/// grey (only when it was enhanced), and the time with the length under it. Hovering slides
-/// the time aside for a round copy button.
-///
-/// Each place turns on what it needs: multi-select (`onToggleCheck`, the icon becomes a
-/// checkbox), a keyboard highlight (`isHighlighted`), double-click to paste (`onPaste`) and
-/// Delete in the right-click menu (`onDelete`).
+/// One recording row for History, Quick History and the Dashboard; optional callbacks add actions.
 struct HistoryTranscriptRow: View {
     let transcription: Transcription
     var showsSeparator = false
@@ -205,9 +196,7 @@ struct HistoryTranscriptRow: View {
         return isHovered ? HistoryInboxColors.hover : .clear
     }
 
-    /// The mode's icon, drawn like everywhere else in the app (a card circle that follows light
-    /// and dark mode, the icon in the primary colour); a red "!" for failed recordings; a
-    /// checkbox when selecting. It's a select button only where multi-select is on.
+    /// The mode icon, a red "!" for failed recordings, or a checkbox while multi-selecting.
     @ViewBuilder
     private var icon: some View {
         if let onToggleCheck {
@@ -266,8 +255,7 @@ struct HistoryTranscriptRow: View {
         }
     }
 
-    /// A round copy button with just the icon. On click the icon turns into a tick and the button
-    /// fills with the primary colour for a moment.
+    /// A round copy button that briefly shows a tick after copying.
     private var copyPill: some View {
         Button(action: copy) {
             ZStack {
@@ -300,13 +288,10 @@ struct HistoryTranscriptRow: View {
 
     private func copy() {
         _ = ClipboardManager.copyToClipboard(transcription.preferredHistoryText)
-        withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.82)) {
-            didCopy = true
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
-                didCopy = false
-            }
-        }
+        CopyFeedback.flash(
+            $didCopy,
+            showing: reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.82),
+            hiding: reduceMotion ? nil : .easeInOut(duration: 0.25)
+        )
     }
 }

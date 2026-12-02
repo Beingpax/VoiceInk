@@ -37,42 +37,11 @@ struct DashboardJourneyTile: View {
                     .foregroundStyle(AppTheme.Text.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
-
-                Spacer(minLength: 16)
-
-                if let days = journey.daysToNext {
-                    nextChip(milestone: journey.next, days: days)
-                }
-
-                if let gap = journey.averageMilestoneGap, gap > 0 {
-                    Text("Lately you've earned a card about every \(Self.durationText(days: gap)).")
-                        .font(.system(size: 12.5))
-                        .foregroundStyle(AppTheme.Text.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 10)
-                }
             } else {
                 DashboardHomeEmptyNote(text: "Your first dictation starts the journey.")
                     .padding(.top, 12)
             }
         }
-    }
-
-    private func nextChip(milestone: Int, days: Int) -> some View {
-        HStack(spacing: 7) {
-            Circle()
-                .fill(AppTheme.Dashboard.lime)
-                .overlay(Circle().strokeBorder(AppTheme.Dashboard.ink, lineWidth: 2))
-                .frame(width: 13, height: 13)
-            Text("\(Self.milestoneText(milestone)) in about \(Self.durationText(days: days))")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(AppTheme.Dashboard.accentText)
-                .lineLimit(1)
-        }
-        .padding(.vertical, 6)
-        .padding(.leading, 7)
-        .padding(.trailing, 10)
-        .background(Capsule().fill(AppTheme.Dashboard.groove))
     }
 
     /// "300K", "1.5M", "1.2B".
@@ -94,13 +63,6 @@ struct DashboardJourneyTile: View {
         return formatter
     }()
 
-    /// "3 days", "2 weeks", "5 months".
-    static func durationText(days: Int) -> String {
-        let start = Date()
-        let end = Calendar.current.date(byAdding: .day, value: days, to: start) ?? start
-        return spanFormatter.string(from: start, to: end) ?? ""
-    }
-
     static func spanText(from: Date, to: Date) -> String {
         guard to.timeIntervalSince(from) >= 86_400 else { return String(localized: "same day") }
         return spanFormatter.string(from: from, to: to) ?? ""
@@ -116,14 +78,12 @@ private enum HandMetrics {
     /// Room above the cards for a lifted card, and below for the tilted corners.
     static let topRoom: CGFloat = 24
     static let bottomRoom: CGFloat = 26
-    /// The insets leave room for a tilted card's top corner, which swings about 25 points out
-    /// from its resting place at the edges of the fan.
+    /// Room for a tilted card's top corner, which swings about 25 points out at the fan's edges.
     static let leadingInset: CGFloat = 60
     static let trailingInset: CGFloat = 52
     /// Where the leading deck squares up, a little inside the first card's resting place.
     static let deckEdge: CGFloat = 52
-    /// How far each card in a deck sits out and down from the one above it, so the pile shows
-    /// a clean edge for every card.
+    /// How far each card in a deck sits out and down from the one above it.
     static let deckPeek: CGFloat = 4
     static let deckDrop: CGFloat = 2.5
     /// Cards a deck shows edges for; deeper ones fade out underneath.
@@ -137,18 +97,15 @@ private enum HandMetrics {
     static var height: CGFloat { cardSize.height + topRoom + bottomRoom }
 }
 
-/// The tilt for a card centered at `midX` in a hand `width` wide: the fan runs from
-/// -spread/2 at the leading edge to +spread/2 at the trailing edge.
+/// A card's tilt by position, from -spread/2 at the leading edge to +spread/2 at the trailing edge.
 private func handTilt(midX: CGFloat, width: CGFloat) -> Angle {
     guard width > 0 else { return .zero }
     let position = min(max(midX / width * 2 - 1, -1), 1)
     return .degrees(position * HandMetrics.fanSpread / 2)
 }
 
-/// How a scrolling card is moved when it reaches an edge of the hand. Past the leading edge, cards
-/// square up into a deck. Past the trailing edge, they tuck under the pinned next card. Each card
-/// in a deck sits a little further out and lower than the one above it, so the pile shows its
-/// edges. `depth` counts how many card-widths of scrolling the card has been pushed into its deck.
+/// Where a card scrolled past an edge goes: into the leading deck, or under the pinned next card.
+/// `depth` is how many card-widths it has been pushed into its deck.
 private struct DeckPlacement {
     var offset: CGSize = .zero
     var depth: CGFloat = 0
@@ -174,13 +131,7 @@ private struct DeckPlacement {
     }
 }
 
-/// The milestone cards in an overlapping row that scrolls sideways, with the next milestone pinned
-/// on top at the trailing end. It opens on the newest cards. Cards scrolled past either end stack
-/// into a deck instead of being cut off, and each card tilts by where it sits, so the visible cards
-/// always fan out like a hand.
-///
-/// The stack is eager because the decks' cards sit outside the visible frame; there are only a
-/// few dozen cards even after years of use.
+/// Milestone cards as a fanned, scrolling hand; overflow stacks into decks, the next one is pinned.
 private struct MilestoneHand: View {
     let journey: DashboardHomeDetails.Journey?
     private let cards: [MilestoneCardContent]
@@ -202,6 +153,7 @@ private struct MilestoneHand: View {
 
         ZStack(alignment: .bottomTrailing) {
             ScrollView(.horizontal) {
+                // Not lazy: deck cards sit outside the visible frame.
                 HStack(spacing: metrics.visibleStrip - metrics.cardSize.width) {
                     ForEach(Array(cards.enumerated()), id: \.element.id) { index, card in
                         PassedMilestoneCard(content: card, isLifted: hovered == index)
@@ -349,8 +301,7 @@ private extension View {
             .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.6), value: isLifted)
     }
 
-    /// One soft shadow, put on the card's filled shape only, which is cheaper than shadowing the
-    /// whole card with its text.
+    /// One soft shadow on the card's shape only; cheaper than shadowing its text too.
     func milestoneCardShadow() -> some View {
         shadow(color: AppTheme.Dashboard.ink.opacity(0.24), radius: 9, y: 7)
     }

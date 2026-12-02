@@ -3,13 +3,6 @@ import Foundation
 struct DashboardHomeDetails {
     static let wordsPerPage = 500
 
-    struct ModeLength: Identifiable {
-        let name: String
-        let wordsPerDictation: Int
-
-        var id: String { name }
-    }
-
     /// The median and the busiest day among active days of the last 30, today excluded.
     struct TypicalDay {
         let typical: Int
@@ -27,8 +20,7 @@ struct DashboardHomeDetails {
         var id: Kind { kind }
     }
 
-    /// Whether recordings worked end to end: transcription, and AI enhancement when it ran.
-    /// Cancellations are the user's choice, so they aren't counted.
+    /// Whether recordings worked end to end, not counting cancellations.
     struct Reliability {
         enum Outcome {
             case finished
@@ -69,10 +61,6 @@ struct DashboardHomeDetails {
         /// Every milestone passed so far, oldest first.
         let passed: [Milestone]
         let next: Int
-        /// Days to `next` at the last two weeks' pace; nil without dictation in that time.
-        let daysToNext: Int?
-        /// The average days between the last few milestones; nil until there are two.
-        let averageMilestoneGap: Int?
 
         var wordsToNext: Int {
             max(next - totalWords, 0)
@@ -92,8 +80,6 @@ struct DashboardHomeDetails {
         4_000_000, 5_000_000, 7_500_000, 10_000_000, 15_000_000,
     ]
     static let milestoneStep = 5_000_000
-    private static let paceWindowDays = 14
-    private static let averagedMilestoneGaps = 3
 
     /// Words in the last 7 days, shown as pages of `wordsPerPage`.
     let words: Int
@@ -102,7 +88,7 @@ struct DashboardHomeDetails {
     let sessions: Int
     let enhancedSessions: Int
     let reliability: Reliability?
-    let modeLengths: [ModeLength]
+    let modes: [InsightModeWords]
     let typicalDay: TypicalDay?
     let dayparts: [Daypart]
 
@@ -116,27 +102,15 @@ struct DashboardHomeDetails {
         sessions = week.sessionCount
         enhancedSessions = week.enhancedSessionCount
 
-        let rankedModes = week.rankedModes
-        modeLengths = Array(
-            rankedModes.compactMap { mode -> ModeLength? in
-                guard mode.count > 0, let words = week.modeWordCounts?[mode.name] else { return nil }
-                return ModeLength(name: mode.name, wordsPerDictation: Int((Double(words) / Double(mode.count)).rounded()))
-            }
-            .prefix(DashboardHomeModel.maximumApps)
-        )
-        .sorted { $0.wordsPerDictation > $1.wordsPerDictation }
+        modes = week.modesByWords
 
-        let failed = summary.recentFailedCount ?? 0
-        let canceled = summary.recentCanceledCount ?? 0
-        reliability = week.sessionCount + failed + canceled > 0
-            ? Reliability(
-                completed: week.sessionCount,
-                failed: failed,
-                enhancementFailed: week.failedEnhancementCount,
-                canceled: canceled,
-                outcomes: Self.outcomes(sessions: summary.recentSessions ?? [], failed: summary.recentFailureDates ?? [])
-            )
-            : nil
+        reliability = Self.reliability(
+            activity: week,
+            failed: summary.recentFailedCount ?? 0,
+            canceled: summary.recentCanceledCount ?? 0,
+            sessions: summary.recentSessions ?? [],
+            failures: summary.recentFailureDates ?? []
+        )
 
         typicalDay = Self.typicalDay(history: dailyWords)
         dayparts = Self.dayparts(summary.lastSevenDayPeakHours)
@@ -147,6 +121,25 @@ struct DashboardHomeDetails {
     }
 
     // MARK: Rules
+
+    /// Reliability for the recordings in `activity`, or nil when there were none.
+    /// `sessions` and `failures` give the timeline; leave them empty to show counts alone.
+    static func reliability(
+        activity: DashboardPeriodActivity,
+        failed: Int,
+        canceled: Int,
+        sessions: [DashboardSessionSample],
+        failures: [Date]
+    ) -> Reliability? {
+        guard activity.sessionCount + failed + canceled > 0 else { return nil }
+        return Reliability(
+            completed: activity.sessionCount,
+            failed: failed,
+            enhancementFailed: activity.failedEnhancementCount,
+            canceled: canceled,
+            outcomes: outcomes(sessions: sessions, failed: failures)
+        )
+    }
 
     /// Merges finished and failed recordings by time.
     private static func outcomes(sessions: [DashboardSessionSample], failed: [Date]) -> [Reliability.Outcome] {
@@ -165,7 +158,7 @@ struct DashboardHomeDetails {
     }
 
     /// Morning 5–12, afternoon 12–17, evening 17–22 and night 22–5.
-    private static func dayparts(_ peak: DashboardPeakHoursSummary) -> [Daypart] {
+    static func dayparts(_ peak: DashboardPeakHoursSummary) -> [Daypart] {
         var words: [Daypart.Kind: Int] = [:]
         for point in peak.hourlyActivity {
             let kind: Daypart.Kind
@@ -182,8 +175,7 @@ struct DashboardHomeDetails {
         return Daypart.Kind.allCases.map { Daypart(kind: $0, fraction: Double(words[$0] ?? 0) / Double(total)) }
     }
 
-    /// Every milestone passed with the day it was reached, the next one ahead, and the pace toward it.
-    /// "Since you started" covers all time, whatever the period.
+    /// Milestones passed and the next one, always over all time.
     static func journey(summary: DashboardStatsSummary) -> Journey? {
         let days = summary.allTimeDailyActivity
         guard summary.totalWords > 0, let first = days.first?.date else { return nil }
@@ -203,28 +195,13 @@ struct DashboardHomeDetails {
         // Daily totals can trail the overall count; date any leftovers today.
         passed += pending.map { Milestone(words: $0, date: today) }
 
-        let next = nextMilestone(after: summary.totalWords)
-        let paceStart = calendar.date(byAdding: .day, value: -(paceWindowDays - 1), to: today) ?? today
-        let recentWords = days.filter { $0.date >= paceStart }.reduce(0) { $0 + $1.words }
-        let daysToNext = recentWords > 0
-            ? max(Int((Double(next - summary.totalWords) * Double(paceWindowDays) / Double(recentWords)).rounded(.up)), 1)
-            : nil
-
-        let recentDates = passed.suffix(averagedMilestoneGaps + 1).map(\.date)
-        let gaps = zip(recentDates, recentDates.dropFirst()).compactMap {
-            calendar.dateComponents([.day], from: $0, to: $1).day
-        }
-        let averageGap = gaps.isEmpty ? nil : gaps.reduce(0, +) / gaps.count
-
         let dayCount = (calendar.dateComponents([.day], from: calendar.startOfDay(for: first), to: today).day ?? 0) + 1
         return Journey(
             firstDay: first,
             dayCount: max(dayCount, 1),
             totalWords: summary.totalWords,
             passed: passed,
-            next: next,
-            daysToNext: daysToNext,
-            averageMilestoneGap: averageGap
+            next: nextMilestone(after: summary.totalWords)
         )
     }
 

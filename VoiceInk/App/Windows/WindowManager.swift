@@ -4,8 +4,7 @@ import SwiftUI
 enum AppWindowLayout {
     static let minimumWidth: CGFloat = 1040
     static let minimumHeight: CGFloat = 640
-    /// The size on first launch, shrunk to fit smaller screens. After that the window keeps
-    /// whatever size it was left at.
+    /// First-launch size, shrunk to fit small screens; after that the window keeps its last size.
     static let defaultWidth: CGFloat = 1180
     static let defaultHeight: CGFloat = 800
 }
@@ -156,8 +155,7 @@ class WindowManager: NSObject {
         didApplyInitialPlacement = true
     }
 
-    /// Keeps the window at least the minimum size and on its screen. A first launch, or a frame
-    /// saved when the window had a fixed narrower width, opens at the default size.
+    /// Keeps the window at least the minimum size and on screen; otherwise opens at the default size.
     private func fitMainWindowFrame(_ window: NSWindow, useDefaultSize: Bool) {
         let current = window.frame
         var width = current.width

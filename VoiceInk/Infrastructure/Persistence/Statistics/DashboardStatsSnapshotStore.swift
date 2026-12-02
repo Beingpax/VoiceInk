@@ -35,8 +35,7 @@ final class DashboardStatsSnapshotStore: @unchecked Sendable {
     }
 
     /// Bump whenever the summary's shape or meaning changes, so older snapshots are rebuilt.
-    /// 4: per-app usage and a year of daily history. 5: processing-time histograms per model.
-    private static let currentVersion = 9
+    private static let currentVersion = 12
     private static let staleDefaultsKey = "dashboardStatsSnapshotStale"
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "DashboardStatsSnapshotStore")
     private let fileManager: FileManager

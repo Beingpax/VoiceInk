@@ -2,20 +2,11 @@ import AppKit
 import SwiftUI
 
 enum HistoryLayout {
-    static let rowSpacing: CGFloat = 8
-    static let rowHorizontalPadding: CGFloat = 12
-    static let rowVerticalPadding: CGFloat = 10
-    static let listInset: CGFloat = 8
     static let listTopInset = QuickPanelMetrics.headerHeight + 10
     static let listBottomInset = QuickPanelMetrics.footerHeight + 18
     static let headerInset: CGFloat = 18
-    static let detailInset: CGFloat = 14
-    static let detailTopInset = QuickPanelMetrics.headerHeight + 12
-    static let detailBottomSpacing: CGFloat = 24
     static let actionBarHeight: CGFloat = 44
     static let buttonHeight: CGFloat = 32
-    static let playerHeight: CGFloat = 48
-    static let playerSpacing: CGFloat = 4
 }
 
 struct HistorySearchHeader<Accessory: View>: View {

@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import SwiftData
 
 struct AutoLearnSectionHeader: View {
     var body: some View {

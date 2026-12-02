@@ -2,8 +2,7 @@ import AppKit
 import Foundation
 import SwiftUI
 
-/// The provider behind a model: its brand logo, the VoiceInk icon for VoiceInk Refine, or the
-/// first letter of the name for custom and unknown providers.
+/// The provider behind a model: its logo, the VoiceInk icon, or the name's first letter.
 struct ModelProviderIcon: View {
     let modelName: String
     let kind: ModelInsightKind
@@ -63,33 +62,26 @@ private struct ModelProviderIdentity {
     }
 
     private static func resolveTranscription(_ modelName: String) -> ModelProviderIdentity {
-        if let model = TranscriptionModelRegistry.models.first(where: {
-            namesMatch($0.displayName, modelName) || namesMatch($0.name, modelName)
-        }) {
+        switch TranscriptionModelMatch(modelName: modelName) {
+        case .registered(let model):
             if let transcribeCppModel = model as? TranscribeCppModel {
                 return brand(transcribeCppModel.publisher, fallbackSystemImage: "waveform.badge.magnifyingglass")
             }
             return identity(for: model.provider, modelName: modelName)
-        }
-
-        let lowercased = modelName.lowercased()
-        if lowercased.contains("parakeet") || lowercased.contains("nemotron") {
+        case .parakeet:
             return identity(for: .fluidAudio, modelName: modelName)
-        }
-        if lowercased.contains("cohere") {
+        case .cohere:
             return brand("Cohere", fallbackSystemImage: "waveform.badge.magnifyingglass")
-        }
-        if lowercased.contains("apple") {
+        case .apple:
             return identity(for: .nativeApple, modelName: modelName)
-        }
-        if lowercased.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains("whisper") {
+        case .whisper:
             return identity(for: .whisper, modelName: modelName)
+        case .unknown:
+            return initial(of: modelName, providerName: String(localized: "Transcription Model"))
         }
-        return initial(of: modelName, providerName: String(localized: "Transcription Model"))
     }
 
-    /// Custom providers first, then the provider a mode or the AI settings use for this model,
-    /// then the built-in model lists and name patterns.
+    /// Custom providers, then the configured provider, then built-in model lists and name patterns.
     private static func resolveEnhancement(_ modelName: String) -> ModelProviderIdentity {
         if let custom = CustomAIProviderManager.shared.provider(forModel: modelName) {
             return initial(of: custom.name, providerName: custom.name)
@@ -223,34 +215,55 @@ private struct ModelProviderIdentity {
     }
 }
 
-/// Whether a transcription model runs on this Mac. Matches `ModelProviderIcon`'s lookup.
+/// Whether a transcription model runs on this Mac, using the same lookup as `ModelProviderIcon`.
 enum ModelLocality {
     private static let onDeviceProviders: Set<ModelProvider> = [.whisper, .fluidAudio, .transcribeCpp, .nativeApple]
 
     static func isOnDevice(transcriptionModelName modelName: String) -> Bool {
-        let trimmedName = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        if let model = TranscriptionModelRegistry.models.first(where: { model in
-            matches(model.displayName, trimmedName) || matches(model.name, trimmedName)
-        }) {
-            if model is TranscribeCppModel {
-                return true
-            }
-            return onDeviceProviders.contains(model.provider)
-        }
-
-        let lowercaseName = trimmedName.lowercased()
-        if lowercaseName.contains("parakeet") || lowercaseName.contains("nemotron")
-            || lowercaseName.contains("cohere") || lowercaseName.contains("apple")
-        {
+        switch TranscriptionModelMatch(modelName: modelName) {
+        case .registered(let model):
+            return model is TranscribeCppModel || onDeviceProviders.contains(model.provider)
+        case .parakeet, .cohere, .apple, .whisper:
             return true
+        case .unknown:
+            return false
+        }
+    }
+}
+
+/// A recorded transcription model name, matched to a listed model or a family recognised by name.
+private enum TranscriptionModelMatch {
+    case registered(any TranscriptionModel)
+    case parakeet
+    case cohere
+    case apple
+    case whisper
+    case unknown
+
+    init(modelName: String) {
+        let name = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let model = TranscriptionModelRegistry.models.first(where: {
+            Self.namesMatch($0.displayName, name) || Self.namesMatch($0.name, name)
+        }) {
+            self = .registered(model)
+            return
         }
 
-        let identifierTokens = lowercaseName.split { !$0.isLetter && !$0.isNumber }
-        return identifierTokens.contains("whisper")
+        let lowercased = name.lowercased()
+        if lowercased.contains("parakeet") || lowercased.contains("nemotron") {
+            self = .parakeet
+        } else if lowercased.contains("cohere") {
+            self = .cohere
+        } else if lowercased.contains("apple") {
+            self = .apple
+        } else if lowercased.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains("whisper") {
+            self = .whisper
+        } else {
+            self = .unknown
+        }
     }
 
-    private static func matches(_ lhs: String, _ rhs: String) -> Bool {
+    private static func namesMatch(_ lhs: String, _ rhs: String) -> Bool {
         lhs.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(rhs) == .orderedSame
     }
 }

@@ -57,23 +57,23 @@ struct DashboardHomeModel {
         var id: Date { date }
     }
 
-    /// From the end of a recording to finished text: transcription, then AI when it runs.
+    /// Median wait from the end of a recording to finished text, matching the AI Model Performance chart.
     struct Wait {
-        /// Average transcription time. Every dictation is transcribed.
-        let transcription: TimeInterval
-        /// Average AI time on the dictations that used AI; 0 when none did.
-        let enhancement: TimeInterval
-
-        var total: TimeInterval { transcription + enhancement }
+        /// Over every timed dictation.
+        let typical: TimeInterval
+        /// Dictations that skipped AI; nil when none did.
+        let withoutAI: TimeInterval?
+        /// Dictations AI enhanced; nil when none did.
+        let withAI: TimeInterval?
 
         init?(_ activity: DashboardPeriodActivity) {
-            guard activity.timedTranscriptionCount > 0 else { return nil }
-            transcription = activity.averageTranscriptionDuration
-            enhancement = activity.averageEnhancementDuration
+            guard let typical = ModelTimeHistogram.median(of: activity.allWaitHistogram) else { return nil }
+            self.typical = typical
+            withoutAI = activity.plainWaitHistogram.flatMap(ModelTimeHistogram.median(of:))
+            withAI = activity.enhancedWaitHistogram.flatMap(ModelTimeHistogram.median(of:))
         }
     }
 
-    static let typingWordsPerMinute = DashboardTimeSaving.averageTypingSpeedWordsPerMinute
     static let maximumApps = 4
 
     let hasData: Bool
@@ -100,9 +100,8 @@ struct DashboardHomeModel {
         weekWords = summary.recentSevenDayWords
         weekSessions = summary.recentSevenDayCount
         totalWords = summary.totalWords
-        change = summary.previousSevenDayWords > 0
-            ? Double(summary.recentSevenDayWords) / Double(summary.previousSevenDayWords) - 1
-            : nil
+        // The same comparison Insights makes for its 7-day period.
+        change = InsightsPeriodModel.change(highlights?.dailyWords ?? [], days: 7)
 
         allTimeSaved = DashboardTimeSaving.timeSaved(words: summary.totalWords, duration: summary.totalDuration)
         weekSaved = DashboardTimeSaving.timeSaved(
@@ -137,7 +136,7 @@ struct DashboardHomeModel {
             )
         }
 
-        apps = Self.topApps(summary.activity(for: .lastSevenDays))
+        apps = Self.topApps(summary.activity(for: .lastSevenDays), totalWords: summary.recentSevenDayWords)
         peak = Self.peak(summary.lastSevenDayPeakHours, weekWords: summary.recentSevenDayWords)
 
         streakDays = highlights?.currentStreak ?? 0
@@ -147,15 +146,13 @@ struct DashboardHomeModel {
 
         todayWords = summary.todayWords
 
-        let weekActivity = summary.activity(for: .lastSevenDays)
-        let waitActivity = weekActivity.timedTranscriptionCount > 0 ? weekActivity : summary.activity(for: .allTime)
-        wait = Wait(waitActivity)
+        // Like every other Home tile, the last 7 days only.
+        wait = Wait(summary.activity(for: .lastSevenDays))
     }
 
     // MARK: Story
 
-    /// The sentence at the top of the home. Each sentence is one localized template, so
-    /// translators can reorder it; sentences after the first start with their own space.
+    /// The story at the top of Home, built from localized templates so translators can reorder them.
     var story: [StoryPiece] {
         guard hasData else {
             return [.text(String(localized: "Your story starts with your first dictation."))]
@@ -273,8 +270,7 @@ struct DashboardHomeModel {
         .joined()
     }
 
-    /// Splits a template into text and tokens. `%@` takes the next token, `%2$@` a numbered one,
-    /// `%%` is a literal percent sign.
+    /// Splits a template into text and tokens: `%@`, numbered `%2$@`, and `%%` for a percent sign.
     static func pieces(_ template: String, _ tokens: [StoryToken]) -> [StoryPiece] {
         var result: [StoryPiece] = []
         var text = ""
@@ -327,8 +323,7 @@ struct DashboardHomeModel {
 
     private static let hourFormatter: DateFormatter = {
         let formatter = Formatters.localizedHourFormatter(calendar: DashboardPeriodWindows.dashboardCalendar())
-        // A 12-hour clock reads well as "10 PM", but a bare "22" on a 24-hour clock looks like a
-        // number, so those get minutes: "22:00".
+        // A bare "22" reads as a number, so 24-hour clocks get minutes: "22:00".
         let hourPattern = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: .current) ?? ""
         if !hourPattern.contains("h"), !hourPattern.contains("K") {
             formatter.setLocalizedDateFormatFromTemplate("Hm")
@@ -350,9 +345,10 @@ struct DashboardHomeModel {
 
     // MARK: Rules
 
-    static func topApps(_ activity: DashboardPeriodActivity) -> [App] {
+    /// The busiest apps, each with its share of all the period's words, including untracked ones.
+    static func topApps(_ activity: DashboardPeriodActivity, totalWords: Int) -> [App] {
         let apps = (activity.appUsage ?? [:]).values.filter { $0.words > 0 }
-        let total = apps.reduce(0) { $0 + $1.words }
+        let total = max(apps.reduce(0) { $0 + $1.words }, totalWords)
         guard total > 0 else { return [] }
 
         return apps

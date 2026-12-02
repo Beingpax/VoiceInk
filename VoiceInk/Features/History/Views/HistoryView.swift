@@ -96,9 +96,7 @@ struct HistoryView: View {
         }
     }
 
-    /// Every mode that appears in history, most used first, with the icon it was recorded with.
-    /// Reads every row, so it runs on a throwaway background context: nothing it loads stays in
-    /// memory or blocks the main thread.
+    /// Every mode in history, most used first. Reads every row, so it uses a background context.
     private func loadModeOptions() {
         let container = modelContext.container
         Task {
@@ -159,9 +157,7 @@ struct HistoryView: View {
 
     var body: some View {
         ZStack {
-            // Keep the list mounted so closing a recording preserves its scroll position.
-            // A light blur keeps the list recognisable behind the sheet. It runs on the same
-            // animation as the dim layer and the sheet, so all three move together.
+            // Kept mounted so closing a recording preserves the scroll position.
             historyContent
                 .blur(radius: detailTranscription == nil ? 0 : 3)
                 .allowsHitTesting(detailTranscription == nil)
@@ -187,8 +183,7 @@ struct HistoryView: View {
                     .zIndex(2)
             }
         }
-        // Fade only when the sheet opens or closes. Flipping between recordings swaps the
-        // content instantly, so two recordings never show on top of each other.
+        // Fade only on open and close; flipping between recordings swaps instantly.
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: detailTranscription != nil)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .ignoresSafeArea(.container, edges: .top)

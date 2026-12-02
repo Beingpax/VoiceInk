@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The ⓘ button in the History detail header. It opens a popover with the recording's details
-/// and the AI request, so they're one click away without taking room in the timeline.
+/// The ⓘ button in the History detail header, showing the recording's details and AI request.
 struct HistoryInfoButton: View {
     let transcription: Transcription
     @State private var isPresented = false
@@ -27,8 +26,7 @@ struct HistoryInfoButton: View {
     }
 }
 
-/// Details (length, models and their times, mode, prompt, audio file) and the AI request,
-/// which starts folded.
+/// The recording's details and its AI request, folded by default.
 struct HistoryInfoPopover: View {
     let transcription: Transcription
 
@@ -47,7 +45,7 @@ struct HistoryInfoPopover: View {
         EstimatedTokenCounter.count(in: [systemMessage, userMessage])
     }
 
-    /// The whole request as one text, labelled the same way the old info panel copied it.
+    /// The whole request as one text, for copying.
     private var fullRequestText: String {
         var parts: [String] = []
         if let systemMessage {

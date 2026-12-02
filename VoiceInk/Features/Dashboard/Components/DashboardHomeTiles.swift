@@ -81,6 +81,25 @@ struct DashboardHomeTileLabel: View {
     }
 }
 
+/// A coloured dot and a short figure, matching the dot to its part of a bar or chart.
+struct DashboardLegendKey: View {
+    let color: Color
+    let text: String
+    var dotSize: CGFloat = 6
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: dotSize, height: dotSize)
+            Text(text)
+                .monospacedDigit()
+        }
+        .font(.system(size: 11, weight: .medium))
+        .foregroundStyle(AppTheme.Text.secondary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+    }
+}
+
 struct DashboardHomeFigure: View {
     let value: String
     var unit: String? = nil
@@ -314,7 +333,7 @@ struct DashboardSavedTile: View {
                             .monospacedDigit()
                             .foregroundStyle(AppTheme.Dashboard.lime)
                             .lineLimit(1)
-                        Text("this week")
+                        Text("last 7 days")
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundStyle(.white.opacity(0.72))
                     }
@@ -352,8 +371,8 @@ struct DashboardSavedTile: View {
 
     private var caption: String {
         let words = Formatters.formattedCompactNumber(totalWords)
-        let speed = Formatters.formattedNumber(Int(DashboardHomeModel.typingWordsPerMinute))
-        return String(localized: "All time, against typing the same \(words) words at \(speed) wpm.")
+        let speed = Formatters.formattedNumber(Int(DashboardTimeSaving.averageTypingSpeedWordsPerMinute))
+        return String(localized: "All time: typing your \(words) words at \(speed) wpm, minus the time spent talking.")
     }
 }
 
@@ -635,31 +654,21 @@ struct DashboardWaitTile: View {
         DashboardHomeTile {
             DashboardHomeTileLabel("Typical wait")
 
-            if let wait, wait.total > 0 {
-                figure(wait.total)
+            if let wait {
+                figure(wait.typical)
                     .padding(.top, 10)
 
                 Spacer(minLength: 12)
 
-                GeometryReader { proxy in
-                    let hasEnhancement = wait.enhancement > 0
-                    let gap: CGFloat = hasEnhancement ? 2 : 0
-                    let width = max(proxy.size.width - gap, 0)
-                    HStack(spacing: gap) {
-                        Capsule().fill(AppTheme.Dashboard.blue)
-                            .frame(width: max(width * wait.transcription / wait.total, 4))
-                        if hasEnhancement {
-                            Capsule().fill(AppTheme.Dashboard.lime)
-                                .frame(minWidth: 4)
-                        }
-                    }
-                }
-                .frame(height: 9)
-                .accessibilityHidden(true)
+                comparisonBar(wait)
 
                 VStack(alignment: .leading, spacing: 3) {
-                    key(color: AppTheme.Dashboard.blue, text: String(localized: "Transcribe \(InsightsFormat.latency(wait.transcription))"))
-                    key(color: AppTheme.Dashboard.limeDeep, text: String(localized: "Enhance \(Self.seconds(wait.enhancement))"))
+                    if let withoutAI = wait.withoutAI {
+                        DashboardLegendKey(color: AppTheme.Dashboard.blue, text: String(localized: "No AI \(InsightsFormat.latency(withoutAI))"))
+                    }
+                    if let withAI = wait.withAI {
+                        DashboardLegendKey(color: AppTheme.Dashboard.limeDeep, text: String(localized: "With AI \(InsightsFormat.latency(withAI))"))
+                    }
                 }
                 .padding(.top, 8)
             } else {
@@ -683,18 +692,23 @@ struct DashboardWaitTile: View {
         }
     }
 
-    private static func seconds(_ interval: TimeInterval) -> String {
-        interval > 0 ? InsightsFormat.latency(interval) : String(localized: "0 sec")
-    }
-
-    private func key(color: Color, text: String) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 6, height: 6)
-            Text(text)
+    /// The whole bar is the wait with AI and the blue part without, so lime is what AI adds.
+    private func comparisonBar(_ wait: DashboardHomeModel.Wait) -> some View {
+        GeometryReader { proxy in
+            if let withoutAI = wait.withoutAI, let withAI = wait.withAI, withAI > withoutAI {
+                let gap: CGFloat = 2
+                let width = max(proxy.size.width - gap, 0)
+                HStack(spacing: gap) {
+                    Capsule().fill(AppTheme.Dashboard.blue)
+                        .frame(width: max(width * withoutAI / withAI, 4))
+                    Capsule().fill(AppTheme.Dashboard.lime)
+                        .frame(minWidth: 4)
+                }
+            } else {
+                Capsule().fill(wait.withoutAI == nil ? AppTheme.Dashboard.lime : AppTheme.Dashboard.blue)
+            }
         }
-        .font(.system(size: 11, weight: .medium))
-        .foregroundStyle(AppTheme.Text.secondary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.85)
+        .frame(height: 9)
+        .accessibilityHidden(true)
     }
 }

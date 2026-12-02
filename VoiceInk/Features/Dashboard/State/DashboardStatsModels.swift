@@ -1,5 +1,4 @@
 import Foundation
-import SwiftData
 import SwiftUI
 
 enum DashboardInsightPeriod: String, CaseIterable, Identifiable, Sendable {
@@ -31,50 +30,6 @@ enum DashboardInsightPeriod: String, CaseIterable, Identifiable, Sendable {
         case .allTime: return "All Time"
         }
     }
-
-    func startDate(now: Date, calendar: Calendar) -> Date? {
-        let todayStart = calendar.startOfDay(for: now)
-
-        switch self {
-        case .today:
-            return todayStart
-        case .lastSevenDays:
-            return calendar.date(byAdding: .day, value: -6, to: todayStart) ?? todayStart
-        case .lastThirtyDays:
-            return calendar.date(byAdding: .day, value: -29, to: todayStart) ?? todayStart
-        case .thisYear:
-            return calendar.dateInterval(of: .year, for: now)?.start
-        case .allTime:
-            return nil
-        }
-    }
-
-    func endDate(now: Date, calendar: Calendar) -> Date? {
-        switch self {
-        case .today:
-            return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
-        case .lastSevenDays, .lastThirtyDays, .thisYear, .allTime:
-            return nil
-        }
-    }
-
-    var sessionMetricPredicate: Predicate<SessionMetric>? {
-        let now = Date()
-        let calendar = DashboardPeriodWindows.dashboardCalendar()
-        guard let start = startDate(now: now, calendar: calendar) else {
-            return nil
-        }
-
-        if let end = endDate(now: now, calendar: calendar) {
-            return #Predicate<SessionMetric> { metric in
-                metric.timestamp >= start && metric.timestamp < end
-            }
-        }
-
-        return #Predicate<SessionMetric> { metric in
-            metric.timestamp >= start
-        }
-    }
 }
 
 struct DashboardPeriodWindows {
@@ -84,9 +39,6 @@ struct DashboardPeriodWindows {
     let recentSevenDayInterval: DateInterval
     let recentThirtyDayInterval: DateInterval
     let thisYearInterval: DateInterval
-    let previousSevenDayInterval: DateInterval
-    let previousThirtyDayInterval: DateInterval
-    let thisYearStart: Date
 
     init(now: Date = Date(), calendar: Calendar = Self.dashboardCalendar()) {
         self.now = now
@@ -96,18 +48,11 @@ struct DashboardPeriodWindows {
         let recentSevenDayStart = calendar.date(byAdding: .day, value: -6, to: todayStart) ?? todayStart
         let recentThirtyDayStart = calendar.date(byAdding: .day, value: -29, to: todayStart) ?? todayStart
         let thisYearStart = calendar.dateInterval(of: .year, for: now)?.start ?? now
-        let previousSevenDayStart =
-            calendar.date(byAdding: .day, value: -7, to: recentSevenDayStart) ?? recentSevenDayStart
-        let previousThirtyDayStart =
-            calendar.date(byAdding: .day, value: -30, to: recentThirtyDayStart) ?? recentThirtyDayStart
 
-        self.thisYearStart = thisYearStart
         self.todayInterval = DateInterval(start: todayStart, end: now)
         self.recentSevenDayInterval = DateInterval(start: recentSevenDayStart, end: now)
         self.recentThirtyDayInterval = DateInterval(start: recentThirtyDayStart, end: now)
         self.thisYearInterval = DateInterval(start: thisYearStart, end: now)
-        self.previousSevenDayInterval = DateInterval(start: previousSevenDayStart, end: recentSevenDayStart)
-        self.previousThirtyDayInterval = DateInterval(start: previousThirtyDayStart, end: recentThirtyDayStart)
     }
 
     static func dashboardCalendar() -> Calendar {
@@ -124,11 +69,10 @@ struct DashboardMetricTotals: Codable, Equatable, Sendable {
     var duration: TimeInterval = 0
 }
 
+/// Words dictated on one day.
 struct DashboardProductivityPoint: Codable, Equatable, Identifiable, Sendable {
     var id: Date { date }
     let date: Date
-    let label: String
-    let accessibilityLabel: String
     var words: Int = 0
 }
 
@@ -148,8 +92,6 @@ struct ModelPerformanceSummary: Codable, Equatable, Identifiable, Sendable {
     var fastProcessingDuration: TimeInterval? = nil
     var typicalProcessingDuration: TimeInterval? = nil
     var slowProcessingDuration: TimeInterval? = nil
-    /// Sessions per `ModelTimeHistogram` bin. Optional for older snapshots.
-    var processingHistogram: [Int]? = nil
 
     /// Median processing time, falling back to the average for older snapshots.
     var typicalDuration: TimeInterval? {
@@ -170,7 +112,32 @@ enum ModelTimeHistogram {
 
     /// The middle of a bin, in seconds.
     static func center(of bin: Int) -> TimeInterval {
-        exp(log(lowerBound) + (Double(bin) + 0.5) / Double(binCount) * (log(upperBound) - log(lowerBound)))
+        seconds(atBin: Double(bin) + 0.5)
+    }
+
+    /// The time at a fractional bin position, in seconds.
+    static func seconds(atBin position: Double) -> TimeInterval {
+        exp(log(lowerBound) + position / Double(binCount) * (log(upperBound) - log(lowerBound)))
+    }
+
+    /// The fractional bin position of a time, the inverse of `seconds(atBin:)`.
+    static func position(of duration: TimeInterval) -> Double {
+        (log(max(duration, lowerBound)) - log(lowerBound)) / (log(upperBound) - log(lowerBound)) * Double(binCount)
+    }
+
+    /// Median of a histogram, interpolated within its bin.
+    static func median(of histogram: [Int]) -> TimeInterval? {
+        let total = histogram.reduce(0, +)
+        guard total > 0 else { return nil }
+        let half = Double(total) / 2
+        var running = 0.0
+        for (bin, count) in histogram.enumerated() where count > 0 {
+            if running + Double(count) >= half {
+                return seconds(atBin: Double(bin) + (half - running) / Double(count))
+            }
+            running += Double(count)
+        }
+        return nil
     }
 }
 
@@ -222,33 +189,28 @@ struct DashboardPeriodActivity: Codable, Equatable, Sendable {
 
     /// Usage per app bundle ID. Optional for older snapshots.
     var appUsage: [String: DashboardAppUsage]? = nil
-    /// Words per app bundle ID in the window just before this one (7 and 30 days only).
-    var previousAppWords: [String: Int]? = nil
 
     var sessionCount = 0
-    /// Sessions per mode name. Sessions without a mode are counted in `unassignedModeSessionCount`.
+    /// Sessions per mode name. Sessions without a mode are not included.
     var modeSessionCounts: [String: Int] = [:]
     /// Words per mode name. Optional for older snapshots.
     var modeWordCounts: [String: Int]? = nil
-    var unassignedModeSessionCount = 0
     /// Sessions whose AI enhancement succeeded.
     var enhancedSessionCount = 0
     /// Sessions whose AI enhancement ran and failed, leaving the transcript as it was.
     var failedEnhancementCount = 0
-    var timedTranscriptionCount = 0
-    var transcriptionDurationTotal: TimeInterval = 0
-    /// Sessions with a timed AI step, and their AI time.
-    var timedEnhancementCount = 0
-    var enhancementDurationTotal: TimeInterval = 0
+    /// Wait per `ModelTimeHistogram` bin for dictations without AI. Optional for older snapshots.
+    var plainWaitHistogram: [Int]? = nil
+    /// The same for dictations AI enhanced (transcription plus AI time). Failed AI runs are in neither.
+    var enhancedWaitHistogram: [Int]? = nil
 
-    /// Average transcription time per timed session.
-    var averageTranscriptionDuration: TimeInterval {
-        timedTranscriptionCount > 0 ? transcriptionDurationTotal / Double(timedTranscriptionCount) : 0
-    }
-
-    /// Average AI time, over enhanced sessions only.
-    var averageEnhancementDuration: TimeInterval {
-        timedEnhancementCount > 0 ? enhancementDurationTotal / Double(timedEnhancementCount) : 0
+    /// Every timed dictation's wait, with and without AI together.
+    var allWaitHistogram: [Int] {
+        let plain = plainWaitHistogram ?? []
+        let enhanced = enhancedWaitHistogram ?? []
+        return (0..<ModelTimeHistogram.binCount).map { bin in
+            (plain.indices.contains(bin) ? plain[bin] : 0) + (enhanced.indices.contains(bin) ? enhanced[bin] : 0)
+        }
     }
 }
 
@@ -262,9 +224,7 @@ struct DashboardHighlightData: Codable, Equatable, Sendable {
     /// Oldest first. The last element is today.
     var dailyWords: [Int] = []
     var dailySessions: [Int] = []
-    var dailyAudioDuration: [TimeInterval] = []
     var currentStreak = 0
-    var longestStreak = 0
 
     var hasData: Bool {
         dailySessions.contains { $0 > 0 }
@@ -283,28 +243,11 @@ extension Sequence where Element == ModelPerformanceSummary {
     }
 }
 
+/// Words dictated in one hour of the day.
 struct DashboardHourlyActivityPoint: Codable, Equatable, Identifiable, Sendable {
     var id: Int { hour }
     let hour: Int
     let wordCount: Int
-    let sessionCount: Int
-    let audioDuration: TimeInterval
-    let activeDayCount: Int
-
-    init(
-        hour: Int,
-        wordCount: Int,
-        sessionCount: Int,
-        audioDuration: TimeInterval = 0,
-        activeDayCount: Int = 0
-    ) {
-        self.hour = hour
-        self.wordCount = wordCount
-        self.sessionCount = sessionCount
-        self.audioDuration = audioDuration
-        self.activeDayCount = activeDayCount
-    }
-
 }
 
 struct DashboardPeakHoursSummary: Codable, Equatable, Sendable {
@@ -314,7 +257,7 @@ struct DashboardPeakHoursSummary: Codable, Equatable, Sendable {
         wordCount: 0,
         sessionCount: 0,
         hourlyActivity: (0..<24).map { hour in
-            DashboardHourlyActivityPoint(hour: hour, wordCount: 0, sessionCount: 0)
+            DashboardHourlyActivityPoint(hour: hour, wordCount: 0)
         }
     )
 
@@ -341,21 +284,13 @@ struct DashboardStatsSummary: Codable, Equatable, Sendable {
     var recentSevenDayCount: Int = 0
     var recentSevenDayWords: Int = 0
     var recentSevenDayDuration: TimeInterval = 0
-    var previousSevenDayCount: Int = 0
-    var previousSevenDayWords: Int = 0
-    var previousSevenDayDuration: TimeInterval = 0
     var lastThirtyDayCount: Int = 0
     var lastThirtyDayWords: Int = 0
     var lastThirtyDayDuration: TimeInterval = 0
     var thisYearCount: Int = 0
     var thisYearWords: Int = 0
     var thisYearDuration: TimeInterval = 0
-    var todayProductivity: [DashboardProductivityPoint] = []
-    var lastSevenDayProductivity: [DashboardProductivityPoint] = []
-    var lastThirtyDayProductivity: [DashboardProductivityPoint] = []
-    var thisYearProductivity: [DashboardProductivityPoint] = []
-    var allTimeProductivity: [DashboardProductivityPoint] = []
-    var thisYearDailyActivity: [DashboardProductivityPoint] = []
+    /// Words per day since the first dictation, oldest first.
     var allTimeDailyActivity: [DashboardProductivityPoint] = []
     var todayModelPerformance: [ModelPerformanceSummary] = []
     var lastSevenDayModelPerformance: [ModelPerformanceSummary] = []
@@ -375,8 +310,6 @@ struct DashboardStatsSummary: Codable, Equatable, Sendable {
     /// Keyed by `DashboardInsightPeriod.rawValue`. Optional for older snapshots.
     var periodActivity: [String: DashboardPeriodActivity]? = nil
     var highlights: DashboardHighlightData? = nil
-    /// First session with a known target app. Optional for older snapshots.
-    var appTrackingStart: Date? = nil
     /// Dictations from the last seven days, oldest first, capped. Optional for older snapshots.
     var recentSessions: [DashboardSessionSample]? = nil
     /// Recordings in the last seven days that failed or were cancelled. Optional for older snapshots.
@@ -384,14 +317,21 @@ struct DashboardStatsSummary: Codable, Equatable, Sendable {
     var recentCanceledCount: Int? = nil
     /// When those failures happened, oldest first. Optional for older snapshots.
     var recentFailureDates: [Date]? = nil
+    /// Failed and cancelled recordings in each period, keyed by `DashboardInsightPeriod.rawValue`.
+    var periodRecordingOutcomes: [String: DashboardRecordingOutcomes]? = nil
 }
 
-/// One dictation from the last seven days: when it ran, how long, and whether its AI enhancement failed.
+/// Recordings in a period that failed or were cancelled, counted from transcripts.
+struct DashboardRecordingOutcomes: Codable, Equatable, Sendable {
+    let failed: Int
+    let canceled: Int
+}
+
+/// One dictation from the last seven days: when it ran, and whether its AI enhancement failed.
 struct DashboardSessionSample: Codable, Equatable, Sendable {
     static let limit = 2_000
 
     let timestamp: Date
-    let audioDuration: TimeInterval
     let enhancementFailed: Bool
 }
 
@@ -405,14 +345,6 @@ extension DashboardStatsSummary {
             count: recentSevenDayCount,
             words: recentSevenDayWords,
             duration: recentSevenDayDuration
-        )
-    }
-
-    var previousSevenDays: DashboardMetricTotals {
-        DashboardMetricTotals(
-            count: previousSevenDayCount,
-            words: previousSevenDayWords,
-            duration: previousSevenDayDuration
         )
     }
 
@@ -440,21 +372,6 @@ extension DashboardStatsSummary {
             )
         case .allTime:
             return total
-        }
-    }
-
-    func productivity(for period: DashboardInsightPeriod) -> [DashboardProductivityPoint] {
-        switch period {
-        case .today:
-            return todayProductivity
-        case .lastSevenDays:
-            return lastSevenDayProductivity
-        case .lastThirtyDays:
-            return lastThirtyDayProductivity
-        case .thisYear:
-            return thisYearProductivity
-        case .allTime:
-            return allTimeProductivity
         }
     }
 
@@ -559,12 +476,6 @@ final class DashboardStatsCache: @unchecked Sendable {
         return current
     }
 
-    func currentMetadata() -> DashboardStatsSnapshotStore.Metadata? {
-        lock.lock()
-        defer { lock.unlock() }
-        return snapshotMetadata
-    }
-
     /// Read before a load and pass to `update`, so sessions recorded meanwhile keep the stats stale.
     func currentChangeCount() -> Int {
         lock.lock()
@@ -609,7 +520,7 @@ final class DashboardStatsCache: @unchecked Sendable {
         lock.unlock()
     }
 
-    /// True when there are no cached stats, they're from another version, locale or day, or sessions arrived since.
+    /// True when stats are missing, stale, or from another version, locale or day.
     func shouldRefreshSnapshotAutomatically() -> Bool {
         lock.lock()
         let metadata = snapshotMetadata

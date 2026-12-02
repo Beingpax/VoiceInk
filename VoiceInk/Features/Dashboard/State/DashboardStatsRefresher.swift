@@ -2,9 +2,7 @@ import Foundation
 import os
 import SwiftData
 
-/// Runs Insights stats loads in the background, one at a time.
-/// A request during a load queues one more pass that only reads new sessions. Not observed by SwiftUI;
-/// the UI updates once per finished load through `onResult`.
+/// Runs stats loads in the background, one at a time, reporting each through `onResult`.
 @MainActor
 final class DashboardStatsRefresher {
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "DashboardStatsRefresher")

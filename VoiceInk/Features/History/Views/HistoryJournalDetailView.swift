@@ -1,13 +1,8 @@
 import SwiftData
 import SwiftUI
 
-/// The History detail: a sheet over the cards with a short, quiet timeline.
-///
-/// Each step is one line (recorded, transcribed, enhanced). When processing changed the model's
-/// words, a + on the line reveals a Processed step between them. Only the final text is shown in full; earlier versions and each step's
-/// changes against what was first transcribed are one click away. Transcribe again and enhance again
-/// sit in the step they redo. The ⓘ button in the header opens the full details and the AI
-/// request.
+/// The History detail: a sheet with a short timeline (recorded, transcribed, processed, enhanced).
+/// Only the final text shows in full; earlier versions and diffs are one click away.
 struct HistoryJournalDetailView: View {
     let transcription: Transcription
     let onClose: () -> Void
@@ -28,15 +23,13 @@ struct HistoryJournalDetailView: View {
     }
 }
 
-/// What surrounds the detail: the floating sheet (History, Dashboard) with previous / next and
-/// close, or the Quick History panel with a back button.
+/// The detail's frame: the floating sheet (History, Dashboard) or the Quick History panel.
 enum HistoryDetailChrome {
     case sheet(onNewer: (() -> Void)?, onOlder: (() -> Void)?, onClose: () -> Void)
     case panel(onBack: () -> Void)
 }
 
-/// The detail itself, shared by History, the Dashboard and Quick History. With `onPaste` (Quick
-/// History) Paste becomes the main button and Copy sits beside it.
+/// The detail, shared by History, the Dashboard and Quick History. `onPaste` makes Paste the main button.
 struct HistoryTranscriptDetail: View {
     let transcription: Transcription
     let chrome: HistoryDetailChrome
@@ -69,8 +62,7 @@ struct HistoryTranscriptDetail: View {
     private var transcriptionFailed: Bool { state == .failed || state == .canceled }
     /// Processing changed the model's words, so the + can show the Processed step.
     private var hasProcessing: Bool { !transcriptionFailed && transcription.rawText != nil }
-    /// The model's own words while the Processed step is shown; nil while it's hidden, so
-    /// Transcribed holds the processed text as the version that was used.
+    /// The model's own words while the Processed step is shown, else nil.
     private var shownRawText: String? { showsProcessing ? transcription.rawText : nil }
 
     private var animation: Animation? {
@@ -149,16 +141,13 @@ struct HistoryTranscriptDetail: View {
                 HistoryModeBadge(transcription: transcription, size: 32)
 
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(transcription.modeName.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Transcription"))
+                    Text(verbatim: HistoryFormat.detailTitle(for: transcription))
                         .font(.system(size: 14, weight: .semibold))
                         .lineLimit(1)
-                    Text(
-                        verbatim: HistoryFormat.dayTitle(for: transcription.timestamp) + " · "
-                            + transcription.timestamp.formatted(.dateTime.hour().minute())
-                    )
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundStyle(AppTheme.Text.secondary)
-                    .lineLimit(1)
+                    Text(verbatim: HistoryFormat.detailSubtitle(for: transcription))
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundStyle(AppTheme.Text.secondary)
+                        .lineLimit(1)
                 }
 
                 // Lets the floating panel be dragged by its header.
@@ -218,7 +207,7 @@ struct HistoryTranscriptDetail: View {
         if transcriptionFailed {
             JournalStep(
                 tint: state.tint,
-                title: state == .failed ? "Couldn't transcribe" : "Canceled",
+                title: state == .failed ? "Couldn’t transcribe" : "Canceled",
                 detail: detail,
                 isLast: true
             ) {
@@ -251,8 +240,7 @@ struct HistoryTranscriptDetail: View {
                 }
             }
         } else {
-            // The model's own words when processing changed them, else the transcript before
-            // enhancement. Either way a later step holds the text that was used.
+            // The model's own words if processing changed them, else the pre-enhancement transcript.
             let heard = shownRawText ?? transcription.text
             JournalStep(
                 tint: AppTheme.Data.transcript,
@@ -273,10 +261,7 @@ struct HistoryTranscriptDetail: View {
                             systemImage: didCopyOriginal ? "checkmark" : "doc.on.doc"
                         ) {
                             _ = ClipboardManager.copyToClipboard(heard)
-                            didCopyOriginal = true
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                                didCopyOriginal = false
-                            }
+                            CopyFeedback.flash($didCopyOriginal)
                         }
                         .help(
                             shownRawText == nil
@@ -290,8 +275,7 @@ struct HistoryTranscriptDetail: View {
         }
     }
 
-    /// Filtering, vocabulary, formatting and word replacements, when they changed the model's
-    /// words. Its changes compare it with what was transcribed.
+    /// Filtering, vocabulary, formatting and word replacements, when they changed the model's words.
     @ViewBuilder
     private var processedStep: some View {
         if !transcriptionFailed, let rawText = shownRawText {
@@ -386,8 +370,7 @@ struct HistoryTranscriptDetail: View {
         }
     }
 
-    /// Shows or hides the Processed step. Diffs are measured from the first version shown, so an
-    /// open enhanced diff is measured again.
+    /// Shows or hides the Processed step and re-measures an open enhanced diff.
     private func toggleProcessing() {
         withAnimation(animation) {
             showsProcessing.toggle()
@@ -396,8 +379,7 @@ struct HistoryTranscriptDetail: View {
         }
     }
 
-    /// The enhanced text marked against the first version shown: the model's own words while
-    /// the Processed step is shown, else the transcript.
+    /// The enhanced text diffed against the first version shown.
     private func enhancedChanges() -> [HistoryDiffLine]? {
         guard let enhancedText else { return nil }
         return HistoryTextDiff.lines(from: shownRawText ?? transcription.text, to: enhancedText)
@@ -415,7 +397,7 @@ struct HistoryTranscriptDetail: View {
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// A step's text marked against what was first transcribed, line by line, with the legend.
+    /// A step's diff against the first version, with the legend.
     @ViewBuilder
     private func changesView(_ changes: [HistoryDiffLine], isFinal: Bool) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -434,8 +416,7 @@ struct HistoryTranscriptDetail: View {
         }
     }
 
-    /// One line of a diff: unchanged and edited lines read as text, removed and added lines sit
-    /// on a tinted row with a − or + in the gutter.
+    /// One diff line. Removed and added lines get a tinted row with − or + in the gutter.
     private func diffRow(_ line: HistoryDiffLine, isFinal: Bool) -> some View {
         let tint: Color? = switch line.kind {
         case .removed: AppTheme.Status.error
@@ -581,10 +562,7 @@ struct HistoryTranscriptDetail: View {
 
     private func copy() {
         _ = ClipboardManager.copyToClipboard(transcription.preferredHistoryText)
-        didCopy = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            didCopy = false
-        }
+        CopyFeedback.flash($didCopy)
     }
 
     // MARK: - Step Actions
@@ -644,15 +622,13 @@ struct HistoryTranscriptDetail: View {
 
 // MARK: - Step
 
-/// A title that does something when clicked, with a chevron after it: the Processed step's
-/// title hides the step again.
+/// A clickable step title with a chevron, such as the one that hides the Processed step.
 private struct JournalTitleAction {
     let help: LocalizedStringKey
     let perform: () -> Void
 }
 
-/// A step left out of the timeline until asked for: a hollow dot on the line and the step's
-/// muted title with a chevron, where the step would be. Clicking it shows the step.
+/// A hidden step: a hollow dot and its muted title with a chevron. Clicking shows the step.
 private struct JournalCollapsedStep: View {
     let tint: Color
     let title: LocalizedStringKey
@@ -706,8 +682,7 @@ private struct JournalCollapsedStep: View {
     }
 }
 
-/// One line of the timeline: a dot, a title with its details, an optional link on the
-/// right, and optional content below. The final step gets a larger, ringed dot.
+/// One timeline step: a dot, title and details, an optional link and content. The final step's dot is ringed.
 private struct JournalStep<Trailing: View, Content: View>: View {
     let tint: Color
     let title: LocalizedStringKey
@@ -802,8 +777,7 @@ private struct JournalStep<Trailing: View, Content: View>: View {
     }
 }
 
-/// A small text action on a step's line: an icon and a label, grey until hovered.
-/// While it's on (showing what it reveals) it stays dark.
+/// A small text action on a step's line; grey until hovered, dark while on.
 private struct JournalLink: View {
     let title: LocalizedStringKey
     let systemImage: String
@@ -838,8 +812,7 @@ private struct JournalLink: View {
 
 // MARK: - Chip
 
-/// A secondary pill under a step: an icon, the action, and a small arrow. The mode or prompt
-/// is chosen in the picker it opens, so the button itself stays short.
+/// A secondary pill under a step that opens a mode or prompt picker.
 private struct JournalChip: View {
     let title: LocalizedStringKey
     let systemImage: String
@@ -922,8 +895,7 @@ private struct JournalPillButton: View {
 
 // MARK: - Audio
 
-/// The recording's player: a round play button, the waveform (click to jump), the times and
-/// a speed pill. Built on the same player engine as the original detail page.
+/// The recording's player: play button, waveform (click to seek), times and speed.
 private struct JournalAudioPlayer: View {
     let url: URL
     @StateObject private var player = AudioPlayerManager()
@@ -992,8 +964,7 @@ private struct JournalAudioPlayer: View {
     }
 }
 
-/// The two pill tones on the sheet: accent for the recording's player, and a solid custom
-/// grey for the step actions, set per appearance so it always stands off the sheet.
+/// The sheet's pill tones: accent for the player, a per-appearance grey for step actions.
 private enum JournalPillTone {
     case accent
     case neutral
@@ -1028,8 +999,7 @@ private enum JournalPillTone {
     }
 }
 
-/// Pill surface for the sheet's secondary buttons. No border, no shadow; deeper on hover and
-/// while pressed or open; faded when disabled.
+/// Borderless pill surface for the sheet's secondary buttons.
 private struct JournalChipButtonStyle: ButtonStyle {
     var tone: JournalPillTone = .neutral
     let isOpen: Bool
@@ -1066,7 +1036,7 @@ private struct JournalChipButtonBody<Label: View>: View {
     }
 }
 
-/// The enhancement prompts, in the same popover the original detail page used.
+/// The enhancement prompt picker.
 private struct JournalPromptPopover: View {
     @ObservedObject var enhancementService: AIEnhancementService
     let onSelect: (CustomPrompt) -> Void
@@ -1141,24 +1111,17 @@ struct HistoryDiffLine: Identifiable {
     let text: AttributedString
 }
 
-/// Compares two versions of a transcript the way a code review does, simplified for prose.
-///
-/// Lines first, so unchanged lines stay plain and line breaks stay where they are. Each run of
-/// changed lines is then compared word by word, with line breaks as words of their own, so a
-/// paragraph that became an email keeps its words marked line by line and its new breaks show
-/// as added rows. When too little of a run survives, as with a translation or an assistant's
-/// answer to a question, it is shown as removed rows and then added rows, the way Git and
-/// GitHub show a rewrite.
+/// Diffs two transcript versions like a code review: line by line, then each changed run word by
+/// word. A run that was mostly rewritten shows as removed rows, then added rows.
 enum HistoryTextDiff {
-    /// A run of changed lines is compared word by word while at least this share of its words
-    /// survives. Very short runs always are.
+    /// Share of a run's words that must survive for a word-by-word diff. Short runs always get one.
     private static let editedSimilarity = 0.4
     private static let alwaysEditedWordCount = 3
     /// Past these sizes the comparison gives up and shows rows whole, to stay responsive.
     private static let maximumLineComparisons = 1_000_000
     private static let maximumWordComparisons = 250_000
 
-    /// Stands for a line break among words. Words never contain one, as they come from lines.
+    /// Stands for a line break among words.
     private static let lineBreak = "\n"
     /// How a removed line break shows inside the line it joined.
     private static let removedBreakMark = "¶"
@@ -1228,8 +1191,7 @@ enum HistoryTextDiff {
         return editedRows(readable(edits))
     }
 
-    /// Splits word changes back into rows at the line breaks the new text has. A removed break
-    /// stays inside the line it joined, as a struck mark.
+    /// Splits word changes back into rows at the new text's line breaks.
     private static func editedRows(_ edits: [Operation<String>]) -> [Row] {
         var rows: [Row] = []
         var current: [Operation<String>] = []
@@ -1291,9 +1253,7 @@ enum HistoryTextDiff {
 
     // MARK: Words
 
-    /// Fewer, larger changes, as diff-match-patch's semantic cleanup does: a single word kept
-    /// between two changes joins them when it is no longer than the changes on either side,
-    /// and each change lists what was removed before what was added.
+    /// Merges changes split by one short kept word, like diff-match-patch's semantic cleanup.
     private static func readable(_ edits: [Operation<String>]) -> [Operation<String>] {
         var runs: [[Operation<String>]] = []
         for edit in edits {

@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Header of the History detail sheet: who and when on the left;
-/// state, details (ⓘ), previous / next and close on the right. ← and → flip between recordings.
+/// Header of the History detail sheet. ← and → flip between recordings.
 struct HistorySheetHeader: View {
     let transcription: Transcription
     let onNewer: (() -> Void)?
@@ -13,18 +12,15 @@ struct HistorySheetHeader: View {
             HistoryModeBadge(transcription: transcription, size: 40)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(transcription.modeName.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Transcription"))
+                Text(verbatim: HistoryFormat.detailTitle(for: transcription))
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(AppTheme.Text.primary)
                     .lineLimit(1)
 
-                Text(
-                    verbatim: HistoryFormat.dayTitle(for: transcription.timestamp) + " · "
-                        + transcription.timestamp.formatted(.dateTime.hour().minute())
-                )
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(AppTheme.Text.secondary)
-                .lineLimit(1)
+                Text(verbatim: HistoryFormat.detailSubtitle(for: transcription))
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(AppTheme.Text.secondary)
+                    .lineLimit(1)
             }
 
             Spacer(minLength: 8)

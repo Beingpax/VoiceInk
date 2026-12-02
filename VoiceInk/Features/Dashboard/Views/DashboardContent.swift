@@ -2,10 +2,8 @@ import AppKit
 import Foundation
 import SwiftData
 import SwiftUI
-import os
 
 struct DashboardContent: View {
-    private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "DashboardContent")
     private static let fallbackDisplayName = String(localized: "there")
     private static let displayNameFontSize: CGFloat = 23
     private static let displayNameFontWeight: NSFont.Weight = .bold
@@ -28,6 +26,8 @@ struct DashboardContent: View {
     @State private var isModelPerformancePanelPresented = false
     @State private var isModelUsagePanelPresented = false
     @State private var isInsightsViewPresented = false
+    /// Home and Insights share one scroll view, so switching between them starts back at the top.
+    @State private var scrollPosition = ScrollPosition(edge: .top)
     @State private var selectedInsightPeriod: DashboardInsightPeriod = .allTime
     @State private var controlPermissionStatus = ControlPermission.status
     @ObservedObject private var modeManager = ModeManager.shared
@@ -80,6 +80,7 @@ struct DashboardContent: View {
                     // Centred once the page reaches its widest; the scroll area still spans the window.
                     .frame(maxWidth: .infinity)
                 }
+                .scrollPosition($scrollPosition)
             }
         }
         .task {
@@ -320,7 +321,12 @@ struct DashboardContent: View {
             return
         }
 
-        isInsightsViewPresented = true
+        setInsightsPresented(true)
+    }
+
+    private func setInsightsPresented(_ isPresented: Bool) {
+        scrollPosition.scrollTo(edge: .top)
+        isInsightsViewPresented = isPresented
     }
 
     private func openModelPerformancePanel() {
@@ -375,7 +381,7 @@ struct DashboardContent: View {
             selectedPeriod: $selectedInsightPeriod,
             summary: statsSummary,
             width: width,
-            onBack: { isInsightsViewPresented = false },
+            onBack: { setInsightsPresented(false) },
             onViewModelUsage: openModelUsagePanel,
             onViewModelPerformance: openModelPerformancePanel
         )
@@ -439,16 +445,8 @@ struct DashboardContent: View {
 
     private func copySystemInfo() {
         SystemInfoService.shared.copySystemInfoToClipboard()
-
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-            isSystemInfoCopied = true
-        }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                isSystemInfoCopied = false
-            }
-        }
+        let spring = Animation.spring(response: 0.3, dampingFraction: 0.7)
+        CopyFeedback.flash($isSystemInfoCopied, showing: spring, hiding: spring)
     }
 
     private var displayNameBinding: Binding<String> {

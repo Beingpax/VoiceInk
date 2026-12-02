@@ -8,11 +8,13 @@ struct InsightsPeriodModel {
     let change: Double?
     let apps: [DashboardHomeModel.App]
     let peak: DashboardHomeModel.Peak?
-    let modes: [InsightModeCount]
+    let modes: [InsightModeWords]
     let wait: DashboardHomeModel.Wait?
     let sessions: Int
     let enhancedSessions: Int
     let localShare: InsightsLocalShare?
+    let dayparts: [DashboardHomeDetails.Daypart]
+    let reliability: DashboardHomeDetails.Reliability?
 
     init(summary: DashboardStatsSummary, period: DashboardInsightPeriod) {
         let activity = summary.activity(for: period)
@@ -21,13 +23,15 @@ struct InsightsPeriodModel {
         self.period = period
         self.totals = totals
         saved = DashboardTimeSaving.timeSaved(words: totals.words, duration: totals.duration)
-        apps = DashboardHomeModel.topApps(activity)
+        apps = DashboardHomeModel.topApps(activity, totalWords: totals.words)
         peak = DashboardHomeModel.peak(summary.peakHours(for: period), weekWords: totals.words)
-        modes = activity.rankedModes
+        modes = activity.modesByWords
         sessions = activity.sessionCount
         enhancedSessions = activity.enhancedSessionCount
         localShare = InsightsLocalShare(usage: summary.modelUsage(for: period))
         wait = DashboardHomeModel.Wait(activity)
+        dayparts = DashboardHomeDetails.dayparts(summary.peakHours(for: period))
+        reliability = Self.reliability(summary: summary, period: period, activity: activity)
 
         let dailyWords = summary.highlights?.dailyWords ?? []
         switch period {
@@ -123,10 +127,38 @@ struct InsightsPeriodModel {
         }
     }
 
+    // MARK: Reliability
+
+    /// Nil for older stats without per-period failure counts.
+    private static func reliability(
+        summary: DashboardStatsSummary,
+        period: DashboardInsightPeriod,
+        activity: DashboardPeriodActivity
+    ) -> DashboardHomeDetails.Reliability? {
+        guard let recorded = summary.periodRecordingOutcomes?[period.rawValue] else { return nil }
+
+        // Only the last seven days keep each recording's time, so longer periods show counts alone.
+        let windows = DashboardPeriodWindows()
+        let timelineStart: Date?
+        switch period {
+        case .today: timelineStart = windows.todayInterval.start
+        case .lastSevenDays: timelineStart = windows.recentSevenDayInterval.start
+        case .lastThirtyDays, .thisYear, .allTime: timelineStart = nil
+        }
+
+        return DashboardHomeDetails.reliability(
+            activity: activity,
+            failed: recorded.failed,
+            canceled: recorded.canceled,
+            sessions: timelineStart.map { start in (summary.recentSessions ?? []).filter { $0.timestamp >= start } } ?? [],
+            failures: timelineStart.map { start in (summary.recentFailureDates ?? []).filter { $0 >= start } } ?? []
+        )
+    }
+
     // MARK: Change
 
-    /// Words in the last `days` days against the `days` before, or nil without a full window before.
-    private static func change(_ daily: [Int], days: Int) -> Double? {
+    /// Words in the last `days` days against the `days` before, or nil without enough history.
+    static func change(_ daily: [Int], days: Int) -> Double? {
         guard daily.count >= days * 2 else { return nil }
         let current = daily.suffix(days).reduce(0, +)
         let previous = daily.dropLast(days).suffix(days).reduce(0, +)

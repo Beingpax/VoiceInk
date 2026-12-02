@@ -1,6 +1,7 @@
 import Carbon.HIToolbox
 import Cocoa
 import SwiftUI
+import SwiftData
 
 @MainActor
 struct SettingsView: View {

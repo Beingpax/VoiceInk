@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// The home bento: four columns that follow the story above it. The week's words lead, then
-/// where and when they went, how you dictate, and last what VoiceInk did for you.
+/// The home bento: four columns of tiles that follow the story above.
 struct DashboardHomeGrid: View {
     let model: DashboardHomeModel
     let details: DashboardHomeDetails
@@ -33,19 +32,19 @@ struct DashboardHomeGrid: View {
             .fixedSize(horizontal: false, vertical: true)
 
             row(minHeight: 196) {
-                DashboardPagesTile(words: details.words)
-                    .frame(width: column)
+                DashboardModesTile(modes: details.modes)
+                    .frame(width: double)
                 DashboardAppsTile(apps: model.apps)
                     .frame(width: double)
-                DashboardDaypartsTile(dayparts: details.dayparts)
-                    .frame(width: column)
             }
 
             row(minHeight: 196) {
-                DashboardModeLengthTile(lengths: details.modeLengths)
+                DashboardPagesTile(words: details.words)
                     .frame(width: double)
                 DashboardEnhancementTile(enhanced: details.enhancedSessions, sessions: details.sessions)
-                    .frame(width: double)
+                    .frame(width: column)
+                DashboardDaypartsTile(dayparts: details.dayparts)
+                    .frame(width: column)
             }
 
             row(minHeight: 196) {

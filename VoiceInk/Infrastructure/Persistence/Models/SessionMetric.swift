@@ -8,8 +8,7 @@ final class SessionMetric {
 
     var id: UUID = UUID()
     var transcriptionId: UUID = UUID()
-    // Indexes don't change the version hash, so this hash triggers the migration that adds them.
-    // Only change it again if the indexes change.
+    // Indexes don't change the version hash, so this triggers their migration. Change only with the indexes.
     @Attribute(hashModifier: "indexed-v1")
     var timestamp: Date = Date()
     var source: String?

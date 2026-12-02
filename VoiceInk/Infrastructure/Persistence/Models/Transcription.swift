@@ -13,11 +13,9 @@ final class Transcription {
     static let canceledTranscriptionText = "The transcription was canceled."
 
     var id: UUID = UUID()
-    /// The processed transcript: the model's output after filtering, vocabulary, formatting and
-    /// word replacements.
+    /// The transcript after filtering, vocabulary, formatting and word replacements.
     var text: String = ""
-    /// What the transcription model returned, before any processing. Nil when processing changed
-    /// nothing, and for transcriptions saved before this was recorded.
+    /// The model's raw output; nil when processing changed nothing or for older transcriptions.
     var rawText: String?
     var enhancedText: String?
     var timestamp: Date = Date()

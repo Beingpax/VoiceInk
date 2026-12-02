@@ -94,9 +94,7 @@ extension Transcription {
         return .plain
     }
 
-    /// What was said, and what enhancement made of it (empty when it wasn't enhanced), each as
-    /// a single paragraph for a one-line row. Only the start of the text is processed so very
-    /// long transcriptions stay cheap to render.
+    /// The original and enhanced text (empty if none) as single lines, from the start of the text only.
     var historyRowLines: (original: String, enhanced: String) {
         (Self.historyRowLine(text), enhancedHistoryText.map(Self.historyRowLine) ?? "")
     }
@@ -129,12 +127,21 @@ enum HistoryFormat {
             .units(allowed: [.hours, .minutes, .seconds], width: .narrow, maximumUnitCount: 2)
         )
     }
+
+    /// The detail header's title: the recorded mode, or "Transcription" without one.
+    static func detailTitle(for transcription: Transcription) -> String {
+        transcription.modeName.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Transcription")
+    }
+
+    /// The detail header's second line, such as "Today · 10:42".
+    static func detailSubtitle(for transcription: Transcription) -> String {
+        dayTitle(for: transcription.timestamp) + " · " + transcription.timestamp.formatted(.dateTime.hour().minute())
+    }
 }
 
 // MARK: - Small Building Blocks
 
-/// The recorded mode's icon in the same card circle the Modes page uses, or a microphone when
-/// no mode was recorded. Follows light and dark mode.
+/// The recorded mode's icon in a card circle, or a microphone when there's no mode.
 struct HistoryModeBadge: View {
     let transcription: Transcription
     var size: CGFloat = 22

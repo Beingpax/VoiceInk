@@ -24,8 +24,7 @@ enum AppTheme {
         static let clear = Color.clear
     }
 
-    /// A grouped list card, styled like a grouped form section: near-opaque and lifted in light
-    /// mode, a faint lighter area in dark mode.
+    /// A grouped list card: near-opaque and lifted in light mode, faintly lighter in dark mode.
     enum GroupedCard {
         static let fill = dynamic(light: NSColor(white: 1, alpha: 0.94), dark: NSColor(white: 1, alpha: 0.075))
         static let border = dynamic(light: NSColor(white: 0, alpha: 0.09), dark: NSColor(white: 1, alpha: 0.09))
@@ -108,7 +107,6 @@ enum AppTheme {
         /// Ghost bars, ring grooves and empty days.
         static let groove = dynamic(light: 0xECEEFF, dark: NSColor(white: 1, alpha: 0.10))
         static let accentText = dynamic(light: 0x3043FF, dark: 0x9AA4FF)
-        static let typingBar = dynamic(light: 0xC9CAD6, dark: 0x585A6C)
         static let timeTokenFill = dynamic(light: 0x0F1024, dark: 0xFFFFFF)
         static let timeTokenText = dynamic(light: 0xFFFFFF, dark: 0x0F1024)
         static let timeTokenIcon = dynamic(light: 0xD8FF5C, dark: 0x3043FF)

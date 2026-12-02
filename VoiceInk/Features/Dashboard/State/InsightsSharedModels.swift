@@ -1,19 +1,22 @@
 import Foundation
 
-struct InsightModeCount: Equatable, Sendable {
+/// The words spoken in one mode over a period, and in how many dictations.
+struct InsightModeWords: Equatable, Sendable {
     let name: String
-    let count: Int
+    let words: Int
+    let sessions: Int
 }
 
 extension DashboardPeriodActivity {
-    /// Modes ordered by session count, most used first, then by name.
-    var rankedModes: [InsightModeCount] {
-        modeSessionCounts
-            .map { InsightModeCount(name: $0.key, count: $0.value) }
+    /// Modes ordered by the words spoken in them, most first, then by name.
+    var modesByWords: [InsightModeWords] {
+        (modeWordCounts ?? [:])
+            .filter { $0.value > 0 }
+            .map { InsightModeWords(name: $0.key, words: $0.value, sessions: modeSessionCounts[$0.key] ?? 0) }
             .sorted { lhs, rhs in
-                lhs.count == rhs.count
+                lhs.words == rhs.words
                     ? lhs.name.localizedCaseInsensitiveCompare(rhs.name) == .orderedAscending
-                    : lhs.count > rhs.count
+                    : lhs.words > rhs.words
             }
     }
 }
@@ -24,6 +27,9 @@ struct InsightsLocalShare: Equatable, Sendable {
     static let minimumToShow = 0.8
 
     let fraction: Double
+    /// Audio transcribed by models that run on this Mac.
+    let localAudio: TimeInterval
+    /// Audio sent to cloud transcription services.
     let cloudAudio: TimeInterval
     let leadModelName: String
     let leadIsOnDevice: Bool
@@ -38,6 +44,7 @@ struct InsightsLocalShare: Equatable, Sendable {
             .reduce(0) { $0 + $1.totalAudioDuration }
 
         fraction = local / total
+        localAudio = local
         cloudAudio = total - local
         leadModelName = lead.name
         leadIsOnDevice = ModelLocality.isOnDevice(transcriptionModelName: lead.name)

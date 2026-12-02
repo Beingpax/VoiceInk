@@ -2,8 +2,7 @@ import AppKit
 import SwiftData
 import SwiftUI
 
-/// Retranscribe and re-enhance for the History detail, used by History, the Dashboard and
-/// Quick History.
+/// Retranscribe and re-enhance actions for the History detail.
 @MainActor
 final class HistoryDetailActions: ObservableObject {
     enum Work {
@@ -12,7 +11,6 @@ final class HistoryDetailActions: ObservableObject {
     }
 
     @Published private(set) var work: Work?
-    @Published private(set) var promptOverride: CustomPrompt?
 
     var isWorking: Bool { work != nil }
 
@@ -29,13 +27,6 @@ final class HistoryDetailActions: ObservableObject {
             enhancementService: enhancementService,
             aiService: aiService
         )
-    }
-
-    func promptTitle(for transcription: Transcription, enhancementService: AIEnhancementService) -> String {
-        promptOverride?.title
-            ?? transcription.promptName
-            ?? Self.enhancementConfiguration(enhancementService: enhancementService)?.prompt?.title
-            ?? String(localized: "Select Prompt")
     }
 
     static func revealInFinder(_ url: URL) {
@@ -107,12 +98,10 @@ final class HistoryDetailActions: ObservableObject {
         modelContext: ModelContext
     ) {
         guard let baseConfiguration = Self.enhancementConfiguration(enhancementService: enhancementService) else {
-            promptOverride = nil
             showError(String(localized: "AI Enhancement is not enabled or configured"))
             return
         }
 
-        promptOverride = prompt
         work = .enhancing
         let configuration = baseConfiguration.replacingPrompt(prompt)
 
@@ -136,7 +125,6 @@ final class HistoryDetailActions: ObservableObject {
                     try modelContext.save()
                 } catch {
                     modelContext.rollback()
-                    promptOverride = nil
                     work = nil
                     showError(
                         error.localizedDescription.isEmpty
@@ -145,7 +133,6 @@ final class HistoryDetailActions: ObservableObject {
                     )
                     return
                 }
-                promptOverride = nil
                 work = nil
                 NotificationManager.shared.showNotification(
                     title: String(localized: "Re-enhancement successful"),
@@ -153,7 +140,6 @@ final class HistoryDetailActions: ObservableObject {
                     duration: 1.0
                 )
             } catch {
-                promptOverride = nil
                 work = nil
                 let description = EnhancementFailureFormatter.description(for: error)
                 showError(EnhancementFailureFormatter.reEnhancementMessage(description: description))

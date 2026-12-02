@@ -55,8 +55,7 @@ struct DashboardHomeStory: View {
         case token(DashboardHomeModel.StoryToken)
     }
 
-    /// Groups the sentence into units that never break apart: a word, or a highlight together
-    /// with any punctuation written right after it.
+    /// Groups the sentence into unbreakable units: a word, or a highlight with its punctuation.
     fileprivate static func units(from pieces: [DashboardHomeModel.StoryPiece]) -> [[Fragment]] {
         var units: [[Fragment]] = []
         var current: [Fragment] = []
@@ -188,8 +187,7 @@ private struct DashboardStoryTokenView: View {
 
 // MARK: - Flow layout
 
-/// Lays views out left to right and wraps to a new line when the next one doesn't fit.
-/// Views on a line share its vertical center.
+/// Lays views out left to right, wrapping when the next doesn't fit; lines are centred vertically.
 struct DashboardFlowLayout: Layout {
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 8

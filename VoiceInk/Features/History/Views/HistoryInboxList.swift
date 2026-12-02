@@ -1,8 +1,6 @@
 import SwiftUI
 
-/// The History page, set out like an inbox: recordings in soft rounded groups per day. Each
-/// row shows the first sentence as a title, the rest as a grey preview, and the time on the
-/// right. Clicking a row opens it; clicking its icon selects it.
+/// The History list: recordings grouped by day. Clicking a row opens it; clicking its icon selects it.
 struct HistoryInboxList: View {
     let transcriptions: [Transcription]
     let selectedTranscriptions: Set<Transcription>
