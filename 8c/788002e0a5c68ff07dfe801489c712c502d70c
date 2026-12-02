@@ -1,0 +1,265 @@
+VoiceInk/Features/Dashboard/Components/ModelProviderIcon.swift
+  s_43b7c3dd38f391::t_3abf7be2d54336 234
+  s_43b7c3dd38f391::t_f3299c7c1588cd 84
+  s_43b7c3dd38f391::t_cf08a1b2800dca 218,223-232,235-246,248-249,252-262,266
+  s_43b7c3dd38f391::t_b86b88f44b9e3f 65-66,71,73,75,77,79-80
+  s_43b7c3dd38f391::t_87c9f7ab002694 5
+VoiceInk/Features/Dashboard/Components/DashboardHomeStory.swift
+  s_43b7c3dd38f391::t_5d4807ec5d16dc 190
+  s_43b7c3dd38f391::t_858dcb0143bc2b 58
+VoiceInk/Infrastructure/Persistence/Statistics/DashboardStatsSnapshotStore.swift
+  s_9e951961f8b3b2::t_c01f535ea3a388 38
+VoiceInk/Features/Dashboard/Views/DashboardHomeGrid.swift
+  s_43b7c3dd38f391::t_18516653f1bc85 3
+  s_9e951961f8b3b2::t_1060120bb6bca6 42,45,47
+  s_9e951961f8b3b2::t_daf623ff364634 35-36,46
+VoiceInk/Features/Dashboard/Views/DashboardLayout.swift
+  s_43b7c3dd38f391::t_89c69854fc043d 11
+VoiceInk/Features/History/Views/HistoryInboxList.swift
+  s_43b7c3dd38f391::t_4dcd0adcf5010e 3
+VoiceInk/Features/History/Components/HistoryInfoPopover.swift
+  s_43b7c3dd38f391::t_b673e81f33d2cc 29
+  s_43b7c3dd38f391::t_97823b3a718c73 48
+  s_43b7c3dd38f391::t_2a32b122a09192 3
+VoiceInk/Features/Dashboard/Components/DashboardHomeDetailTiles.swift
+  s_43b7c3dd38f391::t_2c4b87b6b08503 363
+  s_38a0c5b94d745d::t_67fd668526b239 388
+  s_43b7c3dd38f391::t_6953254b4ab7fb 230
+  s_9e951961f8b3b2::t_7ebe4481c85910 458-459,491-499,502-506,519-533,539-546,548,555-569,589,594,624,631,643-647,654-674
+  s_9e951961f8b3b2::t_226da62f9fa2d9 515
+  s_38a0c5b94d745d::t_e0e8b5a9f8d98b 395-396
+  s_9e951961f8b3b2::t_03eb21e7e8dfa4 456,460-461,465-490,500-501,507-513,516-517,535-538,570-581,584-588,590-591,593,595-623,625-630,632-642,649-653
+  s_38a0c5b94d745d::t_0e3bd68ee186f3 364,368-370,372-373,376
+  s_43b7c3dd38f391::t_be5e118e8c788d 371
+  s_9e951961f8b3b2::t_a1e9d0efc301ae 292,306,325,333-340,344-345,349-356,374,415-442
+VoiceInk/Features/ModelLibrary/State/ModelCatalog.swift
+  s_43b7c3dd38f391::t_809a41c8d3945b 340-342
+  s_43b7c3dd38f391::t_e23a3ef2bd8da2 104-106
+  s_43b7c3dd38f391::t_a1ca21628be1aa 498
+  s_43b7c3dd38f391::t_a5f1e01d2393fb 454-455
+  s_43b7c3dd38f391::t_6544b5ad4d0e7f 46-50,53
+VoiceInk/App/Windows/WindowManager.swift
+  s_43b7c3dd38f391::t_cf4e6e5296de62 7
+  s_43b7c3dd38f391::t_dd1ad294fcc0fb 158
+VoiceInk/Features/History/Views/HistoryView.swift
+  s_43b7c3dd38f391::t_dfd6abb7333a9c 160
+  s_43b7c3dd38f391::t_2c4e7069696a73 99
+  s_43b7c3dd38f391::t_76d9ddbbd0598b 186
+VoiceInk/Features/History/Components/HistoryDetailActions.swift
+  s_43b7c3dd38f391::t_80cb4e5cbfbcad 5
+VoiceInk/Localizable.xcstrings
+  s_43b7c3dd38f391::t_ba87bd8c77aecc 37833,37839,37845,37851
+  s_43b7c3dd38f391::t_db70b656114352 1442,1447,1453,1459,1465
+  s_43b7c3dd38f391::t_bffd8da44dde2b 23871-23927
+  s_43b7c3dd38f391::t_3e2a1a11bd4430 25887-25888,25893,25899,25905,25911
+  s_43b7c3dd38f391::t_80947917dbdd76 3566-3592
+  s_43b7c3dd38f391::t_d26ef06ce4e678 29234
+  s_43b7c3dd38f391::t_427d6c2deb3963 7045-7046,7051,7057,7063,7069,7075
+  s_43b7c3dd38f391::t_7931e4dfa5e813 41694-41722
+  s_43b7c3dd38f391::t_bac74db208b9d6 20579-20580,20585
+  s_43b7c3dd38f391::t_7583343928e551 42130-42216
+  s_43b7c3dd38f391::t_9f7d65530660da 32679-32705
+  s_43b7c3dd38f391::t_8813d9b995745a 33201-33227
+  s_43b7c3dd38f391::t_cb8836c133745d 24967-24993
+  s_43b7c3dd38f391::t_0282531ffa75cb 41636-41692
+  s_43b7c3dd38f391::t_643a048ad36957 1038-1065
+  s_9e951961f8b3b2::t_b8b3636cb78396 262-331,1273,1279,1285,1291,1296-1297,1303,1309,1315,1321,1327,1332-1333,1339,1345,1351,1357,1363,13730,13736,13742,13748
+  s_9e951961f8b3b2::t_7269d0668c8831 332-360
+  s_43b7c3dd38f391::t_f0fef980d7f2a9 26239-26265
+  s_43b7c3dd38f391::t_a2fa526e6c8fc3 35572-35598
+  s_43b7c3dd38f391::t_7454141c0b84b8 38948-39011
+VoiceInk/Features/ModelLibrary/State/WhisperModelManager.swift
+  s_43b7c3dd38f391::t_acaa03e00d502b 447-460
+  s_43b7c3dd38f391::t_94827aa975200b 30
+  s_43b7c3dd38f391::t_960bf977347b6d 14-18
+VoiceInk/Features/Dashboard/State/DashboardStatsModels.swift
+  s_38a0c5b94d745d::t_007c41d7ed80e8 204,207-213
+  s_43b7c3dd38f391::t_469d302385ccdf 330
+  s_9e951961f8b3b2::t_c01f535ea3a388 320-321,324-327
+  s_43b7c3dd38f391::t_09d2eba63c9b0f 523
+  s_38a0c5b94d745d::t_5a38c1e99c2899 115-140,203,205
+  s_43b7c3dd38f391::t_b0aa2061bc722e 194
+  s_43b7c3dd38f391::t_798ad6d24a57e6 202
+  s_43b7c3dd38f391::t_a9e9821e447978 246,260
+  s_43b7c3dd38f391::t_a0255d2ed070cc 72
+  s_43b7c3dd38f391::t_9aca874e3f4c10 293
+VoiceInk/Features/ModelLibrary/State/WhisperModelWarmupCoordinator.swift
+  s_43b7c3dd38f391::t_71e0425a0b2ea9 64
+VoiceInk/Features/History/Components/HistorySheetComponents.swift
+  s_43b7c3dd38f391::t_5b186f31496731 3
+  s_43b7c3dd38f391::t_4aa5261ff26efe 21-23
+  s_43b7c3dd38f391::t_f9097ddfa81a81 15,20
+VoiceInk/Features/Dashboard/State/DashboardHomeDetails.swift
+  s_9e951961f8b3b2::t_3f11de6b6ffd81 91,105
+  s_9e951961f8b3b2::t_c01f535ea3a388 107-112,125-142
+  s_9e951961f8b3b2::t_a2c0183a4528ee 161
+  s_9e951961f8b3b2::t_5cfff993faae9d 178,204
+  s_43b7c3dd38f391::t_ca5f5c8ca4e268 23
+VoiceInk/Infrastructure/Persistence/Models/Transcription.swift
+  s_43b7c3dd38f391::t_33d7890fb96355 16
+  s_43b7c3dd38f391::t_7374eeba2b2a8c 18
+VoiceInk/Features/Dashboard/Components/DashboardHomeTiles.swift
+  s_43b7c3dd38f391::t_50712ee612875e 374
+  s_38a0c5b94d745d::t_10920d9f94dd48 336,375
+  s_43b7c3dd38f391::t_f61d5a2ee798c2 84-102
+  s_38a0c5b94d745d::t_007c41d7ed80e8 657-658,663,666,668-669,671,696-709,711-712
+  s_43b7c3dd38f391::t_bab7a0d2a6a03c 695
+  s_43b7c3dd38f391::t_af225b95ac15d5 667,670
+VoiceInk/Infrastructure/Persistence/Statistics/DashboardStatsLoader.swift
+  s_9e951961f8b3b2::t_a9defd62011d53 42-43,51-55,58-59,61-62,69-88,90-93,97-102
+  s_38a0c5b94d745d::t_5a38c1e99c2899 450,452-456,458,460-462,464
+  s_9e951961f8b3b2::t_c01f535ea3a388 60,63-68,89,95-96
+  s_43b7c3dd38f391::t_424f27570e6e38 191
+  s_38a0c5b94d745d::t_874e41cb8386ba 540-541
+  s_43b7c3dd38f391::t_ee121a15b97d43 670
+  s_43b7c3dd38f391::t_8724b7e18a3c5d 492
+  s_43b7c3dd38f391::t_8708fdbc7e97ab 481
+  s_43b7c3dd38f391::t_a6728a718ea1d9 153-155,158,162,165-166,170,184,187,189,192-199,201-204,224-242,245-256,258,273,293-294,296,352,422,472,478,489-491,493-500,502,505-511,524,527-531,559,566-567,572,574,577,579,587,590,595-596,598,602,608-609,614-627,629-643,645-649,651,688,690-691,694-695,704-706,710
+  s_43b7c3dd38f391::t_be6b110424c020 698
+  s_43b7c3dd38f391::t_d850a9d129c08c 5
+VoiceInk/Features/History/Components/HistoryListComponents.swift
+  s_43b7c3dd38f391::t_c0ab6bec88b3f1 97
+  s_43b7c3dd38f391::t_1c67d3bc632ad0 130-139
+  s_43b7c3dd38f391::t_682d6ae4b3eec4 144
+VoiceInk/Features/Dashboard/Components/InsightsPeriodTiles.swift
+  s_43b7c3dd38f391::t_af225b95ac15d5 42-43,76,80
+  s_43b7c3dd38f391::t_50712ee612875e 18
+  s_38a0c5b94d745d::t_d6e937a9bd1694 72,74-75,77,79,81-82,84,94-124
+VoiceInk/Features/History/Views/HistoryJournalDetailView.swift
+  s_43b7c3dd38f391::t_dafd4917140704 815
+  s_43b7c3dd38f391::t_4aa5261ff26efe 148-150
+  s_43b7c3dd38f391::t_5f2dd38e275cee 1039
+  s_43b7c3dd38f391::t_6a498532dcc657 32
+  s_43b7c3dd38f391::t_4d5c4d0f07253a 4-5
+  s_43b7c3dd38f391::t_9cd06741a84cb4 565
+  s_43b7c3dd38f391::t_a4b08dd1183f24 967
+  s_43b7c3dd38f391::t_ac0853010a6336 1117
+  s_43b7c3dd38f391::t_2f61b1bcd11132 780
+  s_43b7c3dd38f391::t_0a853228a35a0d 243
+  s_43b7c3dd38f391::t_dad727d636e860 264
+  s_43b7c3dd38f391::t_727487c32cc917 210
+  s_43b7c3dd38f391::t_5011bc300613f7 1124
+  s_43b7c3dd38f391::t_53b9c91e9f5deb 26
+  s_43b7c3dd38f391::t_3232cb2e514299 382
+  s_43b7c3dd38f391::t_33c59e5413c7fa 625
+  s_43b7c3dd38f391::t_448a748fcd5c2f 400
+  s_43b7c3dd38f391::t_6d3dae9e7f2a23 1194
+  s_43b7c3dd38f391::t_7c788d5950d4d5 631
+  s_43b7c3dd38f391::t_5bc265bca882dc 278
+  s_43b7c3dd38f391::t_275d08810127ef 144,147
+  s_43b7c3dd38f391::t_f23a3e12a17405 898
+  s_43b7c3dd38f391::t_1c37891e0f0df0 419
+  s_43b7c3dd38f391::t_781d9ac6e3089a 685
+  s_43b7c3dd38f391::t_d5c6883deea42a 1002
+  s_43b7c3dd38f391::t_5f4abbdaad2216 373
+  s_43b7c3dd38f391::t_34d30d8ed20d9b 1114-1115
+  s_43b7c3dd38f391::t_6d3f9c6c5f8e1f 1256
+  s_43b7c3dd38f391::t_e14fd2a08c0e1e 65
+VoiceInk/Features/Dashboard/State/InsightsSharedModels.swift
+  s_38a0c5b94d745d::t_d6e937a9bd1694 30-32,47
+  s_9e951961f8b3b2::t_3f11de6b6ffd81 4,6,11-14,17,19
+  s_9e951961f8b3b2::t_7ebe4481c85910 3,7,15
+VoiceInk/Features/Dashboard/Views/DashboardContent.swift
+  s_9e951961f8b3b2::t_140c31971ff13b 29-30,83,324-329,384
+  s_43b7c3dd38f391::t_281df12680f499 448-449
+VoiceInk/DesignSystem/Theme/AppTheme.swift
+  s_43b7c3dd38f391::t_eef2e51df403c0 27
+VoiceInk/Features/Dashboard/State/DashboardStatsRefresher.swift
+  s_43b7c3dd38f391::t_8dc27e43a69ee0 5
+VoiceInk/Features/Dashboard/Components/DashboardJourneyTile.swift
+  s_43b7c3dd38f391::t_a7bd65a4ce59c5 100
+  s_43b7c3dd38f391::t_61bafd8a1af299 156
+  s_43b7c3dd38f391::t_4b813440cd164f 107-108
+  s_43b7c3dd38f391::t_4c7a368de6b287 304
+  s_43b7c3dd38f391::t_38083fb0561588 134
+  s_43b7c3dd38f391::t_1568580e2afa5c 81
+  s_43b7c3dd38f391::t_31ccb4d2c666a2 86
+VoiceInk/Features/Dashboard/Components/InsightsVisuals.swift
+  s_43b7c3dd38f391::t_448d965f99560d 448
+  s_43b7c3dd38f391::t_639c26b5c57ffe 695,808
+  s_43b7c3dd38f391::t_27b67e8cc9a7e9 969-970,1006-1012
+  s_43b7c3dd38f391::t_f8f4dddf3566c0 471
+  s_38a0c5b94d745d::t_a44953a3f76459 446-447,449,452-453,458-459,462-464,467-470,480,482-487,489-491,493-498,500-502,504-508,517-519,528,531-538,554-555,557-563,565-569,576-578,581,583-586,589-593,595-596,598-599,611-614,623-627,629-630,632,634,649-650,653-655,665-669,672,675,679-680,686-693,696-703,705-706,723-726,736,750,763,776-779,791,796-807,811-812,815,824,826-833,835,837-842,844,848-880
+  s_38a0c5b94d745d::t_75512c7887d550 488
+  s_43b7c3dd38f391::t_297bf3bb43699b 727
+  s_38a0c5b94d745d::t_16f88a145466e1 451,454-457,472-479,481,492,499,503,509-516,520,524-527,529-530,539-553,556,564,570-575,579-580,582,587-588,594,597,600-602,610,615-622,635-648,651-652,656-664,670-671,673-674,676-678,681-685,694,704,707-722,728-735,737-749,752-762,764-775,780-790,792-795,810,813-814,816-823,825,834,836,843,845-847,1014-1015
+  s_38a0c5b94d745d::t_d953b2c24647a1 465-466,521-523,603-604,606-609,628,631,633
+  s_38a0c5b94d745d::t_b43e32406eb74c 605,809
+  s_38a0c5b94d745d::t_aac089f906263f 450,460-461,751
+VoiceInk/DesignSystem/Surfaces/AppSurfaces.swift
+  s_43b7c3dd38f391::t_a0da82551aac13 36
+  s_43b7c3dd38f391::t_3c8067ed753d60 20
+VoiceInk/Infrastructure/Persistence/Models/SessionMetric.swift
+  s_43b7c3dd38f391::t_831e9438b175a2 11
+VoiceInk/Features/Dashboard/State/DashboardHomeModel.swift
+  s_43b7c3dd38f391::t_b5854625eca1c2 326
+  s_43b7c3dd38f391::t_410a1ad0e5e47a 348
+  s_38a0c5b94d745d::t_10920d9f94dd48 103-104,139,149-150,349,351
+  s_43b7c3dd38f391::t_a0ed3ef0a679cf 273
+  s_38a0c5b94d745d::t_007c41d7ed80e8 62-67,70-73
+  s_43b7c3dd38f391::t_3052c356c4e407 155
+  s_43b7c3dd38f391::t_9ba9ba752af133 60
+VoiceInk/Features/Dashboard/Views/DashboardInsightsView.swift
+  s_9e951961f8b3b2::t_3f11de6b6ffd81 57
+  s_38a0c5b94d745d::t_ed3f103a40bb5c 95
+  s_9e951961f8b3b2::t_621cc6b1e9af95 17,76,81
+  s_9e951961f8b3b2::t_31946df475b95d 60-64
+  s_43b7c3dd38f391::t_0bdc40ed854e3a 3
+  s_9e951961f8b3b2::t_20dba750226077 70,73,78-79,82
+VoiceInk/Features/Dashboard/Components/InsightsModelCards.swift
+  s_38a0c5b94d745d::t_ee7f284168147a 3-8,38-42,163-171,173-174
+  s_38a0c5b94d745d::t_ed3f103a40bb5c 138,159-160,172,175-177
+VoiceInk/Features/Dashboard/State/InsightsPeriodModel.swift
+  s_9e951961f8b3b2::t_a1e9d0efc301ae 17,34,130-155
+  s_38a0c5b94d745d::t_10920d9f94dd48 26,161
+  s_9e951961f8b3b2::t_9d07317b9c233a 16
+  s_43b7c3dd38f391::t_abe728028f2026 160
+  s_9e951961f8b3b2::t_27b5fd78b80a54 33
+  s_9e951961f8b3b2::t_3f11de6b6ffd81 11,28
+VoiceInk/DesignSystem/Components/CopyIconButton.swift
+  s_43b7c3dd38f391::t_254a302974d4a8 30,34-36,38-43
+VoiceInk/Features/History/Views/QuickHistoryView.swift
+  s_43b7c3dd38f391::t_58eea76297a723 122
+  s_43b7c3dd38f391::t_636a66dd0c255e 76
+VoiceInk/Features/History/Components/HistoryTranscriptRow.swift
+  s_43b7c3dd38f391::t_ce343af94dc78e 258
+  s_43b7c3dd38f391::t_0e1fd33ffc31ac 291-295
+  s_43b7c3dd38f391::t_97f93e84a0ce1e 64
+  s_43b7c3dd38f391::t_dbe3f3b4f37b60 199
+  s_43b7c3dd38f391::t_1dd9afadbf145d 5
+  s_43b7c3dd38f391::t_f67ce38628bcbd 50
+VoiceInk/Features/ModelLibrary/Views/ModelManagementView.swift
+  s_43b7c3dd38f391::t_a1ca21628be1aa 39,259
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "8c788002e0a5c68ff07dfe801489c712c502d70c",
+  "prompts": {},
+  "sessions": {
+    "s_38a0c5b94d745d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35d184ad-7285-44ce-9221-7fe07af3acce",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    },
+    "s_43b7c3dd38f391": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4270f1e6-5dc2-47b1-b137-59eb99650e79",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    },
+    "s_9e951961f8b3b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f1b3e7a-7404-48d0-854f-ba21f288d22c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
