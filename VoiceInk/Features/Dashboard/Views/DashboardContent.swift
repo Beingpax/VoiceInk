@@ -133,7 +133,9 @@ struct DashboardContent: View {
         let details = DashboardHomeDetails(summary: statsSummary)
 
         return VStack(alignment: .leading, spacing: DashboardLayout.sectionSpacing) {
-            licenseStatusMessage
+            if licenseState != .licensed {
+                DashboardTrialStrip(licenseState: licenseState, onEnterKey: onAddLicenseKey)
+            }
 
             if hasAutoLearnFailure, isAutoLearnEnabled {
                 Button {
@@ -349,32 +351,6 @@ struct DashboardContent: View {
     }
 
     // MARK: - Sections
-
-    @ViewBuilder
-    private var licenseStatusMessage: some View {
-        switch licenseState {
-        case .unlicensed:
-            TrialMessageView(
-                message: Text("Activate a license to continue using VoiceInk."),
-                type: .licenseRequired,
-                onAddLicenseKey: onAddLicenseKey
-            )
-        case .trial(let daysRemaining):
-            TrialMessageView(
-                message: Text(String(localized: "You have \(daysRemaining) days left in your trial")),
-                type: daysRemaining <= 2 ? .warning : .info,
-                onAddLicenseKey: onAddLicenseKey
-            )
-        case .trialExpired:
-            TrialMessageView(
-                message: nil,
-                type: .expired,
-                onAddLicenseKey: onAddLicenseKey
-            )
-        case .licensed:
-            EmptyView()
-        }
-    }
 
     private func dashboardInsightsView(width: CGFloat) -> some View {
         DashboardInsightsView(
