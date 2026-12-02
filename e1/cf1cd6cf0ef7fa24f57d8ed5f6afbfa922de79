@@ -1,0 +1,23 @@
+VoiceInk/DesignSystem/Surfaces/AppSurfaces.swift
+  s_749ab4cc602ff8::t_319e4945f82a3e 22,37
+VoiceInk/DesignSystem/Theme/AppTheme.swift
+  s_749ab4cc602ff8::t_319e4945f82a3e 113,186
+VoiceInk/App/Navigation/Search/AppSearchResultsView.swift
+  s_749ab4cc602ff8::t_319e4945f82a3e 95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "e1cf1cd6cf0ef7fa24f57d8ed5f6afbfa922de79",
+  "prompts": {},
+  "sessions": {
+    "s_749ab4cc602ff8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f5637b38-84c5-42bf-a708-621ea903e4ce",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
