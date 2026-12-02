@@ -35,11 +35,10 @@ struct SettingsView: View {
     @State private var isRestoreClipboardExpanded = false
 
     var body: some View {
-        Form {
-            Section {
+        SettingsPage {
+            SettingsSection {
                 LabeledContent("Primary Shortcut") {
-                    HStack(spacing: 8) {
-                        Spacer()
+                    HStack(spacing: 6) {
                         shortcutModePicker(binding: $recordingShortcutManager.primaryRecordingShortcutMode)
                         ShortcutRecorder(action: .primaryRecording) {
                             recordingShortcutManager.primaryRecordingShortcut = .custom
@@ -52,8 +51,7 @@ struct SettingsView: View {
 
                 if recordingShortcutManager.secondaryRecordingShortcut != .none {
                     LabeledContent("Secondary Shortcut") {
-                        HStack(spacing: 8) {
-                            Spacer()
+                        HStack(spacing: 6) {
                             shortcutModePicker(binding: $recordingShortcutManager.secondaryRecordingShortcutMode)
                             ShortcutRecorder(action: .secondaryRecording) {
                                 recordingShortcutManager.secondaryRecordingShortcut = .custom
@@ -63,18 +61,26 @@ struct SettingsView: View {
                             Button {
                                 withAnimation { recordingShortcutManager.secondaryRecordingShortcut = .none }
                             } label: {
-                                Image(systemName: "minus.circle.fill")
-                                    .foregroundColor(.secondary)
+                                Image(systemName: "xmark.circle.fill")
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(AppTheme.Text.muted)
                             }
                             .buttonStyle(.plain)
+                            .help("Remove")
                         }
                     }
                     .searchAnchor(.secondaryShortcut)
-                }
-
-                if recordingShortcutManager.secondaryRecordingShortcut == .none {
-                    Button("Add Second Shortcut") {
-                        withAnimation { recordingShortcutManager.secondaryRecordingShortcut = .custom }
+                } else {
+                    LabeledContent("Secondary Shortcut") {
+                        Button {
+                            withAnimation { recordingShortcutManager.secondaryRecordingShortcut = .custom }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 9, weight: .bold))
+                                Text("Add")
+                            }
+                        }
                     }
                     .searchAnchor(.secondaryShortcut)
                 }
@@ -86,7 +92,7 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Additional Shortcuts") {
+            SettingsSection("Additional Shortcuts") {
                 LabeledContent("Paste Last Transcription (Original)") {
                     ShortcutRecorder(action: .pasteLastTranscription) {
                         recordingShortcutManager.updateShortcutStatus()
@@ -126,6 +132,8 @@ struct SettingsView: View {
                             cancelRecordingShortcutRecorderResetID += 1
                         } label: {
                             Image(systemName: "arrow.counterclockwise")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(AppTheme.Text.secondary)
                         }
                         .buttonStyle(.plain)
                         .help("Reset to default")
@@ -142,12 +150,12 @@ struct SettingsView: View {
 
             }
 
-            Section("Pasting") {
-                Picker(selection: $finishAndSendKey) {
-                    ForEach(FinishAndSendKey.allCases, id: \.self) { key in
-                        Text(key.displayName).tag(key.rawValue)
-                    }
-                } label: {
+            SettingsSection("Pasting") {
+                SettingsPicker(
+                    selection: $finishAndSendKey,
+                    options: FinishAndSendKey.allCases.map(\.rawValue),
+                    title: { FinishAndSendKey(rawValue: $0)?.displayName ?? $0 }
+                ) {
                     HStack(spacing: 4) {
                         Text("Auto Send")
                         InfoTip("Press Return while recording to stop and deliver the result. VoiceInk will then paste the result and press the selected key to send it. Choose None to disable this feature.")
@@ -162,15 +170,12 @@ struct SettingsView: View {
                     infoMessage:
                         "Default and AppleScript temporarily use the clipboard to paste transcription. When enabled, this restores your previous clipboard content after the selected delay. Both typing methods leave the clipboard unchanged."
                 ) {
-                    Picker("Restore Delay", selection: $clipboardRestoreDelay) {
-                        Text("250ms").tag(0.25)
-                        Text("500ms").tag(0.5)
-                        Text("1s").tag(1.0)
-                        Text("2s").tag(2.0)
-                        Text("3s").tag(3.0)
-                        Text("4s").tag(4.0)
-                        Text("5s").tag(5.0)
-                    }
+                    SettingsPicker(
+                        "Restore Delay",
+                        selection: $clipboardRestoreDelay,
+                        options: [0.25, 0.5, 1, 2, 3, 4, 5],
+                        title: { Self.restoreDelayTitle($0) }
+                    )
                 }
                 .disabled(!(PasteMethod(rawValue: pasteMethodRawValue)?.usesClipboard ?? true))
                 .searchAnchor(.keepClipboardContent)
@@ -183,11 +188,11 @@ struct SettingsView: View {
                 }
                 .searchAnchor(.smartPunctuation)
 
-                Picker(selection: $pasteMethodRawValue) {
-                    ForEach(PasteMethod.allCases) { method in
-                        Text(method.displayName).tag(method.rawValue)
-                    }
-                } label: {
+                SettingsPicker(
+                    selection: $pasteMethodRawValue,
+                    options: PasteMethod.allCases.map(\.rawValue),
+                    title: { PasteMethod(rawValue: $0)?.displayName ?? $0 }
+                ) {
                     HStack(spacing: 4) {
                         Text("Paste Method")
                         InfoTip(
@@ -195,7 +200,6 @@ struct SettingsView: View {
                         )
                     }
                 }
-                .pickerStyle(.menu)
                 .onChange(of: pasteMethodRawValue) { _, newValue in
                     guard let method = PasteMethod(rawValue: newValue) else {
                         pasteMethodRawValue = PasteMethod.standard.rawValue
@@ -206,24 +210,26 @@ struct SettingsView: View {
                 .searchAnchor(.pasteMethod)
             }
 
-            Section("Interface") {
-                Picker("Appearance", selection: $appAppearancePreference) {
-                    ForEach(AppAppearancePreference.allCases) { preference in
-                        Text(preference.displayName).tag(preference)
-                    }
-                }
-                .pickerStyle(.menu)
+            SettingsSection("Interface") {
+                SettingsPicker(
+                    "Appearance",
+                    selection: $appAppearancePreference,
+                    options: AppAppearancePreference.allCases,
+                    title: { $0.displayName }
+                )
                 .onChange(of: appAppearancePreference) { _, newValue in
                     newValue.apply()
                 }
                 .searchAnchor(.appearance)
 
-                Picker("Language", selection: $appLanguagePreference) {
-                    ForEach(AppLanguagePreference.availableOptions) { option in
-                        Text(option.displayName).tag(option.id)
+                SettingsPicker(
+                    "Language",
+                    selection: $appLanguagePreference,
+                    options: AppLanguagePreference.availableOptions.map(\.id),
+                    title: { id in
+                        AppLanguagePreference.availableOptions.first { $0.id == id }?.displayName ?? id
                     }
-                }
-                .pickerStyle(.menu)
+                )
                 .onChange(of: appLanguagePreference) { oldValue, newValue in
                     guard oldValue != newValue else { return }
                     let normalizedValue = AppLanguagePreference.normalizedRawValue(newValue)
@@ -236,12 +242,12 @@ struct SettingsView: View {
                 }
                 .searchAnchor(.appLanguage)
 
-                Picker("Recorder Style", selection: $recorderUIManager.recorderPanelStyle) {
-                    ForEach(RecorderPanelStyle.allCases) { style in
-                        Text(style.displayName).tag(style)
-                    }
-                }
-                .pickerStyle(.menu)
+                SettingsPicker(
+                    "Recorder Style",
+                    selection: $recorderUIManager.recorderPanelStyle,
+                    options: RecorderPanelStyle.allCases,
+                    title: { $0.displayName }
+                )
                 .searchAnchor(.recorderStyle)
 
                 Toggle(isOn: $showLiveTranscript) {
@@ -253,7 +259,7 @@ struct SettingsView: View {
                 .searchAnchor(.liveTextDisplay)
             }
 
-            Section("General") {
+            SettingsSection("General") {
                 Toggle("Hide Dock Icon", isOn: $menuBarManager.isMenuBarOnly)
                     .searchAnchor(.hideDockIcon)
 
@@ -286,20 +292,26 @@ struct SettingsView: View {
                     }
                     .searchAnchor(.showAnnouncements)
 
-                HStack {
+                LabeledContent("Software Update") {
                     Button("Check for Updates") {
                         updaterViewModel.checkForUpdates()
                     }
                     .disabled(!updaterViewModel.canCheckForUpdates)
+                }
+                .searchAnchor(.checkForUpdates)
 
-                    Button("Reset Onboarding") {
+                LabeledContent("Reset Onboarding") {
+                    Button("Reset") {
                         showResetOnboardingAlert = true
                     }
                 }
-                .searchAnchor(.checkForUpdates)
+                .searchAnchor(.resetOnboarding)
             }
 
-            Section {
+            SettingsSection(
+                "Backup",
+                footer: "Export all settings, or choose specific categories when importing a backup."
+            ) {
                 LabeledContent("Export Settings") {
                     Button("Export") {
                         Task {
@@ -338,19 +350,13 @@ struct SettingsView: View {
                     .disabled(isImportingSettings)
                 }
                 .searchAnchor(.importSettings)
-            } header: {
-                Text("Backup")
-            } footer: {
-                Text("Export all settings, or choose specific categories when importing a backup.")
             }
 
-            Section("Diagnostics") {
+            SettingsSection("Diagnostics") {
                 DiagnosticsSettingsView()
                     .searchAnchor(.diagnostics)
             }
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
         .searchScrollTarget()
         .alert("Reset Onboarding", isPresented: $showResetOnboardingAlert) {
             Button("Cancel", role: .cancel) {}
@@ -374,15 +380,21 @@ struct SettingsView: View {
         modifierFlags: []
     )
 
-    @ViewBuilder
     private func shortcutModePicker(binding: Binding<RecordingShortcutManager.Mode>) -> some View {
-        Picker("", selection: binding) {
-            ForEach(RecordingShortcutManager.Mode.allCases, id: \.self) { mode in
-                Text(mode.displayName).tag(mode)
-            }
+        SettingsMenuPicker(selection: binding, options: RecordingShortcutManager.Mode.allCases) { $0.displayName }
+    }
+
+    private static func restoreDelayTitle(_ delay: Double) -> String {
+        switch delay {
+        case 0.25: String(localized: "250ms")
+        case 0.5: String(localized: "500ms")
+        case 1: String(localized: "1s")
+        case 2: String(localized: "2s")
+        case 3: String(localized: "3s")
+        case 4: String(localized: "4s")
+        case 5: String(localized: "5s")
+        default: String(format: "%gs", delay)
         }
-        .labelsHidden()
-        .fixedSize()
     }
 }
 

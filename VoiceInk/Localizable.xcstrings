@@ -5935,6 +5935,7 @@
       }
     },
     "Add Second Shortcut" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -34344,6 +34345,9 @@
         }
       }
     },
+    "Software Update" : {
+
+    },
     "Some pending corrections cannot be reviewed within the word-pair limits. They remain queued." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -34436,6 +34440,7 @@
       }
     },
     "Sound" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {

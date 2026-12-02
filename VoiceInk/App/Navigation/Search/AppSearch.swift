@@ -203,7 +203,7 @@ enum AppSearchIndex {
             Entry(String(localized: "Show Announcements"), general, .settings, "news announcements", anchor: .showAnnouncements),
             Entry(String(localized: "Check for Updates"), general, .settings, "update version upgrade", anchor: .checkForUpdates),
             Entry(String(localized: "Automatically Check for Updates"), general, .settings, "update version upgrade automatic background", anchor: .automaticUpdates),
-            Entry(String(localized: "Reset Onboarding"), general, .settings, "introduction welcome setup", anchor: .checkForUpdates),
+            Entry(String(localized: "Reset Onboarding"), general, .settings, "introduction welcome setup", anchor: .resetOnboarding),
             Entry(String(localized: "Export Settings"), backup, .settings, "backup save export", anchor: .exportSettings),
             Entry(String(localized: "Import Settings"), backup, .settings, "backup restore import", anchor: .importSettings),
             Entry(String(localized: "Diagnostics"), String(localized: "Diagnostics"), .settings, "logs debug support report", anchor: .diagnostics),

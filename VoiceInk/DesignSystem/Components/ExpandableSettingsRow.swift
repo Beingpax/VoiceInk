@@ -54,6 +54,8 @@ struct ExpandableSettingsRow<Content: View>: View {
                     Toggle(isOn: isEnabled) {
                         labelView
                     }
+                    // A stretching toggle style keeps its switch next to the chevron.
+                    .layoutPriority(1)
                 } else {
                     labelView
                 }

@@ -26,6 +26,7 @@ struct SearchAnchor: Hashable {
     static let automaticUpdates = SearchAnchor("automaticUpdates")
     static let showAnnouncements = SearchAnchor("showAnnouncements")
     static let checkForUpdates = SearchAnchor("checkForUpdates")
+    static let resetOnboarding = SearchAnchor("resetOnboarding")
     static let exportSettings = SearchAnchor("exportSettings")
     static let importSettings = SearchAnchor("importSettings")
     static let diagnostics = SearchAnchor("diagnostics")
