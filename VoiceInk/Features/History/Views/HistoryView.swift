@@ -24,7 +24,9 @@ struct HistoryView: View {
     @State private var isViewCurrentlyVisible = false
     /// The mode name to show, or nil for every mode.
     @State private var modeFilter: String?
-    @State private var modeOptions: [HistoryModeOption] = []
+    // Seeded from the last visit so the filter row shows at once.
+    @State private var modeOptions: [HistoryModeOption] = HistoryModeOptionsCache.options ?? []
+    @State private var hasLoadedModes = HistoryModeOptionsCache.options != nil
 
     private let exportService = VoiceInkCSVExportService()
     private let pageSize = 40
@@ -125,7 +127,9 @@ struct HistoryView: View {
 
             if let options {
                 modeOptions = options
+                HistoryModeOptionsCache.options = options
             }
+            hasLoadedModes = true
         }
     }
 
@@ -137,6 +141,7 @@ struct HistoryView: View {
             !modeOptions.contains(where: { $0.name == name })
         else { return }
         modeOptions.append(HistoryModeOption(name: name, iconValue: transcription.modeEmoji, count: 1))
+        HistoryModeOptionsCache.options = modeOptions
     }
 
     private var allSelected: Bool {
@@ -267,6 +272,7 @@ struct HistoryView: View {
             hasMoreContent: hasMoreContent,
             isLoading: isLoading,
             modeOptions: modeOptions,
+            isLoadingModes: !hasLoadedModes,
             selectedMode: $modeFilter,
             hasSearchQuery: !searchText.isEmpty,
             onOpen: openDetail,
@@ -531,6 +537,11 @@ struct HistoryView: View {
             print("Error selecting all transcriptions: \(error)")
         }
     }
+}
+
+/// The History mode list from the last load, kept for the app's lifetime. Main thread only.
+private enum HistoryModeOptionsCache {
+    static var options: [HistoryModeOption]?
 }
 
 private enum HistoryPanel {

@@ -341,15 +341,14 @@ struct DashboardReliabilityTile: View {
     }
 }
 
-/// One dot per recording, filled from the bottom. When crowded, a timeline dot shows the worst
-/// of a few recordings, and counts are scaled down to the dots that fit.
+/// One dot per recording, filled from the bottom; scaled down when there are too many.
 private struct RecordingDots: View {
     typealias Outcome = DashboardHomeDetails.Reliability.Outcome
 
     enum Source {
         /// Every recording in time order.
         case timeline([Outcome])
-        /// How many of each, with no order. Problems are spread evenly rather than shown as recent.
+        /// Counts only; problems are spread evenly.
         case counts(finished: Int, enhancementFailed: Int, failed: Int)
     }
 
@@ -455,8 +454,7 @@ private struct RecordingDots: View {
 
 // MARK: - Modes
 
-/// Where the words went by mode: the leading mode, one ribbon split by share, the modes with
-/// their words, and which mode has the longest dictations.
+/// Each mode's share of the words, as a ribbon with a legend.
 struct DashboardModesTile: View {
     let modes: [InsightModeWords]
 

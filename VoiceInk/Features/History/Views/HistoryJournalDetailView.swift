@@ -1,8 +1,7 @@
 import SwiftData
 import SwiftUI
 
-/// The History detail: a sheet with a short timeline (recorded, transcribed, processed, enhanced).
-/// Only the final text shows in full; earlier versions and diffs are one click away.
+/// The History detail: a short timeline, with only the final text shown in full.
 struct HistoryJournalDetailView: View {
     let transcription: Transcription
     let onClose: () -> Void
@@ -1111,8 +1110,7 @@ struct HistoryDiffLine: Identifiable {
     let text: AttributedString
 }
 
-/// Diffs two transcript versions like a code review: line by line, then each changed run word by
-/// word. A run that was mostly rewritten shows as removed rows, then added rows.
+/// Diffs two transcript versions line by line, then each changed run word by word.
 enum HistoryTextDiff {
     /// Share of a run's words that must survive for a word-by-word diff. Short runs always get one.
     private static let editedSimilarity = 0.4

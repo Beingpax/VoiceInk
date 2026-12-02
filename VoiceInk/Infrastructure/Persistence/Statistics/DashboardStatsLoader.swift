@@ -39,8 +39,7 @@ enum DashboardStatsLoader {
         }
     }
 
-    /// Adds failed and cancelled recordings from transcripts: their times for the last seven days,
-    /// and counts for every period.
+    /// Adds failed and cancelled recordings: 7-day times and counts for every period.
     private static func withRecordingOutcomes(
         _ summary: DashboardStatsSummary,
         context: ModelContext
@@ -49,8 +48,7 @@ enum DashboardStatsLoader {
         let failed = TranscriptionStatus.failed.rawValue
         let canceled = TranscriptionStatus.canceled.rawValue
 
-        // Transcripts have no index on status, so read the few problem rows once
-        // instead of counting each period with its own table scan.
+        // One read of the few problem rows, instead of a table scan per period.
         var descriptor = FetchDescriptor<Transcription>(
             predicate: #Predicate { $0.transcriptionStatus == failed || $0.transcriptionStatus == canceled },
             sortBy: [SortDescriptor(\.timestamp)]

@@ -122,8 +122,7 @@ struct DashboardHomeDetails {
 
     // MARK: Rules
 
-    /// Reliability for the recordings in `activity`, or nil when there were none.
-    /// `sessions` and `failures` give the timeline; leave them empty to show counts alone.
+    /// Nil when there were no recordings; empty `sessions` and `failures` show counts alone.
     static func reliability(
         activity: DashboardPeriodActivity,
         failed: Int,

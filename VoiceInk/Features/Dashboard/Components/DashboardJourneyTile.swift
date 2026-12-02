@@ -104,8 +104,7 @@ private func handTilt(midX: CGFloat, width: CGFloat) -> Angle {
     return .degrees(position * HandMetrics.fanSpread / 2)
 }
 
-/// Where a card scrolled past an edge goes: into the leading deck, or under the pinned next card.
-/// `depth` is how many card-widths it has been pushed into its deck.
+/// Where a card past an edge goes: into the leading deck, or under the pinned next card.
 private struct DeckPlacement {
     var offset: CGSize = .zero
     var depth: CGFloat = 0

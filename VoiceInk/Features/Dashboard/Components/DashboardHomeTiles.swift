@@ -578,10 +578,11 @@ struct DashboardAppsTile: View {
                 DashboardHomeEmptyNote(text: "The apps you dictate into will show up here.")
                 Spacer(minLength: 0)
             } else {
-                let top = Double(max(apps.first?.words ?? 1, 1))
+                // Shares of words with a known app, so older dictations don't shrink the bars.
+                let top = max(apps.first?.share ?? 1, 0.0001)
                 VStack(spacing: 10) {
                     ForEach(apps) { app in
-                        row(app, fraction: Double(app.words) / top)
+                        row(app, fraction: app.share / top)
                     }
                 }
                 .padding(.top, 14)
@@ -634,14 +635,20 @@ struct DashboardAppsTile: View {
                     }
                 }
 
-            Text(Formatters.formattedCompactNumber(app.words))
+            Text(Self.shareText(app.share))
                 .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
                 .foregroundStyle(AppTheme.Text.secondary)
                 .lineLimit(1)
                 .frame(minWidth: 38, alignment: .trailing)
+                .help(Text("\(Formatters.formattedNumber(app.words)) words"))
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("\(app.name), \(Formatters.formattedNumber(app.words)) words"))
+        .accessibilityLabel(Text("\(app.name), \(Self.shareText(app.share)) of your words"))
+    }
+
+    /// "41%", or "<1%" so a small app never reads as zero.
+    private static func shareText(_ share: Double) -> String {
+        share > 0 && share < 0.005 ? "<" + InsightsFormat.percent(0.01) : InsightsFormat.percent(share)
     }
 }
 

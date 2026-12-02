@@ -31,8 +31,10 @@ struct DashboardHomeModel {
         let bundleID: String
         let name: String
         let words: Int
-        /// Share of all words with a known app.
+        /// Share of words with a known app; older dictations have none.
         let share: Double
+        /// Share of all the period's words, including those with no app.
+        let wordShare: Double
 
         var id: String { bundleID }
     }
@@ -208,8 +210,12 @@ struct DashboardHomeModel {
                 comment: "Dashboard story highlight for a time range, such as '10 AM and 12 PM'."
             ))
         }
+        // Name apps only when most words have one; older dictations don't.
+        let coverage = apps.first.map { $0.share > 0 ? $0.wordShare / $0.share : 0 } ?? 0
+        guard coverage >= 0.5 else { return Self.timeStory(time) }
+
         let appTokens = apps.prefix(2).map { StoryToken.app(bundleID: $0.bundleID, name: $0.name) }
-        let topShare = apps.prefix(2).reduce(0) { $0 + $1.share }
+        let topShare = apps.prefix(2).reduce(0) { $0 + $1.wordShare }
 
         switch (appTokens.count, time) {
         case (2, let time?) where topShare >= 0.5:
@@ -227,12 +233,12 @@ struct DashboardHomeModel {
                 String(localized: " Your top apps were %1$@ and %2$@.", comment: "Dashboard story. %1$@ and %2$@ are app names. Keep the leading space unless your language has no spaces between sentences."),
                 appTokens
             ) + Self.timeStory(time)
-        case (1, let time?):
+        case (1, let time?) where topShare >= 0.5:
             return Self.pieces(
                 String(localized: " Most of it went into %1$@, usually between %2$@.", comment: "Dashboard story. %1$@ is an app name, %2$@ is a time range such as '10 AM and 12 PM'. Keep the leading space unless your language has no spaces between sentences."),
                 appTokens + [time]
             )
-        case (1, nil):
+        case (1, nil) where topShare >= 0.5:
             return Self.pieces(
                 String(localized: " Most of it went into %@.", comment: "Dashboard story. %@ is an app name. Keep the leading space unless your language has no spaces between sentences."),
                 appTokens
@@ -345,11 +351,12 @@ struct DashboardHomeModel {
 
     // MARK: Rules
 
-    /// The busiest apps, each with its share of all the period's words, including untracked ones.
+    /// The busiest apps, with their share of the words whose app is known and of all words.
     static func topApps(_ activity: DashboardPeriodActivity, totalWords: Int) -> [App] {
         let apps = (activity.appUsage ?? [:]).values.filter { $0.words > 0 }
-        let total = max(apps.reduce(0) { $0 + $1.words }, totalWords)
-        guard total > 0 else { return [] }
+        let known = apps.reduce(0) { $0 + $1.words }
+        let total = max(known, totalWords)
+        guard known > 0 else { return [] }
 
         return apps
             .sorted {
@@ -358,7 +365,15 @@ struct DashboardHomeModel {
                     : $0.words > $1.words
             }
             .prefix(maximumApps)
-            .map { App(bundleID: $0.bundleID, name: $0.name, words: $0.words, share: Double($0.words) / Double(total)) }
+            .map {
+                App(
+                    bundleID: $0.bundleID,
+                    name: $0.name,
+                    words: $0.words,
+                    share: Double($0.words) / Double(known),
+                    wordShare: Double($0.words) / Double(total)
+                )
+            }
     }
 
     static func peak(_ summary: DashboardPeakHoursSummary, weekWords: Int) -> Peak? {
