@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// A setting search can land on. The view marked with `.searchAnchor(_:)` scrolls into view
-/// and flashes when its result is opened.
 struct SearchAnchor: Hashable {
     let rawValue: String
 
@@ -9,7 +7,6 @@ struct SearchAnchor: Hashable {
         self.rawValue = rawValue
     }
 
-    // Settings
     static let primaryShortcut = SearchAnchor("primaryShortcut")
     static let secondaryShortcut = SearchAnchor("secondaryShortcut")
     static let pasteLastOriginal = SearchAnchor("pasteLastOriginal")
@@ -33,7 +30,6 @@ struct SearchAnchor: Hashable {
     static let importSettings = SearchAnchor("importSettings")
     static let diagnostics = SearchAnchor("diagnostics")
 
-    // Audio
     static let microphoneMode = SearchAnchor("microphoneMode")
     static let microphone = SearchAnchor("microphone")
     static let inputChannel = SearchAnchor("inputChannel")
@@ -43,7 +39,6 @@ struct SearchAnchor: Hashable {
     static let pauseMediaWhileRecording = SearchAnchor("pauseMediaWhileRecording")
     static let resumeDelay = SearchAnchor("resumeDelay")
 
-    // AI Models › Model Settings
     static let whisperPrompt = SearchAnchor("whisperPrompt")
     static let fillerWords = SearchAnchor("fillerWords")
     static let addSpaceAfterPaste = SearchAnchor("addSpaceAfterPaste")
@@ -53,20 +48,17 @@ struct SearchAnchor: Hashable {
     static let skipShortEnhancement = SearchAnchor("skipShortEnhancement")
     static let requestTimeout = SearchAnchor("requestTimeout")
 
-    // Dictionary › Dictionary Settings
     static let quickAddToDictionary = SearchAnchor("quickAddToDictionary")
     static let autoLearnDictionary = SearchAnchor("autoLearnDictionary")
     static let aiReview = SearchAnchor("aiReview")
     static let exportDictionary = SearchAnchor("exportDictionary")
     static let importDictionary = SearchAnchor("importDictionary")
 
-    // History › History Settings
     static let quickHistoryShortcut = SearchAnchor("quickHistoryShortcut")
     static let autoDeleteTranscripts = SearchAnchor("autoDeleteTranscripts")
     static let autoDeleteAudio = SearchAnchor("autoDeleteAudio")
 }
 
-/// Asks the row for `anchor` to show itself once its page or panel is on screen.
 struct SearchHighlightRequest: Equatable {
     let anchor: SearchAnchor
     let token = UUID()
@@ -79,12 +71,10 @@ struct SearchHighlightRequest: Equatable {
 }
 
 extension View {
-    /// Marks the row a search result lands on: it is scrolled to and outlined for a moment.
     func searchAnchor(_ anchor: SearchAnchor) -> some View {
         modifier(SearchAnchorModifier(anchor: anchor))
     }
 
-    /// Lets search scroll this form or scroll view to a row further down.
     func searchScrollTarget() -> some View {
         modifier(SearchScrollTargetModifier())
     }

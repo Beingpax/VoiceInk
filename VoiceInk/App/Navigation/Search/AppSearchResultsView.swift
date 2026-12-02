@@ -1,11 +1,8 @@
 import SwiftUI
 
-/// What the content area shows while the sidebar search field has text: matching settings
-/// and features, grouped under the page they live on.
 struct AppSearchResultsView: View {
     let query: String
     let results: [AppSearchResult]
-    /// The row ↑ ↓ in the search field have moved to; Return opens it.
     let selectedIndex: Int
     let onOpen: (AppSearchResult) -> Void
 
@@ -14,7 +11,6 @@ struct AppSearchResultsView: View {
     }
 
     private struct Item: Identifiable {
-        /// Position in `results`, which is the order ↑ ↓ move through.
         let index: Int
         let result: AppSearchResult
         var id: String { result.id }
@@ -26,7 +22,6 @@ struct AppSearchResultsView: View {
         var id: ViewType { page }
     }
 
-    /// Consecutive results on the same page, which `results` already keeps together.
     private var groups: [PageGroup] {
         var groups: [PageGroup] = []
         for (index, result) in results.enumerated() {
@@ -97,7 +92,7 @@ struct AppSearchResultsView: View {
                         .id(item.result.id)
                 }
             }
-            .appGroupedCard(cornerRadius: 12)
+            .appGroupedCard()
         }
     }
 
@@ -133,7 +128,6 @@ struct AppSearchResultsView: View {
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
-    /// The title with the typed words in bold, so it's clear why it matched.
     private func highlighted(_ text: String) -> AttributedString {
         var attributed = AttributedString(text)
         for token in tokens {

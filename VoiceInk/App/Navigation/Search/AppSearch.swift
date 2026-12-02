@@ -1,39 +1,26 @@
 import SwiftUI
 
-/// Where a search result leads when opened.
 enum AppSearchDestination: Hashable {
     case page(ViewType)
-    /// The Dictionary page with its settings panel open.
     case dictionarySettings
-    /// AI Models with its Model Settings panel open on a tab.
     case modelSettings(ModelSettingsSection)
-    /// AI Models showing one part of the catalog.
     case modelCatalog(ModelCatalogScope)
-    /// History with its settings panel open.
     case historySettings
-    /// Modes with this mode's editor open.
     case mode(UUID)
-    /// AI Models with this model's or provider's panel open.
     case model(ModelCatalogFocus)
-    /// Dictionary on one of its tabs.
     case dictionaryTab(DictionarySettingsView.DictionarySection)
 }
 
-/// One setting or feature the sidebar search can find.
 struct AppSearchResult: Identifiable, Hashable {
     let id: String
     let title: String
-    /// Where it lives on its page ("Pasting", "Model Settings"); nil for the page itself.
     let section: String?
     let page: ViewType
     let destination: AppSearchDestination
-    /// The row to scroll to and outline once there, if it can be pointed at.
     let anchor: SearchAnchor?
     let score: Int
 }
 
-/// What the user has set up that search can find besides settings: modes, models and
-/// providers. Never transcripts or dictionary entries.
 struct AppSearchLibrary {
     var modes: [ModeConfig] = []
     var models: [any TranscriptionModel] = []
@@ -43,7 +30,6 @@ struct AppSearchLibrary {
 /// Searches VoiceInk's settings and features, plus the user's modes and models.
 /// History and dictionary entries are never searched here.
 enum AppSearchIndex {
-    /// Matches for `query`, grouped by page in sidebar order and best match first within a page.
     static func results(for query: String, library: AppSearchLibrary = AppSearchLibrary()) -> [AppSearchResult] {
         let tokens = tokens(in: query)
         guard !tokens.isEmpty else { return [] }
@@ -66,22 +52,18 @@ enum AppSearchIndex {
             let lhsPage = pageOrder.firstIndex(of: lhs.page) ?? .max
             let rhsPage = pageOrder.firstIndex(of: rhs.page) ?? .max
             if lhsPage != rhsPage { return lhsPage < rhsPage }
-            // The page itself first, then the strongest matches.
             if (lhs.section == nil) != (rhs.section == nil) { return lhs.section == nil }
             if lhs.score != rhs.score { return lhs.score > rhs.score }
             return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
         }
     }
 
-    /// Lower-cased, accent-free words of the query.
     static func tokens(in query: String) -> [String] {
         fold(query).split(whereSeparator: \.isWhitespace).map(String.init)
     }
 
     // MARK: Matching
 
-    /// Every token must appear in the title, section or keywords. Matches at the start of a
-    /// word in the title rank highest.
     private static func score(_ entry: Entry, tokens: [String]) -> Int? {
         let title = fold(entry.title)
         let haystack = [title, fold(entry.section ?? ""), fold(entry.keywords)].joined(separator: " ")
@@ -109,7 +91,6 @@ enum AppSearchIndex {
         let keywords: String
         let destination: AppSearchDestination
         let anchor: SearchAnchor?
-        /// Set for the user's own items, whose titles can repeat.
         let id: String?
 
         init(
@@ -131,7 +112,6 @@ enum AppSearchIndex {
         }
     }
 
-    /// The user's modes, models and providers, each pointing at where it lives.
     private static func entries(from library: AppSearchLibrary) -> [Entry] {
         var entries: [Entry] = []
 
@@ -164,7 +144,6 @@ enum AppSearchIndex {
         return entries
     }
 
-    /// Where a transcription model opens: its own panel if local or custom, else its provider's.
     private static func focus(for model: any TranscriptionModel, providers: [ProviderDescriptor]) -> ModelCatalogFocus {
         if let custom = model as? CustomCloudModel {
             return .customTranscription(custom.id)

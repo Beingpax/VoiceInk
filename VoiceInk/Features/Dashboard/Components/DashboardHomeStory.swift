@@ -152,7 +152,6 @@ private struct DashboardStoryTokenView: View {
         case .words:
             shape
                 .fill(LinearGradient(
-                    // Ends on blue with only a hint of violet, so the far edge doesn't read as purple.
                     colors: [
                         AppTheme.Dashboard.blue,
                         AppTheme.Dashboard.blue.mix(with: AppTheme.Dashboard.violet, by: 0.35),

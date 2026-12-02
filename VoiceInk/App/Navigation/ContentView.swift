@@ -20,18 +20,12 @@ final class MainWindowNavigation: ObservableObject {
 
     @Published var selectedView: ViewType = .dashboard
     @Published var dictionarySettingsRequested = false
-    /// Asks AI Models to open its Model Settings panel on this tab.
     @Published var modelSettingsRequest: ModelSettingsSection?
-    /// Asks AI Models to show only this part of the catalog.
     @Published var modelCatalogScopeRequest: ModelCatalogScope?
     @Published var historySettingsRequested = false
-    /// Asks Modes to open this mode's editor.
     @Published var modeEditRequest: UUID?
-    /// Asks AI Models to open this model's or provider's panel.
     @Published var modelFocusRequest: ModelCatalogFocus?
-    /// Asks Dictionary to show this tab.
     @Published var dictionarySectionRequest: DictionarySettingsView.DictionarySection?
-    /// The setting search wants scrolled to and outlined.
     @Published var searchHighlight: SearchHighlightRequest?
 
     private init() {}
@@ -53,8 +47,6 @@ final class MainWindowNavigation: ObservableObject {
         navigate(to: .dictionary)
     }
 
-    /// Takes the user to where a search result lives, opening its panel and tab, and
-    /// outlines the setting itself when there is one.
     func open(_ destination: AppSearchDestination, highlighting anchor: SearchAnchor?) {
         searchHighlight = anchor.map { SearchHighlightRequest(anchor: $0) }
 
@@ -85,14 +77,12 @@ final class MainWindowNavigation: ObservableObject {
     }
 }
 
-/// One item in the AI Models catalog that search can open.
 enum ModelCatalogFocus: Hashable {
     case localModel(name: String)
     case provider(key: String)
     case customTranscription(UUID)
 }
 
-/// The tabs of AI Models › Model Settings.
 enum ModelSettingsSection: Hashable {
     case transcription
     case enhancement
@@ -106,7 +96,6 @@ struct ContentView: View {
     @State private var searchText = ""
     @State private var searchFocusRequest = 0
     @State private var searchSelection = 0
-    /// Worked out once per query rather than on every redraw.
     @State private var searchResults: [AppSearchResult] = []
 
     private var searchQuery: String {
@@ -153,7 +142,6 @@ struct ContentView: View {
             }
         }
         .onChange(of: navigation.selectedView) { _, _ in
-            // Navigating from anywhere else (a reminder, the menu bar) leaves search.
             searchText = ""
         }
         .onChange(of: searchQuery) { _, query in
@@ -162,7 +150,6 @@ struct ContentView: View {
         }
     }
 
-    /// The user's modes, models and providers, as they are now.
     private var searchLibrary: AppSearchLibrary {
         AppSearchLibrary(
             modes: ModeManager.shared.configurations,
@@ -201,7 +188,6 @@ struct ContentView: View {
         .ignoresSafeArea()
     }
 
-    /// ⌘F puts the cursor in the sidebar search field from anywhere in the window.
     private var findShortcut: some View {
         Button("Search") {
             searchFocusRequest += 1

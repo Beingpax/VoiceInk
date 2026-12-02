@@ -110,7 +110,7 @@ enum AppTheme {
         static let timeTokenFill = dynamic(light: 0x0F1024, dark: 0xFFFFFF)
         static let timeTokenText = dynamic(light: 0xFFFFFF, dark: 0x0F1024)
         static let timeTokenIcon = dynamic(light: 0xD8FF5C, dark: 0x3043FF)
-        static let tileRadius: CGFloat = 20
+        static let tileRadius: CGFloat = Radius.groupedCard
 
         private static func rgb(_ hex: Int) -> Color {
             Color(nsColor: nsColor(hex))
@@ -183,6 +183,7 @@ enum AppTheme {
     enum Radius {
         static let control: CGFloat = 14
         static let card: CGFloat = 12
+        static let groupedCard: CGFloat = 20
         static let pill: CGFloat = 22
     }
 }

@@ -1,7 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Sidebar geometry, matched to Fence's sidebar.
 enum SidebarLayout {
     static let width: CGFloat = 220
     static let horizontalInset: CGFloat = 10
@@ -14,19 +13,14 @@ enum SidebarLayout {
     static let trailingRadius: CGFloat = 12
 }
 
-/// The main window's navigation: a fixed-width glass panel with its trailing corners
-/// rounded, so it reads as a card sitting in the window rather than a wall attached to it.
 struct AppSidebar: View {
     @Binding var selectedView: ViewType
     @Binding var searchText: String
-    /// Incremented to put the cursor in the search field (⌘F).
     let searchFocusRequest: Int
-    /// Rows show no selection while search results fill the page.
     let isSearching: Bool
     let onSearchSubmit: () -> Void
     let onSearchMove: (Int) -> Void
 
-    /// Whether the row list has keyboard focus, so ↑ ↓ and typing move the selection.
     @FocusState private var isNavigationFocused: Bool
     @State private var typeSelectBuffer = ""
     @State private var lastTypeSelectDate = Date.distantPast
@@ -53,15 +47,12 @@ struct AppSidebar: View {
         .overlay(alignment: .top) {
             titleBarStrip
         }
-        // Runs to the very top, under the hidden title bar; `topInset` clears the traffic lights.
         .ignoresSafeArea(.container, edges: .top)
         .onAppear {
             ViewType.assertSidebarItemsCoverAllCases()
         }
     }
 
-    /// The rows, which behave like a native source list: once clicked or tabbed into,
-    /// ↑ ↓ move the selection and typing a name jumps to it.
     private var navigation: some View {
         VStack(spacing: 0) {
             rows(ViewType.primaryItems)
@@ -81,7 +72,6 @@ struct AppSidebar: View {
             moveSelection(by: -1)
         }
         .onKeyPress(characters: .alphanumerics, phases: .down) { press in
-            // Leave ⌘F, ⌘, and other shortcuts alone.
             guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
             return typeSelect(press.characters)
         }
@@ -89,8 +79,6 @@ struct AppSidebar: View {
         .accessibilityLabel(Text("Sidebar"))
     }
 
-    /// The strip above the search field sits in the title bar, so it drags the window and a
-    /// double-click zooms or minimises it, the way the system title bar does.
     private var titleBarStrip: some View {
         Color.clear
             .frame(height: SidebarLayout.topInset)
@@ -125,7 +113,6 @@ struct AppSidebar: View {
         selectedView = viewType
     }
 
-    /// Steps through the rows in order. Stops at either end, as a source list does.
     private func moveSelection(by offset: Int) -> KeyPress.Result {
         let items = ViewType.sidebarOrder
         guard let current = items.firstIndex(of: selectedView) else { return .ignored }
@@ -136,7 +123,6 @@ struct AppSidebar: View {
         return .handled
     }
 
-    /// Typing jumps to the first row whose name starts with what was typed in the last second.
     private func typeSelect(_ characters: String) -> KeyPress.Result {
         let now = Date()
         if now.timeIntervalSince(lastTypeSelectDate) > Self.typeSelectTimeout {
@@ -171,8 +157,6 @@ struct AppSidebar: View {
 
 // MARK: - Background
 
-/// The original sidebar surface (sidebar material and its 1 pt divider), cut to a panel
-/// with rounded trailing corners.
 private struct SidebarBackground: View {
     private var shape: UnevenRoundedRectangle {
         UnevenRoundedRectangle(
@@ -228,12 +212,10 @@ extension ViewType {
         .license,
     ]
 
-    /// Every row, top to bottom: the order ↑ ↓ move through.
     static var sidebarOrder: [ViewType] {
         primaryItems + secondaryItems
     }
 
-    /// The row's name as shown, for type-to-select.
     var displayName: String {
         switch self {
         case .transcribeAudio:
@@ -250,7 +232,6 @@ extension ViewType {
         #endif
     }
 
-    /// The vivid colour of this section's icon tile.
     var sidebarTint: Color {
         switch self {
         case .dashboard: return AppTheme.Sidebar.dashboard
@@ -281,7 +262,6 @@ extension ViewType {
     }
 }
 
-/// A sidebar item: a vivid icon tile and a title, filled with the selection colour when current.
 private struct SidebarRow: View {
     let viewType: ViewType
     let isSelected: Bool
@@ -316,7 +296,6 @@ private struct SidebarRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 shape
-                    // The dashboard's electric blue, so the sidebar and page share one blue.
                     .fill(isSelected ? AppTheme.Dashboard.blue : .clear)
                     .overlay {
                         shape.strokeBorder(
@@ -335,8 +314,6 @@ private struct SidebarRow: View {
     }
 }
 
-/// A solid system-colour tile with a white symbol, the way macOS draws Settings icons.
-/// The top highlight and hairline stop it reading as a flat square of colour.
 struct SidebarIconTile: View {
     let systemName: String
     let background: Color
@@ -371,13 +348,8 @@ struct SidebarIconTile: View {
 
 // MARK: - Search field
 
-/// A search field made to sit with the rows: same corner radius, the rows' font, a bold
-/// magnifier, the ⌘F hint until it's in use, and a clear button. Typing, selection and
-/// paste are the system text field's own. ↑ ↓ move through results, Return opens one and
-/// Esc clears it.
 private struct SidebarSearchField: View {
     @Binding var text: String
-    /// Incremented to put the cursor here (⌘F).
     let focusRequest: Int
     let onSubmit: () -> Void
     let onMove: (Int) -> Void
@@ -431,7 +403,6 @@ private struct SidebarSearchField: View {
             shape.strokeBorder(borderColor, lineWidth: 1)
         }
         .overlay {
-            // The system focus ring: a soft accent halo just outside the field.
             if isFocused {
                 RoundedRectangle(cornerRadius: SidebarLayout.rowRadius + 2.5, style: .continuous)
                     .stroke(Color.accentColor.opacity(0.35), lineWidth: 3)

@@ -19,7 +19,7 @@ struct AppCardBackground: View {
 
 /// The card behind grouped lists. Use `.appGroupedCard()` so the content is clipped to match.
 struct AppGroupedCardBackground: View {
-    var cornerRadius: CGFloat = AppTheme.Radius.card
+    var cornerRadius: CGFloat = AppTheme.Radius.groupedCard
 
     var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -34,7 +34,7 @@ struct AppGroupedCardBackground: View {
 
 extension View {
     /// Clips the content to a grouped card, so row highlights keep its corners.
-    func appGroupedCard(cornerRadius: CGFloat = AppTheme.Radius.card) -> some View {
+    func appGroupedCard(cornerRadius: CGFloat = AppTheme.Radius.groupedCard) -> some View {
         clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .background(AppGroupedCardBackground(cornerRadius: cornerRadius))
     }

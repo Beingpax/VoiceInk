@@ -98,7 +98,6 @@ struct ModelManagementView: View {
         APIKeyManager.shared.hasAPIKey(forProvider: descriptor.providerKey)
     }
 
-    /// Shows the whole catalog and opens the item's panel, which also highlights its row.
     private func openCatalogItem(_ focus: ModelCatalogFocus) {
         filters = []
         switch focus {
