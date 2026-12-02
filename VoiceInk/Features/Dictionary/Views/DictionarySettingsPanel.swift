@@ -58,6 +58,7 @@ struct DictionarySettingsPanel: View {
                         ShortcutRecorder(action: .quickAddToDictionary)
                             .controlSize(.small)
                     }
+                    .searchAnchor(.quickAddToDictionary)
                 } header: {
                     Text("Shortcut")
                 }
@@ -70,18 +71,21 @@ struct DictionarySettingsPanel: View {
                             exportDictionary()
                         }
                     }
+                    .searchAnchor(.exportDictionary)
 
                     LabeledContent("Import Dictionary") {
                         Button("Import") {
                             chooseDictionaryFile()
                         }
                     }
+                    .searchAnchor(.importDictionary)
                 } header: {
                     Text("Dictionary Data")
                 }
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
+            .searchScrollTarget()
             .contentMargins(.top, 68, for: .scrollContent)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } header: {
@@ -176,6 +180,7 @@ struct DictionarySettingsPanel: View {
                         await checkAutoLearnData()
                     }
                 }
+                .searchAnchor(.autoLearnDictionary)
 
             if isAutoLearnDictionaryEnabled {
                 aiReviewSetup
@@ -184,6 +189,7 @@ struct DictionarySettingsPanel: View {
                         Text("Automatic").tag(AutoLearnSettings.AIReviewMode.automatic)
                         Text("Manual").tag(AutoLearnSettings.AIReviewMode.manual)
                     }
+                    .searchAnchor(.aiReview)
                     pendingReviewControls
                 }
                 if reviewerProvider.isEmpty {

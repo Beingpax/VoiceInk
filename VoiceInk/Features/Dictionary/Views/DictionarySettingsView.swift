@@ -59,6 +59,11 @@ struct DictionarySettingsView: View {
                 isSettingsPresented = false
             }
         }
+        .onChange(of: navigation.dictionarySectionRequest, initial: true) { _, section in
+            guard let section else { return }
+            navigation.dictionarySectionRequest = nil
+            selectedSection = section
+        }
         .onChange(of: navigation.dictionarySettingsRequested, initial: true) { _, requested in
             if requested {
                 isSettingsPresented = true

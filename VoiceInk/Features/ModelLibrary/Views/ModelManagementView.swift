@@ -7,6 +7,7 @@ struct ModelManagementView: View {
     @EnvironmentObject private var whisperModelManager: WhisperModelManager
     @EnvironmentObject private var fluidAudioModelManager: FluidAudioModelManager
     @EnvironmentObject private var transcriptionModelManager: TranscriptionModelManager
+    @EnvironmentObject private var navigation: MainWindowNavigation
     @ObservedObject private var transcribeCppModelManager = TranscribeCppModelManager.shared
     @ObservedObject private var voiceInkRefineService = VoiceInkRefineService.shared
     @ObservedObject private var warmupCoordinator = WhisperModelWarmupCoordinator.shared
@@ -97,6 +98,24 @@ struct ModelManagementView: View {
         APIKeyManager.shared.hasAPIKey(forProvider: descriptor.providerKey)
     }
 
+    /// Shows the whole catalog and opens the item's panel, which also highlights its row.
+    private func openCatalogItem(_ focus: ModelCatalogFocus) {
+        filters = []
+        switch focus {
+        case .localModel(let name):
+            showsAllLocalModels = true
+            activePanel = .localModel(name: name)
+        case .provider(let key):
+            if let descriptor = ProviderDescriptor.catalog.first(where: { $0.providerKey == key }) {
+                activePanel = .cloudProvider(descriptor)
+            }
+        case .customTranscription(let id):
+            if let model = CustomCloudModelManager.shared.customModels.first(where: { $0.id == id }) {
+                activePanel = .customTranscriptionModel(model)
+            }
+        }
+    }
+
     // MARK: - Body
 
     var body: some View {
@@ -145,6 +164,23 @@ struct ModelManagementView: View {
             )
         ) {
             panelContent
+        }
+        // Search opens the settings panel; the panel picks the tab and clears the request.
+        .onChange(of: navigation.modelSettingsRequest, initial: true) { _, request in
+            if request != nil, activePanel?.isSettings != true {
+                activePanel = .settings
+            }
+        }
+        .onChange(of: navigation.modelFocusRequest, initial: true) { _, focus in
+            guard let focus else { return }
+            navigation.modelFocusRequest = nil
+            openCatalogItem(focus)
+        }
+        .onChange(of: navigation.modelCatalogScopeRequest, initial: true) { _, scope in
+            guard let scope else { return }
+            navigation.modelCatalogScopeRequest = nil
+            activePanel = nil
+            filters = [scope]
         }
         .alert(
             pendingDeletion?.title ?? "",

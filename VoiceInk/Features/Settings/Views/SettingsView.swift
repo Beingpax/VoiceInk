@@ -48,6 +48,7 @@ struct SettingsView: View {
                         .controlSize(.small)
                     }
                 }
+                .searchAnchor(.primaryShortcut)
 
                 if recordingShortcutManager.secondaryRecordingShortcut != .none {
                     LabeledContent("Secondary Shortcut") {
@@ -68,12 +69,14 @@ struct SettingsView: View {
                             .buttonStyle(.plain)
                         }
                     }
+                    .searchAnchor(.secondaryShortcut)
                 }
 
                 if recordingShortcutManager.secondaryRecordingShortcut == .none {
                     Button("Add Second Shortcut") {
                         withAnimation { recordingShortcutManager.secondaryRecordingShortcut = .custom }
                     }
+                    .searchAnchor(.secondaryShortcut)
                 }
 
             } header: {
@@ -90,6 +93,7 @@ struct SettingsView: View {
                     }
                     .controlSize(.small)
                 }
+                .searchAnchor(.pasteLastOriginal)
 
                 LabeledContent("Paste Last Transcription (Enhanced)") {
                     ShortcutRecorder(action: .pasteLastEnhancement) {
@@ -97,6 +101,7 @@ struct SettingsView: View {
                     }
                     .controlSize(.small)
                 }
+                .searchAnchor(.pasteLastEnhanced)
 
                 LabeledContent("Retry Last Transcription") {
                     ShortcutRecorder(action: .retryLastTranscription) {
@@ -104,6 +109,7 @@ struct SettingsView: View {
                     }
                     .controlSize(.small)
                 }
+                .searchAnchor(.retryLastTranscription)
 
                 LabeledContent {
                     HStack(spacing: 8) {
@@ -132,6 +138,7 @@ struct SettingsView: View {
                         )
                     }
                 }
+                .searchAnchor(.cancelRecording)
 
             }
 
@@ -146,6 +153,7 @@ struct SettingsView: View {
                         InfoTip("Press Return while recording to stop and deliver the result. VoiceInk will then paste the result and press the selected key to send it. Choose None to disable this feature.")
                     }
                 }
+                .searchAnchor(.autoSend)
 
                 ExpandableSettingsRow(
                     isExpanded: $isRestoreClipboardExpanded,
@@ -165,6 +173,7 @@ struct SettingsView: View {
                     }
                 }
                 .disabled(!(PasteMethod(rawValue: pasteMethodRawValue)?.usesClipboard ?? true))
+                .searchAnchor(.keepClipboardContent)
 
                 Toggle(isOn: $smartPunctuationEnabled) {
                     HStack(spacing: 4) {
@@ -172,6 +181,7 @@ struct SettingsView: View {
                         InfoTip(LocalizedStringKey("Adjust capitalization, punctuation, and spacing to fit the surrounding text when pasting. If context is unavailable, your text is pasted unchanged."))
                     }
                 }
+                .searchAnchor(.smartPunctuation)
 
                 Picker(selection: $pasteMethodRawValue) {
                     ForEach(PasteMethod.allCases) { method in
@@ -193,6 +203,7 @@ struct SettingsView: View {
                     }
                     PasteMethod.setCurrent(method)
                 }
+                .searchAnchor(.pasteMethod)
             }
 
             Section("Interface") {
@@ -205,6 +216,7 @@ struct SettingsView: View {
                 .onChange(of: appAppearancePreference) { _, newValue in
                     newValue.apply()
                 }
+                .searchAnchor(.appearance)
 
                 Picker("Language", selection: $appLanguagePreference) {
                     ForEach(AppLanguagePreference.availableOptions) { option in
@@ -222,6 +234,7 @@ struct SettingsView: View {
                     AppLanguagePreference.apply(rawValue: normalizedValue)
                     showLanguageRestartAlert = true
                 }
+                .searchAnchor(.appLanguage)
 
                 Picker("Recorder Style", selection: $recorderUIManager.recorderPanelStyle) {
                     ForEach(RecorderPanelStyle.allCases) { style in
@@ -229,6 +242,7 @@ struct SettingsView: View {
                     }
                 }
                 .pickerStyle(.menu)
+                .searchAnchor(.recorderStyle)
 
                 Toggle(isOn: $showLiveTranscript) {
                     HStack(spacing: 4) {
@@ -236,10 +250,12 @@ struct SettingsView: View {
                         InfoTip("Shows live text while recording with realtime models.")
                     }
                 }
+                .searchAnchor(.liveTextDisplay)
             }
 
             Section("General") {
                 Toggle("Hide Dock Icon", isOn: $menuBarManager.isMenuBarOnly)
+                    .searchAnchor(.hideDockIcon)
 
                 Toggle(
                     String(localized: "Launch at Login"),
@@ -249,6 +265,7 @@ struct SettingsView: View {
                     )
                 )
                 .disabled(launchAtLoginManager.isUpdating)
+                .searchAnchor(.launchAtLogin)
 
                 Toggle(
                     "Automatically Check for Updates",
@@ -257,6 +274,7 @@ struct SettingsView: View {
                         set: { updaterViewModel.setAutomaticallyChecksForUpdates($0) }
                     ))
                     .help("Checks for updates in the background while VoiceInk is running.")
+                    .searchAnchor(.automaticUpdates)
 
                 Toggle("Show Announcements", isOn: $enableAnnouncements)
                     .onChange(of: enableAnnouncements) { _, newValue in
@@ -266,6 +284,7 @@ struct SettingsView: View {
                             AnnouncementsService.shared.stop()
                         }
                     }
+                    .searchAnchor(.showAnnouncements)
 
                 HStack {
                     Button("Check for Updates") {
@@ -277,6 +296,7 @@ struct SettingsView: View {
                         showResetOnboardingAlert = true
                     }
                 }
+                .searchAnchor(.checkForUpdates)
             }
 
             Section {
@@ -295,6 +315,7 @@ struct SettingsView: View {
                         }
                     }
                 }
+                .searchAnchor(.exportSettings)
 
                 LabeledContent("Import Settings") {
                     Button("Import") {
@@ -316,6 +337,7 @@ struct SettingsView: View {
                     }
                     .disabled(isImportingSettings)
                 }
+                .searchAnchor(.importSettings)
             } header: {
                 Text("Backup")
             } footer: {
@@ -324,10 +346,12 @@ struct SettingsView: View {
 
             Section("Diagnostics") {
                 DiagnosticsSettingsView()
+                    .searchAnchor(.diagnostics)
             }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
+        .searchScrollTarget()
         .alert("Reset Onboarding", isPresented: $showResetOnboardingAlert) {
             Button("Cancel", role: .cancel) {}
             Button("Reset", role: .destructive) {

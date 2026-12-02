@@ -57,6 +57,7 @@ struct ModeView: View {
     @EnvironmentObject private var enhancementService: AIEnhancementService
     @EnvironmentObject private var aiService: AIService
     @EnvironmentObject private var transcriptionModelManager: TranscriptionModelManager
+    @EnvironmentObject private var navigation: MainWindowNavigation
     @State private var activePanel: PanelType?
     @State private var panelID = UUID()
 
@@ -173,6 +174,13 @@ struct ModeView: View {
                 ModeSettingsPanelView(modeManager: modeManager, onDismiss: closePanel)
             case nil:
                 EmptyView()
+            }
+        }
+        .onChange(of: navigation.modeEditRequest, initial: true) { _, id in
+            guard let id else { return }
+            navigation.modeEditRequest = nil
+            if let config = modeManager.configurations.first(where: { $0.id == id }) {
+                openPanel(mode: .edit(config))
             }
         }
         .onAppear {

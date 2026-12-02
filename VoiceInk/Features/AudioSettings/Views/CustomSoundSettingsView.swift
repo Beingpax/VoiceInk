@@ -18,10 +18,12 @@ struct CustomSoundSettingsView: View {
             LabeledContent("Start Sound") {
                 soundControls(for: .start)
             }
+            .searchAnchor(.startSound)
 
             LabeledContent("Stop Sound") {
                 soundControls(for: .stop)
             }
+            .searchAnchor(.stopSound)
         }
         .alert(alertTitle, isPresented: $showingAlert) {
             Button("OK", role: .cancel) {}
@@ -148,6 +150,7 @@ struct CustomSoundSettingsView: View {
 
 #Preview {
     CustomSoundSettingsView()
+        .environmentObject(MainWindowNavigation.shared)
         .frame(width: 400)
         .padding()
 }

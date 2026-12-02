@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ModelSettingsPanel: View {
+    @EnvironmentObject private var navigation: MainWindowNavigation
     @State private var selectedTab: ModelSettingsTab = .transcription
 
     var body: some View {
@@ -15,6 +16,11 @@ struct ModelSettingsPanel: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onChange(of: navigation.modelSettingsRequest, initial: true) { _, request in
+            guard let request else { return }
+            navigation.modelSettingsRequest = nil
+            selectedTab = request == .enhancement ? .enhancement : .transcription
+        }
     }
 }
 
@@ -83,6 +89,7 @@ private struct TranscriptionModelSettingsView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
+        .searchScrollTarget()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -158,6 +165,7 @@ private struct WhisperPromptSettingsSection: View {
                 }
             }
             .padding(.vertical, 2)
+            .searchAnchor(.whisperPrompt)
         } header: {
             HStack(spacing: 4) {
                 Text("Whisper Prompt")
@@ -222,6 +230,7 @@ private struct EnhancementModelSettingsView: View {
                     }
                 }
                 .toggleStyle(.switch)
+                .searchAnchor(.skipShortEnhancement)
             } header: {
                 Text("Enhancement Settings")
             }
@@ -233,6 +242,7 @@ private struct EnhancementModelSettingsView: View {
                     }
                 }
                 .pickerStyle(.menu)
+                .searchAnchor(.requestTimeout)
 
                 Picker("On timeout", selection: $retryOnTimeout) {
                     Text("Fail immediately").tag(false)
@@ -250,6 +260,7 @@ private struct EnhancementModelSettingsView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
+        .searchScrollTarget()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -270,6 +281,7 @@ private struct AdvancedModelSettingsSection: View {
                 }
             }
             .toggleStyle(.switch)
+            .searchAnchor(.addSpaceAfterPaste)
 
             Toggle(isOn: $isVADEnabled) {
                 HStack(spacing: 4) {
@@ -278,6 +290,7 @@ private struct AdvancedModelSettingsSection: View {
                 }
             }
             .toggleStyle(.switch)
+            .searchAnchor(.voiceActivityDetection)
 
             Toggle(isOn: $prewarmModelOnWake) {
                 HStack(spacing: 4) {
@@ -288,6 +301,7 @@ private struct AdvancedModelSettingsSection: View {
                 }
             }
             .toggleStyle(.switch)
+            .searchAnchor(.prewarmModel)
 
             Picker(selection: $cloudTimeout) {
                 Text("10 seconds").tag(10)
@@ -307,6 +321,7 @@ private struct AdvancedModelSettingsSection: View {
                 }
             }
             .pickerStyle(.menu)
+            .searchAnchor(.cloudTimeout)
         } header: {
             Text("Advanced")
         }

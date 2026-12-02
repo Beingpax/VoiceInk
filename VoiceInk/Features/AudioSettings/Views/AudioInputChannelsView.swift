@@ -53,6 +53,7 @@ struct AudioInputChannelsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .searchAnchor(.inputChannel)
         }
     }
 

@@ -28,6 +28,7 @@ struct HistorySettingsPanel: View {
                         ShortcutRecorder(action: .openQuickHistory)
                             .controlSize(.small)
                     }
+                    .searchAnchor(.quickHistoryShortcut)
                 } header: {
                     sectionHeader(
                         "Quick History",
@@ -38,6 +39,7 @@ struct HistorySettingsPanel: View {
 
                 Section {
                     Toggle("Auto-delete Transcript History", isOn: $isTranscriptionCleanupEnabled)
+                        .searchAnchor(.autoDeleteTranscripts)
 
                     if isTranscriptionCleanupEnabled {
                         Picker("Delete After", selection: $transcriptionRetentionMinutes) {
@@ -68,6 +70,7 @@ struct HistorySettingsPanel: View {
                 if !isTranscriptionCleanupEnabled {
                     Section {
                         Toggle("Auto-delete Audio Files", isOn: $isAudioCleanupEnabled)
+                            .searchAnchor(.autoDeleteAudio)
 
                         if isAudioCleanupEnabled {
                             Picker("Keep Audio For", selection: $audioRetentionPeriod) {
@@ -95,6 +98,7 @@ struct HistorySettingsPanel: View {
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
+            .searchScrollTarget()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .alert("Transcript Cleanup", isPresented: $showTranscriptCleanupResult) {

@@ -33,20 +33,24 @@ struct AudioSetupView: View {
 
             Section {
                 Toggle("Mute Audio While Recording", isOn: $mediaController.isSystemMuteEnabled)
+                    .searchAnchor(.muteAudioWhileRecording)
 
                 Toggle("Pause Media While Recording", isOn: $playbackController.isPauseMediaEnabled)
+                    .searchAnchor(.pauseMediaWhileRecording)
 
                 LabeledContent("Resume Delay") {
                     resumeDelayMenu
                         .disabled(!canEditResumeDelay)
                 }
                 .foregroundStyle(canEditResumeDelay ? .primary : .secondary)
+                .searchAnchor(.resumeDelay)
             } header: {
                 Text("Recording Behavior")
             }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
+        .searchScrollTarget()
         .onAppear {
             if !usesPriorityOrder {
                 microphoneSourceBeforePriorityOrder = currentMicrophoneSource
@@ -61,6 +65,7 @@ struct AudioSetupView: View {
             Text("Priority Order").tag(InputRoute.priorityOrder)
         }
         .pickerStyle(.menu)
+        .searchAnchor(.microphoneMode)
 
         if !usesPriorityOrder {
             Picker("Microphone", selection: microphoneSourceSelection) {
@@ -71,6 +76,7 @@ struct AudioSetupView: View {
                 }
             }
             .pickerStyle(.menu)
+            .searchAnchor(.microphone)
 
             if let deviceID = audioDeviceManager.resolveCurrentRecordingDevice().deviceID {
                 AudioInputChannelsView(deviceID: deviceID)

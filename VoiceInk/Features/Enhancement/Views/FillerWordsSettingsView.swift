@@ -77,6 +77,7 @@ struct FillerWordsSettingsSection: View {
                     addWordPopover
                 }
             }
+            .searchAnchor(.fillerWords)
         }
     }
 

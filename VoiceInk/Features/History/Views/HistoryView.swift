@@ -9,6 +9,7 @@ struct HistoryView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @EnvironmentObject private var navigation: MainWindowNavigation
     @State private var searchText = ""
     @State private var detailTranscription: Transcription?
     @FocusState private var isSearchFocused: Bool
@@ -230,6 +231,12 @@ struct HistoryView: View {
         }
         .onDisappear {
             isViewCurrentlyVisible = false
+        }
+        .onChange(of: navigation.historySettingsRequested, initial: true) { _, requested in
+            guard requested else { return }
+            navigation.historySettingsRequested = false
+            detailTranscription = nil
+            activePanel = .settings
         }
         .onChange(of: searchText) { _, _ in
             Task {
