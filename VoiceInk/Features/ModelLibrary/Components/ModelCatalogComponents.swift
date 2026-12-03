@@ -59,10 +59,24 @@ enum ModelCatalogRowLeading {
     case provider(ProviderDescriptor)
 }
 
+/// The seal shown next to a model we recommend.
+struct RecommendedModelSeal: View {
+    var size: CGFloat = 12
+
+    var body: some View {
+        Image(systemName: "checkmark.seal.fill")
+            .font(.system(size: size, weight: .semibold))
+            .foregroundStyle(AppTheme.Dashboard.blue)
+            .help("Recommended")
+            .accessibilityLabel(Text("Recommended"))
+    }
+}
+
 struct ModelCatalogRow<Status: View>: View {
     let leading: ModelCatalogRowLeading
     let title: String
     let subtitle: String
+    var isRecommended = false
     var size: String?
     let isSelected: Bool
     let onOpen: () -> Void
@@ -76,10 +90,16 @@ struct ModelCatalogRow<Status: View>: View {
                 ModelCatalogLeadingTile(leading: leading, size: ModelCatalogLayout.tileSize)
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: title)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(AppTheme.Text.primary)
-                        .lineLimit(1)
+                    HStack(spacing: 6) {
+                        Text(verbatim: title)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(AppTheme.Text.primary)
+                            .lineLimit(1)
+
+                        if isRecommended {
+                            RecommendedModelSeal()
+                        }
+                    }
 
                     Text(verbatim: subtitle)
                         .font(.system(size: 11.5))
@@ -106,8 +126,13 @@ struct ModelCatalogRow<Status: View>: View {
         .onTapGesture(perform: onOpen)
         .onHover { isHovered = $0 }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityLabel(accessibilityTitle)
         .accessibilityAction(named: Text("Show Details"), onOpen)
+    }
+
+    private var accessibilityTitle: Text {
+        guard isRecommended else { return Text(verbatim: title) }
+        return Text(verbatim: "\(title), ") + Text("Recommended")
     }
 
     private var rowBackground: Color {

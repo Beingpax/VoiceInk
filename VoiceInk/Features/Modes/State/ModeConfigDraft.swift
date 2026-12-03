@@ -99,7 +99,7 @@ struct ModeConfigDraft {
         }
 
         if provider == .voiceInkRefine {
-            selectedAIModel = provider.defaultModel
+            selectedAIModel = VoiceInkRefineService.resolvedModelName(selectedAIModel)
             return
         }
 

@@ -180,7 +180,7 @@ struct ModeCatalogRow: View {
 
         if config.isAIEnhancementEnabled {
             if config.selectedAIProvider == AIProvider.voiceInkRefine.rawValue {
-                parts.append(VoiceInkRefineService.providerName)
+                parts.append(VoiceInkRefineService.resolvedModelName(config.selectedAIModel))
             } else {
                 parts.append(selectedPrompt?.title ?? String(localized: "AI"))
             }

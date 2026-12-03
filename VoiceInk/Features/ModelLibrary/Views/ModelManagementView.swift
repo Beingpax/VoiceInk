@@ -9,7 +9,9 @@ struct ModelManagementView: View {
     @EnvironmentObject private var transcriptionModelManager: TranscriptionModelManager
     @EnvironmentObject private var navigation: MainWindowNavigation
     @ObservedObject private var transcribeCppModelManager = TranscribeCppModelManager.shared
-    @ObservedObject private var voiceInkRefineService = VoiceInkRefineService.shared
+    // Observed so either Refine model's download progress redraws the catalog.
+    @ObservedObject private var refineMini = VoiceInkRefineService.mini
+    @ObservedObject private var refineV1 = VoiceInkRefineService.v1
     @ObservedObject private var warmupCoordinator = WhisperModelWarmupCoordinator.shared
     @StateObject private var customModelManager = CustomCloudModelManager.shared
     @StateObject private var customAIProviderManager = CustomAIProviderManager.shared
@@ -26,7 +28,7 @@ struct ModelManagementView: View {
     private enum ModelManagementPanel {
         case settings
         case localModel(name: String)
-        case refine
+        case refine(VoiceInkRefineModel)
         case ollama
         case localCLI
         case cloudProvider(ProviderDescriptor)
@@ -38,7 +40,7 @@ struct ModelManagementView: View {
             switch self {
             case .settings: return nil
             case .localModel(let name): return ModelCatalogItem.localModelID(named: name)
-            case .refine: return ModelCatalogItem.refine.id
+            case .refine(let model): return ModelCatalogItem.refine(model).id
             case .ollama: return ModelCatalogItem.ollama.id
             case .localCLI: return ModelCatalogItem.localCLI.id
             case .cloudProvider(let descriptor): return ModelCatalogItem.provider(descriptor).id
@@ -66,7 +68,6 @@ struct ModelManagementView: View {
             whisperModelManager: whisperModelManager,
             fluidAudioModelManager: fluidAudioModelManager,
             transcribeCppModelManager: transcribeCppModelManager,
-            refineService: voiceInkRefineService,
             warmupCoordinator: warmupCoordinator
         )
     }
@@ -403,8 +404,8 @@ struct ModelManagementView: View {
         switch item {
         case .localModel(let model):
             localModelRow(model, isSelected: isSelected)
-        case .refine:
-            refineRow(isSelected: isSelected)
+        case .refine(let model):
+            refineRow(model, isSelected: isSelected)
         case .ollama:
             ollamaRow(isSelected: isSelected)
         case .localCLI:
@@ -451,6 +452,7 @@ struct ModelManagementView: View {
             leading: .icon(family.icon),
             title: model.displayName,
             subtitle: "\(family.publisher) · \(model.catalogLanguageLabel)",
+            isRecommended: RecommendedLocalModels.sealed.contains(model.name),
             size: specs.sizeText,
             isSelected: isSelected,
             onOpen: { activePanel = .localModel(name: model.name) }
@@ -463,19 +465,24 @@ struct ModelManagementView: View {
         }
     }
 
-    private func refineRow(isSelected: Bool) -> some View {
-        ModelCatalogRow(
+    private func refineRow(_ model: VoiceInkRefineModel, isSelected: Bool) -> some View {
+        let service = VoiceInkRefineService.service(for: model)
+
+        return ModelCatalogRow(
             leading: .icon(.appIcon),
-            title: VoiceInkRefineService.modelName,
-            subtitle: String(localized: "VoiceInk · Cleans up transcripts on this Mac"),
-            size: LocalModelSpecs.refine.sizeText,
+            title: model.displayName,
+            subtitle: model.isRecommended
+                ? String(localized: "VoiceInk · Cleans up transcripts on this Mac")
+                : String(localized: "VoiceInk · Replaced by Refine Mini"),
+            isRecommended: model.isRecommended,
+            size: LocalModelSpecs.refine(model).sizeText,
             isSelected: isSelected,
-            onOpen: { activePanel = .refine }
+            onOpen: { activePanel = .refine(model) }
         ) {
             localStatus(
-                controller.refineState,
-                download: { voiceInkRefineService.startDownload() },
-                cancel: { voiceInkRefineService.cancelDownload() }
+                controller.refineState(for: model),
+                download: { service.startDownload() },
+                cancel: { service.cancelDownload() }
             )
         }
     }
@@ -604,15 +611,16 @@ struct ModelManagementView: View {
                 if case .downloading = controller.state(for: $0) { return true }
                 return false
             }.count
-        let refineInstalled = controller.refineState.isDownloaded
+        let installedRefine = VoiceInkRefineModel.allCases.filter { controller.refineState(for: $0).isDownloaded }
         var segments = installed.map { model in
             (id: model.name, megabytes: controller.specs(for: model).sizeInMB ?? 0, hue: LocalModelFamily(model: model).hue)
         }
-        if refineInstalled {
-            segments.append((id: "refine", megabytes: LocalModelSpecs.refine.sizeInMB ?? 0, hue: LocalModelFamily.refine.hue))
+        for model in installedRefine {
+            segments.append(
+                (id: model.id, megabytes: LocalModelSpecs.refine(model).sizeInMB ?? 0, hue: LocalModelFamily.refine.hue))
         }
         let totalMegabytes = segments.reduce(0) { $0 + $1.megabytes }
-        let downloadedCount = installed.count + (refineInstalled ? 1 : 0)
+        let downloadedCount = installed.count + installedRefine.count
         let connectedCount = ProviderDescriptor.catalog.filter(isConnected).count
 
         return HStack(spacing: 16) {
@@ -676,13 +684,14 @@ struct ModelManagementView: View {
                 )
                 .id(name)
             }
-        case .refine:
+        case .refine(let model):
             LocalModelDetailPanel(
-                subject: .refine,
+                subject: .refine(model),
                 controller: controller,
-                onDelete: confirmDeleteRefine,
+                onDelete: { confirmDeleteRefine(model) },
                 onClose: closePanel
             )
+            .id(model.id)
         case .ollama:
             OllamaDetailPanel(onClose: closePanel)
                 .environmentObject(aiService)
@@ -776,12 +785,12 @@ struct ModelManagementView: View {
         )
     }
 
-    private func confirmDeleteRefine() {
+    private func confirmDeleteRefine(_ model: VoiceInkRefineModel) {
         pendingDeletion = PendingDeletion(
-            title: String(format: String(localized: "Delete %@?"), VoiceInkRefineService.modelName),
+            title: String(format: String(localized: "Delete %@?"), model.displayName),
             message: String(localized: "This removes the model from your Mac. You can download it again anytime."),
             action: {
-                Task { await voiceInkRefineService.deleteModel() }
+                Task { await VoiceInkRefineService.service(for: model).deleteModel() }
             }
         )
     }

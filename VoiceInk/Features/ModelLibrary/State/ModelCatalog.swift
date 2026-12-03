@@ -28,7 +28,7 @@ enum ModelCatalogScope: String, CaseIterable, Identifiable {
 
 enum ModelCatalogItem: Identifiable {
     case localModel(any TranscriptionModel)
-    case refine
+    case refine(VoiceInkRefineModel)
     case ollama
     case localCLI
     case provider(ProviderDescriptor)
@@ -42,7 +42,7 @@ enum ModelCatalogItem: Identifiable {
     var id: String {
         switch self {
         case .localModel(let model): return Self.localModelID(named: model.name)
-        case .refine: return "refine"
+        case .refine(let model): return "refine:\(model.id)"
         case .ollama: return "ollama"
         case .localCLI: return "local-cli"
         case .provider(let descriptor): return "provider:\(descriptor.id)"
@@ -110,6 +110,9 @@ enum RecommendedLocalModels {
     ]
 
     static let names = Set(orderedNames)
+
+    /// The local transcription models that get the recommended seal.
+    static let sealed: Set<String> = ["parakeet-ultra"]
 
     static func sortedFirst(_ items: [ModelCatalogItem]) -> [ModelCatalogItem] {
         func rank(_ item: ModelCatalogItem) -> Int {
@@ -235,12 +238,12 @@ struct LocalModelSpecs {
         self.ramInGB = ramInGB
     }
 
-    static var refine: LocalModelSpecs {
-        let bytes = VoiceInkRefineModelDownloader.totalBytes
+    static func refine(_ model: VoiceInkRefineModel) -> LocalModelSpecs {
+        let bytes = model.totalBytes
         return LocalModelSpecs(
             sizeText: ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file),
             sizeInMB: Double(bytes) / 1_000_000,
-            ramInGB: nil
+            ramInGB: model.peakMemoryGB
         )
     }
 
@@ -293,7 +296,6 @@ struct LocalModelController {
     let whisperModelManager: WhisperModelManager
     let fluidAudioModelManager: FluidAudioModelManager
     let transcribeCppModelManager: TranscribeCppModelManager
-    let refineService: VoiceInkRefineService
     let warmupCoordinator: WhisperModelWarmupCoordinator
 
     func state(for model: any TranscriptionModel) -> LocalModelInstallState {
@@ -329,7 +331,8 @@ struct LocalModelController {
         }
     }
 
-    var refineState: LocalModelInstallState {
+    func refineState(for model: VoiceInkRefineModel) -> LocalModelInstallState {
+        let refineService = VoiceInkRefineService.service(for: model)
         guard refineService.availability == .available else {
             return .unavailable(refineService.unavailableDescription ?? "")
         }
@@ -405,8 +408,8 @@ struct LocalModelController {
         }
     }
 
-    func showRefineInFinder() {
-        if let url = refineService.downloadedModelURL {
+    func showRefineInFinder(_ model: VoiceInkRefineModel) {
+        if let url = VoiceInkRefineService.service(for: model).downloadedModelURL {
             NSWorkspace.shared.selectFile(url.path, inFileViewerRootedAtPath: "")
         }
     }
@@ -429,7 +432,9 @@ struct ModelCatalogBuilder {
             ModelCatalogSection(
                 id: ModelCatalogSection.localTranscriptionID, title: "Local Transcription",
                 items: localModels.map(ModelCatalogItem.localModel)),
-            ModelCatalogSection(id: "local-enhancement", title: "Local Enhancement", items: [.refine, .ollama, .localCLI]),
+            ModelCatalogSection(
+                id: "local-enhancement", title: "Local Enhancement",
+                items: VoiceInkRefineModel.allCases.map(ModelCatalogItem.refine) + [.ollama, .localCLI]),
             ModelCatalogSection(id: "cloud", title: "Cloud Providers", items: providers.map(ModelCatalogItem.provider)),
             ModelCatalogSection(
                 id: "custom-transcription", title: "Custom Transcription",
@@ -533,8 +538,8 @@ struct ModelCatalogBuilder {
             if let size = specs.sizeText { parts.append(size) }
             if model is ImportedWhisperModel { parts.append(String(localized: "imported whisper custom")) }
             return parts.joined(separator: " ")
-        case .refine:
-            return [VoiceInkRefineService.modelName, "VoiceInk", localTerms, enhancementTerms].joined(separator: " ")
+        case .refine(let model):
+            return [model.displayName, "VoiceInk", localTerms, enhancementTerms].joined(separator: " ")
         case .ollama:
             return (["Ollama", String(localized: "local server"), enhancementTerms] + enhancementModels(.ollama))
                 .joined(separator: " ")

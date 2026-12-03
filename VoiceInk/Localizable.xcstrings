@@ -231,6 +231,202 @@
         }
       }
     },
+    "%@ is not downloaded." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurde nicht heruntergeladen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas téléchargé."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@がダウンロードされていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未下载 %@。"
+          }
+        }
+      }
+    },
+    "%@ requires an Apple silicon Mac with at least %lld GB of memory." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ erfordert einen Mac mit Apple-Chip und mindestens %lld GB Arbeitsspeicher."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nécessite un Mac Apple Silicon avec au moins %lld Go de mémoire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を使うには、メモリ%lldGB以上のAppleシリコン搭載Macが必要です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 需要配备 Apple 芯片且内存至少为 %lld GB 的 Mac。"
+          }
+        }
+      }
+    },
+    "Available on Apple silicon Macs with at least %lld GB of memory." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verfügbar auf Macs mit Apple-Chip und mindestens %lld GB Arbeitsspeicher."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible sur les Mac Apple Silicon avec au moins %lld Go de mémoire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appleシリコン搭載でメモリ%lldGB以上のMacで使用できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于配备 Apple 芯片且内存至少为 %lld GB 的 Mac。"
+          }
+        }
+      }
+    },
+    "Base model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basismodell"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modèle de base"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ベースモデル"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基础模型"
+          }
+        }
+      }
+    },
+    "Requires at least %lld GB of memory." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfordert mindestens %lld GB Arbeitsspeicher."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nécessite au moins %lld Go de mémoire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld GB 以上のメモリが必要です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要至少 %lld GB 内存。"
+          }
+        }
+      }
+    },
+    "Use VoiceInk Refine Mini instead. It's twice as fast and uses half the memory." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutze stattdessen VoiceInk Refine Mini. Es ist doppelt so schnell und braucht nur halb so viel Arbeitsspeicher."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez plutôt VoiceInk Refine Mini. Il est deux fois plus rapide et utilise moitié moins de mémoire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "代わりにVoiceInk Refine Miniを使ってください。2倍高速で、メモリ使用量は半分です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请改用 VoiceInk Refine Mini。它速度快一倍，内存占用只有一半。"
+          }
+        }
+      }
+    },
+    "VoiceInk · Replaced by Refine Mini" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk · Ersetzt durch Refine Mini"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk · Remplacé par Refine Mini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk · Refine Miniに置き換えられました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk · 已由 Refine Mini 取代"
+          }
+        }
+      }
+    },
     "· %lld done" : {
       "comment" : "A label that indicates the number of files that have been successfully transcribed.",
       "isCommentAutoGenerated" : true,
@@ -8636,34 +8832,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可用麦克风"
-          }
-        }
-      }
-    },
-    "Available on Apple silicon Macs with at least 16 GB of memory." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verfügbar auf Macs mit Apple-Chip und mindestens 16 GB Arbeitsspeicher."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disponible sur les Mac Apple Silicon avec au moins 16 Go de mémoire."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appleシリコン搭載でメモリ16GB以上のMacで使用できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "适用于配备 Apple 芯片且内存至少为 16 GB 的 Mac。"
           }
         }
       }
@@ -30305,34 +30473,6 @@
         }
       }
     },
-    "Requires at least 16 GB of memory." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erfordert mindestens 16 GB Arbeitsspeicher."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nécessite au moins 16 Go de mémoire."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "16 GB 以上のメモリが必要です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要至少 16 GB 内存。"
-          }
-        }
-      }
-    },
     "Requires English. Set Language to English to use Zoom Polishing." : {
       "localizations" : {
         "de" : {
@@ -40712,34 +40852,6 @@
         }
       }
     },
-    "VoiceInk Refine is not downloaded." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk Refine wurde nicht heruntergeladen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk Refine n’est pas téléchargé."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk Refineがダウンロードされていません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未下载 VoiceInk Refine。"
-          }
-        }
-      }
-    },
     "VoiceInk Refine only supports transcript cleanup." : {
       "localizations" : {
         "de" : {
@@ -40792,34 +40904,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VoiceInk Refine 收到了无效请求。"
-          }
-        }
-      }
-    },
-    "VoiceInk Refine requires an Apple silicon Mac with at least 16 GB of memory." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk Refine erfordert einen Mac mit Apple-Chip und mindestens 16 GB Arbeitsspeicher."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk Refine nécessite un Mac Apple Silicon avec au moins 16 Go de mémoire."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk Refineを使うには、メモリ16GB以上のAppleシリコン搭載Macが必要です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk Refine 需要配备 Apple 芯片且内存至少为 16 GB 的 Mac。"
           }
         }
       }

@@ -444,9 +444,24 @@ struct ModeConfigFormView: View {
                 draft.selectedAIModel = nil
             }
         } else if provider == .voiceInkRefine {
-            LabeledContent("AI Model") {
-                Text(VoiceInkRefineService.modelName)
-                    .foregroundColor(AppTheme.Text.secondary)
+            let models = VoiceInkRefineService.availableModelNames
+            Group {
+                if models.count > 1 {
+                    SettingsPicker(
+                        "AI Model",
+                        selection: Binding(
+                            get: { VoiceInkRefineService.resolvedModelName(draft.selectedAIModel) },
+                            set: { draft.selectedAIModel = $0 }
+                        ),
+                        options: models,
+                        title: { $0 }
+                    )
+                } else {
+                    LabeledContent("AI Model") {
+                        Text(verbatim: VoiceInkRefineService.resolvedModelName(draft.selectedAIModel))
+                            .foregroundColor(AppTheme.Text.secondary)
+                    }
+                }
             }
             .onAppear {
                 applyVoiceInkRefineRules()
@@ -563,7 +578,7 @@ struct ModeConfigFormView: View {
     }
 
     private func applyVoiceInkRefineRules() {
-        draft.selectedAIModel = VoiceInkRefineService.modelName
+        draft.selectedAIModel = VoiceInkRefineService.resolvedModelName(draft.selectedAIModel)
         applyOutputRules()
     }
 

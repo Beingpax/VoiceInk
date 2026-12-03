@@ -75,7 +75,7 @@ class AIEnhancementService: ObservableObject {
         guard let provider = configuration.provider else { return false }
 
         if provider == .voiceInkRefine {
-            return aiService.voiceInkRefineService.isAvailableInModes
+            return VoiceInkRefineService.service(named: configuration.modelName)?.isAvailableInModes ?? false
         }
 
         guard configuration.prompt != nil else { return false }
@@ -141,7 +141,11 @@ class AIEnhancementService: ObservableObject {
 
         if provider == .voiceInkRefine {
             do {
-                let result = try await aiService.enhanceWithVoiceInkRefine(transcript: text, vocabulary: vocabulary)
+                let result = try await aiService.enhanceWithVoiceInkRefine(
+                    transcript: text,
+                    vocabulary: vocabulary,
+                    modelName: configuration.modelName
+                )
                 let filteredResult = AIEnhancementOutputFilter.filter(
                     result.trimmingCharacters(in: .whitespacesAndNewlines)
                 )
@@ -315,11 +319,11 @@ class AIEnhancementService: ObservableObject {
         var didUpdateModes = false
 
         for index in updatedConfigurations.indices {
-            if updatedConfigurations[index].selectedAIProvider == AIProvider.voiceInkRefine.rawValue {
-                if updatedConfigurations[index].selectedAIModel != VoiceInkRefineService.modelName {
-                    updatedConfigurations[index].selectedAIModel = VoiceInkRefineService.modelName
-                    didUpdateModes = true
-                }
+            if updatedConfigurations[index].selectedAIProvider == AIProvider.voiceInkRefine.rawValue,
+                VoiceInkRefineService.service(named: updatedConfigurations[index].selectedAIModel) == nil
+            {
+                updatedConfigurations[index].selectedAIModel = VoiceInkRefineService.defaultModelName
+                didUpdateModes = true
             }
 
             let selectedPrompt = updatedConfigurations[index].selectedPrompt

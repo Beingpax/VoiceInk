@@ -874,7 +874,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
 
             // Preserve an already-warm XPC model immediately, while retaining the
             // debounce below before any new model preparation begins.
-            await aiService.voiceInkRefineService.keepPreparedModelWarmForRecording()
+            await VoiceInkRefineService.keepPreparedModelWarmForRecording()
 
             do {
                 try await Task.sleep(for: .milliseconds(450))
@@ -897,7 +897,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
                 return
             }
 
-            await aiService.voiceInkRefineService.prepareForRecording()
+            await VoiceInkRefineService.service(named: configuration.modelName)?.prepareForRecording()
         }
     }
 
@@ -927,10 +927,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
         preparationTask?.cancel()
 
         await preparationTask?.value
-        await enhancementService?
-            .getAIService()?
-            .voiceInkRefineService
-            .unloadPreparedModelIfNeeded()
+        await VoiceInkRefineService.unloadPreparedModelIfNeeded()
     }
 
     func cleanupResources() async {

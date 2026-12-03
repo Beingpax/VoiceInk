@@ -3,7 +3,7 @@ import SwiftUI
 struct LocalModelDetailPanel: View {
     enum Subject {
         case transcription(any TranscriptionModel)
-        case refine
+        case refine(VoiceInkRefineModel)
     }
 
     let subject: Subject
@@ -14,14 +14,14 @@ struct LocalModelDetailPanel: View {
     private var state: LocalModelInstallState {
         switch subject {
         case .transcription(let model): return controller.state(for: model)
-        case .refine: return controller.refineState
+        case .refine(let model): return controller.refineState(for: model)
         }
     }
 
     private var specs: LocalModelSpecs {
         switch subject {
         case .transcription(let model): return controller.specs(for: model)
-        case .refine: return .refine
+        case .refine(let model): return .refine(model)
         }
     }
 
@@ -35,7 +35,7 @@ struct LocalModelDetailPanel: View {
     private var title: String {
         switch subject {
         case .transcription(let model): return model.displayName
-        case .refine: return VoiceInkRefineService.modelName
+        case .refine(let model): return model.displayName
         }
     }
 
@@ -57,6 +57,10 @@ struct LocalModelDetailPanel: View {
                         .foregroundStyle(AppTheme.Text.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
+                    if refineModel?.isRecommended == false {
+                        notRecommendedNote
+                    }
+
                     detailsSection
                 }
                 .padding(.horizontal, 20)
@@ -75,10 +79,15 @@ struct LocalModelDetailPanel: View {
             CatalogIconTile(icon: family.icon, size: 38)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: title)
-                    .font(.headline)
-                    .fontWeight(.semibold)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(verbatim: title)
+                        .font(.headline)
+                        .fontWeight(.semibold)
+                        .lineLimit(1)
+                    if isRecommended {
+                        RecommendedModelSeal(size: 13)
+                    }
+                }
                 Text(verbatim: family.publisher)
                     .font(.caption)
                     .foregroundStyle(AppTheme.Text.secondary)
@@ -178,7 +187,7 @@ struct LocalModelDetailPanel: View {
         case .notDownloaded:
             CatalogDownloadButton(
                 style: .regular,
-                title: controller.refineService.downloadError != nil && isRefine ? "Retry" : "Download",
+                title: refineService?.downloadError != nil ? "Retry" : "Download",
                 action: download
             )
         case .downloading:
@@ -196,8 +205,26 @@ struct LocalModelDetailPanel: View {
     }
 
     private var refineErrorNote: String? {
-        guard isRefine, state == .notDownloaded else { return nil }
-        return controller.refineService.downloadError
+        guard state == .notDownloaded else { return nil }
+        return refineService?.downloadError
+    }
+
+    private var notRecommendedNote: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 12))
+                .foregroundStyle(AppTheme.Status.warningStrong)
+            Text("Use VoiceInk Refine Mini instead. It's twice as fast and uses half the memory.")
+            .font(.system(size: 12))
+            .foregroundStyle(AppTheme.Text.primary)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
+                .fill(AppTheme.Status.warningStrong.opacity(0.1))
+        )
     }
 
     private func summaryText(_ title: String, detail: String?) -> some View {
@@ -233,8 +260,12 @@ struct LocalModelDetailPanel: View {
                 infoRow(
                     "Real-time streaming", systemImage: "waveform",
                     value: model.supportsStreaming ? String(localized: "Yes") : String(localized: "No"))
-            case .refine:
+            case .refine(let model):
                 infoRow("Purpose", systemImage: "sparkles", value: String(localized: "Enhancement"))
+                Divider()
+                infoRow("Languages", systemImage: "globe", value: Self.languageList(model.languageCodes))
+                Divider()
+                infoRow("Base model", systemImage: "square.stack.3d.up", value: model.baseModel)
             }
             Divider()
             infoRow("Runs on", systemImage: "lock.shield", value: String(localized: "This Mac, privately"))
@@ -285,29 +316,49 @@ struct LocalModelDetailPanel: View {
 
     // MARK: - Helpers
 
-    private var isRefine: Bool {
-        if case .refine = subject { return true }
-        return false
+    private var isRecommended: Bool {
+        switch subject {
+        case .transcription(let model): return RecommendedLocalModels.sealed.contains(model.name)
+        case .refine(let model): return model.isRecommended
+        }
+    }
+
+    private var refineModel: VoiceInkRefineModel? {
+        if case .refine(let model) = subject { return model }
+        return nil
+    }
+
+    private var refineService: VoiceInkRefineService? {
+        refineModel.map(VoiceInkRefineService.service(for:))
+    }
+
+    private static func languageList(_ codes: [String]) -> String {
+        // Name the languages in the app's own language, which can differ from the system's.
+        let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        let names = codes.compactMap { locale.localizedString(forLanguageCode: $0) }
+        let formatter = ListFormatter()
+        formatter.locale = locale
+        return formatter.string(from: names) ?? names.joined(separator: ", ")
     }
 
     private func download() {
         switch subject {
         case .transcription(let model): controller.download(model)
-        case .refine: controller.refineService.startDownload()
+        case .refine: refineService?.startDownload()
         }
     }
 
     private func cancelDownload() {
         switch subject {
         case .transcription(let model): controller.cancelDownload(model)
-        case .refine: controller.refineService.cancelDownload()
+        case .refine: refineService?.cancelDownload()
         }
     }
 
     private func showInFinder() {
         switch subject {
         case .transcription(let model): controller.showInFinder(model)
-        case .refine: controller.showRefineInFinder()
+        case .refine(let model): controller.showRefineInFinder(model)
         }
     }
 }
