@@ -10,7 +10,7 @@ struct FillerWordChip: View {
             Text(word)
                 .font(.system(size: 12))
                 .lineLimit(1)
-                .foregroundColor(.primary)
+                .foregroundColor(AppTheme.Text.primary)
 
             Button(action: onDelete) {
                 Image(systemName: "xmark.circle.fill")
@@ -28,11 +28,11 @@ struct FillerWordChip: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.small)
                 .fill(AppTheme.Surface.window.opacity(0.4))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.small)
                 .stroke(AppTheme.Border.subtle, lineWidth: 1)
         )
     }
@@ -45,7 +45,7 @@ struct FillerWordsSettingsSection: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        Section {
+        SettingsSection {
             if !fillerWordManager.fillerWords.isEmpty {
                 FlowLayout(spacing: 6) {
                     ForEach(fillerWordManager.fillerWords, id: \.self) { word in

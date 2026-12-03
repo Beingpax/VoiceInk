@@ -117,7 +117,7 @@ struct PromptEditorView: View {
             } label: {
                 Image(systemName: "chevron.left")
                     .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.secondary)
+                    .foregroundColor(AppTheme.Text.secondary)
                     .frame(width: 28, height: 28)
                     .background(AppTheme.Surface.card)
                     .clipShape(Circle())
@@ -166,7 +166,7 @@ struct PromptEditorView: View {
         } label: {
             Label("Template", systemImage: "sparkles")
                 .font(.system(size: 13, weight: .medium))
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
         }
         .menuStyle(.borderlessButton)
         .buttonStyle(.plain)
@@ -180,8 +180,8 @@ struct PromptEditorView: View {
                 .frame(height: 440)
                 .scrollContentBackground(.hidden)
                 .padding(8)
-                .background(AppCardBackground(cornerRadius: 8))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .background(AppCardBackground(cornerRadius: AppTheme.Radius.medium))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
 
             if promptText.isEmpty {
                 Text("Write prompt instructions")
@@ -195,26 +195,31 @@ struct PromptEditorView: View {
     }
 
     private var footer: some View {
-        HStack {
+        HStack(spacing: 10) {
             if canDeletePrompt {
-                AppActionButton("Delete", kind: .destructive, minWidth: 90) {
+                Button {
                     showDeleteConfirmation = true
+                } label: {
+                    Text("Delete")
+                        .fontWeight(.semibold)
+                        .padding(.horizontal, 4)
                 }
-            } else {
-                AppActionButton("Cancel") {
-                    dismissPanel()
-                }
-                .keyboardShortcut(.escape, modifiers: [])
+                .catalogPrimaryButton(.large)
             }
 
             Spacer()
 
-            AppActionButton(saveButtonTitle, kind: .primary, minWidth: 108) {
+            Button {
                 if let savedPrompt = save() {
                     onSave(savedPrompt)
                 }
                 dismissPanel()
+            } label: {
+                Text(saveButtonTitle)
+                    .fontWeight(.semibold)
+                    .padding(.horizontal, 4)
             }
+            .catalogPrimaryButton(.large)
             .disabled(isSaveDisabled)
             .keyboardShortcut(.return, modifiers: .command)
             .help("Save this prompt and select it.")

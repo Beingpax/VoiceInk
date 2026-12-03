@@ -2,7 +2,7 @@ import SwiftUI
 
 struct AppCardBackground: View {
     var isSelected: Bool = false
-    var cornerRadius: CGFloat = 12
+    var cornerRadius: CGFloat = AppTheme.Radius.large
 
     var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius)
@@ -10,7 +10,7 @@ struct AppCardBackground: View {
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius)
                     .stroke(
-                        isSelected ? AppTheme.Selection.border : AppTheme.Border.subtle,
+                        isSelected ? AppTheme.Surface.controlActive : AppTheme.Border.subtle,
                         lineWidth: isSelected ? 1.5 : 1
                     )
             )
@@ -19,7 +19,7 @@ struct AppCardBackground: View {
 
 /// The card behind grouped lists. Use `.appGroupedCard()` so the content is clipped to match.
 struct AppGroupedCardBackground: View {
-    var cornerRadius: CGFloat = AppTheme.Radius.groupedCard
+    var cornerRadius: CGFloat = AppTheme.Radius.xlarge
 
     var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -34,7 +34,7 @@ struct AppGroupedCardBackground: View {
 
 extension View {
     /// Clips the content to a grouped card, so row highlights keep its corners.
-    func appGroupedCard(cornerRadius: CGFloat = AppTheme.Radius.groupedCard) -> some View {
+    func appGroupedCard(cornerRadius: CGFloat = AppTheme.Radius.xlarge) -> some View {
         clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .background(AppGroupedCardBackground(cornerRadius: cornerRadius))
     }
@@ -42,12 +42,12 @@ extension View {
 
 struct AppMaterialCardBackground: View {
     var isSelected: Bool = false
-    var cornerRadius: CGFloat = 12
+    var cornerRadius: CGFloat = AppTheme.Radius.large
 
     static let fill = AppTheme.Surface.materialCard
 
     static func border(for isSelected: Bool) -> Color {
-        isSelected ? AppTheme.Selection.border : AppTheme.Border.card
+        isSelected ? AppTheme.Surface.controlActive : AppTheme.Border.subtle
     }
 
     static func lineWidth(for isSelected: Bool) -> CGFloat {
@@ -69,7 +69,7 @@ struct AppMaterialCardBackground: View {
 
 struct MetricTintBackground: View {
     let color: Color
-    var cornerRadius: CGFloat = AppTheme.Radius.card
+    var cornerRadius: CGFloat = AppTheme.Radius.large
 
     var body: some View {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -97,6 +97,34 @@ struct MetricTintBackground: View {
                         lineWidth: 1
                     )
             )
-            .shadow(color: Color.black.opacity(0.05), radius: 5, y: 3)
+            .shadow(color: AppTheme.Shadow.subtle, radius: 5, y: 3)
+    }
+}
+
+struct AppWindowBackground: View {
+    var body: some View {
+        ZStack {
+            VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
+            AppTheme.Backdrop.tint
+        }
+        .ignoresSafeArea()
+    }
+}
+
+struct HUDPanelBackground: View {
+    var cornerRadius: CGFloat = AppTheme.Radius.large
+
+    var body: some View {
+        ZStack {
+            AppTheme.HUD.translucentBackground
+            LinearGradient(
+                colors: [AppTheme.HUD.translucentBackground, AppTheme.HUD.gradientBottom],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            VisualEffectView(material: .hudWindow, blendingMode: .withinWindow)
+                .opacity(0.05)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
     }
 }

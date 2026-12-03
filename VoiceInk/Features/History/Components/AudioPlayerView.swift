@@ -179,7 +179,7 @@ struct WaveformView: View {
                             .controlSize(.small)
                         Text("Loading...")
                             .font(.system(size: 10))
-                            .foregroundColor(.secondary)
+                            .foregroundColor(AppTheme.Text.secondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -206,12 +206,12 @@ struct WaveformView: View {
                             .foregroundColor(AppTheme.Surface.window)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
-                            .background(Capsule().fill(AppTheme.Waveform.hoverBubble))
+                            .background(Capsule().fill(AppTheme.Waveform.hover))
                             .offset(x: max(0, min(hoverLocation - 25, geometry.size.width - 50)))
                             .offset(y: -26)
 
                         Rectangle()
-                            .fill(AppTheme.Waveform.hoverMarker)
+                            .fill(AppTheme.Waveform.hover)
                             .frame(width: 2)
                             .frame(maxHeight: .infinity)
                             .offset(x: hoverLocation)

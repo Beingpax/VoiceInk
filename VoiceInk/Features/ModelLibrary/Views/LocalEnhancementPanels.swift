@@ -161,10 +161,10 @@ struct LocalCLIDetailPanel: View {
                                 .frame(minHeight: 110)
                                 .scrollContentBackground(.hidden)
                                 .padding(8)
-                                .background(Color(NSColor.textBackgroundColor))
-                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                                .background(AppTheme.Surface.textBackground)
+                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small))
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: 6)
+                                    RoundedRectangle(cornerRadius: AppTheme.Radius.small)
                                         .stroke(AppTheme.Border.control.opacity(0.4), lineWidth: 1)
                                 )
                                 .onChange(of: localCLICommandTemplate) { _, newValue in

@@ -82,7 +82,7 @@ struct OnboardingTranscriptionSetupCard: View {
             setupChoice(.cloud, systemImage: "cloud.fill")
         }
         .padding(4)
-        .background(AppMaterialCardBackground(cornerRadius: 12))
+        .background(AppMaterialCardBackground(cornerRadius: AppTheme.Radius.large))
     }
 
     private func setupChoice(_ kind: OnboardingTranscriptionSetupKind, systemImage: String) -> some View {
@@ -102,10 +102,10 @@ struct OnboardingTranscriptionSetupCard: View {
             .frame(maxWidth: .infinity)
             .frame(height: 36)
             .background(
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(isSelected ? AppTheme.Surface.controlActive : AppTheme.Surface.clear)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
+                    .fill(isSelected ? AppTheme.Surface.controlActive : Color.clear)
             )
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -143,7 +143,7 @@ struct OnboardingTranscriptionSetupCard: View {
             Spacer(minLength: 0)
         }
         .padding(16)
-        .background(AppMaterialCardBackground(cornerRadius: 12))
+        .background(AppGroupedCardBackground())
     }
 
     private var cloudSetup: some View {
@@ -176,7 +176,7 @@ struct OnboardingTranscriptionSetupCard: View {
             }
         }
         .padding(16)
-        .background(AppMaterialCardBackground(cornerRadius: 12))
+        .background(AppGroupedCardBackground())
     }
 
     private var providerSummary: some View {
@@ -258,11 +258,11 @@ struct OnboardingTranscriptionSetupCard: View {
                 .padding(.horizontal, 12)
                 .frame(height: 38)
                 .background(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .fill(AppTheme.Surface.control)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .stroke(AppTheme.Border.control.opacity(0.45), lineWidth: 1)
                 )
         }
@@ -284,12 +284,12 @@ struct OnboardingTranscriptionSetupCard: View {
                     Text(isVerifying ? LocalizedStringKey("Testing...") : LocalizedStringKey("Test connection"))
                 }
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(canVerify ? AppTheme.Action.primaryForeground : AppTheme.Action.disabledForeground)
+                .foregroundColor(canVerify ? AppTheme.Text.onAccent : AppTheme.Text.disabled)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .background(
                     Capsule()
-                        .fill(canVerify ? AppTheme.Action.primaryFill : AppTheme.Action.disabledFill)
+                        .fill(canVerify ? AppTheme.Accent.primary : AppTheme.Surface.controlActive)
                 )
             }
             .buttonStyle(.plain)
@@ -484,7 +484,7 @@ private struct TranscriptionProviderSelectionCard: View {
             }
         }
         .padding(16)
-        .background(ProviderSurface(cornerRadius: 12))
+        .background(ProviderSurface(cornerRadius: AppTheme.Radius.large))
     }
 }
 
@@ -525,8 +525,8 @@ private struct TranscriptionProviderChoiceButton: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 54)
-            .background(ProviderSurface(isActive: isSelected, cornerRadius: 10))
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(ProviderSurface(isActive: isSelected, cornerRadius: AppTheme.Radius.medium))
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
         }
         .buttonStyle(.plain)
         .help(provider.providerKey)

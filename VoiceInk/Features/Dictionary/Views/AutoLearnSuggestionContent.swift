@@ -52,7 +52,7 @@ struct AutoLearnSuggestionContent: View {
             if let errorMessage {
                 Text(errorMessage)
                     .font(.system(size: 12))
-                    .foregroundStyle(Color(nsColor: .systemRed))
+                    .foregroundStyle(AppTheme.Status.error)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -72,7 +72,7 @@ struct AutoLearnSuggestionContent: View {
                         .frame(minWidth: 104)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Color.accentColor)
+                .tint(AppTheme.Accent.primary)
                 .environment(\.controlActiveState, .key)
                 .disabled(!isValid)
             }
@@ -91,7 +91,7 @@ struct AutoLearnSuggestionContent: View {
                 deadline: dismissalDeadline
             )
             .frame(maxHeight: .infinity, alignment: .bottom)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
             .allowsHitTesting(false)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -107,12 +107,12 @@ struct AutoLearnSuggestionContent: View {
 
 private struct AutoLearnSuggestionSurface: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    private let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+    private let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if reduceTransparency {
-            content.background(Color(nsColor: .windowBackgroundColor), in: shape)
+            content.background(AppTheme.Surface.window, in: shape)
         } else if #available(macOS 26.0, *) {
             content.glassEffect(.regular, in: shape)
         } else {

@@ -18,7 +18,7 @@ struct ModeTriggerSection: View {
     }
 
     var body: some View {
-        Section {
+        SettingsSection {
             if hasSelectedTriggers {
                 ModeTriggerSelectionView(
                     appConfigs: $appConfigs,

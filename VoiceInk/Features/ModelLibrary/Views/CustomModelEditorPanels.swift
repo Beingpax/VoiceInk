@@ -427,7 +427,7 @@ private struct CustomModelEditorSection<Content: View>: View {
                 content()
             }
             .padding(12)
-            .background(ProviderSurface(cornerRadius: 10))
+            .background(ProviderSurface(cornerRadius: AppTheme.Radius.medium))
         }
     }
 }
@@ -578,7 +578,7 @@ private struct CustomModelErrorBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(ProviderSurface(cornerRadius: 10))
+        .background(ProviderSurface(cornerRadius: AppTheme.Radius.medium))
     }
 }
 
@@ -591,7 +591,7 @@ private struct CustomModelEditorHeader: View {
             Text(title)
                 .font(.headline)
                 .fontWeight(.semibold)
-                .foregroundColor(.primary)
+                .foregroundColor(AppTheme.Text.primary)
 
             Spacer()
 

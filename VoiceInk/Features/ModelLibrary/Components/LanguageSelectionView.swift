@@ -129,20 +129,20 @@ struct LanguageSelectionView: View {
                             "Select a supported transcription language or locale. Automatic multilingual transcription is shown when available."
                         )
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.Text.secondary)
                     }
                 } else {
                     // For English-only models, force set language to English
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Language: English")
                             .font(.subheadline)
-                            .foregroundColor(.primary)
+                            .foregroundColor(AppTheme.Text.primary)
 
                         Text(
                             "This is an English-optimized model and only supports English transcription."
                         )
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.Text.secondary)
                     }
                     .onAppear {
                         // Ensure English is set when viewing English-only model
@@ -152,13 +152,13 @@ struct LanguageSelectionView: View {
             } else {
                 Text("No model selected")
                     .font(.subheadline)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(AppTheme.Text.secondary)
             }
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(AppTheme.Surface.control)
-        .cornerRadius(10)
+        .cornerRadius(AppTheme.Radius.medium)
     }
 
     // New compact view for menu bar
@@ -203,7 +203,7 @@ struct LanguageSelectionView: View {
                     // Do nothing, just showing info
                 } label: {
                     Text("Language: English (only)")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.Text.secondary)
                 }
                 .disabled(true)
                 .onAppear {

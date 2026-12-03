@@ -106,19 +106,9 @@ struct DictionaryImportPreviewSheet: View {
 
             Spacer()
 
-            Picker("Import Mode", selection: $mode) {
-                ForEach(DictionaryImportMode.allCases) { mode in
-                    switch mode {
-                    case .merge:
-                        Text("Merge").tag(mode)
-                    case .replace:
-                        Text("Replace").tag(mode)
-                    }
-                }
+            SettingsMenuPicker(selection: $mode, options: DictionaryImportMode.allCases) { mode in
+                mode == .merge ? String(localized: "Merge") : String(localized: "Replace")
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
             .accessibilityLabel("Import Mode")
         }
     }
@@ -194,7 +184,7 @@ struct DictionaryImportPreviewSheet: View {
                 }
             }
             .padding(12)
-            .background(AppTheme.Surface.subtle, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(AppTheme.Surface.subtle, in: RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
         }
     }
 

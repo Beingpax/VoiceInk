@@ -18,7 +18,7 @@ struct TranscriptionModelDownloadCard: View {
             }
         }
         .padding(18)
-        .background(AppMaterialCardBackground(cornerRadius: 12))
+        .background(AppGroupedCardBackground())
     }
 
     private var header: some View {
@@ -128,13 +128,13 @@ struct TranscriptionModelDownloadCard: View {
             }
             .font(.system(size: 12, weight: .semibold))
             .foregroundColor(
-                isDownloading ? AppTheme.Action.destructiveForeground : AppTheme.Action.primaryForeground
+                isDownloading ? AppTheme.Text.onAccent : AppTheme.Text.onAccent
             )
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
             .background(
                 Capsule()
-                    .fill(isDownloading ? AppTheme.Action.destructiveFill : AppTheme.Action.primaryFill)
+                    .fill(isDownloading ? AppTheme.Status.error : AppTheme.Accent.primary)
             )
         }
         .buttonStyle(.plain)

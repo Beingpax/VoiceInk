@@ -130,7 +130,7 @@ struct TriggerPickerPopover: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
                 .font(.system(size: 12))
 
             TextField("Search apps, website, or trigger word...", text: $searchText)
@@ -142,7 +142,7 @@ struct TriggerPickerPopover: View {
             if !searchText.isEmpty {
                 Button(action: { searchText = "" }) {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.Text.secondary)
                         .font(.system(size: 12))
                 }
                 .buttonStyle(.plain)
@@ -276,7 +276,7 @@ struct TriggerPickerPopover: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 7)
             .contentShape(Rectangle())
-            .background(RoundedRectangle(cornerRadius: 8).fill(AppTheme.Surface.card))
+            .background(RoundedRectangle(cornerRadius: AppTheme.Radius.medium).fill(AppTheme.Surface.card))
         }
         .buttonStyle(.plain)
         .disabled(isUnavailable)
@@ -293,13 +293,13 @@ struct TriggerPickerPopover: View {
                 Image(nsImage: app.icon)
                     .resizable()
                     .frame(width: 28, height: 28)
-                    .cornerRadius(6)
+                    .cornerRadius(AppTheme.Radius.small)
 
                 if let claimedBy {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(app.name)
                             .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(.secondary)
+                            .foregroundColor(AppTheme.Text.secondary)
                             .lineLimit(1)
                         Text("Used by \"\(claimedBy.name)\"")
                             .font(.system(size: 11))
@@ -308,7 +308,7 @@ struct TriggerPickerPopover: View {
                 } else {
                     Text(app.name)
                         .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(.primary)
+                        .foregroundColor(AppTheme.Text.primary)
                         .lineLimit(1)
                 }
 
@@ -317,15 +317,15 @@ struct TriggerPickerPopover: View {
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(AppTheme.Accent.primary)
                 }
             }
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
             .contentShape(Rectangle())
             .background(
-                RoundedRectangle(cornerRadius: 8).fill(
-                    isSelected ? Color(nsColor: .unemphasizedSelectedContentBackgroundColor) : Color.clear))
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium).fill(
+                    isSelected ? AppTheme.Selection.unemphasized : Color.clear))
         }
         .buttonStyle(.plain)
         .disabled(claimedBy != nil)

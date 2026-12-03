@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct DashboardInsightCardBackground: View {
-    var cornerRadius: CGFloat = AppTheme.Dashboard.tileRadius
+    var cornerRadius: CGFloat = AppTheme.Radius.xlarge
 
     var body: some View {
         AppGroupedCardBackground(cornerRadius: cornerRadius)
@@ -42,7 +42,7 @@ private struct DashboardInsightButtonBody<Label: View>: View {
                     .overlay(Capsule().strokeBorder(AppTheme.GroupedCard.border, lineWidth: 1))
                     .overlay {
                         if isHovered || isPressed {
-                            Capsule().fill(AppTheme.Insights.hover)
+                            Capsule().fill(AppTheme.Surface.subtle)
                         }
                     }
                     .shadow(color: AppTheme.GroupedCard.shadow, radius: 2, y: 1)

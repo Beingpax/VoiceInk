@@ -64,7 +64,7 @@ struct HistoryInfoPopover: View {
                 VStack(spacing: 0) {
                     detailRows
                 }
-                .background(AppCardBackground(cornerRadius: 10))
+                .background(AppCardBackground(cornerRadius: AppTheme.Radius.medium))
             }
 
             if systemMessage != nil || userMessage != nil {
@@ -220,7 +220,7 @@ struct HistoryInfoPopover: View {
                 .transition(.opacity)
             }
         }
-        .background(AppCardBackground(cornerRadius: 10))
+        .background(AppCardBackground(cornerRadius: AppTheme.Radius.medium))
     }
 
     private func requestMessage(_ title: LocalizedStringKey, _ text: String) -> some View {

@@ -116,7 +116,7 @@ struct LocalModelDetailPanel: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ProviderSurface(cornerRadius: 10))
+        .background(ProviderSurface(cornerRadius: AppTheme.Radius.medium))
     }
 
     @ViewBuilder

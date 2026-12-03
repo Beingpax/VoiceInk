@@ -90,9 +90,9 @@ enum ModelSettingsSection: Hashable {
 
 struct ContentView: View {
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "ContentView")
-    private static let detailBackgroundTintOpacity = 0.50
     @EnvironmentObject private var navigation: MainWindowNavigation
     @EnvironmentObject private var transcriptionModelManager: TranscriptionModelManager
+    @State private var displayOptionsRevision = 0
     @State private var searchText = ""
     @State private var searchFocusRequest = 0
     @State private var searchSelection = 0
@@ -116,11 +116,21 @@ struct ContentView: View {
                 onSearchSubmit: openSelectedSearchResult,
                 onSearchMove: moveSearchSelection
             )
+            // Above the detail, so detail layers can reach under its rounded corners.
+            .zIndex(1)
 
             detailContent
         }
         // Behind everything, so it also shows under the sidebar's rounded trailing corners.
-        .background(windowBackground)
+        .background(AppWindowBackground())
+        // Rebuilds the cards when Reduce Transparency or Increase Contrast changes.
+        .id(displayOptionsRevision)
+        .onReceive(
+            NSWorkspace.shared.notificationCenter.publisher(
+                for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)
+        ) { _ in
+            displayOptionsRevision += 1
+        }
         .background(findShortcut)
         .frame(
             minWidth: AppWindowLayout.minimumWidth,
@@ -173,19 +183,6 @@ struct ContentView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private var windowBackground: some View {
-        ZStack {
-            VisualEffectView(
-                material: .sidebar,
-                blendingMode: .behindWindow
-            )
-
-            AppTheme.Surface.window
-                .opacity(Self.detailBackgroundTintOpacity)
-        }
-        .ignoresSafeArea()
     }
 
     private var findShortcut: some View {

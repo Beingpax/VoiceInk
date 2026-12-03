@@ -29,7 +29,7 @@ struct OnboardingHeroHeader: View {
                 .foregroundColor(AppTheme.Text.primary)
                 .frame(width: 56, height: 56)
                 .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                         .fill(AppTheme.Surface.controlActive)
                 )
 
@@ -114,13 +114,13 @@ struct OnboardingBottomBar: View {
             Button(action: onLeading) {
                 Text(LocalizedStringKey(leadingTitle))
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(AppTheme.Action.secondaryForeground)
+                    .foregroundColor(AppTheme.Text.primary)
                     .frame(width: Metrics.controlButtonWidth, height: Metrics.buttonHeight)
-                    .background(AppMaterialCardBackground(cornerRadius: AppTheme.Radius.control))
+                    .background(AppMaterialCardBackground(cornerRadius: AppTheme.Radius.large))
             }
             .buttonStyle(.plain)
         } else {
-            AppTheme.Surface.clear
+            Color.clear
                 .frame(width: Metrics.controlButtonWidth, height: Metrics.buttonHeight)
                 .accessibilityHidden(true)
         }
@@ -131,13 +131,13 @@ struct OnboardingBottomBar: View {
             Text(LocalizedStringKey(primaryTitle))
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(
-                    isPrimaryEnabled ? AppTheme.Action.primaryForeground : AppTheme.Action.disabledForeground
+                    isPrimaryEnabled ? AppTheme.Text.onAccent : AppTheme.Text.disabled
                 )
                 .padding(.horizontal, Metrics.primaryButtonHorizontalPadding)
                 .frame(minWidth: Metrics.controlButtonWidth, minHeight: Metrics.buttonHeight)
                 .background(
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.control, style: .continuous)
-                        .fill(isPrimaryEnabled ? AppTheme.Action.primaryFill : AppTheme.Action.disabledFill)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
+                        .fill(isPrimaryEnabled ? AppTheme.Accent.primary : AppTheme.Surface.controlActive)
                 )
         }
         .buttonStyle(.plain)

@@ -20,7 +20,7 @@ struct DashboardHomeTile<Content: View>: View {
     @Environment(\.dashboardTileMinHeight) private var minHeight
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: AppTheme.Dashboard.tileRadius, style: .continuous)
+        RoundedRectangle(cornerRadius: AppTheme.Radius.xlarge, style: .continuous)
     }
 
     var body: some View {
@@ -37,7 +37,7 @@ struct DashboardHomeTile<Content: View>: View {
     private var background: some View {
         switch style {
         case .plain:
-            AppGroupedCardBackground(cornerRadius: AppTheme.Dashboard.tileRadius)
+            AppGroupedCardBackground(cornerRadius: AppTheme.Radius.xlarge)
         case .blue:
             shape
                 .fill(LinearGradient(
@@ -48,7 +48,7 @@ struct DashboardHomeTile<Content: View>: View {
                 .overlay(alignment: .topTrailing) {
                     Circle()
                         .fill(RadialGradient(
-                            colors: [.white.opacity(0.18), .clear],
+                            colors: [AppTheme.OnDark.fillStrong, .clear],
                             center: .center,
                             startRadius: 0,
                             endRadius: 130
@@ -315,11 +315,11 @@ struct DashboardSavedTile: View {
         DashboardHomeTile(style: .blue, padding: 20) {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 10) {
-                    DashboardHomeTileLabel("Saved with VoiceInk", color: .white.opacity(0.72))
+                    DashboardHomeTileLabel("Saved with VoiceInk", color: AppTheme.OnDark.textTertiary)
                     DashboardHomeFigure(
                         value: Formatters.formattedSavedTime(allTimeSaved),
                         size: 46,
-                        color: .white
+                        color: AppTheme.OnDark.text
                     )
                 }
 
@@ -335,7 +335,7 @@ struct DashboardSavedTile: View {
                             .lineLimit(1)
                         Text("last 7 days")
                             .font(.system(size: 11.5, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.72))
+                            .foregroundStyle(AppTheme.OnDark.textTertiary)
                     }
                     .padding(.top, 2)
                     .accessibilityElement(children: .combine)
@@ -344,7 +344,7 @@ struct DashboardSavedTile: View {
 
             Text(caption)
                 .font(.system(size: 12.5))
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(AppTheme.OnDark.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
 
@@ -394,16 +394,16 @@ private struct DashboardLimeButtonBody: View {
     var body: some View {
         configuration.label
             .font(.system(size: 13, weight: .bold))
-            .foregroundStyle(isLocked ? Color.white.opacity(0.82) : AppTheme.Dashboard.ink)
+            .foregroundStyle(isLocked ? AppTheme.OnDark.textSecondary : AppTheme.Dashboard.ink)
             .padding(.horizontal, 14)
             .frame(height: 34)
             .background {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                    .fill(isLocked ? Color.white.opacity(0.16) : AppTheme.Dashboard.lime)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
+                    .fill(isLocked ? AppTheme.OnDark.fill : AppTheme.Dashboard.lime)
                     .brightness(isHovered && !isLocked ? 0.04 : 0)
             }
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .contentShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
             .onHover { isHovered = $0 }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: isHovered)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.1), value: configuration.isPressed)
@@ -424,10 +424,10 @@ struct DashboardStreakTile: View {
                 Image(systemName: "flame.fill")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(
-                        LinearGradient(colors: [.yellow, .orange, .red], startPoint: .top, endPoint: .bottom)
+                        LinearGradient(colors: AppTheme.Dashboard.flame, startPoint: .top, endPoint: .bottom)
                     )
                     .opacity(days > 0 ? 1 : 0.3)
-                    .shadow(color: .orange.opacity(days > 0 ? 0.35 : 0), radius: 5, y: 3)
+                    .shadow(color: AppTheme.Status.warningStrong.opacity(days > 0 ? 0.35 : 0), radius: 5, y: 3)
                     .accessibilityHidden(true)
             }
 
@@ -461,7 +461,7 @@ struct DashboardStreakTile: View {
 
     @ViewBuilder
     private func square(for state: DashboardHomeModel.StreakDay.State) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
         switch state {
         case .active:
             shape.fill(LinearGradient.dashboardBar)
@@ -606,12 +606,12 @@ struct DashboardAppsTile: View {
                         .resizable()
                         .interpolation(.high)
                 } else {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                         .fill(tint)
                         .overlay(
                             Text(verbatim: String(app.name.prefix(1)))
                                 .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .foregroundStyle(.white)
+                                .foregroundStyle(AppTheme.OnDark.text)
                         )
                         .padding(1)
                 }

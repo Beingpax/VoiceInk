@@ -23,7 +23,7 @@ struct TranscriptionListItem: View {
                 HStack {
                     Text(transcription.timestamp, format: .dateTime.month(.abbreviated).day().hour().minute())
                         .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.Text.secondary)
                     Spacer()
                     if transcription.duration > 0 {
                         Text(transcription.duration.formatTiming())
@@ -31,34 +31,34 @@ struct TranscriptionListItem: View {
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
                             .background(
-                                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                                     .fill(AppTheme.Surface.card)
                             )
-                            .foregroundColor(.secondary)
+                            .foregroundColor(AppTheme.Text.secondary)
                     }
                 }
 
                 Text(transcription.enhancedText ?? transcription.text)
                     .font(.system(size: 12, weight: .regular))
                     .lineLimit(2)
-                    .foregroundColor(.primary)
+                    .foregroundColor(AppTheme.Text.primary)
             }
         }
         .padding(10)
         .background {
             if isSelected {
-                RoundedRectangle(cornerRadius: AppTheme.Radius.card, style: .continuous)
-                    .fill(AppTheme.Selection.fill)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
+                    .fill(AppTheme.Surface.card)
                     .overlay {
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.card, style: .continuous)
-                            .strokeBorder(AppTheme.Selection.border, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
+                            .strokeBorder(AppTheme.Surface.controlActive, lineWidth: 1)
                     }
             } else {
-                RoundedRectangle(cornerRadius: AppTheme.Radius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                     .fill(AppTheme.Surface.subtle)
                     .overlay {
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.card, style: .continuous)
-                            .strokeBorder(AppTheme.Border.tint, lineWidth: 1)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
+                            .strokeBorder(AppTheme.Surface.controlActive, lineWidth: 1)
                     }
             }
         }
@@ -74,7 +74,7 @@ struct CircularCheckboxStyle: ToggleStyle {
         }) {
             Image(systemName: configuration.isOn ? "checkmark.circle.fill" : "circle")
                 .symbolRenderingMode(.hierarchical)
-                .foregroundColor(configuration.isOn ? AppTheme.Selection.foreground : .secondary)
+                .foregroundColor(configuration.isOn ? AppTheme.Text.primary : .secondary)
                 .font(.system(size: 18))
         }
         .buttonStyle(.plain)

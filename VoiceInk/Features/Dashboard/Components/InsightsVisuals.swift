@@ -104,7 +104,7 @@ enum InsightRingMetrics {
     static let hole: CGFloat = 0.555
 
     static let segmentGap: CGFloat = 3
-    static let cornerRadius: CGFloat = 4
+    static let cornerRadius: CGFloat = AppTheme.Radius.small
     static let selectionLift: CGFloat = 3
 
     static let reveal = Animation.easeOut(duration: 0.9)
@@ -937,7 +937,7 @@ private struct InsightsSegment<Value: Hashable>: View {
             Text(title)
                 .font(.system(size: size.fontSize, weight: .semibold))
                 .foregroundStyle(
-                    isSelected ? Color.white : (isHovered ? AppTheme.Text.primary : AppTheme.Text.secondary)
+                    isSelected ? AppTheme.Text.onAccent : (isHovered ? AppTheme.Text.primary : AppTheme.Text.secondary)
                 )
                 .lineLimit(1)
                 .padding(.horizontal, size.horizontalPadding)
@@ -949,7 +949,7 @@ private struct InsightsSegment<Value: Hashable>: View {
                             .shadow(color: AppTheme.Dashboard.blue.opacity(0.4), radius: 6, y: 3)
                             .matchedGeometryEffect(id: "selection", in: namespace)
                     } else if isHovered {
-                        Capsule().fill(AppTheme.Insights.hover)
+                        Capsule().fill(AppTheme.Surface.subtle)
                     }
                 }
                 .contentShape(Capsule())
@@ -1016,7 +1016,7 @@ struct InsightLegendSection: View {
                         .frame(minWidth: 48, alignment: .trailing)
                 }
                 .background {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                         .fill(isHighlighted ? AppTheme.Dashboard.groove : .clear)
                         .padding(.horizontal, -6)
                         .padding(.vertical, -3)

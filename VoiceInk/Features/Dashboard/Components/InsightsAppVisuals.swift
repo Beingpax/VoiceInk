@@ -11,7 +11,7 @@ struct InsightsAppVisual: @unchecked Sendable {
 
 /// Loads and caches icons and tile colors off the main thread, only for apps shown in the card.
 enum InsightsAppVisuals {
-    static let placeholderTint = Color(nsColor: .systemGray)
+    static let placeholderTint = AppTheme.Status.neutral
 
     private final class Store: @unchecked Sendable {
         private let lock = NSLock()
@@ -101,7 +101,7 @@ enum InsightsAppVisuals {
             count += 1
         }
 
-        guard count >= 6 else { return Color(nsColor: .systemGray).mix(with: .black, by: 0.15) }
+        guard count >= 6 else { return AppTheme.Status.neutral.mix(with: .black, by: 0.15) }
 
         let average = NSColor(srgbRed: red / count, green: green / count, blue: blue / count, alpha: 1)
         var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0

@@ -69,12 +69,12 @@ struct NativeAppleLanguageAssetControl: View {
         case .notSupported:
             Image(systemName: "exclamationmark.triangle")
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
                 .frame(width: 28, height: 24)
         case .assetManagementUnavailable:
             Image(systemName: "exclamationmark.triangle")
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
                 .frame(width: 28, height: 24)
         case .reservationLimitReached:
             Button(action: refreshAssetState) {

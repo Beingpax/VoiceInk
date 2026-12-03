@@ -61,7 +61,7 @@ struct MenuBarView: View {
 
                 if modeManager.enabledConfigurations.isEmpty {
                     Text("No modes available")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.Text.secondary)
                 }
 
                 Divider()
@@ -96,7 +96,7 @@ struct MenuBarView: View {
 
                 if audioDeviceManager.availableDevices.isEmpty {
                     Text("No devices available")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.Text.secondary)
                 }
             } label: {
                 HStack {

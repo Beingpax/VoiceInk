@@ -39,7 +39,7 @@ struct HistoryAnalysisPanelView: View {
                 help: "Close",
                 size: 28,
                 iconSize: 14,
-                cornerRadius: AppTheme.Radius.control,
+                cornerRadius: AppTheme.Radius.large,
                 action: onClose
             )
         }
@@ -278,7 +278,7 @@ private struct HistoryPerformanceRow: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(AppCardBackground(cornerRadius: 10))
+        .background(AppCardBackground(cornerRadius: AppTheme.Radius.medium))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(row.name)
         .accessibilityValue(accessibilityValue)

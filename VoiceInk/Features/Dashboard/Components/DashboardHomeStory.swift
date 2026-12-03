@@ -108,7 +108,7 @@ private struct DashboardStoryTokenView: View {
         switch token {
         case .words(let text):
             Text(text)
-                .foregroundStyle(.white)
+                .foregroundStyle(AppTheme.OnDark.text)
         case .change(let text, let isUp):
             HStack(spacing: fontSize * 0.14) {
                 Image(systemName: isUp ? "arrowtriangle.up.fill" : "arrowtriangle.down.fill")

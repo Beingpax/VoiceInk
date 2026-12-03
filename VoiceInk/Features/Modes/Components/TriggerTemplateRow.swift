@@ -12,11 +12,11 @@ struct TriggerTemplateRow: View {
     }
 
     private var cardBackground: Color {
-        isAdded ? Color(nsColor: .unemphasizedSelectedContentBackgroundColor) : Color.clear
+        isAdded ? AppTheme.Selection.unemphasized : Color.clear
     }
 
     private var cardBorder: Color {
-        isAdded ? Color(nsColor: .separatorColor) : AppTheme.Border.control
+        AppTheme.Border.control
     }
 
     var body: some View {
@@ -29,7 +29,7 @@ struct TriggerTemplateRow: View {
 
                 Text(template.name)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.primary)
+                    .foregroundColor(AppTheme.Text.primary)
                     .lineLimit(1)
 
                 Spacer()
@@ -42,7 +42,7 @@ struct TriggerTemplateRow: View {
                 if isAdded {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(AppTheme.Accent.primary)
                         .frame(width: 22, height: 22)
                 } else if !isDisabled {
                     Image(systemName: "plus.circle.fill")
@@ -56,11 +56,11 @@ struct TriggerTemplateRow: View {
             .padding(.vertical, 6)
             .contentShape(Rectangle())
             .background {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(cardBackground)
             }
             .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .strokeBorder(cardBorder, lineWidth: 0.5)
             }
         }
@@ -74,7 +74,7 @@ struct TriggerSymbol: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.small)
                 .fill(AppTheme.Surface.control)
                 .frame(width: 28, height: 28)
 

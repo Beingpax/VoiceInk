@@ -5,11 +5,11 @@ import SwiftUI
 /// History's row colours, taken from the app theme so they match every other page.
 enum HistoryInboxColors {
     static let separator = AppTheme.Border.subtle
-    static let hover = AppTheme.Insights.hover
-    static let selection = AppTheme.Selection.fill
+    static let hover = AppTheme.Surface.subtle
+    static let selection = AppTheme.Surface.card
     static let checkboxFill = AppTheme.Surface.control
     static let copyFill = AppTheme.Surface.controlActive
-    static let copyFillHover = AppTheme.Selection.fill
+    static let copyFillHover = AppTheme.Surface.card
 }
 
 // MARK: - Day Heading
@@ -236,7 +236,7 @@ struct HistoryTranscriptRow: View {
                     .font(.system(size: 13, weight: .heavy))
                     .foregroundStyle(state.tint)
             } else {
-                AppCardBackground(isSelected: false, cornerRadius: 16)
+                AppCardBackground(isSelected: false, cornerRadius: AppTheme.Radius.large)
                 modeGlyph
             }
         }

@@ -33,11 +33,11 @@ struct ModelInsightPanelEmptyState: View {
         VStack(spacing: 8) {
             Image(systemName: "chart.bar.xaxis")
                 .font(.system(size: 32, weight: .light))
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
 
             Text(title)
                 .font(.subheadline)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

@@ -123,7 +123,7 @@ struct HistoryCommandButton: View {
                         .foregroundStyle(AppTheme.Text.muted)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 3)
-                        .background(AppTheme.Surface.controlActive, in: RoundedRectangle(cornerRadius: 5))
+                        .background(AppTheme.Surface.controlActive, in: RoundedRectangle(cornerRadius: AppTheme.Radius.small))
                 }
             }
             .font(.system(size: 11, weight: .medium))

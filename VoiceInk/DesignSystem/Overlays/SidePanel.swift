@@ -63,7 +63,7 @@ struct SidePanelBackground: View {
     var body: some View {
         ZStack {
             VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
-            AppTheme.Surface.sidePanelOverlay
+            AppTheme.Backdrop.tint
         }
     }
 }
@@ -71,7 +71,7 @@ struct SidePanelBackground: View {
 private struct SidePanelEdgeSeparator: View {
     var body: some View {
         Rectangle()
-            .fill(AppTheme.Border.tint)
+            .fill(AppTheme.Surface.controlActive)
             .frame(width: 1)
     }
 }
@@ -79,7 +79,7 @@ private struct SidePanelEdgeSeparator: View {
 private struct SidePanelOuterSeparator: View {
     var body: some View {
         Rectangle()
-            .fill(AppTheme.Border.sidePanelOuter)
+            .fill(AppTheme.OnDark.fill)
             .frame(width: 1)
     }
 }

@@ -73,7 +73,7 @@ struct LicenseActiveSummaryCard<Actions: View>: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppMaterialCardBackground(cornerRadius: 14))
+        .background(AppGroupedCardBackground())
     }
 
     private var licenseKeyControl: some View {
@@ -104,9 +104,9 @@ struct LicenseActiveSummaryCard<Actions: View>: View {
                 .frame(height: 42)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(didCopyLicenseKey ? AppTheme.Surface.controlActive : AppTheme.Surface.control)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .stroke(
                             didCopyLicenseKey ? AppTheme.Border.control : AppTheme.Border.subtle,
                             lineWidth: 1
@@ -134,17 +134,17 @@ struct LicenseActiveSummaryCard<Actions: View>: View {
 struct LicenseProMark: View {
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                 .fill(AppTheme.Surface.control)
                 .frame(width: 92, height: 62)
                 .rotationEffect(.degrees(-9))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .stroke(AppTheme.Border.subtle, lineWidth: 1)
                         .rotationEffect(.degrees(-9))
                 )
 
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                 .fill(AppTheme.Surface.materialCard)
                 .frame(width: 92, height: 62)
                 .rotationEffect(.degrees(8))
@@ -164,8 +164,8 @@ struct LicenseProMark: View {
                     .rotationEffect(.degrees(8))
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(AppTheme.Border.card, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
+                        .stroke(AppTheme.Border.subtle, lineWidth: 1)
                         .rotationEffect(.degrees(8))
                 )
         }

@@ -131,10 +131,10 @@ struct DictionaryQuickAddView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(VisualEffectView(material: .popover, blendingMode: .behindWindow))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(AppTheme.Border.tint, lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
+                .strokeBorder(AppTheme.Surface.controlActive, lineWidth: 0.5)
         )
         .onKeyPress(.escape) {
             onDismiss()
@@ -178,7 +178,7 @@ struct DictionaryQuickAddView: View {
                     .padding(.vertical, 5)
                     .background(
                         Capsule()
-                            .fill(mode == m ? AppTheme.Selection.fill : Color.clear)
+                            .fill(mode == m ? AppTheme.Surface.card : Color.clear)
                     )
                 }
                 .buttonStyle(.plain)
@@ -210,7 +210,7 @@ struct DictionaryQuickAddView: View {
             Image(systemName: "character.book.closed.fill")
                 .font(.system(size: 14))
                 .foregroundStyle(.secondary)
-            TextField("", text: $wordInput, prompt: Text("e.g. Prakash, VoiceInk").foregroundColor(.secondary))
+            TextField("", text: $wordInput, prompt: Text("e.g. Prakash, VoiceInk").foregroundColor(AppTheme.Text.secondary))
                 .textFieldStyle(.roundedBorder)
                 .font(.system(size: 14))
                 .focused($focusedField, equals: .word)
@@ -227,7 +227,7 @@ struct DictionaryQuickAddView: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(.secondary)
                     .frame(width: 56, alignment: .trailing)
-                TextField("", text: $originalInput, prompt: Text("e.g. my email, my mail").foregroundColor(.secondary))
+                TextField("", text: $originalInput, prompt: Text("e.g. my email, my mail").foregroundColor(AppTheme.Text.secondary))
                     .textFieldStyle(.roundedBorder)
                     .font(.system(size: 14))
                     .focused($focusedField, equals: .original)
@@ -241,7 +241,7 @@ struct DictionaryQuickAddView: View {
                     .frame(width: 56, alignment: .trailing)
                 TextField(
                     "", text: $replacementInput,
-                    prompt: Text("e.g. support@tryvoiceink.com").foregroundColor(.secondary)
+                    prompt: Text("e.g. support@tryvoiceink.com").foregroundColor(AppTheme.Text.secondary)
                 )
                 .textFieldStyle(.roundedBorder)
                 .font(.system(size: 14))
@@ -267,7 +267,7 @@ struct DictionaryQuickAddView: View {
                         .foregroundStyle(AppTheme.Text.muted)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 3)
-                        .background(AppTheme.Surface.controlActive, in: RoundedRectangle(cornerRadius: 5))
+                        .background(AppTheme.Surface.controlActive, in: RoundedRectangle(cornerRadius: AppTheme.Radius.small))
                 }
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(AppTheme.Text.secondary)

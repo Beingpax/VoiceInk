@@ -6,7 +6,7 @@ struct AppIconButton: View {
     let help: LocalizedStringResource
     var size: CGFloat = 40
     var iconSize: CGFloat = 18
-    var cornerRadius: CGFloat = AppTheme.Radius.pill
+    var cornerRadius: CGFloat = AppTheme.Radius.xlarge
     var isDisabled = false
     let action: () -> Void
 
@@ -15,7 +15,7 @@ struct AppIconButton: View {
         help: LocalizedStringResource,
         size: CGFloat = 40,
         iconSize: CGFloat = 18,
-        cornerRadius: CGFloat = AppTheme.Radius.pill,
+        cornerRadius: CGFloat = AppTheme.Radius.xlarge,
         isDisabled: Bool = false,
         action: @escaping () -> Void
     ) {
@@ -89,9 +89,9 @@ private struct AppActionButtonStyle: ButtonStyle {
             .padding(.horizontal, 14)
             .frame(height: 32)
             .background(backgroundColor)
-            .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .strokeBorder(borderColor, lineWidth: 1)
             }
             .opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1) : 0.45)
@@ -99,17 +99,17 @@ private struct AppActionButtonStyle: ButtonStyle {
 
     private var foregroundColor: Color {
         switch kind {
-        case .secondary: AppTheme.Action.secondaryForeground
-        case .primary: AppTheme.Action.primaryForeground
-        case .destructive: AppTheme.Action.destructiveForeground
+        case .secondary: AppTheme.Text.primary
+        case .primary: AppTheme.Text.onAccent
+        case .destructive: AppTheme.Text.onAccent
         }
     }
 
     private var backgroundColor: Color {
         switch kind {
         case .secondary: AppTheme.Surface.control
-        case .primary: AppTheme.Action.primaryFill
-        case .destructive: AppTheme.Action.destructiveFill
+        case .primary: AppTheme.Accent.primary
+        case .destructive: AppTheme.Status.error
         }
     }
 
@@ -117,7 +117,7 @@ private struct AppActionButtonStyle: ButtonStyle {
         switch kind {
         case .secondary: AppTheme.Border.control
         case .primary: AppTheme.Accent.border
-        case .destructive: Color.white.opacity(0.14)
+        case .destructive: AppTheme.OnDark.fill
         }
     }
 }
@@ -131,18 +131,11 @@ struct AppPanelHeader: View {
             Text(title)
                 .font(.headline)
                 .fontWeight(.semibold)
-                .foregroundColor(.primary)
+                .foregroundColor(AppTheme.Text.primary)
 
             Spacer()
 
-            AppIconButton(
-                systemName: "xmark",
-                help: "Close",
-                size: 28,
-                iconSize: 14,
-                cornerRadius: AppTheme.Radius.control,
-                action: onClose
-            )
+            CatalogCloseButton(action: onClose)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
@@ -162,7 +155,7 @@ struct AppScreenHeader<Trailing: View>: View {
             HStack(spacing: 8) {
                 Text(title)
                     .font(.system(size: 28, weight: .bold))
-                    .foregroundColor(.primary)
+                    .foregroundColor(AppTheme.Text.primary)
 
                 if let infoMessage {
                     if let infoURL {

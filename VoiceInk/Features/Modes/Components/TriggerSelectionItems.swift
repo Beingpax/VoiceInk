@@ -50,11 +50,11 @@ struct TriggerGroupRow: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
         .background {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                 .fill(AppTheme.Surface.control)
         }
         .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                 .strokeBorder(AppTheme.Border.control, lineWidth: 0.5)
         }
         .help(group.summaryText)
@@ -79,7 +79,7 @@ struct TriggerAppChip: View {
         ZStack(alignment: .topTrailing) {
             TriggerAppIcon(bundleId: appConfig.bundleIdentifier, size: 30)
                 .padding(3)
-                .background(AppCardBackground(cornerRadius: 8))
+                .background(AppCardBackground(cornerRadius: AppTheme.Radius.medium))
 
             TriggerRemoveButton(action: onRemove)
                 .offset(x: 5, y: -5)
@@ -149,7 +149,7 @@ private struct TriggerTextChip: View {
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .background(AppCardBackground(cornerRadius: 7))
+        .background(AppCardBackground(cornerRadius: AppTheme.Radius.small))
     }
 }
 
@@ -236,7 +236,7 @@ struct TriggerGroupPreviewStack: View {
             RoundedRectangle(cornerRadius: tileSize * 0.24)
                 .strokeBorder(AppTheme.Border.control, lineWidth: 0.5)
         }
-        .shadow(color: Color.black.opacity(0.12), radius: 2.5, x: 0, y: 1)
+        .shadow(color: AppTheme.Shadow.soft, radius: 2.5, x: 0, y: 1)
     }
 
     private func tileBackground(for item: TriggerGroupPreviewItem) -> Color {

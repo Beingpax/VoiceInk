@@ -48,7 +48,7 @@ struct APIKeyManagementView: View {
                         .frame(width: 8, height: 8)
                     Text("Connected")
                         .font(.subheadline)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.Text.secondary)
                 } else if aiService.selectedProvider == .ollama {
                     Spacer()
                     if isCheckingOllama {
@@ -60,14 +60,14 @@ struct APIKeyManagementView: View {
                             .frame(width: 8, height: 8)
                         Text("Connected")
                             .font(.subheadline)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(AppTheme.Text.secondary)
                     } else {
                         Circle()
                             .fill(AppTheme.Status.error)
                             .frame(width: 8, height: 8)
                         Text("Disconnected")
                             .font(.subheadline)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(AppTheme.Text.secondary)
                     }
                 }
             }
@@ -95,7 +95,7 @@ struct APIKeyManagementView: View {
                     if aiService.availableModels.isEmpty {
                         HStack {
                             Text("No models loaded")
-                                .foregroundColor(.secondary)
+                                .foregroundColor(AppTheme.Text.secondary)
                             Spacer()
                             Button(action: {
                                 Task {
@@ -191,7 +191,7 @@ struct APIKeyManagementView: View {
                         HStack {
                             Text("Command")
                                 .font(.subheadline)
-                                .foregroundColor(.secondary)
+                                .foregroundColor(AppTheme.Text.secondary)
                             Spacer()
                             Menu("Load Template") {
                                 ForEach(LocalCLITemplate.allCases) { template in
@@ -209,11 +209,11 @@ struct APIKeyManagementView: View {
                             .frame(minHeight: 100)
                             .padding(4)
                             .background(
-                                RoundedRectangle(cornerRadius: 8)
-                                    .fill(Color(NSColor.textBackgroundColor))
+                                RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
+                                    .fill(AppTheme.Surface.textBackground)
                             )
                             .overlay(
-                                RoundedRectangle(cornerRadius: 8)
+                                RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
                                     .stroke(AppTheme.Border.subtle, lineWidth: 1)
                             )
                             .onChange(of: localCLICommandTemplate) { _, newValue in
@@ -242,7 +242,7 @@ struct APIKeyManagementView: View {
                         "Environment variables available: VOICEINK_SYSTEM_PROMPT, VOICEINK_USER_PROMPT, VOICEINK_FULL_PROMPT. Custom commands can also read VOICEINK_FULL_PROMPT from stdin."
                     )
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(AppTheme.Text.secondary)
 
                     if !aiService.isAPIKeyValid {
                         Text("Load a template or enter a command to enable Local CLI enhancement.")
@@ -252,14 +252,14 @@ struct APIKeyManagementView: View {
                 } else if aiService.selectedProvider == .custom {
                     Text("Manage custom enhancement models in the Custom tab.")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.Text.secondary)
                 } else {
                     if aiService.isAPIKeyValid {
                         HStack {
                             Text("API Key")
                             Spacer()
                             Text("••••••••")
-                                .foregroundColor(.secondary)
+                                .foregroundColor(AppTheme.Text.secondary)
                             Button("Remove", role: .destructive) {
                                 aiService.clearAPIKey()
                             }
@@ -280,7 +280,7 @@ struct APIKeyManagementView: View {
                                     .padding(.vertical, 4)
                                     .padding(.horizontal, 8)
                                     .background(AppTheme.Status.infoStrong.opacity(0.10))
-                                    .cornerRadius(6)
+                                    .cornerRadius(AppTheme.Radius.small)
                                 }
                                 .buttonStyle(.plain)
                             }

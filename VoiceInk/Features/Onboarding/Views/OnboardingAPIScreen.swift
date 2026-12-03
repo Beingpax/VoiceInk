@@ -31,9 +31,9 @@ struct OnboardingAPIScreen: View {
                 Button(action: onBack) {
                     Text("Back")
                         .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(AppTheme.Action.secondaryForeground)
+                        .foregroundColor(AppTheme.Text.primary)
                         .frame(width: 132, height: 42)
-                        .background(AppMaterialCardBackground(cornerRadius: AppTheme.Radius.control))
+                        .background(AppMaterialCardBackground(cornerRadius: AppTheme.Radius.large))
                 }
                 .buttonStyle(.plain)
 
@@ -61,15 +61,15 @@ struct OnboardingAPIScreen: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(
                             canContinue && isSelectedProviderVerified
-                                ? AppTheme.Action.primaryForeground : AppTheme.Action.disabledForeground
+                                ? AppTheme.Text.onAccent : AppTheme.Text.disabled
                         )
                         .padding(.horizontal, 20)
                         .frame(minWidth: 132, minHeight: 42)
                         .background(
-                            RoundedRectangle(cornerRadius: AppTheme.Radius.control, style: .continuous)
+                            RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                                 .fill(
                                     canContinue && isSelectedProviderVerified
-                                        ? AppTheme.Action.primaryFill : AppTheme.Action.disabledFill
+                                        ? AppTheme.Accent.primary : AppTheme.Surface.controlActive
                                 )
                         )
                 }

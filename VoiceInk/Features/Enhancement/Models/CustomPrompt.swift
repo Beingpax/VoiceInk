@@ -60,15 +60,15 @@ extension CustomPrompt {
                 .truncationMode(.tail)
         }
         .font(.system(size: 12, weight: .medium))
-        .foregroundStyle(isSelected ? Color.white : Color.primary)
+        .foregroundStyle(isSelected ? AppTheme.Text.onAccent : AppTheme.Text.primary)
         .frame(maxWidth: .infinity, minHeight: 30)
         .padding(.horizontal, 10)
         .background(
-            RoundedRectangle(cornerRadius: 7)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.small)
                 .fill(isSelected ? AppTheme.Accent.primary : AppTheme.Surface.control)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 7)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.small)
                 .stroke(AppTheme.Border.control, lineWidth: isSelected ? 0 : 0.5)
         )
         .contentShape(Rectangle())
@@ -122,11 +122,11 @@ extension CustomPrompt {
             .frame(maxWidth: .infinity, minHeight: 30)
             .padding(.horizontal, 10)
             .background(
-                RoundedRectangle(cornerRadius: 7)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.small)
                     .fill(AppTheme.Surface.control)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 7)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.small)
                     .stroke(AppTheme.Border.control, lineWidth: 0.5)
             )
             .contentShape(Rectangle())

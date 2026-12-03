@@ -30,7 +30,7 @@ struct CatalogIconTile: View {
                     .scaledToFit()
                     .padding(size * 0.22)
                     .frame(width: size, height: size)
-                    .background(shape.fill(Color.white.opacity(0.92)))
+                    .background(shape.fill(AppTheme.Surface.logoTile))
                     .overlay(shape.stroke(AppTheme.Border.control.opacity(0.45), lineWidth: 1))
             case .symbol(let name):
                 Image(systemName: name)
@@ -113,8 +113,8 @@ struct ModelCatalogRow<Status: View>: View {
     }
 
     private var rowBackground: Color {
-        if isSelected { return AppTheme.Accent.fillSubtle }
-        return isHovered ? AppTheme.Insights.hover : .clear
+        if isSelected { return AppTheme.Accent.fill }
+        return isHovered ? AppTheme.Surface.subtle : .clear
     }
 }
 
@@ -206,7 +206,7 @@ struct CatalogCloseButton: View {
                 help: "Close",
                 size: 28,
                 iconSize: 14,
-                cornerRadius: AppTheme.Radius.control,
+                cornerRadius: AppTheme.Radius.large,
                 action: action
             )
         }
@@ -240,7 +240,7 @@ struct CatalogProgressRing: View {
                 .stroke(.quaternary, lineWidth: 2.2)
             Circle()
                 .trim(from: 0, to: min(max(progress, 0.02), 1))
-                .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
+                .stroke(AppTheme.Accent.primary, style: StrokeStyle(lineWidth: 2.2, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.linear(duration: 0.2), value: progress)
         }
@@ -296,7 +296,7 @@ struct CatalogDownloadingStatus: View {
                         CatalogProgressRing(progress: progress, size: 20)
                     }
                     RoundedRectangle(cornerRadius: 1.5)
-                        .fill(Color.accentColor)
+                        .fill(AppTheme.Accent.primary)
                         .frame(width: 6, height: 6)
                 }
                 .frame(width: 20, height: 20)

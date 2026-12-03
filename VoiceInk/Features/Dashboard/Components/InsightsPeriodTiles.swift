@@ -8,16 +8,16 @@ struct InsightsSavedTile: View {
 
     var body: some View {
         DashboardHomeTile(style: .blue) {
-            DashboardHomeTileLabel("Time saved", color: .white.opacity(0.72))
+            DashboardHomeTileLabel("Time saved", color: AppTheme.OnDark.textTertiary)
 
-            DashboardHomeFigure(value: Formatters.formattedSavedTime(saved), size: 36, color: .white)
+            DashboardHomeFigure(value: Formatters.formattedSavedTime(saved), size: 36, color: AppTheme.OnDark.text)
                 .padding(.top, 10)
 
             Spacer(minLength: 8)
 
             Text("Typing \(Formatters.formattedCompactNumber(words)) words at \(Int(DashboardTimeSaving.averageTypingSpeedWordsPerMinute)) wpm, minus the time spent talking")
                 .font(.system(size: 11.5))
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(AppTheme.OnDark.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)

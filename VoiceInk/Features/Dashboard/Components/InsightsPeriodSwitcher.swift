@@ -53,7 +53,7 @@ private struct InsightsPeriodMenuButton: View {
                     .overlay(Capsule().strokeBorder(AppTheme.GroupedCard.border, lineWidth: 1))
                     .overlay {
                         if isHovered || isPresented {
-                            Capsule().fill(AppTheme.Insights.hover)
+                            Capsule().fill(AppTheme.Surface.subtle)
                         }
                     }
             }
@@ -97,14 +97,14 @@ private struct InsightsPeriodRow: View {
                 if isSelected {
                     Image(systemName: "checkmark")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(AppTheme.Accent.primary)
                 }
             }
             .padding(.horizontal, 10)
             .frame(height: 30)
             .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(isHovered ? AppTheme.Insights.hover : .clear)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
+                    .fill(isHovered ? AppTheme.Surface.subtle : .clear)
             )
             .contentShape(Rectangle())
         }

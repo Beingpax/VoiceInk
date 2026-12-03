@@ -116,7 +116,7 @@ struct ShortcutVisualization: View {
         .fixedSize(horizontal: true, vertical: false)
         .background {
             RoundedRectangle(cornerRadius: isCompact ? 5 : 7, style: .continuous)
-                .fill(isRecording ? AppTheme.Accent.fill : Color.primary.opacity(0.06))
+                .fill(isRecording ? AppTheme.Accent.fill : AppTheme.Surface.subtle)
         }
         .overlay {
             RoundedRectangle(cornerRadius: isCompact ? 5 : 7, style: .continuous)
@@ -149,11 +149,11 @@ private struct ShortcutKeyCap: View {
     }
 
     private var foregroundColor: Color {
-        Color(NSColor.textBackgroundColor)
+        AppTheme.Surface.textBackground
     }
 
     private var backgroundColor: Color {
-        Color(NSColor.labelColor)
+        AppTheme.Text.primary
     }
 
     private var borderColor: Color {

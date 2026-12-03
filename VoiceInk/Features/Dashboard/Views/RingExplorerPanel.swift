@@ -60,7 +60,7 @@ private struct RingExplorerContent: View {
                 .frame(width: 236, height: 236)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
-                .background(AppGroupedCardBackground(cornerRadius: AppTheme.Dashboard.tileRadius))
+                .background(AppGroupedCardBackground(cornerRadius: AppTheme.Radius.xlarge))
 
             if let activeSelection {
                 profile(activeSelection)
@@ -214,7 +214,7 @@ private struct RingExplorerContent: View {
             }
         }
         .padding(16)
-        .background(AppGroupedCardBackground(cornerRadius: AppTheme.Dashboard.tileRadius))
+        .background(AppGroupedCardBackground(cornerRadius: AppTheme.Radius.xlarge))
     }
 
     private func sectionLabel(_ title: LocalizedStringKey, unit: LocalizedStringKey) -> some View {
@@ -409,10 +409,10 @@ struct InsightModelRow<Trailing: View>: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
         .background {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(isSelected ? AppTheme.Dashboard.groove : (isHovered ? AppTheme.Insights.hover : .clear))
+            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
+                .fill(isSelected ? AppTheme.Dashboard.groove : (isHovered ? AppTheme.Surface.subtle : .clear))
         }
-        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
         .onHover { isHovered = $0 }
     }
 }
@@ -471,7 +471,7 @@ struct InsightModelProfileCard<Extra: View>: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(AppTheme.Dashboard.groove))
+                    .background(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous).fill(AppTheme.Dashboard.groove))
                     .help(fact.help ?? "")
                 }
             }
@@ -479,7 +479,7 @@ struct InsightModelProfileCard<Extra: View>: View {
             extra()
         }
         .padding(16)
-        .background(AppGroupedCardBackground(cornerRadius: AppTheme.Dashboard.tileRadius))
+        .background(AppGroupedCardBackground(cornerRadius: AppTheme.Radius.xlarge))
     }
 }
 

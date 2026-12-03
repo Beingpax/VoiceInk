@@ -104,7 +104,7 @@ private struct LicenseBloom: View {
                     .blendMode(colorScheme == .dark ? .plusLighter : .normal)
 
                 Circle()
-                    .fill(RadialGradient(colors: [.white, .white.opacity(0.6), .clear], center: .center, startRadius: 0, endRadius: 18))
+                    .fill(RadialGradient(colors: ProLicenseStyle.Celebration.flash, center: .center, startRadius: 0, endRadius: 18))
                     .frame(width: 36, height: 36)
                     .scaleEffect(0.4 + flash * 8.6)
                     .opacity(1 - Double(flash))
@@ -138,7 +138,7 @@ private struct BloomRing: View, Animatable {
         GeometryReader { proxy in
             Rectangle().fill(
                 RadialGradient(
-                    stops: isDark ? Self.darkStops : Self.lightStops,
+                    stops: isDark ? ProLicenseStyle.Celebration.darkStops : ProLicenseStyle.Celebration.lightStops,
                     center: UnitPoint(x: center.x / max(proxy.size.width, 1), y: center.y / max(proxy.size.height, 1)),
                     startRadius: 0,
                     endRadius: max(reach * growth, 1)
@@ -146,21 +146,4 @@ private struct BloomRing: View, Animatable {
             )
         }
     }
-
-    private static let lightStops: [Gradient.Stop] = [
-        .init(color: .white.opacity(0.07), location: 0),
-        .init(color: .white.opacity(0.07), location: 0.72),
-        .init(color: .white.opacity(0.95), location: 0.86),
-        .init(color: .white.opacity(0.35), location: 0.92),
-        .init(color: Color(white: 0.43).opacity(0.1), location: 0.96),
-        .init(color: .clear, location: 1),
-    ]
-
-    private static let darkStops: [Gradient.Stop] = [
-        .init(color: .white.opacity(0.05), location: 0),
-        .init(color: .white.opacity(0.05), location: 0.72),
-        .init(color: .white.opacity(0.42), location: 0.87),
-        .init(color: .white.opacity(0.12), location: 0.93),
-        .init(color: .clear, location: 1),
-    ]
 }

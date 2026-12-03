@@ -233,7 +233,7 @@ struct OnboardingView: View {
             }
             .buttonStyle(.borderless)
             .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(AppTheme.Action.secondaryForeground)
+            .foregroundStyle(AppTheme.Text.primary)
             .padding(8)
             .contentShape(Rectangle())
             .help("Skip the remaining onboarding steps")

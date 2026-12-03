@@ -231,9 +231,9 @@ private struct DashboardFatBar: View {
             let knobX = min(max(width, knob / 2), proxy.size.width - knob / 2)
             let fillWidth = fraction > 0 ? max(width, knobX) : 0
             ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(AppTheme.Dashboard.groove)
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(LinearGradient(
                         colors: [AppTheme.Dashboard.blueSoft, AppTheme.Dashboard.blue],
                         startPoint: .leading,
@@ -293,7 +293,7 @@ struct DashboardReliabilityTile: View {
 
     @State private var isDrawn = false
 
-    private static let failedColor = Color(nsColor: .systemRed)
+    private static let failedColor = AppTheme.Status.error
 
     var body: some View {
         DashboardHomeTile {
@@ -403,7 +403,7 @@ private struct RecordingDots: View {
                 .fill(LinearGradient.dashboardBar)
                 .frame(width: size, height: size)
         case .failed, .enhancementFailed:
-            let color = outcome == .failed ? Color(nsColor: .systemRed) : Color(nsColor: .systemOrange)
+            let color = outcome == .failed ? AppTheme.Status.error : AppTheme.Status.warningStrong
             Circle()
                 .fill(color)
                 .background(Circle().fill(color.opacity(0.22)).padding(-2.5))
@@ -505,7 +505,7 @@ struct DashboardModesTile: View {
         case 1: return AnyShapeStyle(AppTheme.Dashboard.lime)
         case 2: return AnyShapeStyle(AppTheme.Dashboard.blueSoft)
         case 3: return AnyShapeStyle(AppTheme.Dashboard.violet)
-        default: return AnyShapeStyle(Color(nsColor: .systemGray))
+        default: return AnyShapeStyle(AppTheme.Status.neutral)
         }
     }
 
@@ -589,7 +589,7 @@ struct DashboardModesTile: View {
     }
 
     private func segment(_ row: Row, fraction: Double, width: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
+        RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
             .fill(Self.fill(at: row.index))
             .frame(width: width)
             .overlay(alignment: .leading) {
@@ -597,7 +597,7 @@ struct DashboardModesTile: View {
                     Text(InsightsFormat.percent(fraction))
                         .font(.system(size: 11.5, weight: .heavy, design: .rounded))
                         .monospacedDigit()
-                        .foregroundStyle(row.isLight ? AppTheme.Dashboard.ink : Color.white)
+                        .foregroundStyle(row.isLight ? AppTheme.Dashboard.ink : AppTheme.OnDark.text)
                         .lineLimit(1)
                         .padding(.leading, 9)
                 }
@@ -717,10 +717,10 @@ struct DashboardDaypartsTile: View {
 
         return GeometryReader { proxy in
             ZStack(alignment: .bottom) {
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(AppTheme.Dashboard.groove)
 
-                RoundedRectangle(cornerRadius: 11, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(fill(for: part.kind))
                     .frame(height: proxy.size.height * height * 0.86 * (isDrawn ? 1 : 0))
 
@@ -735,7 +735,7 @@ struct DashboardDaypartsTile: View {
                         .monospacedDigit()
                         .foregroundStyle(
                             height > 0.2
-                                ? (isLight ? AppTheme.Dashboard.ink : Color.white)
+                                ? (isLight ? AppTheme.Dashboard.ink : AppTheme.OnDark.text)
                                 : AppTheme.Text.primary
                         )
                         .lineLimit(1)
@@ -743,7 +743,7 @@ struct DashboardDaypartsTile: View {
                         .padding(.bottom, 7)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
         }
         .help(Text("\(part.kind.title): \(percentText(part.fraction)) of your words"))
         .accessibilityElement(children: .ignore)

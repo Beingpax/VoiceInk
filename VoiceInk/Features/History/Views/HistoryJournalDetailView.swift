@@ -450,7 +450,7 @@ struct HistoryTranscriptDetail: View {
         .padding(.vertical, 3)
         .padding(.horizontal, 6)
         .background(
-            RoundedRectangle(cornerRadius: 5, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                 .fill((tint ?? .clear).opacity(0.09))
         )
         .accessibilityElement(children: .combine)
@@ -550,10 +550,10 @@ struct HistoryTranscriptDetail: View {
                 }
             }
             .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(AppTheme.Action.primaryForeground)
+            .foregroundStyle(AppTheme.Text.onAccent)
             .padding(.horizontal, 16)
             .frame(height: 30)
-            .background(Capsule().fill(AppTheme.Action.primaryFill))
+            .background(Capsule().fill(AppTheme.Accent.primary))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -671,7 +671,7 @@ private struct JournalCollapsedStep: View {
         .background(alignment: .topLeading) {
             if continuesLine {
                 Rectangle()
-                    .fill(AppTheme.Border.tint)
+                    .fill(AppTheme.Surface.controlActive)
                     .frame(width: 1)
                     .frame(maxHeight: .infinity)
                     .padding(.top, Self.headerHeight - 2)
@@ -727,7 +727,7 @@ private struct JournalStep<Trailing: View, Content: View>: View {
         .background(alignment: .topLeading) {
             if !isLast {
                 Rectangle()
-                    .fill(AppTheme.Border.tint)
+                    .fill(AppTheme.Surface.controlActive)
                     .frame(width: 1)
                     .frame(maxHeight: .infinity)
                     .padding(.top, Self.headerHeight - 2)
@@ -910,9 +910,9 @@ private struct JournalAudioPlayer: View {
             } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(AppTheme.Action.primaryForeground)
+                    .foregroundStyle(AppTheme.Text.onAccent)
                     .frame(width: 30, height: 30)
-                    .background(Circle().fill(AppTheme.Action.primaryFill))
+                    .background(Circle().fill(AppTheme.Accent.primary))
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
@@ -985,17 +985,9 @@ private enum JournalPillTone {
         }
     }
 
-    // Darker than the sheet in light mode, lighter than it in dark mode.
-    private static let neutralRest = grey(light: 0.865, dark: 0.30)
-    private static let neutralHover = grey(light: 0.825, dark: 0.34)
-    private static let neutralPressed = grey(light: 0.78, dark: 0.385)
-
-    private static func grey(light: CGFloat, dark: CGFloat) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            return NSColor(white: isDark ? dark : light, alpha: 1)
-        })
-    }
+    private static let neutralRest = AppTheme.History.neutralRest
+    private static let neutralHover = AppTheme.History.neutralHover
+    private static let neutralPressed = AppTheme.History.neutralPressed
 }
 
 /// Borderless pill surface for the sheet's secondary buttons.

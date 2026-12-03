@@ -752,14 +752,14 @@ struct ModelManagementView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(AppTheme.Status.warningStrong.opacity(0.12))
-                .cornerRadius(6)
+                .cornerRadius(AppTheme.Radius.small)
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(AppTheme.Status.warningStrong.opacity(0.08))
-        .cornerRadius(8)
+        .cornerRadius(AppTheme.Radius.medium)
     }
 
     // MARK: - Deletion
@@ -855,12 +855,12 @@ private struct StorageStrip: View {
         HStack(spacing: 1) {
             ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
                 Rectangle()
-                    .fill(Color(hue: segment.hue / 360, saturation: 0.6, brightness: 0.82))
+                    .fill(AppTheme.familyColor(hue: segment.hue))
                     .frame(width: max(2, 90 * segment.megabytes / total))
             }
         }
         .frame(width: 90, height: 5, alignment: .leading)
-        .background(AppTheme.Insights.groove)
+        .background(AppTheme.Surface.subtle)
         .clipShape(Capsule())
         .accessibilityHidden(true)
     }

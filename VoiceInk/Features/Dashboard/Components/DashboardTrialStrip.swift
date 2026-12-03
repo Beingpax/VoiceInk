@@ -41,7 +41,7 @@ struct DashboardTrialStrip: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 16)
-        .background(AppGroupedCardBackground(cornerRadius: AppTheme.Dashboard.tileRadius))
+        .background(AppGroupedCardBackground(cornerRadius: AppTheme.Radius.xlarge))
     }
 
     @ViewBuilder

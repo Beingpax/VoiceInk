@@ -54,32 +54,29 @@ struct AudioTranscribeView: View {
             Spacer()
 
             ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(AppTheme.Surface.window.opacity(0.4))
+                AppGroupedCardBackground()
                     .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .strokeBorder(
-                                style: StrokeStyle(lineWidth: 2, dash: [8])
-                            )
-                            .foregroundColor(isDropTargeted ? AppTheme.Accent.primary : .gray.opacity(0.5))
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.xlarge, style: .continuous)
+                            .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [8]))
+                            .foregroundColor(isDropTargeted ? AppTheme.Accent.primary : AppTheme.Border.control)
                     )
                     .animation(.easeInOut(duration: 0.15), value: isDropTargeted)
 
                 VStack(spacing: 14) {
                     Image(systemName: "arrow.down.doc")
                         .font(.system(size: 32))
-                        .foregroundColor(isDropTargeted ? AppTheme.Accent.primary : .gray)
+                        .foregroundColor(isDropTargeted ? AppTheme.Accent.primary : AppTheme.Text.muted)
 
                     Text("Drop audio or video files here")
                         .font(.headline)
 
                     Text("or")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.Text.secondary)
 
                     Button("Choose Files") {
                         selectFiles()
                     }
-                    .buttonStyle(.bordered)
+                    .catalogSecondaryButton(.regular)
                 }
                 .padding(32)
             }
@@ -87,7 +84,7 @@ struct AudioTranscribeView: View {
 
             Text("Supports WAV, MP3, M4A, AIFF, MP4, MOV, AAC, FLAC, CAF, AMR, OGG, OPUS, 3GP")
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
                 .padding(.top, 12)
 
             Spacer()
@@ -102,9 +99,9 @@ struct AudioTranscribeView: View {
             topBar
             Divider()
 
-            Form {
-                ForEach(transcriptionManager.queue) { item in
-                    Section {
+            ScrollView {
+                VStack(spacing: 12) {
+                    ForEach(transcriptionManager.queue) { item in
                         AudioFileRow(
                             item: item,
                             isExpanded: expandedItemId == item.id,
@@ -124,15 +121,17 @@ struct AudioTranscribeView: View {
                                 startProcessing()
                             }
                         )
+                        .padding(12)
+                        .appGroupedCard()
                     }
                 }
+                .padding(.horizontal, ModelCatalogLayout.horizontalInset)
+                .padding(.vertical, 16)
             }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
             .safeAreaInset(edge: .bottom) {
                 Text("Drop files anywhere to add more")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(AppTheme.Text.secondary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
             }
@@ -146,7 +145,7 @@ struct AudioTranscribeView: View {
             let count = transcriptionManager.queue.count
             Text(String(localized: "\(count) files"))
                 .font(.subheadline)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
 
             Button {
                 selectFiles()
@@ -157,7 +156,7 @@ struct AudioTranscribeView: View {
                     Text("Add")
                         .font(.system(size: 12, weight: .medium))
                 }
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(
@@ -202,7 +201,7 @@ struct AudioTranscribeView: View {
                         Text("Start")
                             .font(.system(size: 12, weight: .semibold))
                     }
-                    .foregroundColor(.white)
+                    .foregroundColor(AppTheme.Text.onAccent)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
                     .background(
@@ -229,7 +228,7 @@ struct AudioTranscribeView: View {
                     Text("Clear")
                         .font(.system(size: 12, weight: .medium))
                 }
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(
@@ -248,14 +247,14 @@ struct AudioTranscribeView: View {
         HStack(spacing: 6) {
             Text("Mode")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
 
             if modeManager.enabledConfigurations.isEmpty {
                 Text("None")
                     .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.secondary)
+                    .foregroundColor(AppTheme.Text.secondary)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
             } else if let selectedMode {
@@ -271,9 +270,9 @@ struct AudioTranscribeView: View {
                             .truncationMode(.tail)
                         Image(systemName: "chevron.up.chevron.down")
                             .font(.system(size: 9, weight: .semibold))
-                            .foregroundColor(.secondary)
+                            .foregroundColor(AppTheme.Text.secondary)
                     }
-                    .foregroundColor(.primary)
+                    .foregroundColor(AppTheme.Text.primary)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .frame(maxWidth: 160, alignment: .leading)
@@ -283,7 +282,7 @@ struct AudioTranscribeView: View {
                     )
                     .overlay(
                         Capsule()
-                            .stroke(AppTheme.Accent.fillSubtle, lineWidth: 1)
+                            .stroke(AppTheme.Accent.fill, lineWidth: 1)
                     )
                 }
                 .buttonStyle(.plain)
@@ -310,11 +309,11 @@ struct AudioTranscribeView: View {
     // MARK: - Drop Overlay
 
     private var dropOverlay: some View {
-        RoundedRectangle(cornerRadius: 12)
+        RoundedRectangle(cornerRadius: AppTheme.Radius.large)
             .strokeBorder(AppTheme.Accent.primary, style: StrokeStyle(lineWidth: 2, dash: [8]))
             .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(AppTheme.Accent.fillSubtle)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.large)
+                    .fill(AppTheme.Accent.fill)
             )
             .overlay {
                 Text("Drop to add files")

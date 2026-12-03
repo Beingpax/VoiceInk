@@ -25,9 +25,9 @@ struct QuickHistoryView: View {
             VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
             AppTheme.Surface.window.opacity(0.50)
         }
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.card, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
         .overlay {
-            RoundedRectangle(cornerRadius: AppTheme.Radius.card, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                 .strokeBorder(AppTheme.Border.control.opacity(0.55), lineWidth: 1)
         }
         .onAppear {

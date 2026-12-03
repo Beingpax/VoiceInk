@@ -102,7 +102,7 @@ struct TriggerGroupEditorView: View {
                             Image(nsImage: app.icon)
                                 .resizable()
                                 .frame(width: 22, height: 22)
-                                .cornerRadius(5)
+                                .cornerRadius(AppTheme.Radius.small)
                             Text(app.name)
                                 .font(.system(size: 12, weight: .medium))
                                 .foregroundStyle(.primary)
@@ -131,7 +131,7 @@ struct TriggerGroupEditorView: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 6)
             .contentShape(Rectangle())
-            .background(RoundedRectangle(cornerRadius: 8).fill(AppTheme.Surface.card))
+            .background(RoundedRectangle(cornerRadius: AppTheme.Radius.medium).fill(AppTheme.Surface.card))
         }
         .buttonStyle(.plain)
     }

@@ -30,7 +30,7 @@ struct ProviderBrandIcon: View {
             } else {
                 Image(systemName: fallbackSystemImage)
                     .font(.system(size: iconSize, weight: .semibold))
-                    .foregroundStyle(isSelected ? AppTheme.Accent.primary : Color.secondary)
+                    .foregroundStyle(isSelected ? AppTheme.Accent.primary : AppTheme.Text.secondary)
             }
         }
         .frame(width: size, height: size)
@@ -38,7 +38,7 @@ struct ProviderBrandIcon: View {
 
     private var backgroundColor: Color {
         if hasBrandAsset {
-            return Color.white.opacity(isSelected ? 0.96 : 0.9)
+            return AppTheme.Surface.logoTile
         }
         return AppTheme.Surface.control
     }
@@ -92,14 +92,14 @@ struct ProviderModelListSection<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 4)
-            .background(ProviderSurface(cornerRadius: 10))
+            .background(ProviderSurface(cornerRadius: AppTheme.Radius.medium))
         }
     }
 }
 
 struct ProviderSurface: View {
     var isActive: Bool = false
-    var cornerRadius: CGFloat = 10
+    var cornerRadius: CGFloat = AppTheme.Radius.medium
 
     var body: some View {
         AppMaterialCardBackground(isSelected: isActive, cornerRadius: cornerRadius)

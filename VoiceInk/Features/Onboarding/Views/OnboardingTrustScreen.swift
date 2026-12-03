@@ -52,7 +52,7 @@ private struct TrustHeader: View {
                 .foregroundColor(AppTheme.Text.primary)
                 .frame(width: 56, height: 56)
                 .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                         .fill(AppTheme.Surface.controlActive)
                 )
 

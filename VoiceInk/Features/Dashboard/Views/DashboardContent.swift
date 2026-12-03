@@ -276,9 +276,9 @@ struct DashboardContent: View {
                 .padding(.horizontal, Self.displayNameHorizontalPadding)
                 .padding(.vertical, 3)
                 .background(AppTheme.Accent.fill)
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .stroke(AppTheme.Accent.border, lineWidth: 1)
                 )
                 .onSubmit(finishEditingDisplayName)
@@ -366,7 +366,7 @@ struct DashboardContent: View {
     @ViewBuilder
     private var footerStarButtonLabel: some View {
         if starPrompt.openFailed {
-            footerActionLabel(icon: "exclamationmark.triangle.fill", title: "Couldn't open — try again", color: .orange)
+            footerActionLabel(icon: "exclamationmark.triangle.fill", title: "Couldn't open — try again", color: AppTheme.Status.warningStrong)
         } else {
             switch starPrompt.completionState {
             case .starred:
@@ -416,7 +416,7 @@ struct DashboardContent: View {
         }
         .padding(.horizontal, 14)
         .frame(height: DashboardLayout.footerButtonHeight)
-        .background(AppCardBackground(cornerRadius: 18))
+        .background(AppGroupedCardBackground(cornerRadius: AppTheme.Radius.large))
     }
 
     private func copySystemInfo() {
@@ -550,7 +550,7 @@ private struct DashboardAccessibilityReminder: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(AppTheme.Accent.fill)
 
                 Image(systemName: "hand.raised")
@@ -580,7 +580,7 @@ private struct DashboardAccessibilityReminder: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppCardBackground(cornerRadius: 16))
+        .background(AppGroupedCardBackground())
     }
 }
 
@@ -590,7 +590,7 @@ private struct DashboardNoModesReminder: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(AppTheme.Accent.fill)
 
                 Image(systemName: ViewType.modes.icon)
@@ -620,7 +620,7 @@ private struct DashboardNoModesReminder: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppCardBackground(cornerRadius: 16))
+        .background(AppGroupedCardBackground())
     }
 }
 

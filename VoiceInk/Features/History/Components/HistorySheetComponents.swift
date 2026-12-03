@@ -67,14 +67,14 @@ struct HistorySheetHeader: View {
 
 /// The rounded surface a floating detail sheet sits on.
 struct HistorySheetSurface: ViewModifier {
-    private let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+    private let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.xlarge, style: .continuous)
 
     func body(content: Content) -> some View {
         content
             .background(shape.fill(AppTheme.Surface.window))
             .clipShape(shape)
-            .overlay(shape.strokeBorder(AppTheme.Border.card, lineWidth: 1))
-            .shadow(color: .black.opacity(0.22), radius: 30, y: 14)
+            .overlay(shape.strokeBorder(AppTheme.Border.subtle, lineWidth: 1))
+            .shadow(color: AppTheme.Shadow.lifted, radius: 30, y: 14)
             .padding(.top, 46)
             .padding(.horizontal, 18)
             .padding(.bottom, 18)

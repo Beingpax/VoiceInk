@@ -402,7 +402,7 @@ extension Text {
     func settingsDescription() -> some View {
         self
             .font(.system(size: 12))
-            .foregroundColor(.secondary)
+            .foregroundColor(AppTheme.Text.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

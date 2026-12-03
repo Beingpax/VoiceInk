@@ -13,10 +13,10 @@ struct AppIconView: View {
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .frame(width: 120, height: 120)
-                    .cornerRadius(30)
+                    .cornerRadius(AppTheme.Radius.appIcon)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 30)
-                            .stroke(.white.opacity(0.2), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.appIcon)
+                            .stroke(AppTheme.OnDark.fillStrong, lineWidth: 1)
                     )
                     .shadow(color: AppTheme.Accent.border, radius: 20)
             }

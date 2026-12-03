@@ -39,7 +39,7 @@ struct AIProviderVerificationCard: View {
             }
         }
         .padding(16)
-        .background(AppMaterialCardBackground(cornerRadius: 10))
+        .background(AppGroupedCardBackground())
         .onAppear { refreshVerificationState() }
         .onReceive(NotificationCenter.default.publisher(for: .aiProviderKeyChanged)) { _ in
             refreshVerificationState()
@@ -132,11 +132,11 @@ struct AIProviderVerificationCard: View {
                 .padding(.horizontal, 12)
                 .frame(height: 38)
                 .background(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .fill(AppTheme.Surface.control)
                 )
                 .overlay(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .stroke(AppTheme.Border.control.opacity(0.45), lineWidth: 1)
                 )
         }
@@ -158,12 +158,12 @@ struct AIProviderVerificationCard: View {
                     Text(isVerifying ? LocalizedStringKey("Testing...") : LocalizedStringKey("Test connection"))
                 }
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(canVerify ? AppTheme.Action.primaryForeground : AppTheme.Action.disabledForeground)
+                .foregroundColor(canVerify ? AppTheme.Text.onAccent : AppTheme.Text.disabled)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .background(
                     Capsule()
-                        .fill(canVerify ? AppTheme.Action.primaryFill : AppTheme.Action.disabledFill)
+                        .fill(canVerify ? AppTheme.Accent.primary : AppTheme.Surface.controlActive)
                 )
             }
             .buttonStyle(.plain)
@@ -336,7 +336,7 @@ private struct AIProviderSelectionCard: View {
             }
         }
         .padding(16)
-        .background(ProviderSurface(cornerRadius: 12))
+        .background(ProviderSurface(cornerRadius: AppTheme.Radius.large))
     }
 }
 
@@ -377,8 +377,8 @@ private struct ProviderChoiceButton: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 54)
-            .background(ProviderSurface(isActive: isSelected, cornerRadius: 10))
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(ProviderSurface(isActive: isSelected, cornerRadius: AppTheme.Radius.medium))
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
         }
         .buttonStyle(.plain)
         .help(provider.rawValue)

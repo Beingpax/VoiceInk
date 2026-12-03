@@ -599,7 +599,7 @@ struct ProPillButtonStyle: ButtonStyle {
                 case .primary:
                     Capsule()
                         .fill(ProLicenseStyle.buttonFill)
-                        .overlay(Capsule().strokeBorder(.white.opacity(0.14), lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(AppTheme.OnDark.fill, lineWidth: 1))
                         .shadow(color: ProLicenseStyle.buttonShadow, radius: 10, y: 8)
                 case .secondary:
                     Capsule()
@@ -713,7 +713,7 @@ private struct ProLicenseRow<Trailing: View>: View {
                 .foregroundStyle(isDestructive ? AppTheme.Status.error : AppTheme.Text.primary.opacity(0.85))
                 .frame(width: 28, height: 28)
                 .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .fill(AppTheme.Surface.subtle)
                 )
                 .accessibilityHidden(true)
@@ -761,7 +761,7 @@ private struct ProRowButtonBody: View {
             .background(
                 configuration.isPressed
                     ? AppTheme.Surface.controlActive
-                    : isHovered ? AppTheme.Insights.hover : .clear
+                    : isHovered ? AppTheme.Surface.subtle : .clear
             )
             .opacity(isEnabled ? 1 : 0.55)
             .onHover { isHovered = $0 }
@@ -834,7 +834,7 @@ private struct ReportFeedbackBottomPanel: View {
         }
         .frame(maxWidth: .infinity)
         .background(SidePanelBackground())
-        .overlay(Rectangle().fill(AppTheme.Border.tint).frame(height: 1), alignment: .top)
+        .overlay(Rectangle().fill(AppTheme.Surface.controlActive).frame(height: 1), alignment: .top)
         .ignoresSafeArea(.container, edges: .bottom)
     }
 }

@@ -142,7 +142,7 @@ struct ProviderDetailPanel: View {
             .help("Remove API key")
         }
         .padding(12)
-        .background(ProviderSurface(cornerRadius: 8))
+        .background(ProviderSurface(cornerRadius: AppTheme.Radius.medium))
         .alert("Remove API Key?", isPresented: $isShowingRemoveAPIKeyConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) {
@@ -211,7 +211,7 @@ struct ProviderDetailPanel: View {
             }
         }
         .padding(12)
-        .background(ProviderSurface(cornerRadius: 8))
+        .background(ProviderSurface(cornerRadius: AppTheme.Radius.medium))
     }
 
     private func providerDetailIcon(_ systemName: String) -> some View {
@@ -220,10 +220,10 @@ struct ProviderDetailPanel: View {
             .foregroundStyle(.primary)
             .frame(width: 30, height: 30)
             .background(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
                     .fill(AppTheme.Surface.control)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
                             .stroke(AppTheme.Border.control.opacity(0.45), lineWidth: 1)
                     )
             )
@@ -373,10 +373,10 @@ struct ProviderDetailPanel: View {
             .foregroundStyle(.primary)
             .frame(width: 24, height: 24)
             .background(
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.small)
                     .fill(AppTheme.Surface.control)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 6)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.small)
                             .stroke(AppTheme.Border.control.opacity(0.45), lineWidth: 1)
                     )
             )

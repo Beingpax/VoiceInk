@@ -8,7 +8,7 @@ enum SettingsLayout {
     static let rowTrailing: CGFloat = 10
     static let rowVertical: CGFloat = 7
     static let controlHeight: CGFloat = 24
-    static let controlRadius: CGFloat = 7
+    static let controlRadius: CGFloat = AppTheme.Radius.small
 }
 
 // MARK: - Page and section
@@ -31,6 +31,30 @@ struct SettingsPage<Content: View>: View {
             .padding(.top, 24)
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity, alignment: .top)
+        }
+    }
+}
+
+struct SettingsPanelContent<Content: View>: View {
+    private let topInset: CGFloat
+    private let bottomInset: CGFloat
+    private let content: Content
+
+    init(topInset: CGFloat = 14, bottomInset: CGFloat = 24, @ViewBuilder content: () -> Content) {
+        self.topInset = topInset
+        self.bottomInset = bottomInset
+        self.content = content()
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+                content
+            }
+            .padding(.horizontal, 16)
+            .padding(.top, topInset)
+            .padding(.bottom, bottomInset)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
     }
 }
@@ -139,16 +163,24 @@ struct SettingsMenuPicker<Value: Hashable>: View {
     @Binding private var selection: Value
     private let options: [Value]
     private let title: (Value) -> String
+    private let systemImage: ((Value) -> String)?
 
-    init(selection: Binding<Value>, options: [Value], title: @escaping (Value) -> String) {
+    init(
+        selection: Binding<Value>,
+        options: [Value],
+        title: @escaping (Value) -> String,
+        systemImage: ((Value) -> String)? = nil
+    ) {
         _selection = selection
         self.options = options
         self.title = title
+        self.systemImage = systemImage
     }
 
     var body: some View {
         SettingsPopUpButton(
             titles: options.map(title),
+            images: systemImage.map { options.map($0) } ?? [],
             selectedIndex: options.firstIndex(of: selection),
             onSelect: { index in
                 guard options.indices.contains(index) else { return }
@@ -160,6 +192,7 @@ struct SettingsMenuPicker<Value: Hashable>: View {
 
 private struct SettingsPopUpButton: NSViewRepresentable {
     let titles: [String]
+    let images: [String]
     let selectedIndex: Int?
     let onSelect: (Int) -> Void
 
@@ -180,11 +213,16 @@ private struct SettingsPopUpButton: NSViewRepresentable {
     func updateNSView(_ button: FittingPopUpButton, context: Context) {
         context.coordinator.onSelect = onSelect
 
-        if button.itemTitles != titles {
+        if button.itemTitles != titles || context.coordinator.images != images {
+            context.coordinator.images = images
             button.removeAllItems()
             // Added through the menu so repeated titles aren't merged.
-            for title in titles {
-                button.menu?.addItem(NSMenuItem(title: title, action: nil, keyEquivalent: ""))
+            for (index, title) in titles.enumerated() {
+                let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                if images.indices.contains(index) {
+                    item.image = NSImage(systemSymbolName: images[index], accessibilityDescription: nil)
+                }
+                button.menu?.addItem(item)
             }
         }
 
@@ -205,6 +243,7 @@ private struct SettingsPopUpButton: NSViewRepresentable {
 
     final class Coordinator: NSObject {
         var onSelect: (Int) -> Void = { _ in }
+        var images: [String] = []
 
         @objc func didSelect(_ sender: NSPopUpButton) {
             let index = sender.indexOfSelectedItem
@@ -232,23 +271,26 @@ struct SettingsPicker<Value: Hashable, Label: View>: View {
     @Binding private var selection: Value
     private let options: [Value]
     private let title: (Value) -> String
+    private let systemImage: ((Value) -> String)?
     private let label: Label
 
     init(
         selection: Binding<Value>,
         options: [Value],
         title: @escaping (Value) -> String,
+        systemImage: ((Value) -> String)? = nil,
         @ViewBuilder label: () -> Label
     ) {
         _selection = selection
         self.options = options
         self.title = title
+        self.systemImage = systemImage
         self.label = label()
     }
 
     var body: some View {
         LabeledContent {
-            SettingsMenuPicker(selection: $selection, options: options, title: title)
+            SettingsMenuPicker(selection: $selection, options: options, title: title, systemImage: systemImage)
         } label: {
             label
         }
@@ -260,9 +302,10 @@ extension SettingsPicker where Label == Text {
         _ titleKey: LocalizedStringKey,
         selection: Binding<Value>,
         options: [Value],
-        title: @escaping (Value) -> String
+        title: @escaping (Value) -> String,
+        systemImage: ((Value) -> String)? = nil
     ) {
-        self.init(selection: selection, options: options, title: title) { Text(titleKey) }
+        self.init(selection: selection, options: options, title: title, systemImage: systemImage) { Text(titleKey) }
     }
 }
 
@@ -327,7 +370,7 @@ private struct SettingsButtonBody: View {
             .frame(minHeight: SettingsLayout.controlHeight)
             .background(
                 RoundedRectangle(cornerRadius: SettingsLayout.controlRadius, style: .continuous)
-                    .fill(Color.primary.opacity(fillOpacity))
+                    .fill(AppTheme.Text.primary.opacity(fillOpacity))
             )
             .contentShape(RoundedRectangle(cornerRadius: SettingsLayout.controlRadius, style: .continuous))
             .opacity(isEnabled ? 1 : 0.45)
@@ -355,12 +398,12 @@ struct SettingsSwitch: View {
         let knob = height - inset * 2
 
         Capsule(style: .continuous)
-            .fill(isOn ? AppTheme.Accent.primary : Color.primary.opacity(0.13))
+            .fill(isOn ? AppTheme.Accent.primary : AppTheme.Surface.controlActive)
             .frame(width: width, height: height)
             .overlay(alignment: isOn ? .trailing : .leading) {
                 Circle()
-                    .fill(Color.white)
-                    .shadow(color: .black.opacity(0.22), radius: 1.5, y: 1)
+                    .fill(AppTheme.Surface.switchKnob)
+                    .shadow(color: AppTheme.Shadow.lifted, radius: 1.5, y: 1)
                     .frame(width: knob, height: knob)
                     .padding(inset)
             }

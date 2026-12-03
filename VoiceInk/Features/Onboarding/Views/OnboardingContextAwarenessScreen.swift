@@ -36,7 +36,7 @@ private struct OnboardingContextAwarenessContent: View {
                     .foregroundColor(AppTheme.Text.primary)
                     .frame(width: 56, height: 56)
                     .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                             .fill(AppTheme.Surface.controlActive)
                     )
 
@@ -198,9 +198,9 @@ private struct ContextAwarenessModeHub: View {
                     AngularGradient(
                         colors: [
                             AppTheme.Border.subtle.opacity(0.20),
-                            Color.white.opacity(0.72),
+                            AppTheme.Glass.highlightTop,
                             AppTheme.Sidebar.modes.opacity(0.86),
-                            Color.white.opacity(0.54),
+                            AppTheme.Glass.highlightBottom,
                             AppTheme.Border.subtle.opacity(0.20),
                         ],
                         center: .center,
@@ -211,11 +211,11 @@ private struct ContextAwarenessModeHub: View {
         )
         .overlay(
             Capsule()
-                .stroke(Color.white.opacity(0.28), lineWidth: 0.7)
+                .stroke(AppTheme.OnDark.fillStrong, lineWidth: 0.7)
                 .padding(1.5)
         )
         .shadow(color: AppTheme.Sidebar.modes.opacity(0.22), radius: 16, y: 8)
-        .shadow(color: Color.white.opacity(0.18), radius: 7, y: -1)
+        .shadow(color: AppTheme.OnDark.fillStrong, radius: 7, y: -1)
         .onAppear {
             withAnimation(.linear(duration: 2.6).repeatForever(autoreverses: false)) {
                 borderRotation = .degrees(360)

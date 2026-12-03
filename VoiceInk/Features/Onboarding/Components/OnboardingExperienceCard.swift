@@ -66,9 +66,9 @@ struct OnboardingExperienceCard: View {
         .frame(maxWidth: .infinity)
         .frame(height: panelHeight)
         .background(AppTheme.Surface.window.opacity(0.86))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                 .stroke(fieldBorderColor, lineWidth: 1)
         )
         .opacity(hasShortcut ? 1 : 0.5)
@@ -165,7 +165,7 @@ struct OnboardingExperienceCard: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .frame(height: height ?? panelHeight)
         .background(AppTheme.Surface.control.opacity(0.45))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
     }
 
     @ViewBuilder

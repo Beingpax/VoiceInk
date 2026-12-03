@@ -173,9 +173,10 @@ struct HistoryView: View {
 
             // Fixed stacking order, so nothing flashes in front of the sheet on close.
             if detailTranscription != nil {
-                Color.black
-                    .opacity(0.12)
+                AppTheme.Surface.scrim
                     .ignoresSafeArea()
+                    // Reaches under the sidebar so its rounded corners are dimmed too.
+                    .padding(.leading, -SidebarLayout.trailingRadius)
                     .contentShape(Rectangle())
                     .onTapGesture(perform: closeDetail)
                     .accessibilityHidden(true)
@@ -225,7 +226,6 @@ struct HistoryView: View {
         }
         .onAppear {
             isViewCurrentlyVisible = true
-            isSearchFocused = true
             loadModeOptions()
             Task { await loadInitialContent() }
         }
@@ -263,7 +263,7 @@ struct HistoryView: View {
     }
 
     private var historyContent: some View {
-        QuickPanelScaffold {
+        QuickPanelScaffold(leadingBleed: SidebarLayout.trailingRadius) {
             layoutContent
         } header: {
             searchHeader

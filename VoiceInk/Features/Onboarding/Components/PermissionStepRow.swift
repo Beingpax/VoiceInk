@@ -62,11 +62,11 @@ struct PermissionStepRow: View {
         .background(
             AppMaterialCardBackground(
                 isSelected: isActive && !isLocked,
-                cornerRadius: 10
+                cornerRadius: AppTheme.Radius.medium
             )
         )
         .opacity(isLocked ? 0.55 : 1)
-        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
         .onTapGesture {
             guard !isLocked else { return }
             onSelect()
@@ -75,8 +75,8 @@ struct PermissionStepRow: View {
 
     private var stepNumberView: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .fill(status.isGranted ? AppTheme.Selection.fill : AppTheme.Surface.controlActive)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
+                .fill(status.isGranted ? AppTheme.Surface.card : AppTheme.Surface.controlActive)
 
             if status.isGranted {
                 Image(systemName: "checkmark")
@@ -95,13 +95,13 @@ struct PermissionStepRow: View {
         Button(action: onAction) {
             Text(LocalizedStringKey(actionTitle))
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(AppTheme.Action.primaryForeground)
+                .foregroundColor(AppTheme.Text.onAccent)
                 .frame(minWidth: 94)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background(
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.control, style: .continuous)
-                        .fill(AppTheme.Action.primaryFill)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
+                        .fill(AppTheme.Accent.primary)
                 )
         }
         .buttonStyle(.plain)
@@ -138,7 +138,7 @@ struct PermissionStepRow: View {
             }
             .font(.system(size: 12, weight: .semibold))
             .buttonStyle(.plain)
-            .foregroundColor(AppTheme.Action.secondaryForeground)
+            .foregroundColor(AppTheme.Text.primary)
         }
     }
 }

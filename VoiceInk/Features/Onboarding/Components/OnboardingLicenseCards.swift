@@ -32,11 +32,11 @@ struct OnboardingLicenseSetupCard: View {
                     .padding(.horizontal, 14)
                     .frame(height: 44)
                     .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                             .fill(AppTheme.Surface.control.opacity(0.86))
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                             .stroke(AppTheme.Border.control.opacity(0.42), lineWidth: 1)
                     )
                     .onSubmit {
@@ -131,7 +131,7 @@ private struct OnboardingLicenseActionRow: View {
         Button(action: action) {
             HStack(alignment: .center, spacing: 12) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .fill(iconBackground)
 
                     Image(systemName: systemImage)
@@ -169,7 +169,7 @@ private struct OnboardingLicenseActionRow: View {
             .frame(maxWidth: .infinity, minHeight: 62, alignment: .leading)
             .background(tileBackground)
             .opacity(isEnabled ? 1 : 0.58)
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
         }
         .buttonStyle(.plain)
         .disabled(!isEnabled)
@@ -177,10 +177,10 @@ private struct OnboardingLicenseActionRow: View {
 
     @ViewBuilder
     private var tileBackground: some View {
-        RoundedRectangle(cornerRadius: 16, style: .continuous)
+        RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
             .fill(AppTheme.Surface.control.opacity(0.76))
             .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                     .stroke(AppTheme.Border.subtle, lineWidth: 1)
             )
     }
@@ -219,13 +219,13 @@ private struct OnboardingLicensePrimaryButton: View {
             .frame(maxWidth: .infinity)
             .frame(height: 44)
             .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                     .fill(
                         isEnabled
                             ? AppTheme.Surface.controlActive.opacity(0.88) : AppTheme.Surface.control.opacity(0.64))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                     .stroke(isEnabled ? AppTheme.Border.control.opacity(0.48) : AppTheme.Border.subtle, lineWidth: 1)
             )
         }

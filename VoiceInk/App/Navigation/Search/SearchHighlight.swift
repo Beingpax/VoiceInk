@@ -100,11 +100,11 @@ private struct SearchAnchorModifier: ViewModifier {
         content
             .id(anchor.rawValue)
             .overlay {
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                    .fill(Color.accentColor.opacity(0.10))
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
+                    .fill(AppTheme.Accent.fill)
                     .overlay {
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .strokeBorder(Color.accentColor, lineWidth: 2.5)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
+                            .strokeBorder(AppTheme.Accent.primary, lineWidth: 2.5)
                     }
                     .padding(.horizontal, -6)
                     .padding(.vertical, -4)

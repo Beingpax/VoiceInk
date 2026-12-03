@@ -9,8 +9,8 @@ enum SidebarLayout {
     static let rowSpacing: CGFloat = 3
     static let bottomInset: CGFloat = 14
     static let rowHeight: CGFloat = 38
-    static let rowRadius: CGFloat = 10
-    static let trailingRadius: CGFloat = 12
+    static let rowRadius: CGFloat = AppTheme.Radius.medium
+    static let trailingRadius: CGFloat = AppTheme.Radius.large
 }
 
 struct AppSidebar: View {
@@ -274,7 +274,7 @@ private struct SidebarRow: View {
     }
 
     private var selectedForegroundColor: Color {
-        Color(nsColor: .alternateSelectedControlTextColor)
+        AppTheme.Text.onAccent
     }
 
     var body: some View {
@@ -289,7 +289,7 @@ private struct SidebarRow: View {
 
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(isSelected ? selectedForegroundColor : Color.primary)
+            .foregroundStyle(isSelected ? selectedForegroundColor : AppTheme.Text.primary)
             .padding(.leading, 8)
             .padding(.trailing, 10)
             .frame(height: SidebarLayout.rowHeight)
@@ -326,21 +326,21 @@ struct SidebarIconTile: View {
                 .fill(background)
                 .overlay(alignment: .top) {
                     RoundedRectangle(cornerRadius: 6 * scale, style: .continuous)
-                        .fill(Color.white.opacity(0.18))
+                        .fill(AppTheme.OnDark.fillStrong)
                         .frame(height: 11 * scale)
                         .blendMode(.screen)
                 }
                 .overlay {
                     RoundedRectangle(cornerRadius: 6 * scale, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.24), lineWidth: 0.5 * max(1, scale * 0.8))
+                        .strokeBorder(AppTheme.OnDark.fillStrong, lineWidth: 0.5 * max(1, scale * 0.8))
                 }
-                .shadow(color: Color.black.opacity(0.18), radius: 1.2 * scale, y: scale)
+                .shadow(color: AppTheme.Shadow.soft, radius: 1.2 * scale, y: scale)
 
             Image(systemName: systemName)
                 .font(.system(size: 14.5 * scale, weight: .semibold))
                 .symbolRenderingMode(.monochrome)
-                .foregroundStyle(Color.white)
-                .shadow(color: Color.black.opacity(0.16), radius: 0.5 * scale, y: 0.5 * scale)
+                .foregroundStyle(AppTheme.OnDark.text)
+                .shadow(color: AppTheme.Shadow.soft, radius: 0.5 * scale, y: 0.5 * scale)
         }
         .frame(width: size, height: size)
     }
@@ -368,7 +368,7 @@ private struct SidebarSearchField: View {
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(isFocused ? Color.primary : Color.secondary)
+                .foregroundStyle(isFocused ? AppTheme.Text.primary : AppTheme.Text.secondary)
                 .accessibilityHidden(true)
 
             TextField("Search", text: $text)
@@ -405,7 +405,7 @@ private struct SidebarSearchField: View {
         .overlay {
             if isFocused {
                 RoundedRectangle(cornerRadius: SidebarLayout.rowRadius + 2.5, style: .continuous)
-                    .stroke(Color.accentColor.opacity(0.35), lineWidth: 3)
+                    .stroke(AppTheme.Accent.border, lineWidth: 3)
                     .padding(-2.5)
                     .allowsHitTesting(false)
             }
@@ -444,8 +444,8 @@ private struct SidebarSearchField: View {
                 .padding(.horizontal, 5)
                 .frame(height: 18)
                 .background(
-                    Color.primary.opacity(0.07),
-                    in: RoundedRectangle(cornerRadius: 5, style: .continuous)
+                    AppTheme.Surface.subtle,
+                    in: RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                 )
                 .accessibilityHidden(true)
                 .transition(.opacity)
@@ -454,12 +454,12 @@ private struct SidebarSearchField: View {
 
     private var fillColor: Color {
         if isFocused {
-            return Color(nsColor: .controlBackgroundColor)
+            return AppTheme.Surface.control
         }
-        return Color.primary.opacity(isHovered ? 0.08 : 0.06)
+        return isHovered ? AppTheme.Surface.card : AppTheme.Surface.subtle
     }
 
     private var borderColor: Color {
-        isFocused ? Color.accentColor.opacity(0.7) : Color.primary.opacity(0.05)
+        isFocused ? AppTheme.Accent.foreground : AppTheme.Surface.subtle
     }
 }

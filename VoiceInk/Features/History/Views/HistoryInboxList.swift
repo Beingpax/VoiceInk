@@ -193,7 +193,7 @@ private struct HistoryLoadMoreButton: View {
                 .background {
                     Capsule()
                         .fill(isHovered ? AppTheme.Insights.elevated : AppTheme.Surface.controlActive)
-                        .overlay(Capsule().strokeBorder(AppTheme.Border.card, lineWidth: 1))
+                        .overlay(Capsule().strokeBorder(AppTheme.Border.subtle, lineWidth: 1))
                 }
                 .contentShape(Capsule())
             }

@@ -323,7 +323,7 @@ private struct PassedMilestoneCard: View {
             MilestoneValue(words: content.words)
 
             Rectangle()
-                .fill(Color.white.opacity(0.22))
+                .fill(AppTheme.OnDark.fillStrong)
                 .frame(height: 1)
                 .padding(.top, 12)
 
@@ -332,7 +332,7 @@ private struct PassedMilestoneCard: View {
                 .opacity(0.85)
                 .padding(.top, 8)
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(AppTheme.OnDark.text)
         .lineLimit(1)
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -345,7 +345,7 @@ private struct PassedMilestoneCard: View {
                     endPoint: .bottomTrailing
                 ))
                 .milestoneCardShadow()
-                .overlay { shape.strokeBorder(Color.white.opacity(0.14), lineWidth: 1) }
+                .overlay { shape.strokeBorder(AppTheme.OnDark.fill, lineWidth: 1) }
         }
         .milestoneCardFrame(isLifted: isLifted, reduceMotion: reduceMotion)
         .help(Text(content.help))
@@ -423,7 +423,7 @@ private struct NextMilestoneCard: View {
             MilestoneValue(words: words)
 
             Rectangle()
-                .fill(Color.primary.opacity(0.14))
+                .fill(AppTheme.Surface.controlActive)
                 .frame(height: 1)
                 .padding(.top, 12)
 

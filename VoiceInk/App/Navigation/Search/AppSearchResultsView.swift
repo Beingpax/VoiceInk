@@ -121,7 +121,7 @@ struct AppSearchResultsView: View {
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 40)
-            .background(isSelected ? Color(nsColor: .unemphasizedSelectedContentBackgroundColor) : .clear)
+            .background(isSelected ? AppTheme.Selection.unemphasized : .clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

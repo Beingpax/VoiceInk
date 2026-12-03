@@ -90,7 +90,7 @@ private struct SpeedExplorerContent: View {
                 }
             }
             .padding(16)
-            .background(AppGroupedCardBackground(cornerRadius: AppTheme.Dashboard.tileRadius))
+            .background(AppGroupedCardBackground(cornerRadius: AppTheme.Radius.xlarge))
         }
     }
 

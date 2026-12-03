@@ -81,8 +81,8 @@ struct OnboardingMicrophoneScreen: View {
                     .foregroundColor(isSelected ? AppTheme.Text.primary : AppTheme.Text.muted)
                     .frame(width: 30, height: 30)
                     .background(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(isSelected ? AppTheme.Selection.fill : AppTheme.Surface.controlActive)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
+                            .fill(isSelected ? AppTheme.Surface.card : AppTheme.Surface.controlActive)
                     )
 
                 Text(device.name)
@@ -97,10 +97,10 @@ struct OnboardingMicrophoneScreen: View {
             .background(
                 AppMaterialCardBackground(
                     isSelected: isSelected,
-                    cornerRadius: 10
+                    cornerRadius: AppTheme.Radius.medium
                 )
             )
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -127,7 +127,7 @@ struct OnboardingMicrophoneScreen: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity)
-        .background(AppMaterialCardBackground(cornerRadius: 10))
+        .background(AppGroupedCardBackground())
     }
 
     private var refreshButton: some View {
