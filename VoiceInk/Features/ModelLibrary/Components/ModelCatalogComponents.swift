@@ -13,7 +13,6 @@ enum ModelCatalogLayout {
 
 // MARK: - Icons
 
-/// A brand logo, symbol or the app icon, styled like provider logos.
 struct CatalogIconTile: View {
     let icon: CatalogIcon
     let size: CGFloat
@@ -64,7 +63,6 @@ struct ModelCatalogRow<Status: View>: View {
     let leading: ModelCatalogRowLeading
     let title: String
     let subtitle: String
-    /// Download size for on-device models; empty for everything else.
     var size: String?
     let isSelected: Bool
     let onOpen: () -> Void
@@ -144,7 +142,6 @@ struct ModelCatalogLeadingTile: View {
 
 // Liquid Glass on macOS 26 and later, bordered styles before that.
 extension View {
-    /// The main action in a view.
     @ViewBuilder
     func catalogPrimaryButton(_ size: ControlSize = .small) -> some View {
         if #available(macOS 26.0, *) {
@@ -158,7 +155,6 @@ extension View {
         }
     }
 
-    /// Every other action.
     @ViewBuilder
     func catalogSecondaryButton(_ size: ControlSize = .small) -> some View {
         if #available(macOS 26.0, *) {
@@ -183,7 +179,6 @@ extension View {
     }
 }
 
-/// Closes a catalog side panel: a glass circle on macOS 26 and later.
 struct CatalogCloseButton: View {
     let action: () -> Void
 
@@ -213,7 +208,6 @@ struct CatalogCloseButton: View {
     }
 }
 
-/// Merges neighbouring glass buttons into one shape on macOS 26.
 struct CatalogGlassGroup<Content: View>: View {
     var spacing: CGFloat = 10
     @ViewBuilder let content: () -> Content
@@ -229,7 +223,6 @@ struct CatalogGlassGroup<Content: View>: View {
     }
 }
 
-/// A small determinate ring in the accent color.
 struct CatalogProgressRing: View {
     let progress: Double
     var size: CGFloat = 18
@@ -248,12 +241,9 @@ struct CatalogProgressRing: View {
     }
 }
 
-/// Solid accent capsule: the system's prominent button style.
 struct CatalogDownloadButton: View {
     enum Style {
-        /// For list rows.
         case compact
-        /// Slightly larger, for the detail panel.
         case regular
     }
 
@@ -262,7 +252,6 @@ struct CatalogDownloadButton: View {
     let action: () -> Void
 
     var body: some View {
-        // Text only, like the App Store's Get button.
         Button(action: action) {
             Text(title)
                 .fontWeight(.semibold)
@@ -272,7 +261,6 @@ struct CatalogDownloadButton: View {
     }
 }
 
-/// Download progress; click to cancel.
 struct CatalogDownloadingStatus: View {
     let progress: Double
     let isIndeterminate: Bool
@@ -309,7 +297,6 @@ struct CatalogDownloadingStatus: View {
     }
 }
 
-/// A gray checkmark for a finished state, labeled for tooltips and VoiceOver.
 struct CatalogDoneMark: View {
     let label: LocalizedStringKey
 
@@ -323,7 +310,6 @@ struct CatalogDoneMark: View {
     }
 }
 
-/// Row actions such as Connect and Set Up.
 struct CatalogRowButton: View {
     let title: LocalizedStringKey
     let action: () -> Void
@@ -338,7 +324,6 @@ struct CatalogRowButton: View {
     }
 }
 
-/// Secondary actions in panels: the bordered capsule.
 struct CatalogGhostButton: View {
     let title: LocalizedStringKey
     var systemImage: String?
@@ -391,7 +376,6 @@ struct CatalogScopePill: View {
     }
 }
 
-/// Adds a custom model.
 struct CatalogAddButton: View {
     let title: LocalizedStringKey
     let action: () -> Void
@@ -406,7 +390,6 @@ struct CatalogAddButton: View {
     }
 }
 
-/// A search button that widens to the left into a search field.
 struct CatalogExpandableSearch: View {
     @Binding var text: String
 

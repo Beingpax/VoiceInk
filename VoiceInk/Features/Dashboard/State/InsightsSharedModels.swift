@@ -1,6 +1,5 @@
 import Foundation
 
-/// The words spoken in one mode over a period, and in how many dictations.
 struct InsightModeWords: Equatable, Sendable {
     let name: String
     let words: Int
@@ -8,7 +7,6 @@ struct InsightModeWords: Equatable, Sendable {
 }
 
 extension DashboardPeriodActivity {
-    /// Modes ordered by the words spoken in them, most first, then by name.
     var modesByWords: [InsightModeWords] {
         (modeWordCounts ?? [:])
             .filter { $0.value > 0 }
@@ -21,15 +19,12 @@ extension DashboardPeriodActivity {
     }
 }
 
-/// How much of the transcribed audio stayed on this Mac.
 struct InsightsLocalShare: Equatable, Sendable {
     /// Below this share the "On this Mac" tile isn't reassuring, so Insights shows another tile.
     static let minimumToShow = 0.8
 
     let fraction: Double
-    /// Audio transcribed by models that run on this Mac.
     let localAudio: TimeInterval
-    /// Audio sent to cloud transcription services.
     let cloudAudio: TimeInterval
     let leadModelName: String
     let leadIsOnDevice: Bool

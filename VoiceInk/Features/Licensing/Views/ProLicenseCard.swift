@@ -4,7 +4,6 @@ import SwiftUI
 // MARK: - Metrics
 
 extension EnvironmentValues {
-    /// Shrinks the card and everything on it in narrow windows.
     @Entry var proCardScale: CGFloat = 1
 }
 
@@ -419,7 +418,6 @@ private struct ProCardField: View {
     }
 }
 
-/// A circle growing from the activate button; at full growth it covers the whole card.
 private struct ProCardRevealShape: Shape {
     var growth: CGFloat
 

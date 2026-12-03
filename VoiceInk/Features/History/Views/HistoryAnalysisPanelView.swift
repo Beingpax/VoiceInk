@@ -4,21 +4,34 @@ struct HistoryAnalysisPanelView: View {
     let transcriptions: [Transcription]
     let onClose: () -> Void
 
-    private let analysis: HistoryPerformanceAnalysis
-
-    init(transcriptions: [Transcription], onClose: @escaping () -> Void) {
-        self.transcriptions = transcriptions
-        self.onClose = onClose
-        self.analysis = HistoryPerformanceAnalysis(transcriptions: transcriptions)
-    }
+    @State private var analysis: HistoryPerformanceAnalysis?
 
     var body: some View {
         QuickPanelScaffold {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(.easeOut(duration: 0.18), value: analysis == nil)
         } header: {
             header
         }
+        // After the slide-in, and again when a selected recording finishes.
+        .task(id: refreshKey) {
+            // Canceled runs return nil; keep the previous results.
+            if let result = await HistoryPerformanceAnalysis.make(from: transcriptions) {
+                analysis = result
+            }
+        }
+    }
+
+    private var refreshKey: Int {
+        var hasher = Hasher()
+        for transcription in transcriptions {
+            hasher.combine(transcription.id)
+            hasher.combine(transcription.transcriptionStatus)
+            hasher.combine(transcription.transcriptionDuration)
+            hasher.combine(transcription.enhancementDuration)
+        }
+        return hasher.finalize()
     }
 
     private var header: some View {
@@ -27,7 +40,7 @@ struct HistoryAnalysisPanelView: View {
                 Text("Performance Analysis")
                     .font(.headline.weight(.semibold))
 
-                Text(String(localized: "\(analysis.totalTranscripts) selected transcripts"))
+                Text(String(localized: "\(transcriptions.count) selected transcripts"))
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(AppTheme.Text.secondary)
             }
@@ -49,6 +62,16 @@ struct HistoryAnalysisPanelView: View {
 
     @ViewBuilder
     private var content: some View {
+        if let analysis {
+            results(analysis)
+                .transition(.opacity)
+        } else {
+            Color.clear
+        }
+    }
+
+    @ViewBuilder
+    private func results(_ analysis: HistoryPerformanceAnalysis) -> some View {
         if analysis.transcriptionRows.isEmpty && analysis.enhancementRows.isEmpty {
             emptyState
         } else {
@@ -92,15 +115,24 @@ struct HistoryAnalysisPanelView: View {
 }
 
 private struct HistoryPerformanceAnalysis {
-    let totalTranscripts: Int
     let transcriptionRows: [HistoryPerformanceRowData]
     let enhancementRows: [HistoryPerformanceRowData]
 
-    init(transcriptions: [Transcription]) {
+    // Yields every ~6 ms so large selections never block a frame.
+    @MainActor
+    static func make(from transcriptions: [Transcription]) async -> HistoryPerformanceAnalysis? {
         var transcriptionStats: [String: HistoryPerformanceAccumulator] = [:]
         var enhancementStats: [String: HistoryPerformanceAccumulator] = [:]
+        let clock = ContinuousClock()
+        var sliceStart = clock.now
 
         for transcription in transcriptions {
+            if clock.now - sliceStart > .milliseconds(6) {
+                try? await Task.sleep(for: .milliseconds(1))
+                if Task.isCancelled { return nil }
+                sliceStart = clock.now
+            }
+
             if let modelName = Self.modelName(transcription.transcriptionModelName),
                 let duration = transcription.transcriptionDuration,
                 duration > 0
@@ -121,15 +153,16 @@ private struct HistoryPerformanceAnalysis {
             }
         }
 
-        self.totalTranscripts = transcriptions.count
-        self.transcriptionRows = transcriptionStats.map { modelName, stats in
-            stats.row(kind: .transcription, name: modelName)
-        }
-        .sortedForHistoryPerformance()
-        self.enhancementRows = enhancementStats.map { modelName, stats in
-            stats.row(kind: .enhancement, name: modelName)
-        }
-        .sortedForHistoryPerformance()
+        return HistoryPerformanceAnalysis(
+            transcriptionRows: transcriptionStats.map { modelName, stats in
+                stats.row(kind: .transcription, name: modelName)
+            }
+            .sortedForHistoryPerformance(),
+            enhancementRows: enhancementStats.map { modelName, stats in
+                stats.row(kind: .enhancement, name: modelName)
+            }
+            .sortedForHistoryPerformance()
+        )
     }
 
     private static func modelName(_ name: String?) -> String? {

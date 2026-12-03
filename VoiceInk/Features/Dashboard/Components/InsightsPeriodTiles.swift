@@ -94,7 +94,6 @@ struct InsightsOnDeviceTile: View {
 
     private static let cloudColor = AppTheme.Dashboard.slate.opacity(0.55)
 
-    /// On-device audio in blue, cloud audio in grey, drawn in from the left.
     private func splitBar(_ share: InsightsLocalShare) -> some View {
         GeometryReader { proxy in
             let hasLocal = share.fraction > 0

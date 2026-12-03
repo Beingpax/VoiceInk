@@ -44,7 +44,6 @@ struct DashboardJourneyTile: View {
         }
     }
 
-    /// "300K", "1.5M", "1.2B".
     static func milestoneText(_ words: Int) -> String {
         guard words >= 1_000_000_000 else { return Formatters.formattedCompactNumber(words) }
         let billions = (Double(words) / 100_000_000).rounded() / 10
@@ -97,7 +96,6 @@ private enum HandMetrics {
     static var height: CGFloat { cardSize.height + topRoom + bottomRoom }
 }
 
-/// A card's tilt by position, from -spread/2 at the leading edge to +spread/2 at the trailing edge.
 private func handTilt(midX: CGFloat, width: CGFloat) -> Angle {
     guard width > 0 else { return .zero }
     let position = min(max(midX / width * 2 - 1, -1), 1)
@@ -109,7 +107,6 @@ private struct DeckPlacement {
     var offset: CGSize = .zero
     var depth: CGFloat = 0
 
-    /// How many layers down the pile the card shows, up to `deckLayers`.
     var layers: CGFloat { min(depth, HandMetrics.deckLayers) }
 
     init(minX: CGFloat, viewWidth: CGFloat) {
@@ -130,7 +127,6 @@ private struct DeckPlacement {
     }
 }
 
-/// Milestone cards as a fanned, scrolling hand; overflow stacks into decks, the next one is pinned.
 private struct MilestoneHand: View {
     let journey: DashboardHomeDetails.Journey?
     private let cards: [MilestoneCardContent]
@@ -225,7 +221,6 @@ private struct MilestoneHand: View {
     }
 }
 
-/// Hover and the deal-in. The newest cards arrive last, the next card after them.
 private struct DealAndHover: ViewModifier {
     let index: Int
     @Binding var hovered: Int?

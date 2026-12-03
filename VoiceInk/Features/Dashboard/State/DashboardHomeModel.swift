@@ -1,7 +1,6 @@
 import Foundation
 
 struct DashboardHomeModel {
-    /// A highlighted value in the story sentence.
     enum StoryToken: Equatable {
         case words(String)
         case change(String, isUp: Bool)
@@ -39,7 +38,6 @@ struct DashboardHomeModel {
         var id: String { bundleID }
     }
 
-    /// The two busiest hours of the week, for the story.
     struct Peak {
         let startHour: Int
         let endHour: Int
@@ -61,11 +59,8 @@ struct DashboardHomeModel {
 
     /// Median wait from the end of a recording to finished text, matching the AI Model Performance chart.
     struct Wait {
-        /// Over every timed dictation.
         let typical: TimeInterval
-        /// Dictations that skipped AI; nil when none did.
         let withoutAI: TimeInterval?
-        /// Dictations AI enhanced; nil when none did.
         let withAI: TimeInterval?
 
         init?(_ activity: DashboardPeriodActivity) {
@@ -114,7 +109,6 @@ struct DashboardHomeModel {
         let dailyWords = highlights?.dailyWords ?? []
         let dailySessions = highlights?.dailySessions ?? []
 
-        /// Words on the day `daysAgo` days before today, or 0 outside the history.
         func words(daysAgo: Int) -> Int {
             let index = dailyWords.count - 1 - daysAgo
             return dailyWords.indices.contains(index) ? dailyWords[index] : 0
@@ -191,7 +185,6 @@ struct DashboardHomeModel {
         return result
     }
 
-    /// "27% more" or "12% less", with an arrow.
     static func changeToken(_ change: Double) -> StoryToken {
         let amount = InsightsFormat.percent(abs(change))
         return .change(
@@ -256,7 +249,6 @@ struct DashboardHomeModel {
         )
     }
 
-    /// The story as plain text, for VoiceOver.
     var storyText: String {
         Self.plainText(story)
     }
@@ -311,7 +303,6 @@ struct DashboardHomeModel {
         return result
     }
 
-    /// Reads `%@` or a numbered `%2$@` at the start of `text`.
     private static func placeholder(at text: Substring) -> (position: Int?, length: Int)? {
         guard text.hasPrefix("%") else { return nil }
         let afterPercent = text.dropFirst()
@@ -337,7 +328,6 @@ struct DashboardHomeModel {
         return formatter
     }()
 
-    /// An hour of the day in the user's clock style, such as "10 PM" or "22:00".
     static func hourText(_ hour: Int) -> String {
         let calendar = DashboardPeriodWindows.dashboardCalendar()
         let date = calendar.date(
@@ -351,7 +341,6 @@ struct DashboardHomeModel {
 
     // MARK: Rules
 
-    /// The busiest apps, with their share of the words whose app is known and of all words.
     static func topApps(_ activity: DashboardPeriodActivity, totalWords: Int) -> [App] {
         let apps = (activity.appUsage ?? [:]).values.filter { $0.words > 0 }
         let known = apps.reduce(0) { $0 + $1.words }
@@ -381,7 +370,6 @@ struct DashboardHomeModel {
         return Peak(startHour: summary.startHour, endHour: summary.endHour)
     }
 
-    /// The last 7 days, oldest first, each marked active or quiet, with today last.
     private static func lastSevenDays(
         endingOn today: Date,
         calendar: Calendar,

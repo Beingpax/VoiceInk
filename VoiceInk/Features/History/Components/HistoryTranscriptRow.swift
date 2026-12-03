@@ -2,7 +2,6 @@ import SwiftUI
 
 // MARK: - Colours
 
-/// History's row colours, taken from the app theme so they match every other page.
 enum HistoryInboxColors {
     static let separator = AppTheme.Border.subtle
     static let hover = AppTheme.Surface.subtle
@@ -14,7 +13,6 @@ enum HistoryInboxColors {
 
 // MARK: - Day Heading
 
-/// "Today" on the left, the count and total length on the right, in small grey type.
 struct HistoryDayHeading: View {
     let section: HistoryDaySection
 
@@ -47,7 +45,7 @@ struct HistoryDayHeading: View {
 
 // MARK: - Day Group
 
-/// The grouped card holding one day's rows. Lazy, so only on-screen rows are built.
+/// Lazy, so only on-screen rows are built.
 struct HistoryDayGroup<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
@@ -196,7 +194,6 @@ struct HistoryTranscriptRow: View {
         return isHovered ? HistoryInboxColors.hover : .clear
     }
 
-    /// The mode icon, a red "!" for failed recordings, or a checkbox while multi-selecting.
     @ViewBuilder
     private var icon: some View {
         if let onToggleCheck {
@@ -255,7 +252,6 @@ struct HistoryTranscriptRow: View {
         }
     }
 
-    /// A round copy button that briefly shows a tick after copying.
     private var copyPill: some View {
         Button(action: copy) {
             ZStack {

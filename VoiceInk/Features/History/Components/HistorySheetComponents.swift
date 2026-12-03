@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Header of the History detail sheet. ← and → flip between recordings.
 struct HistorySheetHeader: View {
     let transcription: Transcription
     let onNewer: (() -> Void)?
@@ -65,18 +64,28 @@ struct HistorySheetHeader: View {
     }
 }
 
-/// The rounded surface a floating detail sheet sits on.
 struct HistorySheetSurface: ViewModifier {
+    static let horizontalInset: CGFloat = 18
     private let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.xlarge, style: .continuous)
 
     func body(content: Content) -> some View {
         content
-            .background(shape.fill(AppTheme.Surface.window))
+            .background {
+                ZStack {
+                    AppSurfaceBackground()
+                    AppTheme.GroupedCard.fill
+                }
+            }
             .clipShape(shape)
-            .overlay(shape.strokeBorder(AppTheme.Border.subtle, lineWidth: 1))
-            .shadow(color: AppTheme.Shadow.lifted, radius: 30, y: 14)
+            .overlay(shape.strokeBorder(AppTheme.GroupedCard.border, lineWidth: 1))
+            // Outside the clip so the shadow shows.
+            .background {
+                shape
+                    .fill(AppTheme.Surface.window)
+                    .shadow(color: AppTheme.Shadow.lifted, radius: 30, y: 14)
+            }
             .padding(.top, 46)
-            .padding(.horizontal, 18)
+            .padding(.horizontal, Self.horizontalInset)
             .padding(.bottom, 18)
     }
 }

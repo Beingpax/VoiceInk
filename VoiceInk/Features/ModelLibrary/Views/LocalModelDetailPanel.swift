@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Side panel for an on-device model, laid out like `ProviderDetailPanel`.
 struct LocalModelDetailPanel: View {
     enum Subject {
         case transcription(any TranscriptionModel)
@@ -96,7 +95,6 @@ struct LocalModelDetailPanel: View {
 
     // MARK: - Summary
 
-    /// State and action card under the header.
     private var summaryStrip: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
@@ -216,7 +214,6 @@ struct LocalModelDetailPanel: View {
         }
     }
 
-    /// "270 MB of 640 MB", or just the percentage when the size isn't known.
     private func downloadedAmount(_ progress: Double) -> String {
         guard let megabytes = specs.sizeInMB, let total = specs.sizeText else {
             return progress.formatted(.percent.precision(.fractionLength(0)))

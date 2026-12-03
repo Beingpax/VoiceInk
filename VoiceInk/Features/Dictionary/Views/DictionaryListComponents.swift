@@ -86,7 +86,6 @@ struct DictionaryEmptyState: View {
     }
 }
 
-/// A dashed, non-interactive pill that hints at what an entry looks like.
 private struct DictionaryExampleChip: View {
     let text: String
 

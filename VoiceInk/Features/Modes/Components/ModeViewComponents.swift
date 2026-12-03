@@ -67,7 +67,7 @@ struct ModeCatalogList: View {
 
             Spacer(minLength: 8)
 
-            CatalogAddButton(title: "Add", action: onAdd)
+            CatalogAddButton(title: "New Mode", action: onAdd)
                 .help("Add a new mode")
         }
         .padding(.horizontal, 4)

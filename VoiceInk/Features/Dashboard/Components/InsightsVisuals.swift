@@ -55,7 +55,6 @@ enum InsightsPalette {
     ]
 }
 
-/// One stable color per model, assigned in usage order.
 struct InsightModelColors {
     private var transcription: [String: Color] = [:]
     private var enhancement: [String: Color] = [:]
@@ -99,7 +98,6 @@ struct InsightModelColors {
 enum InsightRingMetrics {
     static let outerBand: ClosedRange<CGFloat> = 0.79...0.95
     static let innerBand: ClosedRange<CGFloat> = 0.58...0.72
-    /// Groove behind both rings.
     static let plate: ClosedRange<CGFloat> = 0.555...0.975
     static let hole: CGFloat = 0.555
 
@@ -114,8 +112,7 @@ enum InsightRingMetrics {
 
 // MARK: - Shapes
 
-/// A ring segment. Angles are radians clockwise from 12 o'clock; radii are fractions of the half-size.
-/// `cornerRadius` is in points, capped at half the thickness.
+/// Angles are radians clockwise from 12 o'clock, radii fractions of the half-size, corners points.
 struct InsightAnnularSector: Shape {
     var startAngle: Double
     var endAngle: Double
@@ -212,7 +209,6 @@ struct InsightRevealedArc: Shape {
     }
 }
 
-/// A full ring between two fractional radii.
 struct InsightAnnulus: Shape {
     let innerRadius: CGFloat
     let outerRadius: CGFloat
@@ -225,7 +221,6 @@ struct InsightAnnulus: Shape {
     }
 }
 
-/// A centered circle with a fractional radius.
 struct InsightCenteredCircle: Shape {
     let radius: CGFloat
 
@@ -239,7 +234,6 @@ struct InsightCenteredCircle: Shape {
     }
 }
 
-/// Fits content inside a ring's open middle, shrinking text instead of spilling over.
 struct InsightRingHole<Content: View>: View {
     let innerRadius: CGFloat
     @ViewBuilder let content: () -> Content
@@ -259,7 +253,6 @@ struct InsightRingHole<Content: View>: View {
     }
 }
 
-/// Color key.
 struct InsightSwatch: View {
     let color: Color
 
@@ -276,13 +269,11 @@ struct InsightRingSegment: Identifiable {
     let color: Color
 }
 
-/// Transcription (outer) and enhancement (inner) rings that sweep in on appear.
 struct InsightDoubleRing<Center: View>: View {
     let outer: [InsightRingSegment]
     let inner: [InsightRingSegment]
     var selectedID: String? = nil
     var onSelect: ((String) -> Void)? = nil
-    /// The hovered segment, or nil.
     var onHover: ((String?) -> Void)? = nil
     @ViewBuilder let center: () -> Center
 
@@ -360,7 +351,6 @@ struct InsightDoubleRing<Center: View>: View {
                 shape
                     .fill(arc.segment.color.opacity(0.8))
                     .overlay {
-                        // Faint inner glow.
                         shape
                             .stroke(arc.segment.color, lineWidth: 5)
                             .blur(radius: 2.2)
@@ -416,7 +406,6 @@ struct InsightSplitBarSegment: Identifiable {
     let color: Color
 }
 
-/// A rounded bar split into proportional colored parts.
 struct InsightSplitBar: View {
     let segments: [InsightSplitBarSegment]
     var height: CGFloat = 10
@@ -659,7 +648,6 @@ struct InsightWaitHumps: View {
         let text: String
         let rect: CGRect
         let fontSize: CGFloat
-        /// Where the hump's median sits on its curve.
         let target: CGPoint
     }
 
@@ -724,7 +712,6 @@ struct InsightWaitHumps: View {
         .frame(width: size.width, height: size.height)
     }
 
-    /// Places pins over their medians, pushed apart and inside the chart; text shrinks if needed.
     private func placePins(
         width: CGFloat, base: CGFloat, plotHeight: CGFloat, x: (TimeInterval) -> CGFloat
     ) -> [Pin] {
@@ -777,7 +764,6 @@ struct InsightWaitHumps: View {
         }
     }
 
-    /// A line from the pin down to its median, bending when the pin was moved aside.
     private func leader(for pin: Pin) -> some View {
         let inset = min(pin.rect.height / 2, pin.rect.width / 2)
         let startX = min(max(pin.target.x, pin.rect.minX + inset), pin.rect.maxX - inset)
@@ -816,7 +802,6 @@ struct InsightWaitHumps: View {
         }
     }
 
-    /// Ticks far enough apart that their labels never touch.
     private static func spacedTicks(_ ticks: [TimeInterval], x: (TimeInterval) -> CGFloat) -> [TimeInterval] {
         var kept: [TimeInterval] = []
         for tick in ticks where kept.last.map({ x(tick) - x($0) >= minimumTickSpacing }) ?? true {
@@ -831,7 +816,6 @@ struct InsightWaitHumps: View {
     }
 }
 
-/// A filled or stroked hump from evenly spaced 0...1 heights, where 1 reaches `top`.
 private struct InsightHumpShape: Shape {
     let heights: [Double]
     let top: CGFloat
@@ -858,7 +842,6 @@ private struct InsightHumpShape: Shape {
     }
 }
 
-/// Places its content so the point `unit` of it sits on `anchor`, kept inside the bounds horizontally.
 private struct InsightPinLayout: Layout {
     let anchor: CGPoint
     let unit: UnitPoint
@@ -880,7 +863,6 @@ private struct InsightPinLayout: Layout {
 
 // MARK: - Controls
 
-/// A capsule segmented control.
 struct InsightsSegmentedControl<Value: Hashable>: View {
     enum Size {
         case small
@@ -966,20 +948,16 @@ struct InsightLegendRow: Identifiable {
     let id: String
     let color: Color
     let title: String
-    /// A secondary figure before the value, when the row has one.
     var detail: String? = nil
     let value: String
 }
 
-/// A legend list that shows the first rows and expands in place to show the rest.
 struct InsightLegendSection: View {
     let title: LocalizedStringKey
     let unit: LocalizedStringKey
     let rows: [InsightLegendRow]
     var visibleCount = 3
-    /// Emphasized row; the others fade.
     var highlightedID: String? = nil
-    /// The hovered row, or nil.
     var onHover: ((String?) -> Void)? = nil
     @State private var isExpanded = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

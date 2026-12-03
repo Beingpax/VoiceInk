@@ -34,7 +34,6 @@ struct DashboardHomeDetails {
         let failed: Int
         let enhancementFailed: Int
         let canceled: Int
-        /// Every attempted recording in time order.
         var outcomes: [Outcome] = []
 
         var problems: Int { failed + enhancementFailed }
@@ -48,7 +47,6 @@ struct DashboardHomeDetails {
 
     struct Milestone: Identifiable {
         let words: Int
-        /// The day the running total reached `words`.
         let date: Date
 
         var id: Int { words }
@@ -58,7 +56,6 @@ struct DashboardHomeDetails {
         let firstDay: Date
         let dayCount: Int
         let totalWords: Int
-        /// Every milestone passed so far, oldest first.
         let passed: [Milestone]
         let next: Int
 
@@ -140,7 +137,6 @@ struct DashboardHomeDetails {
         )
     }
 
-    /// Merges finished and failed recordings by time.
     private static func outcomes(sessions: [DashboardSessionSample], failed: [Date]) -> [Reliability.Outcome] {
         let finished = sessions.map { ($0.timestamp, $0.enhancementFailed ? Reliability.Outcome.enhancementFailed : .finished) }
         return (finished + failed.map { ($0, Reliability.Outcome.failed) })
@@ -210,7 +206,6 @@ struct DashboardHomeDetails {
         return milestoneLadder[milestoneLadder.count - 1] + (index - milestoneLadder.count + 1) * milestoneStep
     }
 
-    /// 20K, 50K, 100K, 200K, 500K… up to `words`.
     static func passedMilestones(upTo words: Int) -> [Int] {
         var result: [Int] = []
         while milestone(at: result.count) <= words {

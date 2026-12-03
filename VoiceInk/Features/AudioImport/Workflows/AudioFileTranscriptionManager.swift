@@ -149,11 +149,7 @@ class AudioTranscriptionManager: ObservableObject {
             let accessing = item.url.startAccessingSecurityScopedResource()
             defer { if accessing { item.url.stopAccessingSecurityScopedResource() } }
 
-            let recordingsDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[
-                0
-            ]
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk")
-            .appendingPathComponent("Recordings")
+            let recordingsDirectory = AppDirectories.recordings
 
             let fileName = "transcribed_\(UUID().uuidString).wav"
             let permanentURL = recordingsDirectory.appendingPathComponent(fileName)

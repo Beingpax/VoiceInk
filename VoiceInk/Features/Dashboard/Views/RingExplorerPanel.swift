@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// AI Model Usage details: the card's rings, larger and selectable, with a profile for the selected model.
 struct RingExplorerPanel: View {
     let usage: ModelUsageSummary
     let colors: InsightModelColors
@@ -24,7 +23,6 @@ struct RingExplorerPanel: View {
         } header: {
             ModelInsightPanelHeader(title: "AI Model Usage", onClose: onClose)
         }
-        .background(AppTheme.Surface.window)
     }
 }
 
@@ -77,7 +75,6 @@ private struct RingExplorerContent: View {
         Double(model.sessionCount)
     }
 
-    /// Most sessions first.
     private var transcriptionModels: [TranscriptionModelUsage] {
         usage.transcriptionModels.sorted {
             $0.sessionCount == $1.sessionCount ? $0.name < $1.name : $0.sessionCount > $1.sessionCount
@@ -268,7 +265,6 @@ private struct RingExplorerContent: View {
 
 // MARK: - Shared panel pieces
 
-/// "Used most for" and "Paired with", shared by both detail panels.
 struct InsightModelUsageExtras: View {
     let usage: ModelUsageSummary
     let kind: ModelInsightKind
@@ -387,7 +383,6 @@ struct InsightSelectedName: View {
     }
 }
 
-/// A selectable model in a panel's "All models" list.
 struct InsightModelRow<Trailing: View>: View {
     let name: String
     let color: Color
@@ -423,7 +418,6 @@ struct InsightProfileFact {
     var help: String? = nil
 }
 
-/// The selected model's header and facts in a detail panel.
 struct InsightModelProfileCard<Extra: View>: View {
     let name: String
     let kind: ModelInsightKind
@@ -489,7 +483,6 @@ extension InsightModelProfileCard where Extra == EmptyView {
     }
 }
 
-/// Wraps its children onto new lines when they run out of horizontal space.
 struct InsightFlowLayout: Layout {
     var spacing: CGFloat = 6
 

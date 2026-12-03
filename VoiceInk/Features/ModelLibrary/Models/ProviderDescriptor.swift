@@ -106,7 +106,6 @@ struct ProviderDescriptor: Identifiable {
 }
 
 extension ProviderDescriptor {
-    /// Every cloud provider, in the order the catalog shows them.
     static var catalog: [ProviderDescriptor] {
         let enhancementProviders: [AIProvider] = [
             .openAI,

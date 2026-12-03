@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The History list: recordings grouped by day. Clicking a row opens it; clicking its icon selects it.
 struct HistoryInboxList: View {
     let transcriptions: [Transcription]
     let selectedTranscriptions: Set<Transcription>
@@ -28,7 +27,11 @@ struct HistoryInboxList: View {
                 }
 
                 if transcriptions.isEmpty && !isLoading {
-                    emptyMessage
+                    if hasSearchQuery || selectedMode != nil {
+                        emptyMessage
+                    } else {
+                        HistoryFirstRunState()
+                    }
                 }
 
                 ForEach(sections) { section in
@@ -85,21 +88,16 @@ struct HistoryInboxList: View {
     }
 
     private var emptyTitle: LocalizedStringKey {
-        if hasSearchQuery { return "No matching transcriptions" }
-        if selectedMode != nil { return "Nothing recorded in this mode" }
-        return "No transcriptions yet"
+        hasSearchQuery ? "No matching transcriptions" : "Nothing recorded in this mode"
     }
 
     private var emptyDetail: LocalizedStringKey {
-        if hasSearchQuery { return "Try another search term." }
-        if selectedMode != nil { return "Pick another mode, or All." }
-        return "Your transcription history will appear here"
+        hasSearchQuery ? "Try another search term." : "Pick another mode, or All."
     }
 }
 
 // MARK: - Mode Filter
 
-/// A row of mode pills that scrolls sideways when there are many modes.
 private struct HistoryModeFilterBar: View {
     let options: [HistoryModeOption]
     @Binding var selection: String?

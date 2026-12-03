@@ -45,6 +45,9 @@ enum AppTheme {
 
     enum Backdrop {
         static let tint = Surface.window.opacity(0.5)
+        static let darkTint = Color(nsColor: NSColor(white: 0.08, alpha: 0.58))
+        // Dark-mode shade over the sidebar and side panel.
+        static let chrome = AppTheme.adaptive(light: .clear, dark: NSColor(white: 0, alpha: 0.2))
     }
 
     enum Shadow {

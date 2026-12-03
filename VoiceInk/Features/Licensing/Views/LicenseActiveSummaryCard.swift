@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The license summary shown in onboarding once a key is verified.
 struct LicenseActiveSummaryCard<Actions: View>: View {
     let title: String
     let subtitle: String

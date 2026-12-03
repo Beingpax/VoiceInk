@@ -20,7 +20,6 @@ enum DashboardInsightPeriod: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// Shorter label for the segmented period switcher.
     var shortTitle: LocalizedStringKey {
         switch self {
         case .today: return "Today"
@@ -69,7 +68,6 @@ struct DashboardMetricTotals: Codable, Equatable, Sendable {
     var duration: TimeInterval = 0
 }
 
-/// Words dictated on one day.
 struct DashboardProductivityPoint: Codable, Equatable, Identifiable, Sendable {
     var id: Date { date }
     let date: Date
@@ -110,22 +108,18 @@ enum ModelTimeHistogram {
         return min(binCount - 1, max(0, Int(fraction * Double(binCount))))
     }
 
-    /// The middle of a bin, in seconds.
     static func center(of bin: Int) -> TimeInterval {
         seconds(atBin: Double(bin) + 0.5)
     }
 
-    /// The time at a fractional bin position, in seconds.
     static func seconds(atBin position: Double) -> TimeInterval {
         exp(log(lowerBound) + position / Double(binCount) * (log(upperBound) - log(lowerBound)))
     }
 
-    /// The fractional bin position of a time, the inverse of `seconds(atBin:)`.
     static func position(of duration: TimeInterval) -> Double {
         (log(max(duration, lowerBound)) - log(lowerBound)) / (log(upperBound) - log(lowerBound)) * Double(binCount)
     }
 
-    /// Median of a histogram, interpolated within its bin.
     static func median(of histogram: [Int]) -> TimeInterval? {
         let total = histogram.reduce(0, +)
         guard total > 0 else { return nil }
@@ -159,9 +153,7 @@ struct TranscriptionModelUsage: Codable, Equatable, Identifiable, Sendable {
     let totalAudioDuration: TimeInterval
     // Optional for older snapshots.
     var wordCount: Int? = nil
-    /// Sessions per mode name. Sessions without a mode are not included.
     var modeSessionCounts: [String: Int]? = nil
-    /// Sessions per enhancement model name. Sessions without enhancement are not included.
     var pairedEnhancementCounts: [String: Int]? = nil
 }
 
@@ -170,11 +162,9 @@ struct EnhancementTokenUsage: Codable, Equatable, Identifiable, Sendable {
     let name: String
     let sessionCount: Int
     let estimatedTokens: Int
-    /// Sessions per mode name. Sessions without a mode are not included.
     var modeSessionCounts: [String: Int]? = nil
 }
 
-/// Words and sessions for one app that dictations were pasted into.
 struct DashboardAppUsage: Codable, Equatable, Identifiable, Sendable {
     var id: String { bundleID }
     let bundleID: String
@@ -183,7 +173,6 @@ struct DashboardAppUsage: Codable, Equatable, Identifiable, Sendable {
     var sessions: Int = 0
 }
 
-/// Per-period activity that the Insights tiles need beyond the per-model summaries.
 struct DashboardPeriodActivity: Codable, Equatable, Sendable {
     static let empty = DashboardPeriodActivity()
 
@@ -191,11 +180,9 @@ struct DashboardPeriodActivity: Codable, Equatable, Sendable {
     var appUsage: [String: DashboardAppUsage]? = nil
 
     var sessionCount = 0
-    /// Sessions per mode name. Sessions without a mode are not included.
     var modeSessionCounts: [String: Int] = [:]
     /// Words per mode name. Optional for older snapshots.
     var modeWordCounts: [String: Int]? = nil
-    /// Sessions whose AI enhancement succeeded.
     var enhancedSessionCount = 0
     /// Sessions whose AI enhancement ran and failed, leaving the transcript as it was.
     var failedEnhancementCount = 0
@@ -204,7 +191,6 @@ struct DashboardPeriodActivity: Codable, Equatable, Sendable {
     /// The same for dictations AI enhanced (transcription plus AI time). Failed AI runs are in neither.
     var enhancedWaitHistogram: [Int]? = nil
 
-    /// Every timed dictation's wait, with and without AI together.
     var allWaitHistogram: [Int] {
         let plain = plainWaitHistogram ?? []
         let enhanced = enhancedWaitHistogram ?? []
@@ -214,12 +200,10 @@ struct DashboardPeriodActivity: Codable, Equatable, Sendable {
     }
 }
 
-/// Daily history and streaks behind the Insights summary sentence.
 struct DashboardHighlightData: Codable, Equatable, Sendable {
     /// 53 weeks, so the activity grid can show up to a year of history.
     static let dayCount = 371
 
-    /// Start of the last day in the arrays (today).
     var lastDay: Date = .distantPast
     /// Oldest first. The last element is today.
     var dailyWords: [Int] = []
@@ -243,7 +227,6 @@ extension Sequence where Element == ModelPerformanceSummary {
     }
 }
 
-/// Words dictated in one hour of the day.
 struct DashboardHourlyActivityPoint: Codable, Equatable, Identifiable, Sendable {
     var id: Int { hour }
     let hour: Int
@@ -290,7 +273,6 @@ struct DashboardStatsSummary: Codable, Equatable, Sendable {
     var thisYearCount: Int = 0
     var thisYearWords: Int = 0
     var thisYearDuration: TimeInterval = 0
-    /// Words per day since the first dictation, oldest first.
     var allTimeDailyActivity: [DashboardProductivityPoint] = []
     var todayModelPerformance: [ModelPerformanceSummary] = []
     var lastSevenDayModelPerformance: [ModelPerformanceSummary] = []
@@ -317,17 +299,14 @@ struct DashboardStatsSummary: Codable, Equatable, Sendable {
     var recentCanceledCount: Int? = nil
     /// When those failures happened, oldest first. Optional for older snapshots.
     var recentFailureDates: [Date]? = nil
-    /// Failed and cancelled recordings in each period, keyed by `DashboardInsightPeriod.rawValue`.
     var periodRecordingOutcomes: [String: DashboardRecordingOutcomes]? = nil
 }
 
-/// Recordings in a period that failed or were cancelled, counted from transcripts.
 struct DashboardRecordingOutcomes: Codable, Equatable, Sendable {
     let failed: Int
     let canceled: Int
 }
 
-/// One dictation from the last seven days: when it ran, and whether its AI enhancement failed.
 struct DashboardSessionSample: Codable, Equatable, Sendable {
     static let limit = 2_000
 

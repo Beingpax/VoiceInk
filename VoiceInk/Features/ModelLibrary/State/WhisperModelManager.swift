@@ -447,12 +447,10 @@ class WhisperModelManager: ObservableObject {
         WhisperModelFile.hasCoreMLEncoder(modelNamed: model.name)
     }
 
-    /// True while the model file or its Core ML encoder is downloading.
     func isDownloading(modelNamed name: String) -> Bool {
         downloadProgress[name + "_main"] != nil || downloadProgress[name + "_coreml"] != nil
     }
 
-    /// Download progress across the model file and, when it has one, its Core ML encoder.
     func downloadFraction(modelNamed name: String) -> Double {
         let main = downloadProgress[name + "_main"] ?? 0
         guard WhisperModelFile.hasCoreMLEncoder(modelNamed: name) else { return main }

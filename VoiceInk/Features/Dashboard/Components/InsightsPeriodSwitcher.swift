@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// Picks the Insights period. `.compact` uses a popover for narrow windows.
 struct InsightsPeriodSwitcher: View {
     enum Style {
         case segmented

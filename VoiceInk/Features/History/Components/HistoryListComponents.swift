@@ -48,7 +48,6 @@ enum HistoryEntryState {
     case failed
     case canceled
 
-    /// Something went wrong and is worth flagging; plain and enhanced are the normal outcomes.
     var isProblem: Bool {
         self == .failed || self == .canceled || self == .enhancementFailed
     }
@@ -128,12 +127,10 @@ enum HistoryFormat {
         )
     }
 
-    /// The detail header's title: the recorded mode, or "Transcription" without one.
     static func detailTitle(for transcription: Transcription) -> String {
         transcription.modeName.flatMap { $0.isEmpty ? nil : $0 } ?? String(localized: "Transcription")
     }
 
-    /// The detail header's second line, such as "Today · 10:42".
     static func detailSubtitle(for transcription: Transcription) -> String {
         dayTitle(for: transcription.timestamp) + " · " + transcription.timestamp.formatted(.dateTime.hour().minute())
     }
@@ -141,7 +138,6 @@ enum HistoryFormat {
 
 // MARK: - Small Building Blocks
 
-/// The recorded mode's icon in a card circle, or a microphone when there's no mode.
 struct HistoryModeBadge: View {
     let transcription: Transcription
     var size: CGFloat = 22
@@ -162,7 +158,6 @@ struct HistoryModeBadge: View {
     }
 }
 
-/// A quiet grey capsule with a coloured dot, naming a problem (failed, canceled, enhancement failed).
 struct HistoryStatePill: View {
     let state: HistoryEntryState
 

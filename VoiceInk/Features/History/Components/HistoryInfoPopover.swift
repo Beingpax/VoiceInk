@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The ⓘ button in the History detail header, showing the recording's details and AI request.
 struct HistoryInfoButton: View {
     let transcription: Transcription
     @State private var isPresented = false
@@ -26,7 +25,6 @@ struct HistoryInfoButton: View {
     }
 }
 
-/// The recording's details and its AI request, folded by default.
 struct HistoryInfoPopover: View {
     let transcription: Transcription
 
@@ -45,7 +43,6 @@ struct HistoryInfoPopover: View {
         EstimatedTokenCounter.count(in: [systemMessage, userMessage])
     }
 
-    /// The whole request as one text, for copying.
     private var fullRequestText: String {
         var parts: [String] = []
         if let systemMessage {
@@ -64,7 +61,7 @@ struct HistoryInfoPopover: View {
                 VStack(spacing: 0) {
                     detailRows
                 }
-                .background(AppCardBackground(cornerRadius: AppTheme.Radius.medium))
+                .appGroupedCard(cornerRadius: AppTheme.Radius.large)
             }
 
             if systemMessage != nil || userMessage != nil {
@@ -73,6 +70,7 @@ struct HistoryInfoPopover: View {
         }
         .padding(14)
         .frame(width: 340)
+        .background(AppWindowBackground())
         .popoverAppAppearance()
     }
 
@@ -104,9 +102,7 @@ struct HistoryInfoPopover: View {
             .padding(.vertical, 8)
             .overlay(alignment: .top) {
                 if index > 0 {
-                    Rectangle()
-                        .fill(AppTheme.Border.subtle)
-                        .frame(height: 1)
+                    Divider().padding(.leading, Self.dividerLeading)
                 }
             }
         }
@@ -131,13 +127,14 @@ struct HistoryInfoPopover: View {
             .padding(.vertical, 8)
             .overlay(alignment: .top) {
                 if !rows.isEmpty {
-                    Rectangle()
-                        .fill(AppTheme.Border.subtle)
-                        .frame(height: 1)
+                    Divider().padding(.leading, Self.dividerLeading)
                 }
             }
         }
     }
+
+    // Aligns with the row labels.
+    private static let dividerLeading: CGFloat = 35
 
     private struct DetailItem {
         let icon: String
@@ -145,7 +142,6 @@ struct HistoryInfoPopover: View {
         let value: String
     }
 
-    /// Rows without a value are left out.
     private var detailItems: [DetailItem] {
         var items: [DetailItem] = []
         func add(_ icon: String, _ label: LocalizedStringKey, _ value: String?) {
@@ -213,14 +209,12 @@ struct HistoryInfoPopover: View {
                 }
                 .padding(10)
                 .overlay(alignment: .top) {
-                    Rectangle()
-                        .fill(AppTheme.Border.subtle)
-                        .frame(height: 1)
+                    Divider()
                 }
                 .transition(.opacity)
             }
         }
-        .background(AppCardBackground(cornerRadius: AppTheme.Radius.medium))
+        .appGroupedCard(cornerRadius: AppTheme.Radius.large)
     }
 
     private func requestMessage(_ title: LocalizedStringKey, _ text: String) -> some View {

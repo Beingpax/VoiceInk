@@ -107,7 +107,6 @@ private struct PageFan: View {
         .onAppear { isOpen = true }
     }
 
-    /// The most sheets that fit at the design's spacing with the outermost corners inside the tile.
     private static func fittingSheets(width: CGFloat, scale: CGFloat) -> Int {
         let reach = 176 * scale
         let halfSheet = 25 * scale
@@ -330,7 +329,6 @@ struct DashboardReliabilityTile: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The recordings in order when their times are known, else just how many of each.
     private func source(_ reliability: DashboardHomeDetails.Reliability) -> RecordingDots.Source {
         guard reliability.outcomes.isEmpty else { return .timeline(reliability.outcomes) }
         return .counts(
@@ -341,12 +339,10 @@ struct DashboardReliabilityTile: View {
     }
 }
 
-/// One dot per recording, filled from the bottom; scaled down when there are too many.
 private struct RecordingDots: View {
     typealias Outcome = DashboardHomeDetails.Reliability.Outcome
 
     enum Source {
-        /// Every recording in time order.
         case timeline([Outcome])
         /// Counts only; problems are spread evenly.
         case counts(finished: Int, enhancementFailed: Int, failed: Int)
@@ -454,7 +450,6 @@ private struct RecordingDots: View {
 
 // MARK: - Modes
 
-/// Each mode's share of the words, as a ribbon with a legend.
 struct DashboardModesTile: View {
     let modes: [InsightModeWords]
 
@@ -463,7 +458,6 @@ struct DashboardModesTile: View {
     private static let maximumRows = 5
     private static let gap: CGFloat = 3
     private static let minimumSegment: CGFloat = 6
-    /// Segments narrower than this don't print their share.
     private static let minimumLabelWidth: CGFloat = 40
 
     private struct Row: Identifiable {
@@ -476,7 +470,6 @@ struct DashboardModesTile: View {
         var isLight: Bool { index == 1 }
     }
 
-    /// The modes with the most words, with the rest folded into the last row.
     private var rows: [Row] {
         var all = modes.map { (name: $0.name, words: $0.words) }
         if all.count > Self.maximumRows {
@@ -605,7 +598,6 @@ struct DashboardModesTile: View {
             .help(Text("\(row.name): \(InsightsFormat.percent(fraction)) of your words"))
     }
 
-    /// Each row's share of `available`, with no segment thinner than `minimumSegment`.
     private static func widths(_ rows: [Row], total: Int, available: CGFloat) -> [CGFloat] {
         let raw = rows.map { available * CGFloat($0.words) / CGFloat(max(total, 1)) }
         let deficit = raw.reduce(0) { $0 + max(minimumSegment - $1, 0) }

@@ -6,6 +6,7 @@ struct OnboardingBackground: View {
             material: .sidebar,
             blendingMode: .behindWindow
         )
+        .overlay(AppTheme.Backdrop.chrome)
         .ignoresSafeArea()
     }
 }

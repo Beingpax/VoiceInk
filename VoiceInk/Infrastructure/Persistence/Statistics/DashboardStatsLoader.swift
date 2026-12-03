@@ -39,7 +39,6 @@ enum DashboardStatsLoader {
         }
     }
 
-    /// Adds failed and cancelled recordings: 7-day times and counts for every period.
     private static func withRecordingOutcomes(
         _ summary: DashboardStatsSummary,
         context: ModelContext
@@ -101,7 +100,6 @@ enum DashboardStatsLoader {
         return summary
     }
 
-    /// Reads sessions newer than `after` (all when nil) in time order, in batches, and adds them.
     private static func ingest(into accumulator: inout Accumulator, after: Date?, from modelContainer: ModelContainer) throws {
         let batchSize = 5_000
         let predicate: Predicate<SessionMetric>? = after.map { last in #Predicate { $0.timestamp > last } }
@@ -116,7 +114,6 @@ enum DashboardStatsLoader {
             )
             descriptor.fetchLimit = batchSize
             descriptor.fetchOffset = offset
-            // Only the columns `MetricRow` reads.
             descriptor.propertiesToFetch = [
                 \.timestamp, \.wordCount, \.audioDuration, \.transcriptionModelName, \.transcriptionDuration,
                 \.modeName, \.aiEnhancementModelName, \.enhancementDuration, \.enhancementEstimatedTokenCount,
@@ -125,7 +122,6 @@ enum DashboardStatsLoader {
 
             // One context per batch, so records are released between batches.
             let batchContext = ModelContext(modelContainer)
-            // Keep the context alive until the batch is processed.
             defer { withExtendedLifetime(batchContext) {} }
             let records = try batchContext.fetch(descriptor)
             for metric in records {
@@ -160,7 +156,6 @@ enum DashboardStatsLoader {
         return streak
     }
 
-    /// One point per day from `startDate` through `endDate`, with that day's words.
     private static func dailyPoints(
         from startDate: Date,
         through endDate: Date,
@@ -186,7 +181,6 @@ enum DashboardStatsLoader {
 
 // MARK: - Per-period totals
 
-/// Running totals for one Insights period.
 private struct PeriodAccumulator {
     var totals = DashboardMetricTotals()
     var transcriptionPerformance: [String: ModelPerformanceAccumulator] = [:]
@@ -288,7 +282,6 @@ private struct PeriodAccumulator {
         )
     }
 
-    /// Words per hour of the day, and the busiest two-hour window.
     var peakHoursSummary: DashboardPeakHoursSummary {
         let hourlyActivity = (0..<24).map { hour in
             DashboardHourlyActivityPoint(hour: hour, wordCount: peakHours[hour]?.wordCount ?? 0)
@@ -352,7 +345,6 @@ private struct ModelPerformanceAccumulator {
     }
 }
 
-/// Nearest-rank percentile of an already sorted array.
 private func percentile(_ sorted: [TimeInterval], _ fraction: Double) -> TimeInterval? {
     guard !sorted.isEmpty else { return nil }
     let index = Int((Double(sorted.count - 1) * fraction).rounded())
@@ -487,7 +479,6 @@ extension DashboardStatsLoader {
         fileprivate let windows: DashboardPeriodWindows
         fileprivate let calendar: Calendar
         fileprivate let todayStart: Date
-        /// Day start to index in the daily highlight arrays.
         fileprivate let highlightDayIndices: [Date: Int]
 
         fileprivate var today = PeriodAccumulator()
@@ -699,7 +690,6 @@ fileprivate struct MetricRow {
     }
 }
 
-/// The text without surrounding whitespace, or nil when that leaves nothing.
 private func nonEmptyTrimmed(_ text: String?) -> String? {
     guard let text else {
         return nil

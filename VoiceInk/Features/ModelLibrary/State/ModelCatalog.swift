@@ -43,7 +43,6 @@ enum ModelCatalogItem: Identifiable {
     case customTranscription(CustomCloudModel)
     case customEnhancement(CustomAIProviderConfig)
 
-    /// The ID of the local model row with this name.
     static func localModelID(named name: String) -> String {
         "local:\(name)"
     }
@@ -62,7 +61,6 @@ enum ModelCatalogItem: Identifiable {
 }
 
 extension ModelCatalogItem {
-    /// Where the item runs.
     var place: ModelCatalogScope {
         switch self {
         case .localModel, .refine, .ollama, .localCLI: return .local
@@ -71,7 +69,6 @@ extension ModelCatalogItem {
         }
     }
 
-    /// What the item does.
     var purposes: Set<ModelCatalogScope> {
         switch self {
         case .localModel, .customTranscription:
@@ -108,7 +105,6 @@ struct ModelCatalogSection: Identifiable {
     let title: LocalizedStringKey
     let items: [ModelCatalogItem]
     var addAction: AddAction?
-    /// Local models left out while only the recommended ones are shown.
     var hiddenCount = 0
     var isExpandable = false
 }
@@ -126,7 +122,6 @@ enum RecommendedLocalModels {
 
     static let names = Set(orderedNames)
 
-    /// Recommended models first, then the rest in order.
     static func sortedFirst(_ items: [ModelCatalogItem]) -> [ModelCatalogItem] {
         func rank(_ item: ModelCatalogItem) -> Int {
             guard case .localModel(let model) = item else { return orderedNames.count }
@@ -142,12 +137,9 @@ enum RecommendedLocalModels {
     }
 }
 
-/// The small square icon shown for a catalog row or panel header.
 enum CatalogIcon {
-    /// A brand logo from the asset catalog.
     case asset(String)
     case symbol(String)
-    /// VoiceInk's own app icon.
     case appIcon
 }
 
@@ -198,7 +190,6 @@ enum LocalModelFamily {
         }
     }
 
-    /// The runtime that runs the model on this Mac.
     var engineName: String {
         switch self {
         case .parakeet, .nemotron: return "FluidAudio"
@@ -209,7 +200,6 @@ enum LocalModelFamily {
         }
     }
 
-    /// Base hue for the model's segment in the storage strip.
     var hue: Double {
         switch self {
         case .parakeet: return 150
@@ -265,7 +255,6 @@ struct LocalModelSpecs {
         )
     }
 
-    /// Parses registry sizes such as "474 MB" or "1.56 GB".
     static func megabytes(from size: String) -> Double? {
         let parts = size.split(separator: " ")
         guard parts.count == 2, let value = Double(parts[0]) else { return nil }
@@ -310,7 +299,6 @@ enum LocalModelInstallState: Equatable {
     }
 }
 
-/// One place to read and change install state for every on-device engine.
 @MainActor
 struct LocalModelController {
     let whisperModelManager: WhisperModelManager
@@ -447,7 +435,6 @@ struct ModelCatalogBuilder {
     let isProviderConnected: (ProviderDescriptor) -> Bool
     let enhancementModels: (AIProvider) -> [String]
 
-    /// Every item, in the order the catalog shows its groups.
     private var allSections: [ModelCatalogSection] {
         [
             ModelCatalogSection(
@@ -466,7 +453,6 @@ struct ModelCatalogBuilder {
         ]
     }
 
-    /// How many items one filter pill would show on its own.
     func count(for filter: ModelCatalogScope) -> Int {
         allSections.reduce(0) { total, section in
             total + section.items.filter { $0.matches([filter]) }.count
@@ -531,7 +517,6 @@ struct ModelCatalogBuilder {
 
     // MARK: Matching
 
-    /// Every query word must appear in the item's text.
     private func matches(_ item: ModelCatalogItem, query: String) -> Bool {
         let words = query.split(whereSeparator: \.isWhitespace).map { Self.folded(String($0)) }
         guard !words.isEmpty else { return true }
@@ -539,7 +524,6 @@ struct ModelCatalogBuilder {
         return words.allSatisfy { haystack.contains($0) }
     }
 
-    /// Ignores case, accents and punctuation.
     private static func folded(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
             .lowercased()

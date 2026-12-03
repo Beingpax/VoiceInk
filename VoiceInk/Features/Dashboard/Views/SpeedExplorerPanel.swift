@@ -1,9 +1,7 @@
 import SwiftUI
 
-/// AI Model Performance details: the selected model's profile above a list of every model.
 struct SpeedExplorerPanel: View {
     let performance: [ModelPerformanceSummary]
-    /// Same-period usage, for "Used most for" and "Paired with".
     let usage: ModelUsageSummary
     let colors: InsightModelColors
     let onClose: () -> Void
@@ -26,7 +24,6 @@ struct SpeedExplorerPanel: View {
         } header: {
             ModelInsightPanelHeader(title: "AI Model Performance", onClose: onClose)
         }
-        .background(AppTheme.Surface.window)
     }
 }
 
@@ -37,7 +34,6 @@ private struct SpeedExplorerContent: View {
 
     @State private var selectedID: String?
 
-    /// Fastest first.
     private func models(_ kind: ModelInsightKind) -> [ModelPerformanceSummary] {
         performance
             .filter { $0.kind == kind && ($0.typicalDuration ?? 0) > 0 }
@@ -48,7 +44,6 @@ private struct SpeedExplorerContent: View {
         if let selectedID, let match = (transcription + enhancement).first(where: { $0.id == selectedID }) {
             return match
         }
-        // Default to the most used model.
         return mostUsed(transcription) ?? mostUsed(enhancement)
     }
 

@@ -545,7 +545,6 @@ struct LicenseManagementView: View {
 
 // MARK: - Page parts
 
-/// The trial card as it looked when the key was submitted.
 private struct BlankCardSnapshot {
     let key: String
     let statusLabel: LocalizedStringKey
@@ -553,7 +552,6 @@ private struct BlankCardSnapshot {
     let trialDaysRemaining: Int?
 }
 
-/// Blurred, faded and slightly lowered at full amount.
 private struct SoftFocus: ViewModifier {
     let amount: CGFloat
 
@@ -653,7 +651,6 @@ private struct ProSectionHeader: View {
     }
 }
 
-/// A titled grouped card; each child view becomes a row with an inset divider above it.
 private struct ProLicenseSection<Content: View>: View {
     let title: LocalizedStringKey
     let content: Content

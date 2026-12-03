@@ -2,7 +2,6 @@ import Foundation
 import os
 import SwiftData
 
-/// Runs stats loads in the background, one at a time, reporting each through `onResult`.
 @MainActor
 final class DashboardStatsRefresher {
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "DashboardStatsRefresher")
@@ -10,13 +9,11 @@ final class DashboardStatsRefresher {
     private var debounceTask: Task<Void, Never>?
     private var loadTask: Task<Void, Never>?
     private var needsAnotherPass = false
-    /// Set by `stop()` to drop late results.
     private var isStopped = false
 
     nonisolated init() {}
 
-    /// Asks for fresh stats. Does nothing if they are already current.
-    /// - Parameter debounce: waits this long first, so back-to-back sessions share one load.
+    /// `debounce` lets back-to-back sessions share one load.
     func request(
         container: ModelContainer,
         debounce nanoseconds: UInt64 = 0,
@@ -44,7 +41,6 @@ final class DashboardStatsRefresher {
         }
     }
 
-    /// Cancels any waiting or running load and drops its result.
     func stop() {
         isStopped = true
         needsAnotherPass = false

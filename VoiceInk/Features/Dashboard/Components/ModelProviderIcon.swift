@@ -2,7 +2,6 @@ import AppKit
 import Foundation
 import SwiftUI
 
-/// The provider behind a model: its logo, the VoiceInk icon, or the name's first letter.
 struct ModelProviderIcon: View {
     let modelName: String
     let kind: ModelInsightKind
@@ -231,7 +230,6 @@ enum ModelLocality {
     }
 }
 
-/// A recorded transcription model name, matched to a listed model or a family recognised by name.
 private enum TranscriptionModelMatch {
     case registered(any TranscriptionModel)
     case parakeet

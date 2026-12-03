@@ -15,15 +15,15 @@ struct HistoryView: View {
     @FocusState private var isSearchFocused: Bool
     @State private var selectedTranscriptions: Set<Transcription> = []
     @State private var showDeleteConfirmation = false
-    /// A single recording waiting for delete confirmation (from its right-click menu).
     @State private var pendingDeletion: Transcription?
     @State private var activePanel: HistoryPanel?
     @State private var displayedTranscriptions: [Transcription] = []
     @State private var isLoading = false
+    // Hides the empty state until the first fetch.
+    @State private var hasLoadedInitialContent = false
     @State private var hasMoreContent = true
     @State private var paginationCursor: PaginationCursor?
     @State private var isViewCurrentlyVisible = false
-    /// The mode name to show, or nil for every mode.
     @State private var modeFilter: String?
     // Seeded from the last visit so the filter row shows at once.
     @State private var modeOptions: [HistoryModeOption] = HistoryModeOptionsCache.options ?? []
@@ -85,7 +85,6 @@ struct HistoryView: View {
         return descriptor
     }
 
-    /// Narrows a predicate to the selected mode, if one is selected.
     private func limitedToModeFilter(_ base: Predicate<Transcription>?) -> Predicate<Transcription>? {
         guard let modeFilter else { return base }
         let mode: String? = modeFilter
@@ -99,7 +98,7 @@ struct HistoryView: View {
         }
     }
 
-    /// Every mode in history, most used first. Reads every row, so it uses a background context.
+    /// Reads every row, so it uses a background context.
     private func loadModeOptions() {
         let container = modelContext.container
         Task {
@@ -134,7 +133,6 @@ struct HistoryView: View {
         }
     }
 
-    /// After a new dictation, adds its mode to the filter row if it's new, without rereading history.
     private func includeMode(of transcription: Transcription?) {
         guard let transcription,
             let name = transcription.modeName,
@@ -277,7 +275,7 @@ struct HistoryView: View {
             transcriptions: displayedTranscriptions,
             selectedTranscriptions: selectedTranscriptions,
             hasMoreContent: hasMoreContent,
-            isLoading: isLoading,
+            isLoading: isLoading || !hasLoadedInitialContent,
             modeOptions: modeOptions,
             isLoadingModes: !hasLoadedModes,
             selectedMode: $modeFilter,
@@ -320,7 +318,6 @@ struct HistoryView: View {
         )
     }
 
-    /// Moves the open detail to the newer (-1) or older (+1) neighbour, or nil when there is none.
     private func adjacentAction(from transcription: Transcription, offset: Int) -> (() -> Void)? {
         guard let index = displayedTranscriptions.firstIndex(where: { $0.id == transcription.id }) else {
             return nil
@@ -419,7 +416,10 @@ struct HistoryView: View {
     @MainActor
     private func loadInitialContent() async {
         isLoading = true
-        defer { isLoading = false }
+        defer {
+            isLoading = false
+            hasLoadedInitialContent = true
+        }
 
         do {
             paginationCursor = nil
@@ -505,7 +505,6 @@ struct HistoryView: View {
         }
     }
 
-    /// Deletes one recording (from its right-click menu), leaving any other selection as it is.
     private func deleteTranscription(_ transcription: Transcription) {
         performDeletion(for: transcription)
 
@@ -546,7 +545,7 @@ struct HistoryView: View {
     }
 }
 
-/// The History mode list from the last load, kept for the app's lifetime. Main thread only.
+/// Kept for the app's lifetime; main thread only.
 private enum HistoryModeOptionsCache {
     static var options: [HistoryModeOption]?
 }
@@ -556,7 +555,6 @@ private enum HistoryPanel {
     case settings
 }
 
-/// A mode that appears in history, for the filter row.
 struct HistoryModeOption: Identifiable, Equatable {
     let name: String
     let iconValue: String?

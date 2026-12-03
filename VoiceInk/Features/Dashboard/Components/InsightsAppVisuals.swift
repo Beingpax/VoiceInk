@@ -3,13 +3,12 @@ import SwiftUI
 
 // MARK: - App icons and tints
 
-/// An app's icon and tile color. NSImage isn't Sendable, but each one is only read after it's made.
+/// NSImage isn't Sendable, but each one is only read after it's made.
 struct InsightsAppVisual: @unchecked Sendable {
     let icon: NSImage?
     let tint: Color
 }
 
-/// Loads and caches icons and tile colors off the main thread, only for apps shown in the card.
 enum InsightsAppVisuals {
     static let placeholderTint = AppTheme.Status.neutral
 
@@ -32,7 +31,7 @@ enum InsightsAppVisuals {
 
     private static let store = Store()
 
-    /// What is already cached. Cheap enough to call while drawing.
+    /// Cheap enough to call while drawing.
     static func cached(_ bundleIDs: [String]) -> [String: InsightsAppVisual] {
         var result: [String: InsightsAppVisual] = [:]
         for id in bundleIDs {

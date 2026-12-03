@@ -134,7 +134,7 @@ struct ModeView: View {
                 .font(.system(size: 12))
                 .foregroundStyle(AppTheme.Text.secondary)
                 .multilineTextAlignment(.center)
-            CatalogAddButton(title: "Add Mode") {
+            CatalogAddButton(title: "New Mode") {
                 openPanel(mode: .add)
             }
             .padding(.top, 4)

@@ -102,7 +102,6 @@ struct DashboardContent: View {
             }
         }
         .onChange(of: isWindowVisible) { _, isVisible in
-            // Reload if the stats went stale while hidden.
             guard isVisible else { return }
             refreshStats()
         }
@@ -171,15 +170,19 @@ struct DashboardContent: View {
             }
 
             nameEditorDismissArea {
-                DashboardHomeGrid(
-                    model: home,
-                    details: details,
-                    width: availableWidth,
-                    canViewInsights: canViewInsights,
-                    onViewInsights: openInsightsIfAvailable
-                )
-                .redacted(reason: hasLoadedStatsSnapshot ? [] : .placeholder)
-                .allowsHitTesting(hasLoadedStatsSnapshot)
+                if hasLoadedStatsSnapshot && !home.hasData {
+                    DashboardEmptyState()
+                } else {
+                    DashboardHomeGrid(
+                        model: home,
+                        details: details,
+                        width: availableWidth,
+                        canViewInsights: canViewInsights,
+                        onViewInsights: openInsightsIfAvailable
+                    )
+                    .redacted(reason: hasLoadedStatsSnapshot ? [] : .placeholder)
+                    .allowsHitTesting(hasLoadedStatsSnapshot)
+                }
             }
 
             Spacer(minLength: DashboardLayout.footerTopSpacing)
@@ -339,11 +342,9 @@ struct DashboardContent: View {
         isModelUsagePanelPresented = true
     }
 
-    /// Refreshes stats in the background; the dashboard updates once they're ready.
     private func refreshStats(debounce: UInt64 = 0) {
         statsRefresher.request(container: modelContext.container, debounce: debounce) { summary in
             hasLoadedStatsSnapshot = true
-            // Skip the redraw when nothing changed.
             if statsSummary != summary {
                 statsSummary = summary
             }

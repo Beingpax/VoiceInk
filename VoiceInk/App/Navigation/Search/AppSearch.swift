@@ -27,8 +27,7 @@ struct AppSearchLibrary {
     var providers: [ProviderDescriptor] = []
 }
 
-/// Searches VoiceInk's settings and features, plus the user's modes and models.
-/// History and dictionary entries are never searched here.
+/// Settings, features, modes and models; never history or dictionary entries.
 enum AppSearchIndex {
     static func results(for query: String, library: AppSearchLibrary = AppSearchLibrary()) -> [AppSearchResult] {
         let tokens = tokens(in: query)
@@ -156,8 +155,7 @@ enum AppSearchIndex {
         return .localModel(name: model.name)
     }
 
-    /// Every page, plus the controls on it. Keywords are the other words people type for
-    /// the same thing ("hotkey" for a shortcut, "um" for filler words).
+    /// Every page and its controls. Keywords are synonyms people type ("hotkey", "um").
     private static var entries: [Entry] {
         pages + settings + audio + models + dictionary + modes + history + other
     }

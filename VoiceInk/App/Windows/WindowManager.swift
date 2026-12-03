@@ -155,7 +155,6 @@ class WindowManager: NSObject {
         didApplyInitialPlacement = true
     }
 
-    /// Keeps the window at least the minimum size and on screen; otherwise opens at the default size.
     private func fitMainWindowFrame(_ window: NSWindow, useDefaultSize: Bool) {
         let current = window.frame
         var width = current.width

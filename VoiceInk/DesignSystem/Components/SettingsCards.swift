@@ -13,7 +13,6 @@ enum SettingsLayout {
 
 // MARK: - Page and section
 
-/// A scrolling column of settings cards.
 struct SettingsPage<Content: View>: View {
     private let content: Content
 
@@ -253,7 +252,6 @@ private struct SettingsPopUpButton: NSViewRepresentable {
     }
 }
 
-/// NSPopUpButton sizes itself to its widest item; this one fits the item that's showing.
 private final class FittingPopUpButton: NSPopUpButton {
     override var intrinsicContentSize: NSSize {
         let size = super.intrinsicContentSize
@@ -266,7 +264,6 @@ private final class FittingPopUpButton: NSPopUpButton {
     }
 }
 
-/// A settings row with a label on the left and a menu on the right.
 struct SettingsPicker<Value: Hashable, Label: View>: View {
     @Binding private var selection: Value
     private let options: [Value]
@@ -334,7 +331,6 @@ struct SettingsToggleStyle: ToggleStyle {
     }
 }
 
-/// Label on the left, control on the right; the label dims when disabled.
 private struct SettingsRowLayout<Leading: View, Trailing: View>: View {
     @ViewBuilder let leading: Leading
     @ViewBuilder let trailing: Trailing
@@ -350,7 +346,6 @@ private struct SettingsRowLayout<Leading: View, Trailing: View>: View {
     }
 }
 
-/// A soft pill button used for row actions.
 struct SettingsButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         SettingsButtonBody(configuration: configuration)
@@ -385,7 +380,6 @@ private struct SettingsButtonBody: View {
     }
 }
 
-/// A switch drawn to match the pills: accent track when on, soft track when off.
 struct SettingsSwitch: View {
     @Binding var isOn: Bool
     @Environment(\.isEnabled) private var isEnabled

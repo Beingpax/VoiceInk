@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Insights: Home's layout for any period. "Since you started" always covers all time.
+/// "Since you started" always covers all time.
 struct DashboardInsightsView: View {
     @Binding var selectedPeriod: DashboardInsightPeriod
     let summary: DashboardStatsSummary
@@ -103,7 +103,6 @@ struct DashboardInsightsView: View {
         .frame(width: width, alignment: .topLeading)
     }
 
-    /// Tiles side by side, all as tall as the tallest and at least `minHeight`.
     private func row<Content: View>(minHeight: CGFloat, @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: Self.gap) {
             content()

@@ -8,7 +8,6 @@ enum DashboardLayout {
     static let contentBottomOffset: CGFloat = 56
     static let footerTopSpacing: CGFloat = 20
     static let footerButtonHeight: CGFloat = 36
-    /// The page stops growing past this and stays centred.
     static let maximumContentWidth: CGFloat = 1100
 
     static func contentWidth(for availableWidth: CGFloat) -> CGFloat {

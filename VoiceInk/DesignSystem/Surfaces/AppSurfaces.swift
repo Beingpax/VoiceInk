@@ -33,7 +33,6 @@ struct AppGroupedCardBackground: View {
 }
 
 extension View {
-    /// Clips the content to a grouped card, so row highlights keep its corners.
     func appGroupedCard(cornerRadius: CGFloat = AppTheme.Radius.xlarge) -> some View {
         clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .background(AppGroupedCardBackground(cornerRadius: cornerRadius))
@@ -101,13 +100,21 @@ struct MetricTintBackground: View {
     }
 }
 
-struct AppWindowBackground: View {
+struct AppSurfaceBackground: View {
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
         ZStack {
             VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
-            AppTheme.Backdrop.tint
+            colorScheme == .dark ? AppTheme.Backdrop.darkTint : AppTheme.Backdrop.tint
         }
-        .ignoresSafeArea()
+    }
+}
+
+struct AppWindowBackground: View {
+    var body: some View {
+        AppSurfaceBackground()
+            .ignoresSafeArea()
     }
 }
 

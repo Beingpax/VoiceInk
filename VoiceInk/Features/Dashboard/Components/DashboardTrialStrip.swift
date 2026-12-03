@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The trial's days left and the way to Pro, shown above the story until VoiceInk is licensed.
 struct DashboardTrialStrip: View {
     let licenseState: LicenseViewModel.LicenseState
     let onEnterKey: () -> Void

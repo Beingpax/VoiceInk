@@ -21,10 +21,7 @@ struct QuickHistoryView: View {
             }
         }
         .frame(width: 680, height: 470)
-        .background {
-            VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
-            AppTheme.Surface.window.opacity(0.50)
-        }
+        .background(AppSurfaceBackground())
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
@@ -119,7 +116,6 @@ struct QuickHistoryView: View {
         }
     }
 
-    /// The History detail framed for the panel, with a back button and Paste as the main action.
     @ViewBuilder
     private var detailView: some View {
         if let transcription = viewModel.selectedTranscription {

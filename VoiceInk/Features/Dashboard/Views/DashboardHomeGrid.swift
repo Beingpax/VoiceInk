@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// The home bento: four columns of tiles that follow the story above.
 struct DashboardHomeGrid: View {
     let model: DashboardHomeModel
     let details: DashboardHomeDetails
@@ -65,7 +64,6 @@ struct DashboardHomeGrid: View {
         .frame(width: width, alignment: .topLeading)
     }
 
-    /// Tiles side by side, all as tall as the tallest and at least `minHeight`.
     private func row<Content: View>(minHeight: CGFloat, @ViewBuilder content: () -> Content) -> some View {
         HStack(alignment: .top, spacing: Self.gap) {
             content()

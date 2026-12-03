@@ -81,7 +81,6 @@ struct DashboardHomeTileLabel: View {
     }
 }
 
-/// A coloured dot and a short figure, matching the dot to its part of a bar or chart.
 struct DashboardLegendKey: View {
     let color: Color
     let text: String
@@ -146,7 +145,6 @@ extension LinearGradient {
     }
 }
 
-/// Grows charts in once when they first appear, unless Reduce Motion is on.
 struct DashboardDrawIn: ViewModifier {
     @Binding var isDrawn: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -167,7 +165,6 @@ struct DashboardDrawIn: ViewModifier {
 
 // MARK: - Words per day
 
-/// Words per day, each bar with the same day one week earlier behind it.
 struct DashboardWeekChartTile: View {
     let days: [DashboardHomeModel.Day]
     var title: LocalizedStringKey = "Words per day"
@@ -177,7 +174,6 @@ struct DashboardWeekChartTile: View {
     @State private var isDrawn = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Many bars drop their value labels and label only every few columns.
     private var isDense: Bool { days.count > 12 }
     private var labelStride: Int { isDense ? Int((Double(days.count) / 8).rounded(.up)) : 1 }
 

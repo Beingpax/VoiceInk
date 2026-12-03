@@ -168,11 +168,10 @@ private struct SidebarBackground: View {
 
     var body: some View {
         VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
+            .overlay(AppTheme.Backdrop.chrome)
             .clipShape(shape)
             .overlay {
-                // The divider follows the trailing edge and its corners only, so no line
-                // appears along the window's own edges.
-                // Twice as wide and clipped to the shape: 1 pt drawn inside the edge.
+                // Only along the trailing edge and corners; 2 pt clipped so 1 pt sits inside.
                 shape
                     .stroke(AppTheme.Border.control.opacity(0.55), lineWidth: 2)
                     .clipShape(shape)
@@ -246,7 +245,6 @@ extension ViewType {
         }
     }
 
-    /// Each section's symbol, reused elsewhere so a feature keeps one icon.
     var icon: String {
         switch self {
         case .dashboard: return "gauge.medium"

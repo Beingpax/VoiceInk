@@ -89,12 +89,7 @@ final class VoiceInkRefineService: ObservableObject {
             availability = .available
         }
 
-        let appSupportDirectory = FileManager.default.urls(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask
-        )[0]
-        modelRootDirectory = appSupportDirectory
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk")
+        modelRootDirectory = AppDirectories.downloads
             .appendingPathComponent("VoiceInkRefine")
 
         refreshDownloadedState()

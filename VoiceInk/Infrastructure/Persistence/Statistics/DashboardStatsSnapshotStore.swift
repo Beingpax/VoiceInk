@@ -47,14 +47,7 @@ final class DashboardStatsSnapshotStore: @unchecked Sendable {
     private init(fileManager: FileManager = .default, userDefaults: UserDefaults = .standard) {
         self.fileManager = fileManager
         self.userDefaults = userDefaults
-        let appSupportRoot =
-            fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent(
-                "Library/Application Support", isDirectory: true)
-        let appSupportURL =
-            appSupportRoot
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk", isDirectory: true)
-        self.snapshotURL = appSupportURL.appendingPathComponent("dashboard-stats-snapshot.json")
+        self.snapshotURL = AppDirectories.data.appendingPathComponent("dashboard-stats-snapshot.json")
     }
 
     func loadSnapshot() -> CachedSnapshot? {

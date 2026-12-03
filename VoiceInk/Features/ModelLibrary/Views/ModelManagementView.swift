@@ -311,7 +311,6 @@ struct ModelManagementView: View {
         }
     }
 
-    /// The last row of the local list: bring your own fine-tuned Whisper model.
     private var importRow: some View {
         HStack(spacing: 11) {
             CatalogIconTile(icon: .symbol("square.and.arrow.down"), size: ModelCatalogLayout.tileSize)
@@ -845,7 +844,6 @@ struct ModelManagementView: View {
     }
 }
 
-/// A thin bar showing how much disk each downloaded model takes.
 private struct StorageStrip: View {
     let segments: [(megabytes: Double, hue: Double)]
 

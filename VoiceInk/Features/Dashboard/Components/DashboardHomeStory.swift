@@ -190,7 +190,6 @@ private struct DashboardStoryTokenView: View {
 
 // MARK: - Flow layout
 
-/// Lays views out left to right, wrapping when the next doesn't fit; lines are centred vertically.
 struct DashboardFlowLayout: Layout {
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 8

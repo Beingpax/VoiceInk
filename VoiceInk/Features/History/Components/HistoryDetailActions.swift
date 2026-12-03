@@ -2,7 +2,6 @@ import AppKit
 import SwiftData
 import SwiftUI
 
-/// Retranscribe and re-enhance actions for the History detail.
 @MainActor
 final class HistoryDetailActions: ObservableObject {
     enum Work {

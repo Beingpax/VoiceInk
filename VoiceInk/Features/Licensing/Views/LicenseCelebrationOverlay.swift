@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// A ring of light that grows across the window from where the license was activated.
 enum LicenseCelebration {
     static let coordinateSpace = "LicenseCelebration"
 
@@ -13,7 +12,6 @@ extension View {
         modifier(LicenseCelebrationPresenter())
     }
 
-    /// Reports this view's centre as the point the activation bloom grows from.
     func licenseCelebrationOrigin() -> some View {
         modifier(LicenseCelebrationOriginReporter())
     }

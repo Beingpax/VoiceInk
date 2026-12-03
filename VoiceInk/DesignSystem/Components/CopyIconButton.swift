@@ -31,11 +31,9 @@ struct CopyIconButton: View {
     }
 }
 
-/// The brief "Copied" state copy buttons show after copying.
 enum CopyFeedback {
     static let duration: TimeInterval = 1.5
 
-    /// Turns `isShowing` on, then off again after `duration`.
     @MainActor
     static func flash(_ isShowing: Binding<Bool>, showing: Animation? = nil, hiding: Animation? = nil) {
         withAnimation(showing) { isShowing.wrappedValue = true }
