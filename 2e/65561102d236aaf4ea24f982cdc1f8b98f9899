@@ -1,0 +1,149 @@
+VoiceInk/Features/Enhancement/Views/PromptEditorView.swift
+  s_68180e66cdaae6::t_cb8f091260e8f1 113-115,121
+  s_0556d217bbeaf3::t_7d10f8ce493f50 3-27,38-39,47,51-52,58,67,91-93,95-97,99-108,110,117,129,148,154-155,174,176-177,181,204-205,224,226,234,236-255,257-258,264
+  s_0556d217bbeaf3::t_1653572a201d91 277,279
+  s_0556d217bbeaf3::t_c867a8c4ca6336 43-44,64-65,68-69,139-140,173,183-184,186-188,190-192,195,197,199,201-202,208,256,266,272-275
+  s_0556d217bbeaf3::t_fcd1161f5b3c6a 62-63,193,270
+  s_0556d217bbeaf3::t_b95ac229e2e726 150-151,165,171,210,221,227,231
+  s_0556d217bbeaf3::t_6253c1a867e387 66,146,158-162,166-168,198,281
+  s_68180e66cdaae6::t_a1f37f6d124ed3 116
+  s_0556d217bbeaf3::t_909879f9428b42 118-120,122
+  s_0556d217bbeaf3::t_723570a123bc67 282-283,285
+  s_0556d217bbeaf3::t_0a6bf8f6605609 109,180,182,185,189,194,196,268-269,271,276,280,284
+VoiceInk/DesignSystem/Components/SettingsCards.swift
+  s_68180e66cdaae6::t_bceb7c76e2c77d 160-165,172,178-179,185,192,197-200,209,212,229-237,247-252,255-256,269-270,272-282,287-293
+VoiceInk/Features/Enhancement/Views/PromptTextEditor.swift
+  s_0556d217bbeaf3::t_8117e6d3cb2d43 86,103,111
+  s_0556d217bbeaf3::t_c1e4c2e5f95a8d 1,4-15,17-26,29-32,34-36,38-55,58-64,68-73,75-78,81-85,87,89-90,93-102,104-110,112-125,128-131,134-136,139-143,148-157,159-160,162-163,167-171,174-184
+  s_0556d217bbeaf3::t_fd055bfeb5309f 28,147,158,161
+VoiceInk/Features/ModelLibrary/Views/CustomModelEditorPanels.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 501,598,619,627
+VoiceInk/Features/Modes/Views/ModeConfigEditorView.swift
+  s_68180e66cdaae6::t_214d76bfd21a85 7-8,20-25,28
+  s_0556d217bbeaf3::t_0e44ad6cc60d1a 34-44
+  s_0556d217bbeaf3::t_2253b306e16dd6 50,52,67-68
+VoiceInk/Infrastructure/SystemIntegration/ScreenCapture/ScreenCaptureService.swift
+  s_68180e66cdaae6::t_50e3ec2b2cb6a0 8-9
+VoiceInk/Localizable.xcstrings
+  s_71663789665c88::t_51c88143afc261 29947-29949,30092-30095,31772,31884-31887,31889,32090,32118-32121,32474,32644,33070,34916-34918
+VoiceInk/Features/History/Views/HistoryJournalDetailView.swift
+  s_0556d217bbeaf3::t_42ff9346b6d217 11,13-18
+  s_0556d217bbeaf3::t_dd308128ad4b11 500-504,540,542,992,1001-1018
+VoiceInk/Features/Enhancement/Workflows/PromptMigration.swift
+  s_68180e66cdaae6::t_218b56b5fcab6f 31,94,97,99,109,114,157-159
+  s_68180e66cdaae6::t_5535878ad59244 54-55,60,65-66,96
+  s_68180e66cdaae6::t_f5b2b097e1a7d8 144-145,150-151,177
+  s_0556d217bbeaf3::t_c8306cc4bdae86 1-6,9-20,22-24,26-30,32-36,56-59,61-64,67,69-93,95,98,100-105,107,110-113,115-143,146-149,152-156,160-162,164,172,176,178,180,184,187-198,200-216,219-221,223,225-227,229,231-232,234-269,272-276
+  s_68180e66cdaae6::t_8ea90f0d0f5808 7-8,21,25,44-53,106,108,163,165-171,173-175
+  s_0556d217bbeaf3::t_18269578909ac0 37-43,68
+VoiceInk/Features/History/Components/HistorySheetComponents.swift
+  s_0556d217bbeaf3::t_99e1a95832c03e 33-35,37-38,42
+VoiceInk/Features/Enhancement/Models/CustomPrompt.swift
+  s_68180e66cdaae6::t_218b56b5fcab6f 7-8,10,17-18,26-27,35-36
+VoiceInk/DesignSystem/Components/AppControls.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 138
+VoiceInk/Features/ModelLibrary/Views/LocalModelDetailPanel.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 90
+VoiceInk/Features/AudioImport/Views/AudioTranscribeView.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 79
+VoiceInk/Features/History/Views/HistoryView.swift
+  s_0556d217bbeaf3::t_42ff9346b6d217 162-163
+  s_0556d217bbeaf3::t_5da30b7f58a681 166-175,177-184,186-196,198-201,203-212,218-233
+VoiceInk/DesignSystem/Components/GlassButtons.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 3-17,19-31,33-39,41-55,57-68,73-76,78-80,88-96,99-117
+  s_0556d217bbeaf3::t_2161b88d849596 77,81-87
+VoiceInk/Features/Dictionary/Views/DictionarySettingsView.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 108,119
+VoiceInk/Features/Modes/State/ModeRuntimeConfiguration.swift
+  s_0556d217bbeaf3::t_2e4dfb4b6f5504 38,46,174
+  s_68180e66cdaae6::t_e0a2fa083b09cd 37
+VoiceInk/App/Navigation/Search/AppSearch.swift
+  s_0556d217bbeaf3::t_3930df8d73731a 268
+VoiceInk/Features/ModelLibrary/Views/ModelManagementView.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 212,223-224,231,233,329,662
+VoiceInk/Features/Dictionary/Views/DictionarySettingsPanel.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 454
+VoiceInk/Features/Enhancement/Models/PromptVariable.swift
+  s_0556d217bbeaf3::t_47050ec28b0f9e 56,65
+  s_0556d217bbeaf3::t_1fe2ff05ee2dcc 22-23
+  s_0556d217bbeaf3::t_a5821fe8de9939 3-7,11-21,24-37,42,45-51,53-55,57-58,60-64,66,68,70-71,74-78,80-81,83-94,96-98,100-103,106-110,112-115,117-119,121-123
+  s_0556d217bbeaf3::t_74bcb3d8bd5aec 8-9,38-41
+VoiceInk/Features/Dictionary/Workflows/RecordingVocabulary.swift
+  s_68180e66cdaae6::t_c2b8b9ad168f6e 22-23,28-32,37,42-49
+VoiceInk/Features/Dictionary/Views/DictionaryListComponents.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 124
+VoiceInk/Features/ModelLibrary/Views/ProviderDetailPanel.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 73,196,209,336
+VoiceInk/Features/Enhancement/Workflows/AIEnhancementService.swift
+  s_0556d217bbeaf3::t_fcd1161f5b3c6a 113
+  s_0556d217bbeaf3::t_4c315dc68ce494 107-108,114-116
+  s_68180e66cdaae6::t_c2b8b9ad168f6e 105-106,118-119,168-169,174
+  s_68180e66cdaae6::t_e663ba237315ff 293-294
+  s_0556d217bbeaf3::t_c8306cc4bdae86 49
+VoiceInk/Features/Modes/State/ModeConfig.swift
+  s_0556d217bbeaf3::t_d9c0d4d61dd69a 58,149,191-196,210-212,214-219,221-226
+  s_0556d217bbeaf3::t_fcd1161f5b3c6a 59,213,220
+VoiceInk/Features/Settings/Backup/BackupImporter.swift
+  s_0556d217bbeaf3::t_dbbc8eadf1edf3 72
+  s_0556d217bbeaf3::t_c8306cc4bdae86 73
+VoiceInk/Features/Modes/Views/ModeConfigFormView.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 118,518,537,665,675
+  s_68180e66cdaae6::t_1ff30d943a8286 521-528,530-531
+  s_0556d217bbeaf3::t_0d67f650424e83 513,515-516,520,529,533-536,538-539
+VoiceInk/Features/Modes/Views/ModeView.swift
+  s_0556d217bbeaf3::t_2253b306e16dd6 45,106,173
+  s_68180e66cdaae6::t_214d76bfd21a85 82-89
+  s_0556d217bbeaf3::t_b95ac229e2e726 92-105
+VoiceInk/Features/History/Components/HistoryInfoPopover.swift
+  s_0556d217bbeaf3::t_99e1a95832c03e 8
+VoiceInk/Features/ModelLibrary/Components/ModelCatalogComponents.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 189,252,271,318
+VoiceInk/Features/ModelLibrary/Views/LocalEnhancementPanels.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 49,155,239
+VoiceInk/Features/Dictionary/Views/EditReplacementPanel.swift
+  s_0556d217bbeaf3::t_13d92e56d8c25b 76,89,98
+VoiceInk/Features/Enhancement/Templates/PromptTemplates.swift
+  s_68180e66cdaae6::t_e663ba237315ff 9
+  s_68180e66cdaae6::t_f5b2b097e1a7d8 37,55,70,86
+  s_0556d217bbeaf3::t_a7b748ef06b033 13-14,30-36,38-42,49-54,56-58,64-69,72-74,79,81-85,88-89,95-103,109-111,113-115
+  s_0556d217bbeaf3::t_ac52c65bd9f01b 112
+VoiceInk/DesignSystem/Overlays/CenteredSheet.swift
+  s_68180e66cdaae6::t_cb8f091260e8f1 3-5,74
+  s_0556d217bbeaf3::t_30284abc05c7a3 79-124
+  s_68180e66cdaae6::t_f703575b604560 46-56,58-60,63-66,69-71
+  s_0556d217bbeaf3::t_576259777d0f2a 7-22,24,26-34,36-44,73,75-78
+VoiceInk/Features/History/Components/EnhancementPromptRow.swift
+  s_68180e66cdaae6::t_727b637ed96758 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "2e65561102d236aaf4ea24f982cdc1f8b98f9899",
+  "prompts": {},
+  "sessions": {
+    "s_0556d217bbeaf3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38d1d119-9cf6-4b2e-b806-2eef0d3dbb40",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    },
+    "s_68180e66cdaae6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "48b0afef-fe99-4ec4-9455-084ba6b0d27b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    },
+    "s_71663789665c88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f30e78b5-60ea-4bd2-af4d-8115cfa9ce80",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
