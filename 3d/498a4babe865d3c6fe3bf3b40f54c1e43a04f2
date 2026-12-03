@@ -1,0 +1,45 @@
+VoiceInk/Features/Modes/Views/ModeIconPickerView.swift
+  s_d0784405be83e3::t_1b24036c68a5c5 139,148
+VoiceInk/Features/ModelLibrary/Views/ModelSettingsPanel.swift
+  s_d0784405be83e3::t_d0fa9fe798f6be 245-247
+  s_d0784405be83e3::t_1204bd699a9c82 32-38,45,47-51,54-80,82-90,92-103,241-244,248-253
+  s_d0784405be83e3::t_32d9ff5831b432 81,91
+VoiceInk/Features/Dictionary/Views/AutoLearnSuggestionContent.swift
+  s_d0784405be83e3::t_1b24036c68a5c5 69,74
+VoiceInk/Features/Enhancement/Views/FillerWordsSettingsView.swift
+  s_d0784405be83e3::t_1b24036c68a5c5 105,110
+VoiceInk/Features/History/Views/HistoryJournalDetailView.swift
+  s_d0784405be83e3::t_dbe972072dec6e 296,356
+VoiceInk/Features/History/Components/TranscriptChangesView.swift
+  s_d0784405be83e3::t_f33acbb382db4d 1-117
+VoiceInk/Localizable.xcstrings
+  s_d0784405be83e3::t_08f4eb627752df 236-317,5587-5589,5594,5600,5606,5612,5617,5645,5650,5656,5662,5668,5673,5678,5684,5690,5696,5701,5706,5712,5718,5724,5729-5731,5736,5742,5748,5754,17294-17323,22341-22370,23813-23842,33339-33398,37433-37461
+VoiceInk/Features/AudioImport/Views/AudioTranscribeView.swift
+  s_d0784405be83e3::t_b498eb15140158 18-28,30-36,40,43,112,114-117,119-120,140-150,153-154,156-159,161-163,167-171,173-190,195,197,200-213,215-218,225-226,228,234-235,237,244,246-248,250-263,265-270
+  s_d0784405be83e3::t_90313658737125 289-290,292
+  s_d0784405be83e3::t_4f29cac615a210 239
+VoiceInk/Features/Modes/Views/ModeConfigFormView.swift
+  s_d0784405be83e3::t_1b24036c68a5c5 632
+VoiceInk/Features/AudioImport/Views/AudioFileRow.swift
+  s_d0784405be83e3::t_bc2f0b52f0fdda 10-12,14-16,99-100,109,111,133-143,146-175,194-195,197,200-211,213-217
+  s_d0784405be83e3::t_b081c25de4d7f3 39,42,68,70-71,89,92,223,226
+  s_d0784405be83e3::t_32d9ff5831b432 176-183
+  s_d0784405be83e3::t_1b24036c68a5c5 244,246
+  s_d0784405be83e3::t_94f615cba79450 19,21-31,33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "3d498a4babe865d3c6fe3bf3b40f54c1e43a04f2",
+  "prompts": {},
+  "sessions": {
+    "s_d0784405be83e3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c59f4add-b194-4847-a3fb-1d0988654b97",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
