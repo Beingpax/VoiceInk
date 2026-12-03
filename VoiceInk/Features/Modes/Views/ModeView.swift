@@ -42,6 +42,7 @@ struct ModeView: View {
     @State private var activePanel: ConfigurationMode?
     @State private var panelID = UUID()
     @State private var pendingDeletion: ModeConfig?
+    @StateObject private var promptEditor = PromptEditorPresenter()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -78,10 +79,30 @@ struct ModeView: View {
             ), dismissOnExitCommand: false
         ) {
             if let activePanel {
-                ModeConfigEditorView(mode: activePanel, modeManager: modeManager, onDismiss: closePanel)
-                    .environmentObject(modeWarmupStore)
-                    .id(panelID)
+                ModeConfigEditorView(
+                    mode: activePanel,
+                    modeManager: modeManager,
+                    promptEditor: promptEditor,
+                    onDismiss: closePanel
+                )
+                .environmentObject(modeWarmupStore)
+                .id(panelID)
             }
+        }
+        // After the side panel, so the panel blurs behind the editor too.
+        .centeredSheet(
+            item: promptEditor.request,
+            dismissesOnBackgroundClick: false,
+            onDismiss: promptEditor.dismiss
+        ) { request in
+            PromptEditorView(
+                mode: request.mode,
+                onDismiss: promptEditor.dismiss,
+                onSave: request.onSave,
+                onDelete: request.onDelete
+            )
+            .environmentObject(enhancementService)
+            .id(request.id)
         }
         .confirmationDialog(
             "Delete Mode?",
@@ -149,6 +170,7 @@ struct ModeView: View {
     }
 
     private func closePanel() {
+        promptEditor.dismiss()
         activePanel = nil
     }
 }

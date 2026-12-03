@@ -8,7 +8,6 @@ struct HistoryView: View {
     }
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var navigation: MainWindowNavigation
     @State private var searchText = ""
     @State private var detailTranscription: Transcription?
@@ -160,104 +159,78 @@ struct HistoryView: View {
     }
 
     var body: some View {
-        ZStack {
-            // Kept mounted so closing a recording preserves the scroll position.
-            historyContent
-                .blur(radius: detailTranscription == nil ? 0 : 3)
-                .allowsHitTesting(detailTranscription == nil)
-                .disabled(detailTranscription != nil)
-                .accessibilityHidden(detailTranscription != nil)
-                .zIndex(0)
-
-            // Fixed stacking order, so nothing flashes in front of the sheet on close.
-            if detailTranscription != nil {
-                AppTheme.Surface.scrim
-                    .ignoresSafeArea()
-                    // Reaches under the sidebar so its rounded corners are dimmed too.
-                    .padding(.leading, -SidebarLayout.trailingRadius)
-                    .contentShape(Rectangle())
-                    .onTapGesture(perform: closeDetail)
-                    .accessibilityHidden(true)
-                    .transition(.opacity)
-                    .zIndex(1)
-            }
-
-            if let transcription = detailTranscription {
+        historyContent
+            .centeredSheet(item: detailTranscription, onDismiss: closeDetail) { transcription in
                 detailView(for: transcription)
-                    .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                    .zIndex(2)
             }
-        }
-        // Fade only on open and close; flipping between recordings swaps instantly.
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: detailTranscription != nil)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .ignoresSafeArea(.container, edges: .top)
-        .sidePanel(
-            isPresented: .init(
-                get: { activePanel != nil },
-                set: { if !$0 { activePanel = nil } }
-            ),
-            dismissOnExitCommand: false
-        ) {
-            panelContent
-        }
-        .onExitCommand {
-            if activePanel != nil {
-                activePanel = nil
-            } else if detailTranscription != nil {
-                closeDetail()
-            } else if !selectedTranscriptions.isEmpty {
-                selectedTranscriptions.removeAll()
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .ignoresSafeArea(.container, edges: .top)
+            .sidePanel(
+                isPresented: .init(
+                    get: { activePanel != nil },
+                    set: { if !$0 { activePanel = nil } }
+                ),
+                dismissOnExitCommand: false
+            ) {
+                panelContent
             }
-        }
-        .alert("Delete Selected Items?", isPresented: $showDeleteConfirmation) {
-            Button("Delete", role: .destructive) {
-                deleteSelectedTranscriptions()
+            .onExitCommand {
+                if activePanel != nil {
+                    activePanel = nil
+                } else if detailTranscription != nil {
+                    closeDetail()
+                } else if !selectedTranscriptions.isEmpty {
+                    selectedTranscriptions.removeAll()
+                }
             }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text(
-                String(
-                    localized:
-                        "This action cannot be undone. Are you sure you want to delete \(selectedTranscriptions.count) items?"
-                ))
-        }
-        .onAppear {
-            isViewCurrentlyVisible = true
-            loadModeOptions()
-            Task { await loadInitialContent() }
-        }
-        .onDisappear {
-            isViewCurrentlyVisible = false
-        }
-        .onChange(of: navigation.historySettingsRequested, initial: true) { _, requested in
-            guard requested else { return }
-            navigation.historySettingsRequested = false
-            detailTranscription = nil
-            activePanel = .settings
-        }
-        .onChange(of: searchText) { _, _ in
-            Task {
-                resetPagination()
-                await loadInitialContent()
+            .alert("Delete Selected Items?", isPresented: $showDeleteConfirmation) {
+                Button("Delete", role: .destructive) {
+                    deleteSelectedTranscriptions()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text(
+                    String(
+                        localized:
+                            "This action cannot be undone. Are you sure you want to delete \(selectedTranscriptions.count) items?"
+                    ))
             }
-        }
-        .onChange(of: modeFilter) { _, _ in
-            Task {
-                resetPagination()
-                await loadInitialContent()
+            .onAppear {
+                isViewCurrentlyVisible = true
+                loadModeOptions()
+                Task { await loadInitialContent() }
             }
-        }
-        .onChange(of: latestTranscriptionIndicator.first?.id) { oldId, newId in
-            guard isViewCurrentlyVisible else { return }
-            if newId != oldId {
-                includeMode(of: latestTranscriptionIndicator.first)
+            .onDisappear {
+                isViewCurrentlyVisible = false
+            }
+            .onChange(of: navigation.historySettingsRequested, initial: true) { _, requested in
+                guard requested else { return }
+                navigation.historySettingsRequested = false
+                detailTranscription = nil
+                activePanel = .settings
+            }
+            .onChange(of: searchText) { _, _ in
                 Task {
                     resetPagination()
                     await loadInitialContent()
                 }
             }
-        }
+            .onChange(of: modeFilter) { _, _ in
+                Task {
+                    resetPagination()
+                    await loadInitialContent()
+                }
+            }
+            .onChange(of: latestTranscriptionIndicator.first?.id) { oldId, newId in
+                guard isViewCurrentlyVisible else { return }
+                if newId != oldId {
+                    includeMode(of: latestTranscriptionIndicator.first)
+                    Task {
+                        resetPagination()
+                        await loadInitialContent()
+                    }
+                }
+            }
     }
 
     private var historyContent: some View {

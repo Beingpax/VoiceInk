@@ -87,7 +87,7 @@ struct LocalModelDetailPanel: View {
 
             Spacer()
 
-            CatalogCloseButton(action: onClose)
+            GlassCloseButton(action: onClose)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)

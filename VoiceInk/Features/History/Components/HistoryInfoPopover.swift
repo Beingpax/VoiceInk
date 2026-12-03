@@ -5,20 +5,10 @@ struct HistoryInfoButton: View {
     @State private var isPresented = false
 
     var body: some View {
-        Button {
+        GlassIconButton(systemImage: "info", help: "Details (⌘I)", isActive: isPresented) {
             isPresented.toggle()
-        } label: {
-            Image(systemName: "info")
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(isPresented ? AppTheme.Surface.window : AppTheme.Text.secondary)
-                .frame(width: 30, height: 30)
-                .background(Circle().fill(isPresented ? AppTheme.Text.primary : AppTheme.Surface.controlActive))
-                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
         .keyboardShortcut("i", modifiers: .command)
-        .help("Details (⌘I)")
-        .accessibilityLabel("Details")
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {
             HistoryInfoPopover(transcription: transcription)
         }

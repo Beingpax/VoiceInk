@@ -33,12 +33,6 @@ final class VoiceInkRefineService: ObservableObject {
     static let repositoryID = "beingpax/VoiceInk-Refine-V1"
     static let pinnedRevision = "ad665418d3850e379e29236e66be3ddc0ac0bf04"
     static let minimumMemoryBytes: UInt64 = 16 * 1_024 * 1_024 * 1_024
-    static var downloadSizeDescription: String {
-        ByteCountFormatter.string(
-            fromByteCount: VoiceInkRefineModelDownloader.totalBytes,
-            countStyle: .file
-        )
-    }
 
     @Published private(set) var isDownloaded = false
     @Published private(set) var isDownloading = false

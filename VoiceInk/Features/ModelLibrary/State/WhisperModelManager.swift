@@ -34,21 +34,6 @@ struct WhisperModelFile: Identifiable {
 
 // MARK: - Private download task delegate
 
-private class TaskDelegate: NSObject, URLSessionTaskDelegate {
-    private let continuation: CheckedContinuation<Void, Never>
-    private let finished = ManagedAtomic(false)
-
-    init(_ continuation: CheckedContinuation<Void, Never>) {
-        self.continuation = continuation
-    }
-
-    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        if finished.exchange(true, ordering: .acquiring) == false {
-            continuation.resume()
-        }
-    }
-}
-
 private final class DownloadRequestState: @unchecked Sendable {
     private let lock = NSLock()
     private var task: URLSessionDownloadTask?

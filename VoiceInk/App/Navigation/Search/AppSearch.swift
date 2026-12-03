@@ -265,8 +265,7 @@ enum AppSearchIndex {
         return [
             Entry(String(localized: "Add New Mode"), nil, .modes, "create mode"),
             Entry(String(localized: "AI Enhancement"), modeSettings, .modes, "enhance rewrite ai polish"),
-            Entry(String(localized: "Prompt"), modeSettings, .modes, "instructions template enhancement"),
-            Entry(String(localized: "Context Awareness"), modeSettings, .modes, "selected text clipboard screen context"),
+            Entry(String(localized: "Prompt"), modeSettings, .modes, "instructions template enhancement context selected text clipboard screen"),
             Entry(String(localized: "Paragraph breaks"), modeSettings, .modes, "formatting paragraphs text formatting"),
             Entry(String(localized: "Zoom Polishing"), modeSettings, .modes, "zoom polish"),
             Entry(String(localized: "Real-time"), modeSettings, .modes, "realtime streaming live transcription"),

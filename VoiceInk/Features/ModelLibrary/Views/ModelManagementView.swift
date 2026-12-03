@@ -15,7 +15,7 @@ struct ModelManagementView: View {
     @StateObject private var customAIProviderManager = CustomAIProviderManager.shared
 
     /// Empty means All. Opens on Local.
-    @State private var filters: Set<ModelCatalogScope> = [.local]
+    @State private var selectedScope: ModelCatalogScope? = .local
     @State private var showsAllLocalModels = false
     @State private var searchText = ""
     @State private var activePanel: ModelManagementPanel?
@@ -99,7 +99,7 @@ struct ModelManagementView: View {
     }
 
     private func openCatalogItem(_ focus: ModelCatalogFocus) {
-        filters = []
+        selectedScope = nil
         switch focus {
         case .localModel(let name):
             showsAllLocalModels = true
@@ -120,7 +120,7 @@ struct ModelManagementView: View {
     var body: some View {
         let builder = self.builder
         let sections = builder.sections(
-            filters: filters, query: searchText, showsAllLocalModels: showsAllLocalModels)
+            scope: selectedScope, query: searchText, showsAllLocalModels: showsAllLocalModels)
 
         VStack(spacing: 0) {
             headerSection
@@ -132,7 +132,7 @@ struct ModelManagementView: View {
                 ScrollView {
                     // A plain stack: lazy stacks stutter when rows animate in and out.
                     VStack(alignment: .leading, spacing: 18) {
-                        if SystemArchitecture.isIntelMac && (filters.isEmpty || filters.contains(.local)) {
+                        if SystemArchitecture.isIntelMac && (selectedScope == nil || selectedScope == .local) {
                             intelMacWarningBanner
                         }
 
@@ -179,7 +179,7 @@ struct ModelManagementView: View {
             guard let scope else { return }
             navigation.modelCatalogScopeRequest = nil
             activePanel = nil
-            filters = [scope]
+            selectedScope = scope
         }
         .alert(
             pendingDeletion?.title ?? "",
@@ -209,7 +209,7 @@ struct ModelManagementView: View {
                 Image(systemName: "gearshape")
                     .font(.system(size: 13, weight: .medium))
             }
-            .catalogSecondaryButton(.regular)
+            .glassSecondaryButton(.regular)
             .help("Model Settings")
             .accessibilityLabel(Text("Model Settings"))
         }
@@ -220,21 +220,17 @@ struct ModelManagementView: View {
             // Scrolls sideways if the open search field leaves too little room.
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    CatalogScopePill(title: "All", count: builder.totalCount, isSelected: filters.isEmpty) {
-                        filters.removeAll()
+                    CatalogScopePill(title: "All", count: builder.totalCount, isSelected: selectedScope == nil) {
+                        selectedScope = nil
                     }
 
                     ForEach(ModelCatalogScope.allCases) { item in
                         CatalogScopePill(
                             title: item.title,
                             count: builder.count(for: item),
-                            isSelected: filters.contains(item)
+                            isSelected: selectedScope == item
                         ) {
-                            if filters.contains(item) {
-                                filters.remove(item)
-                            } else {
-                                filters.insert(item)
-                            }
+                            selectedScope = item
                         }
                     }
                 }
@@ -330,7 +326,7 @@ struct ModelManagementView: View {
             Button(action: presentImportPanel) {
                 Text("Choose File…")
             }
-            .catalogSecondaryButton()
+            .glassSecondaryButton()
             .fixedSize()
         }
         .padding(.horizontal, ModelCatalogLayout.rowInset)
@@ -663,7 +659,7 @@ struct ModelManagementView: View {
                         .font(.headline)
                         .fontWeight(.semibold)
                     Spacer()
-                    CatalogCloseButton(action: closePanel)
+                    GlassCloseButton(action: closePanel)
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 12)
@@ -739,7 +735,7 @@ struct ModelManagementView: View {
             Spacer()
 
             Button {
-                filters = [.cloud]
+                selectedScope = .cloud
             } label: {
                 HStack(spacing: 4) {
                     Text("Use Cloud")

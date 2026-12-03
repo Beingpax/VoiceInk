@@ -84,10 +84,6 @@ enum VocabularyPhonetics {
         return collapse(code)
     }
 
-    static func phraseKey(_ words: [String]) -> String {
-        phraseKeyFromCodes(words.map(key))
-    }
-
     /// Reuse word encodings across overlapping spans and vocabulary candidates.
     static func phraseKeyFromCodes(_ codes: [String]) -> String {
         collapse(codes.joined())

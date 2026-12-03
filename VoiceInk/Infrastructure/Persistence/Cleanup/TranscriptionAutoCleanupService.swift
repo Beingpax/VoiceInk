@@ -36,10 +36,6 @@ final class TranscriptionAutoCleanupService {
         }
     }
 
-    func stopMonitoring() {
-        NotificationCenter.default.removeObserver(self, name: .transcriptionCompleted, object: nil)
-    }
-
     func runManualCleanup(modelContext: ModelContext) async {
         let worker = await Self.makeWorker(modelContainer: modelContext.container)
         await sweepOldTranscriptions(worker: worker)

@@ -121,7 +121,7 @@ struct DictionaryComposerRow<Fields: View>: View {
                 Text("Add")
                     .fontWeight(.semibold)
             }
-            .catalogPrimaryButton()
+            .glassPrimaryButton()
             .fixedSize()
             .disabled(!canAdd)
             .help(addHelp)

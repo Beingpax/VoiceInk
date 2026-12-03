@@ -73,7 +73,7 @@ struct EditReplacementPanel: View {
 
             Spacer()
 
-            CatalogCloseButton(action: onDismiss)
+            GlassCloseButton(action: onDismiss)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)
@@ -86,7 +86,7 @@ struct EditReplacementPanel: View {
                     .fontWeight(.semibold)
                     .padding(.horizontal, 4)
             }
-            .catalogPrimaryButton(.large)
+            .glassPrimaryButton(.large)
 
             Spacer()
 
@@ -95,7 +95,7 @@ struct EditReplacementPanel: View {
                     .fontWeight(.semibold)
                     .padding(.horizontal, 4)
             }
-            .catalogPrimaryButton(.large)
+            .glassPrimaryButton(.large)
             .disabled(!canSave)
             .keyboardShortcut(.return, modifiers: .command)
         }

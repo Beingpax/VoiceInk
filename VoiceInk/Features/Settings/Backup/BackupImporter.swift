@@ -69,6 +69,8 @@ enum BackupImporter {
         }
 
         if shouldRepairModePromptSelections {
+            // Older backups keep context on modes; move it into prompts.
+            enhancementService.migratePromptsIfNeeded(force: true)
             enhancementService.repairModePromptSelections()
         }
 

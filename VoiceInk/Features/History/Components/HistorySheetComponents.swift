@@ -30,62 +30,16 @@ struct HistorySheetHeader: View {
 
             HistoryInfoButton(transcription: transcription)
 
-            HStack(spacing: 0) {
-                roundButton(systemImage: "chevron.left", help: "Newer recording", action: onNewer)
+            HStack(spacing: 6) {
+                GlassIconButton(systemImage: "chevron.left", help: "Newer recording") { onNewer?() }
+                    .disabled(onNewer == nil)
                     .keyboardShortcut(.leftArrow, modifiers: [])
-                Rectangle()
-                    .fill(AppTheme.Border.subtle)
-                    .frame(width: 1, height: 16)
-                roundButton(systemImage: "chevron.right", help: "Older recording", action: onOlder)
+                GlassIconButton(systemImage: "chevron.right", help: "Older recording") { onOlder?() }
+                    .disabled(onOlder == nil)
                     .keyboardShortcut(.rightArrow, modifiers: [])
             }
-            .background(Capsule().fill(AppTheme.Surface.controlActive))
 
-            roundButton(systemImage: "xmark", help: "Close", action: onClose)
-                .background(Circle().fill(AppTheme.Surface.controlActive))
+            GlassCloseButton(action: onClose)
         }
-    }
-
-    private func roundButton(systemImage: String, help: LocalizedStringKey, action: (() -> Void)?) -> some View {
-        Button {
-            action?()
-        } label: {
-            Image(systemName: systemImage)
-                .font(.system(size: 11, weight: .bold))
-                .foregroundStyle(AppTheme.Text.secondary)
-                .frame(width: 30, height: 30)
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .disabled(action == nil)
-        .opacity(action == nil ? 0.35 : 1)
-        .help(help)
-        .accessibilityLabel(help)
-    }
-}
-
-struct HistorySheetSurface: ViewModifier {
-    static let horizontalInset: CGFloat = 18
-    private let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.xlarge, style: .continuous)
-
-    func body(content: Content) -> some View {
-        content
-            .background {
-                ZStack {
-                    AppSurfaceBackground()
-                    AppTheme.GroupedCard.fill
-                }
-            }
-            .clipShape(shape)
-            .overlay(shape.strokeBorder(AppTheme.GroupedCard.border, lineWidth: 1))
-            // Outside the clip so the shadow shows.
-            .background {
-                shape
-                    .fill(AppTheme.Surface.window)
-                    .shadow(color: AppTheme.Shadow.lifted, radius: 30, y: 14)
-            }
-            .padding(.top, 46)
-            .padding(.horizontal, Self.horizontalInset)
-            .padding(.bottom, 18)
     }
 }

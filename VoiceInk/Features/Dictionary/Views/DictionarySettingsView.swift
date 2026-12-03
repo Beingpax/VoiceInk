@@ -105,7 +105,7 @@ struct DictionarySettingsView: View {
                             .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(AppTheme.Status.warningStrong)
                     }
-                    .catalogSecondaryButton(.regular)
+                    .glassSecondaryButton(.regular)
                     .help("Dictionary Auto Learn failed")
                     .accessibilityLabel(Text("Dictionary Auto Learn failed"))
                 }
@@ -116,7 +116,7 @@ struct DictionarySettingsView: View {
                     Image(systemName: "gearshape")
                         .font(.system(size: 13, weight: .medium))
                 }
-                .catalogSecondaryButton(.regular)
+                .glassSecondaryButton(.regular)
                 .help("Dictionary Settings")
                 .accessibilityLabel(Text("Dictionary Settings"))
             }

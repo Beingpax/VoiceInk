@@ -8,24 +8,14 @@ struct HistoryJournalDetailView: View {
     let onOlder: (() -> Void)?
     let onTranscriptionUpdated: (Transcription) -> Void
 
+    // Shown with `.centeredSheet`, which adds the card, backdrop and animation.
     var body: some View {
-        // The layer behind the sheet belongs to the page that shows it, so it fades with the sheet.
-        GeometryReader { proxy in
-            HistoryTranscriptDetail(
-                transcription: transcription,
-                chrome: .sheet(onNewer: onNewer, onOlder: onOlder, onClose: onClose),
-                onTranscriptionUpdated: onTranscriptionUpdated
-            )
-            .id(transcription.id)
-            .frame(width: Self.sheetWidth(in: proxy.size.width - HistorySheetSurface.horizontalInset * 2))
-            .modifier(HistorySheetSurface())
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    // Capped so text lines stay readable.
-    private static func sheetWidth(in available: CGFloat) -> CGFloat {
-        max(0, min(available, min(max(available * 0.62, 660), 880)))
+        HistoryTranscriptDetail(
+            transcription: transcription,
+            chrome: .sheet(onNewer: onNewer, onOlder: onOlder, onClose: onClose),
+            onTranscriptionUpdated: onTranscriptionUpdated
+        )
+        .id(transcription.id)
     }
 }
 
@@ -507,11 +497,11 @@ struct HistoryTranscriptDetail: View {
             Spacer(minLength: 8)
 
             if let onPaste {
-                JournalPillButton(
-                    didCopy ? "Copied" : "Copy",
-                    systemImage: didCopy ? "checkmark" : "doc.on.doc",
-                    action: copy
-                )
+                Button(action: copy) {
+                    Label(didCopy ? "Copied" : "Copy", systemImage: didCopy ? "checkmark" : "doc.on.doc")
+                        .fontWeight(.semibold)
+                }
+                .glassSecondaryButton(.large)
                 .keyboardShortcut("c", modifiers: [.command, .shift])
                 .help("Copy the final text (⇧⌘C)")
 
@@ -547,14 +537,9 @@ struct HistoryTranscriptDetail: View {
                         .opacity(0.7)
                 }
             }
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(AppTheme.Text.onAccent)
-            .padding(.horizontal, 16)
-            .frame(height: 30)
-            .background(Capsule().fill(AppTheme.Accent.primary))
-            .contentShape(Capsule())
+            .fontWeight(.semibold)
         }
-        .buttonStyle(.plain)
+        .glassPrimaryButton(.large)
     }
 
     private func copy() {
@@ -1004,12 +989,33 @@ private struct JournalChipButtonBody<Label: View>: View {
     var body: some View {
         label
             .foregroundStyle(tone.foreground)
-            .background(Capsule().fill(tone.fill(isPressed: isPressed || isOpen, isHovered: isHovered && isEnabled)))
+            .modifier(JournalChipBackground(tone: tone, isPressed: isPressed || isOpen, isHovered: isHovered && isEnabled))
             .contentShape(Capsule())
             .opacity(isEnabled ? 1 : 0.45)
             .onHover { isHovered = $0 }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: isPressed)
+    }
+}
+
+/// Liquid Glass on macOS 26 and later, matching the shared glass buttons; a soft fill before that.
+private struct JournalChipBackground: ViewModifier {
+    let tone: JournalPillTone
+    let isPressed: Bool
+    let isHovered: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.glassEffect(
+                tone == .accent || isPressed
+                    ? .regular.tint(AppTheme.Accent.primary.opacity(isPressed ? 0.3 : 0.18)).interactive()
+                    : .regular.interactive(),
+                in: Capsule()
+            )
+        } else {
+            content.background(Capsule().fill(tone.fill(isPressed: isPressed, isHovered: isHovered)))
+        }
     }
 }
 

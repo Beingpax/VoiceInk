@@ -925,7 +925,6 @@ class VoiceInkEngine: NSObject, ObservableObject {
         let preparationTask = voiceInkRefinePreparationTask
         voiceInkRefinePreparationTask = nil
         preparationTask?.cancel()
-        enhancementService?.clearCapturedContexts()
 
         await preparationTask?.value
         await enhancementService?

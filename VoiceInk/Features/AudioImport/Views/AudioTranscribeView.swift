@@ -76,7 +76,7 @@ struct AudioTranscribeView: View {
                     Button("Choose Files") {
                         selectFiles()
                     }
-                    .catalogSecondaryButton(.regular)
+                    .glassSecondaryButton(.regular)
                 }
                 .padding(32)
             }

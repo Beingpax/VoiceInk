@@ -451,7 +451,7 @@ struct DictionarySettingsPanel: View {
 
             Spacer()
 
-            CatalogCloseButton(action: onDismiss)
+            GlassCloseButton(action: onDismiss)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)

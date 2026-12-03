@@ -613,37 +613,11 @@ class AIService: ObservableObject {
         return result
     }
 
-    func clearAPIKey() {
-        guard selectedProvider.requiresAPIKey else { return }
-
-        apiKey = ""
-        isAPIKeyValid = false
-        APIKeyManager.shared.deleteAPIKey(forProvider: selectedProvider.rawValue)
-        NotificationCenter.default.post(name: .aiProviderKeyChanged, object: nil)
-    }
-
-    func checkOllamaConnection(completion: @escaping (Bool) -> Void) {
-        Task { [weak self] in
-            guard let self = self else { return }
-            _ = await self.refreshOllamaAvailability()
-            await MainActor.run {
-                completion(self.ollamaService.isConnected)
-            }
-        }
-    }
-
     func refreshOllamaAvailabilityInBackground() {
         Task { [weak self] in
             guard let self else { return }
             _ = await self.refreshOllamaAvailability()
         }
-    }
-
-    @MainActor
-    @discardableResult
-    func refreshOllamaConnectionAndModels() async -> [OllamaModel] {
-        let result = await refreshOllamaAvailability()
-        return result.models
     }
 
     @MainActor

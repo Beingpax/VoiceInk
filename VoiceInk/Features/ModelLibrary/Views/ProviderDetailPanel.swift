@@ -70,7 +70,7 @@ struct ProviderDetailPanel: View {
 
             Spacer()
 
-            CatalogCloseButton(action: onClose)
+            GlassCloseButton(action: onClose)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)
@@ -193,7 +193,7 @@ struct ProviderDetailPanel: View {
                     }
                     .font(.system(size: 12, weight: .semibold))
                 }
-                .catalogPrimaryButton()
+                .glassPrimaryButton()
                 .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isVerifying)
             }
 
@@ -206,7 +206,7 @@ struct ProviderDetailPanel: View {
                     }
                     .font(.system(size: 12, weight: .medium))
                 }
-                .catalogSecondaryButton()
+                .glassSecondaryButton()
                 .help(String(format: String(localized: "Open %@ API key page"), descriptor.displayName))
             }
         }
@@ -333,7 +333,7 @@ struct ProviderDetailPanel: View {
                 }
                 .font(.system(size: 12, weight: .medium))
             }
-            .catalogSecondaryButton()
+            .glassSecondaryButton()
             .disabled(isRefreshingOpenRouterModels)
         }
         .padding(.vertical, 8)

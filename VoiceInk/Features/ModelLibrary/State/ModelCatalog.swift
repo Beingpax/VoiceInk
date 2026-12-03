@@ -3,7 +3,7 @@ import SwiftUI
 
 // MARK: - Filters
 
-/// Filter pills; several can be on at once. None selected means All.
+/// The selected catalog category. A nil selection shows all categories.
 enum ModelCatalogScope: String, CaseIterable, Identifiable {
     case local
     case cloud
@@ -20,14 +20,6 @@ enum ModelCatalogScope: String, CaseIterable, Identifiable {
         case .transcription: return "Transcription"
         case .enhancement: return "Enhancement"
         case .custom: return "Custom"
-        }
-    }
-
-    /// Local, Cloud and Custom are places; Transcription and Enhancement are purposes.
-    var isPlace: Bool {
-        switch self {
-        case .local, .cloud, .custom: return true
-        case .transcription, .enhancement: return false
         }
     }
 }
@@ -83,12 +75,9 @@ extension ModelCatalogItem {
         }
     }
 
-    func matches(_ filters: Set<ModelCatalogScope>) -> Bool {
-        let places = filters.filter(\.isPlace)
-        let purposes = filters.subtracting(places)
-        if !places.isEmpty && !places.contains(place) { return false }
-        if !purposes.isEmpty && self.purposes.isDisjoint(with: purposes) { return false }
-        return true
+    func matches(_ scope: ModelCatalogScope?) -> Bool {
+        guard let scope else { return true }
+        return place == scope || purposes.contains(scope)
     }
 }
 
@@ -455,7 +444,7 @@ struct ModelCatalogBuilder {
 
     func count(for filter: ModelCatalogScope) -> Int {
         allSections.reduce(0) { total, section in
-            total + section.items.filter { $0.matches([filter]) }.count
+            total + section.items.filter { $0.matches(filter) }.count
         }
     }
 
@@ -464,19 +453,16 @@ struct ModelCatalogBuilder {
     }
 
     func sections(
-        filters: Set<ModelCatalogScope>,
+        scope: ModelCatalogScope?,
         query: String,
         showsAllLocalModels: Bool
     ) -> [ModelCatalogSection] {
         let trimmedQuery = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let isSearching = !trimmedQuery.isEmpty
-        let places = filters.filter(\.isPlace)
-        let purposes = filters.subtracting(places)
-        let showsCustom = places.isEmpty || places.contains(.custom)
 
         return allSections.compactMap { section in
             var items = section.items.filter {
-                $0.matches(filters) && matches($0, query: trimmedQuery)
+                $0.matches(scope) && matches($0, query: trimmedQuery)
             }
 
             // Start with the recommended models; searching shows every match.
@@ -495,11 +481,11 @@ struct ModelCatalogBuilder {
             // Keep empty custom groups visible so people can still add a model.
             let wantsThisKind: Bool
             switch section.addAction {
-            case .transcription?: wantsThisKind = purposes.isEmpty || purposes.contains(.transcription)
-            case .enhancement?: wantsThisKind = purposes.isEmpty || purposes.contains(.enhancement)
+            case .transcription?: wantsThisKind = scope == nil || scope == .custom || scope == .transcription
+            case .enhancement?: wantsThisKind = scope == nil || scope == .custom || scope == .enhancement
             case nil: wantsThisKind = false
             }
-            let keepsEmpty = wantsThisKind && showsCustom && !isSearching
+            let keepsEmpty = wantsThisKind && !isSearching
             guard !items.isEmpty || keepsEmpty else { return nil }
             return ModelCatalogSection(
                 id: section.id, title: section.title, items: items, addAction: section.addAction,

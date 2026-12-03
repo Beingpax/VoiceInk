@@ -46,7 +46,7 @@ struct OllamaDetailPanel: View {
                                             .fontWeight(isConnected ? .medium : .semibold)
                                     }
                                 }
-                                .catalogButton(prominent: !isConnected, .regular)
+                                .glassButton(prominent: !isConnected, .regular)
                                 .disabled(aiService.isOllamaRefreshing)
                             }
 
@@ -152,7 +152,7 @@ struct LocalCLIDetailPanel: View {
                                         .font(.system(size: 12, weight: .medium))
                                 }
                                 .menuStyle(.button)
-                                .catalogSecondaryButton()
+                                .glassSecondaryButton()
                                 .fixedSize()
                             }
 
@@ -236,7 +236,7 @@ private struct LocalEnhancementPanelHeader: View {
 
             Spacer()
 
-            CatalogCloseButton(action: onClose)
+            GlassCloseButton(action: onClose)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)

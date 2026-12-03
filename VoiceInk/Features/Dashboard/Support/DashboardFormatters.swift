@@ -34,10 +34,6 @@ enum Formatters {
         return String(format: "%.1f%@", roundedValue, suffix)
     }
 
-    static func formattedAxisValue(_ value: Int) -> String {
-        value >= 1000 ? formattedCompactNumber(value) : "\(value)"
-    }
-
     static func localizedHourFormatter(calendar: Calendar) -> DateFormatter {
         let formatter = DateFormatter()
         formatter.calendar = calendar
@@ -76,30 +72,6 @@ enum Formatters {
         }
 
         return "\(formattedCompactNumber(hours)) \(String(localized: "hours"))"
-    }
-
-    static func roundedChartMaximum(for value: Int) -> Int {
-        guard value > 0 else {
-            return 1000
-        }
-
-        let target = Double(value) * 1.12
-        let magnitude = pow(10, floor(log10(target)))
-        let normalized = target / magnitude
-        let step: Double
-
-        switch normalized {
-        case ...1:
-            step = 1
-        case ...2:
-            step = 2
-        case ...5:
-            step = 5
-        default:
-            step = 10
-        }
-
-        return Int(step * magnitude)
     }
 
     static func formattedDuration(

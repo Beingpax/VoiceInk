@@ -135,7 +135,7 @@ struct AppPanelHeader: View {
 
             Spacer()
 
-            CatalogCloseButton(action: onClose)
+            GlassCloseButton(action: onClose)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)

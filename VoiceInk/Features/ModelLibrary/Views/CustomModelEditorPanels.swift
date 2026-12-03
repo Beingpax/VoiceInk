@@ -498,7 +498,7 @@ private struct ConnectionTestRow: View {
                 Text("Test")
                     .font(.system(size: 12, weight: .medium))
             }
-            .catalogSecondaryButton()
+            .glassSecondaryButton()
             .disabled(isDisabled || state.isTesting)
 
             inlineStatus
@@ -595,7 +595,7 @@ private struct CustomModelEditorHeader: View {
 
             Spacer()
 
-            CatalogCloseButton(action: onClose)
+            GlassCloseButton(action: onClose)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)
@@ -616,7 +616,7 @@ private struct CustomModelEditorFooter: View {
                     Text("Cancel")
                         .padding(.horizontal, 4)
                 }
-                .catalogSecondaryButton(.large)
+                .glassSecondaryButton(.large)
                 .keyboardShortcut(.cancelAction)
 
                 Button(action: onPrimary) {
@@ -624,7 +624,7 @@ private struct CustomModelEditorFooter: View {
                         .fontWeight(.semibold)
                         .padding(.horizontal, 4)
                 }
-                .catalogPrimaryButton(.large)
+                .glassPrimaryButton(.large)
                 .disabled(isPrimaryDisabled)
             }
         }

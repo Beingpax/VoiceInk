@@ -157,33 +157,47 @@ extension SettingsSection where Accessory == EmptyView {
 
 // MARK: - Menu picker
 
+/// A command listed below a menu picker's options, such as "New Prompt…".
+struct SettingsMenuAction {
+    let title: String
+    let action: () -> Void
+}
+
 /// The system pop-up button, sized to the selected option rather than the longest one.
 struct SettingsMenuPicker<Value: Hashable>: View {
     @Binding private var selection: Value
     private let options: [Value]
     private let title: (Value) -> String
     private let systemImage: ((Value) -> String)?
+    private let actions: [SettingsMenuAction]
 
     init(
         selection: Binding<Value>,
         options: [Value],
         title: @escaping (Value) -> String,
-        systemImage: ((Value) -> String)? = nil
+        systemImage: ((Value) -> String)? = nil,
+        actions: [SettingsMenuAction] = []
     ) {
         _selection = selection
         self.options = options
         self.title = title
         self.systemImage = systemImage
+        self.actions = actions
     }
 
     var body: some View {
         SettingsPopUpButton(
             titles: options.map(title),
             images: systemImage.map { options.map($0) } ?? [],
+            actionTitles: actions.map(\.title),
             selectedIndex: options.firstIndex(of: selection),
             onSelect: { index in
                 guard options.indices.contains(index) else { return }
                 selection = options[index]
+            },
+            onAction: { index in
+                guard actions.indices.contains(index) else { return }
+                actions[index].action()
             }
         )
     }
@@ -192,8 +206,10 @@ struct SettingsMenuPicker<Value: Hashable>: View {
 private struct SettingsPopUpButton: NSViewRepresentable {
     let titles: [String]
     let images: [String]
+    let actionTitles: [String]
     let selectedIndex: Int?
     let onSelect: (Int) -> Void
+    let onAction: (Int) -> Void
 
     private static let maxWidth: CGFloat = 280
 
@@ -210,10 +226,15 @@ private struct SettingsPopUpButton: NSViewRepresentable {
     }
 
     func updateNSView(_ button: FittingPopUpButton, context: Context) {
-        context.coordinator.onSelect = onSelect
+        let coordinator = context.coordinator
+        coordinator.onSelect = onSelect
+        coordinator.onAction = onAction
+        coordinator.optionCount = titles.count
 
-        if button.itemTitles != titles || context.coordinator.images != images {
-            context.coordinator.images = images
+        if coordinator.titles != titles || coordinator.images != images || coordinator.actionTitles != actionTitles {
+            coordinator.titles = titles
+            coordinator.images = images
+            coordinator.actionTitles = actionTitles
             button.removeAllItems()
             // Added through the menu so repeated titles aren't merged.
             for (index, title) in titles.enumerated() {
@@ -223,13 +244,16 @@ private struct SettingsPopUpButton: NSViewRepresentable {
                 }
                 button.menu?.addItem(item)
             }
+            if !actionTitles.isEmpty {
+                button.menu?.addItem(.separator())
+                for title in actionTitles {
+                    button.menu?.addItem(NSMenuItem(title: title, action: nil, keyEquivalent: ""))
+                }
+            }
         }
 
-        if let selectedIndex, titles.indices.contains(selectedIndex) {
-            button.selectItem(at: selectedIndex)
-        } else {
-            button.select(nil)
-        }
+        coordinator.selectedIndex = selectedIndex
+        coordinator.restoreSelection(in: button)
 
         button.isEnabled = context.environment.isEnabled
         button.invalidateIntrinsicContentSize()
@@ -242,12 +266,31 @@ private struct SettingsPopUpButton: NSViewRepresentable {
 
     final class Coordinator: NSObject {
         var onSelect: (Int) -> Void = { _ in }
+        var onAction: (Int) -> Void = { _ in }
+        var titles: [String] = []
         var images: [String] = []
+        var actionTitles: [String] = []
+        var optionCount = 0
+        var selectedIndex: Int?
+
+        func restoreSelection(in button: NSPopUpButton) {
+            if let selectedIndex, selectedIndex < optionCount {
+                button.selectItem(at: selectedIndex)
+            } else {
+                button.select(nil)
+            }
+        }
 
         @objc func didSelect(_ sender: NSPopUpButton) {
             let index = sender.indexOfSelectedItem
             guard index >= 0 else { return }
-            onSelect(index)
+            if index < optionCount {
+                onSelect(index)
+            } else {
+                // Actions sit after a separator and never become the selection.
+                restoreSelection(in: sender)
+                onAction(index - optionCount - 1)
+            }
         }
     }
 }

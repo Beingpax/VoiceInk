@@ -18,7 +18,6 @@ struct ModeConfigFormView: View {
     @State private var isShowingIconPicker = false
     @State private var isShowingDeleteConfirmation = false
     @State private var isShowingDefaultModeDeleteAlert = false
-    @State private var isContextAwarenessExpanded = false
 
     private var isDeletingDefaultMode: Bool {
         modeManager.getConfiguration(with: draft.id)?.isDefault == true
@@ -116,7 +115,7 @@ struct ModeConfigFormView: View {
 
             Spacer()
 
-            CatalogCloseButton(action: onDismiss)
+            GlassCloseButton(action: onDismiss)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)
@@ -428,7 +427,6 @@ struct ModeConfigFormView: View {
                     aiModelPicker(for: provider)
                     if provider != .voiceInkRefine {
                         promptPicker
-                        contextAwarenessRow
                     }
                 }
             }
@@ -512,74 +510,33 @@ struct ModeConfigFormView: View {
     }
 
     private var promptPicker: some View {
-        HStack(spacing: 8) {
-            Text("Prompt")
-
-            Spacer(minLength: 12)
-
+        LabeledContent("Prompt") {
             if warmupSnapshot.prompts.isEmpty {
-                Text("No prompts available")
-                    .foregroundColor(AppTheme.Text.secondary)
-                    .lineLimit(1)
+                Button("New Prompt…") {
+                    openPromptEditor(.add)
+                }
+                .glassSecondaryButton(.small)
             } else {
-                let prompts = warmupSnapshot.prompts
-                SettingsMenuPicker(
-                    selection: $draft.selectedPromptId,
-                    options: prompts.map { Optional($0.id) },
-                    title: { id in prompts.first { $0.id == id }?.title ?? "" }
-                )
-            }
+                HStack(spacing: 8) {
+                    let prompts = warmupSnapshot.prompts
+                    SettingsMenuPicker(
+                        selection: $draft.selectedPromptId,
+                        options: prompts.map { Optional($0.id) },
+                        title: { id in prompts.first { $0.id == id }?.title ?? "" },
+                        actions: [
+                            SettingsMenuAction(title: String(localized: "New Prompt…")) {
+                                openPromptEditor(.add)
+                            }
+                        ]
+                    )
 
-            if let selectedPrompt {
-                Button {
-                    openPromptEditor(.edit(selectedPrompt))
-                } label: {
-                    Image(systemName: "pencil.circle.fill")
-                        .font(.system(size: 18))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.secondary)
-                }
-                .buttonStyle(.plain)
-                .help("Edit prompt")
-            }
-
-            AddIconButton(helpText: "Add prompt") {
-                openPromptEditor(.add)
-            }
-        }
-    }
-
-    private var contextAwarenessRow: some View {
-        ExpandableSettingsRow(
-            title: "Context Awareness",
-            isExpanded: $isContextAwarenessExpanded
-        ) {
-            VStack(alignment: .leading, spacing: 10) {
-                contextToggles
-            }
-        }
-    }
-
-    private var contextToggles: some View {
-        Group {
-            Toggle(isOn: $draft.useSelectedTextContext) {
-                HStack(spacing: 4) {
-                    Text("Selected Text")
-                    InfoTip("Use selected text from the active app as context for this mode.")
-                }
-            }
-
-            Toggle(isOn: $draft.useClipboardContext) {
-                HStack(spacing: 4) {
-                    Text("Clipboard")
-                    InfoTip("Use clipboard text as context for this mode.")
-                }
-            }
-
-            Toggle(isOn: $draft.useScreenCapture) {
-                HStack(spacing: 4) {
-                    Text("Screen")
-                    InfoTip("Use text recognized from the active window as context for this mode.")
+                    if let selectedPrompt {
+                        Button("Edit") {
+                            openPromptEditor(.edit(selectedPrompt))
+                        }
+                        .glassSecondaryButton(.small)
+                        .help("Edit this prompt and its context")
+                    }
                 }
             }
         }
@@ -705,7 +662,7 @@ struct ModeConfigFormView: View {
                         .fontWeight(.semibold)
                         .padding(.horizontal, 4)
                 }
-                .catalogPrimaryButton(.large)
+                .glassPrimaryButton(.large)
             }
 
             Spacer()
@@ -715,7 +672,7 @@ struct ModeConfigFormView: View {
                     .fontWeight(.semibold)
                     .padding(.horizontal, 4)
             }
-            .catalogPrimaryButton(.large)
+            .glassPrimaryButton(.large)
             .disabled(!draft.canSave)
             .keyboardShortcut(.return, modifiers: .command)
         }
