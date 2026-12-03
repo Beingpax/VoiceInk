@@ -42,7 +42,16 @@ struct LocalModelDetailPanel: View {
     private var summary: String {
         switch subject {
         case .transcription(let model): return model.description
-        case .refine: return String(localized: "Cleans up raw transcripts. Processing stays on your Mac.")
+        case .refine(.mini):
+            return String(
+                localized:
+                    "Removes fillers and false starts, applies your spoken corrections, and formats lists, emails, and numbers. Everything stays on your Mac."
+            )
+        case .refine(.v1):
+            return String(
+                localized:
+                    "The original Refine model. It cleans up English dictation, but it's larger and slower than Refine Mini."
+            )
         }
     }
 
@@ -264,8 +273,6 @@ struct LocalModelDetailPanel: View {
                 infoRow("Purpose", systemImage: "sparkles", value: String(localized: "Enhancement"))
                 Divider()
                 infoRow("Languages", systemImage: "globe", value: Self.languageList(model.languageCodes))
-                Divider()
-                infoRow("Base model", systemImage: "square.stack.3d.up", value: model.baseModel)
             }
             Divider()
             infoRow("Runs on", systemImage: "lock.shield", value: String(localized: "This Mac, privately"))
@@ -336,9 +343,9 @@ struct LocalModelDetailPanel: View {
         // Name the languages in the app's own language, which can differ from the system's.
         let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
         let names = codes.compactMap { locale.localizedString(forLanguageCode: $0) }
-        let formatter = ListFormatter()
-        formatter.locale = locale
-        return formatter.string(from: names) ?? names.joined(separator: ", ")
+        let shown = Array(names.prefix(3)).formatted(.list(type: .and, width: .narrow).locale(locale))
+        let remaining = names.count - 3
+        return remaining > 0 ? "\(shown) \(String(localized: "+ \(remaining) more"))" : shown
     }
 
     private func download() {

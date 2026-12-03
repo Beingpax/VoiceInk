@@ -36,13 +36,6 @@ enum VoiceInkRefineModel: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var baseModel: String {
-        switch self {
-        case .mini: return "Qwen3.5-0.8B"
-        case .v1: return "Qwen3.5-2B"
-        }
-    }
-
     var languageCodes: [String] {
         switch self {
         case .mini: return ["en", "fr", "de", "es", "pl"]

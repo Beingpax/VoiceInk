@@ -472,8 +472,8 @@ struct ModelManagementView: View {
             leading: .icon(.appIcon),
             title: model.displayName,
             subtitle: model.isRecommended
-                ? String(localized: "VoiceInk · Cleans up transcripts on this Mac")
-                : String(localized: "VoiceInk · Replaced by Refine Mini"),
+                ? String(localized: "VoiceInk · Turns raw dictation into clean text")
+                : String(localized: "VoiceInk · The first Refine model, replaced by Mini"),
             isRecommended: model.isRecommended,
             size: LocalModelSpecs.refine(model).sizeText,
             isSelected: isSelected,
