@@ -629,8 +629,7 @@ struct ModeConfigFormView: View {
                     Label("Template", systemImage: "doc.on.doc")
                 }
                 .menuStyle(.button)
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .glassSecondaryButton()
             }
 
             TextEditor(text: $draft.customCommand)

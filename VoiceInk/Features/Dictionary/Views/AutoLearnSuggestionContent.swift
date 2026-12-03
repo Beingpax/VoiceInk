@@ -66,19 +66,17 @@ struct AutoLearnSuggestionContent: View {
                     Text("Dismiss")
                         .frame(minWidth: 60)
                 }
-                .buttonStyle(.bordered)
+                .glassSecondaryButton(.regular)
                 Button(action: onApprove) {
                     Text("Add Correction")
                         .frame(minWidth: 104)
                 }
-                .buttonStyle(.borderedProminent)
+                .glassPrimaryButton(.regular)
                 .tint(AppTheme.Accent.primary)
                 .environment(\.controlActiveState, .key)
                 .disabled(!isValid)
             }
             .font(.system(size: 13, weight: .medium))
-            .buttonBorderShape(.capsule)
-            .controlSize(.regular)
             .disabled(isApplying)
         }
         .padding(16)

@@ -136,7 +136,7 @@ struct ModeIconPickerView: View {
                 Button("Add") {
                     attemptAddCustomEmoji()
                 }
-                .buttonStyle(.borderedProminent)
+                .glassPrimaryButton()
                 .disabled(
                     newEmojiText.isEmpty || !newEmojiText.isValidEmoji || emojiManager.allEmojis.contains(newEmojiText))
 
@@ -145,7 +145,7 @@ struct ModeIconPickerView: View {
                     newEmojiText = ""
                     inputFeedbackMessage = ""
                 }
-                .buttonStyle(.bordered)
+                .glassSecondaryButton()
             }
 
             if !inputFeedbackMessage.isEmpty {

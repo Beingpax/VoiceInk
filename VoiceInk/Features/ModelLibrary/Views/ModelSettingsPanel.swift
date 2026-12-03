@@ -29,21 +29,78 @@ private enum ModelSettingsTab: String, CaseIterable, Identifiable {
     case enhancement = "Enhancement"
 
     var id: String { rawValue }
+
+    var systemImage: String {
+        switch self {
+        case .transcription: return "captions.bubble.fill"
+        case .enhancement: return "sparkles"
+        }
+    }
 }
 
 private struct ModelSettingsTabBar: View {
     @Binding var selection: ModelSettingsTab
 
     var body: some View {
-        Picker("Settings", selection: $selection) {
+        HStack(spacing: 8) {
             ForEach(ModelSettingsTab.allCases) { tab in
-                Text(LocalizedStringKey(tab.rawValue)).tag(tab)
+                ModelSettingsTabButton(tab: tab, isSelected: selection == tab) {
+                    withAnimation(.easeInOut(duration: 0.16)) {
+                        selection = tab
+                    }
+                }
             }
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 2)
+    }
+}
+
+private struct ModelSettingsTabButton: View {
+    let tab: ModelSettingsTab
+    let isSelected: Bool
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Image(systemName: tab.systemImage)
+                    .font(.system(size: 13, weight: .semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(isSelected ? AppTheme.Accent.primary : AppTheme.Text.secondary)
+
+                Text(LocalizedStringKey(tab.rawValue))
+                    .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                    .foregroundStyle(isSelected ? AppTheme.Text.primary : AppTheme.Text.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 9)
+            .background { tabBackground }
+            .contentShape(Capsule(style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(.easeOut(duration: 0.12), value: isHovered)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var tabBackground: some View {
+        if isSelected {
+            Capsule(style: .continuous)
+                .fill(AppTheme.GroupedCard.fill)
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(AppTheme.GroupedCard.border, lineWidth: 1)
+                )
+                .shadow(color: AppTheme.GroupedCard.shadow, radius: 2, y: 1)
+        } else {
+            Capsule(style: .continuous)
+                .fill(isHovered ? AppTheme.Surface.controlActive : AppTheme.Surface.subtle)
+        }
     }
 }
 
@@ -177,18 +234,23 @@ private struct EnhancementModelSettingsView: View {
         EnhancementRequestSettings.defaultTimeoutSeconds
     @AppStorage(EnhancementRequestSettings.retryOnTimeoutKey) private var retryOnTimeout =
         EnhancementRequestSettings.defaultRetryOnTimeout
-    @State private var isShortEnhancementExpanded = false
 
     var body: some View {
         SettingsPanelContent {
             SettingsSection {
-                ExpandableSettingsRow(
-                    isExpanded: $isShortEnhancementExpanded,
-                    isEnabled: $isSkipShortEnhancementEnabled,
-                    label: "Skip short transcriptions",
-                    infoMessage:
-                        "Automatically skip AI enhancement when the transcription has very few words. Short phrases like \"yes\", \"thank you\", or quick commands don't benefit from enhancement."
-                ) {
+                Toggle(isOn: $isSkipShortEnhancementEnabled.animation(.easeInOut(duration: 0.2))) {
+                    HStack(spacing: 4) {
+                        Text("Skip short transcriptions")
+                        InfoTip(
+                            LocalizedStringKey(
+                                "Automatically skip AI enhancement when the transcription has very few words. Short phrases like \"yes\", \"thank you\", or quick commands don't benefit from enhancement."
+                            )
+                        )
+                    }
+                }
+                .searchAnchor(.skipShortEnhancement)
+
+                if isSkipShortEnhancementEnabled {
                     SettingsPicker(
                         "Minimum words",
                         selection: $shortEnhancementWordThreshold,
@@ -197,7 +259,6 @@ private struct EnhancementModelSettingsView: View {
                         String(localized: "\(count) words")
                     }
                 }
-                .searchAnchor(.skipShortEnhancement)
             } header: {
                 Text("Enhancement Settings")
             }

@@ -102,11 +102,12 @@ struct FillerWordsSettingsSection: View {
                 Button("Cancel") {
                     closeAddWordPopover()
                 }
+                .glassSecondaryButton()
 
                 Button("Add") {
                     addWord()
                 }
-                .buttonStyle(.borderedProminent)
+                .glassPrimaryButton()
                 .disabled(newWord.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
