@@ -79,7 +79,8 @@ final class ScribeRealtimeProvider: StreamingTranscriptionProvider {
         let url: URL
         do {
             url = try ScribeURL.build(
-                endpoint: endpoint, model: realtimeModel, language: language, keyterms: selection.terms)
+                endpoint: endpoint, model: realtimeModel, noVerbatim: OKLabsSettings.scribeNoVerbatim,
+                language: language, keyterms: selection.terms)
         } catch {
             throw StreamingTranscriptionError.connectionFailed(error.localizedDescription)
         }

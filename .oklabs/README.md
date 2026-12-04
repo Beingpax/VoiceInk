@@ -386,6 +386,7 @@ launchctl bootout gui/$(id -u)/uk.oklabs.voiceink-autoupdate; launchctl disable 
 | `oklabs.notifyOnFailure` | bool, `true` | notification with Retry (re-transcribes, copies to the clipboard) when a transcription fails |
 | `oklabs.scribeModel` | string, `scribe_v3` | model the managed "Scribe" mode is reset to on every launch: `scribe_v3`, `scribe_v2` or `scribe_v2_medical`; anything else means `scribe_v3`. The one switch back to V2 |
 | `oklabs.scribeRealtimeModel` | string, unset | force the fork engine's live model, e.g. `scribe_v2_realtime`; unset = follow the mode's Scribe model (V3 → `scribe_v3_live`, V2 and V2 Medical → `scribe_v2_realtime`) |
+| `oklabs.scribeNoVerbatim` | bool, `false` | send `no_verbatim=true` to live dictation: Scribe removes filler words, false starts and disfluencies, and in practice spoken profanity with them; `false` keeps the transcript verbatim |
 | `oklabs.scribeEndpoint` | string, unset | realtime endpoint override, e.g. a regional `wss://…/v1/speech-to-text/realtime` |
 
 The fork also registers these upstream keys as `false` by default:
