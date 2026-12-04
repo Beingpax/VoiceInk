@@ -135,7 +135,7 @@ struct QuickHistoryView: View {
 
     private var keyboardHints: some View {
         HStack(spacing: 10) {
-            HistoryCommandButton("Details", shortcut: "⌘↵") {
+            GlassCommandButton("Details", shortcut: "⌘↵") {
                 if viewModel.selectedTranscription != nil {
                     withAnimation(reduceMotion ? nil : .easeOut(duration: 0.16)) {
                         viewModel.isShowingDetail = true
@@ -145,7 +145,7 @@ struct QuickHistoryView: View {
 
             Spacer()
 
-            HistoryCommandButton("Paste Text", shortcut: "↵") {
+            GlassCommandButton("Paste Text", shortcut: "↵") {
                 if let transcription = viewModel.selectedTranscription {
                     onPaste(transcription)
                 }

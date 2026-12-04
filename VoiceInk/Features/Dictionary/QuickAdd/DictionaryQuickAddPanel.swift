@@ -259,25 +259,8 @@ struct DictionaryQuickAddView: View {
         HStack {
             Spacer()
 
-            Button(action: submitCurrentInput) {
-                HStack(spacing: 7) {
-                    Text("Add Now")
-                    Text("↵")
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(AppTheme.Text.muted)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 3)
-                        .background(AppTheme.Surface.controlActive, in: RoundedRectangle(cornerRadius: AppTheme.Radius.small))
-                }
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(AppTheme.Text.secondary)
-                .padding(.horizontal, 10)
-                .frame(height: 32)
-                .fixedSize(horizontal: true, vertical: false)
-                .background(QuickPanelButtonBackground())
-            }
-            .buttonStyle(.plain)
-            .disabled(!canSubmitCurrentInput)
+            GlassCommandButton("Add Now", shortcut: "↵", action: submitCurrentInput)
+                .disabled(!canSubmitCurrentInput)
             .help("Add Now")
         }
         .padding(.horizontal, 10)

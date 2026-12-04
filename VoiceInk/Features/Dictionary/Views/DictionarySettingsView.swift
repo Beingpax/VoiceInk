@@ -98,27 +98,18 @@ struct DictionarySettingsView: View {
         ) {
             HStack(spacing: 8) {
                 if hasAutoLearnFailure {
-                    Button {
+                    GlassIconButton(
+                        systemImage: "exclamationmark.triangle.fill",
+                        help: "Dictionary Auto Learn failed",
+                        tint: AppTheme.Status.warningStrong
+                    ) {
                         isSettingsPresented = true
-                    } label: {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(AppTheme.Status.warningStrong)
                     }
-                    .glassSecondaryButton(.regular)
-                    .help("Dictionary Auto Learn failed")
-                    .accessibilityLabel(Text("Dictionary Auto Learn failed"))
                 }
 
-                Button {
+                GlassIconButton(systemImage: "gearshape", help: "Dictionary Settings", isActive: isSettingsPresented) {
                     isSettingsPresented.toggle()
-                } label: {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 13, weight: .medium))
                 }
-                .glassSecondaryButton(.regular)
-                .help("Dictionary Settings")
-                .accessibilityLabel(Text("Dictionary Settings"))
             }
         }
     }

@@ -142,28 +142,6 @@ struct QuickPanelScrollEdge<Content: View>: View {
     }
 }
 
-struct QuickPanelButtonBackground: View {
-    var isSelected = false
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
-            .fill(AppTheme.Surface.control)
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
-                        .fill(AppTheme.Surface.card)
-                }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
-                    .strokeBorder(
-                        isSelected ? AppTheme.Surface.controlActive : AppTheme.Border.subtle,
-                        lineWidth: isSelected ? 1.5 : 1
-                    )
-            }
-    }
-}
-
 struct QuickPanelEscapeButton: View {
     let help: LocalizedStringKey
     let action: () -> Void
@@ -173,11 +151,8 @@ struct QuickPanelEscapeButton: View {
             Text("esc")
                 .font(.system(size: 11, weight: .medium, design: .rounded))
                 .foregroundStyle(AppTheme.Text.secondary)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 4)
-                .background(AppTheme.Surface.controlActive, in: RoundedRectangle(cornerRadius: AppTheme.Radius.small))
         }
-        .buttonStyle(.plain)
+        .glassSecondaryButton()
         .help(help)
         .accessibilityLabel("Escape")
         .accessibilityHint(help)

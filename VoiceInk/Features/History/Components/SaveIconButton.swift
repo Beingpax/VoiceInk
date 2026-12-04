@@ -17,10 +17,10 @@ struct SaveIconButton: View {
         } label: {
             Image(systemName: saved ? "checkmark" : "square.and.arrow.down")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(saved ? AppTheme.Status.positive : .secondary)
+                .foregroundColor(saved ? AppTheme.Status.positive : AppTheme.Text.secondary)
                 .frame(width: 28, height: 28)
-                .background(AppTheme.Surface.control.opacity(0.9))
-                .clipShape(Circle())
+                .modifier(GlassCircleBackground(isActive: false))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .help("Save to file")

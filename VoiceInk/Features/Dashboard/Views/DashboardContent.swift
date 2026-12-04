@@ -10,7 +10,6 @@ struct DashboardContent: View {
     private static let displayNameMinWidth: CGFloat = 72
     private static let displayNameMaxWidth: CGFloat = 280
     private static let displayNameHorizontalPadding: CGFloat = 8
-    private static let insightsUnlockDuration: TimeInterval = 30 * 60
     // Bigger histories wait longer to batch back-to-back sessions.
     private static let largeStatsHistoryMetricCount = 2_000
     private static let statsRefreshDebounceNanoseconds: UInt64 = 750_000_000
@@ -162,17 +161,18 @@ struct DashboardContent: View {
                 greetingHeader
 
                 nameEditorDismissArea {
+                    let pieces = storyPieces(home)
                     DashboardHomeStory(
-                        pieces: storyPieces(home),
-                        accessibilityText: hasLoadedStatsSnapshot ? home.storyText : Self.loadingStory,
+                        pieces: pieces,
+                        accessibilityText: DashboardHomeModel.plainText(pieces),
                         fontSize: availableWidth > 900 ? 34 : 30
                     )
                 }
             }
 
             nameEditorDismissArea {
-                if hasLoadedStatsSnapshot && !home.hasData {
-                    DashboardEmptyState()
+                if isStatsLocked {
+                    DashboardLockedState()
                 } else {
                     DashboardHomeGrid(
                         model: home,
@@ -212,8 +212,13 @@ struct DashboardContent: View {
         InsightModelColors(usage: selectedModelUsage, performance: selectedModelPerformance)
     }
 
+    /// Home and Insights both stay locked until enough has been recorded.
+    private var isStatsLocked: Bool {
+        hasLoadedStatsSnapshot && statsSummary.totalDuration < DashboardLockedState.unlockDuration
+    }
+
     private var canViewInsights: Bool {
-        hasLoadedStatsSnapshot && statsSummary.totalDuration >= Self.insightsUnlockDuration
+        hasLoadedStatsSnapshot && !isStatsLocked
     }
 
     private var statsRefreshDebounce: UInt64 {
@@ -232,7 +237,8 @@ struct DashboardContent: View {
     private static let loadingStory = String(localized: "Pulling together your VoiceInk activity.")
 
     private func storyPieces(_ home: DashboardHomeModel) -> [DashboardHomeModel.StoryPiece] {
-        hasLoadedStatsSnapshot ? home.story : [.text(Self.loadingStory)]
+        guard hasLoadedStatsSnapshot else { return [.text(Self.loadingStory)] }
+        return isStatsLocked ? DashboardLockedState.story(recordedDuration: statsSummary.totalDuration) : home.story
     }
 
     private var greetingHeader: some View {
@@ -577,7 +583,7 @@ private struct DashboardAccessibilityReminder: View {
             Spacer(minLength: 12)
 
             Button("Open Settings", action: onOpenSettings)
-                .controlSize(.small)
+                .glassSecondaryButton()
                 .help("Open Settings")
         }
         .padding(16)
@@ -617,7 +623,7 @@ private struct DashboardNoModesReminder: View {
             Spacer(minLength: 12)
 
             Button("Manage Modes", action: onOpenModes)
-                .controlSize(.small)
+                .glassSecondaryButton()
                 .help("Open Modes settings")
         }
         .padding(16)

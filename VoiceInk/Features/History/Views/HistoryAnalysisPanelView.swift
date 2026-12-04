@@ -47,14 +47,7 @@ struct HistoryAnalysisPanelView: View {
 
             Spacer()
 
-            AppIconButton(
-                systemName: "xmark",
-                help: "Close",
-                size: 28,
-                iconSize: 14,
-                cornerRadius: AppTheme.Radius.large,
-                action: onClose
-            )
+            GlassCloseButton(action: onClose)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)

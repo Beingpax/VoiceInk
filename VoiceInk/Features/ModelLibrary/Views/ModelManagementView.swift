@@ -204,15 +204,13 @@ struct ModelManagementView: View {
 
     private var headerSection: some View {
         AppScreenHeader(title: "Model Catalog") {
-            Button {
+            GlassIconButton(
+                systemImage: "gearshape",
+                help: "Model Settings",
+                isActive: activePanel?.isSettings == true
+            ) {
                 activePanel = activePanel?.isSettings == true ? nil : .settings
-            } label: {
-                Image(systemName: "gearshape")
-                    .font(.system(size: 13, weight: .medium))
             }
-            .glassSecondaryButton(.regular)
-            .help("Model Settings")
-            .accessibilityLabel(Text("Model Settings"))
         }
     }
 

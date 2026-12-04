@@ -169,8 +169,6 @@ private struct HistoryLoadMoreButton: View {
     let isLoading: Bool
     let action: () -> Void
 
-    @State private var isHovered = false
-
     var body: some View {
         VStack(spacing: 8) {
             Button(action: action) {
@@ -186,18 +184,9 @@ private struct HistoryLoadMoreButton: View {
                 }
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(AppTheme.Text.primary)
-                .padding(.horizontal, 18)
-                .frame(height: 32)
-                .background {
-                    Capsule()
-                        .fill(isHovered ? AppTheme.Insights.elevated : AppTheme.Surface.controlActive)
-                        .overlay(Capsule().strokeBorder(AppTheme.Border.subtle, lineWidth: 1))
-                }
-                .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .glassSecondaryButton(.large)
             .disabled(isLoading)
-            .onHover { isHovered = $0 }
 
             Text(String(format: String(localized: "Showing the latest %lld"), Int64(shownCount)))
                 .font(.system(size: 11))

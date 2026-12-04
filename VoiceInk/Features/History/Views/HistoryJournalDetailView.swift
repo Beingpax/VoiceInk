@@ -123,18 +123,8 @@ struct HistoryTranscriptDetail: View {
             .padding(.bottom, 16)
         case .panel(let onBack):
             HStack(spacing: 10) {
-                Button(action: onBack) {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(AppTheme.Text.secondary)
-                        .frame(width: 30, height: 30)
-                        .background(Circle().fill(AppTheme.Surface.controlActive))
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut("[", modifiers: .command)
-                .help("Back to history")
-                .accessibilityLabel("Back to history")
+                GlassIconButton(systemImage: "chevron.left", help: "Back to history", action: onBack)
+                    .keyboardShortcut("[", modifiers: .command)
 
                 HistoryModeBadge(transcription: transcription, size: 32)
 

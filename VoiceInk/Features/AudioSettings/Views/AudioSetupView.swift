@@ -83,15 +83,15 @@ struct AudioSetupView: View {
     }
 
     private var refreshMicrophonesButton: some View {
-        Button {
+        // Smaller to fit the section header.
+        GlassIconButton(
+            systemImage: "arrow.clockwise",
+            help: "Refresh Microphones",
+            rotation: .degrees(refreshIconRotation),
+            size: 24
+        ) {
             refreshMicrophones()
-        } label: {
-            Image(systemName: "arrow.clockwise")
-                .font(.system(size: 11, weight: .semibold))
-                .rotationEffect(.degrees(refreshIconRotation))
         }
-        .help("Refresh Microphones")
-        .accessibilityLabel(Text("Refresh Microphones"))
     }
 
     @ViewBuilder

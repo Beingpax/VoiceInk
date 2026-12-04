@@ -9,16 +9,10 @@ struct CopyIconButton: View {
         Button(action: copy) {
             Image(systemName: copied ? "checkmark" : "doc.on.doc")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(copied ? AppTheme.Status.positive : AppTheme.Text.primary)
+                .foregroundColor(copied ? AppTheme.Status.positive : AppTheme.Text.secondary)
                 .frame(width: 28, height: 28)
-                .background(
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
-                        .fill(AppTheme.Surface.window.opacity(0.92))
-                        .overlay {
-                            RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
-                                .strokeBorder(AppTheme.Border.subtle, lineWidth: 1)
-                        }
-                )
+                .modifier(GlassCircleBackground(isActive: false))
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .help(accessibilityLabel)

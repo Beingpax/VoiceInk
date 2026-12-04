@@ -170,6 +170,7 @@ private struct WhisperPromptSettingsSection: View {
                             whisperPrompt.setCustomPrompt(draftPrompt, for: promptLanguage)
                             isEditing = false
                         }
+                        .glassPrimaryButton()
                         .keyboardShortcut(.defaultAction)
                     }
                     .controlSize(.small)

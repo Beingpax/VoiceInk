@@ -7,8 +7,6 @@ enum HistoryInboxColors {
     static let hover = AppTheme.Surface.subtle
     static let selection = AppTheme.Surface.card
     static let checkboxFill = AppTheme.Surface.control
-    static let copyFill = AppTheme.Surface.controlActive
-    static let copyFillHover = AppTheme.Surface.card
 }
 
 // MARK: - Day Heading
@@ -75,7 +73,6 @@ struct HistoryTranscriptRow: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovered = false
-    @State private var isPillHovered = false
     @State private var didCopy = false
 
     private var state: HistoryEntryState { transcription.historyEntryState }
@@ -264,20 +261,12 @@ struct HistoryTranscriptRow: View {
                     .scaleEffect(didCopy ? 1 : 0.5)
                     .opacity(didCopy ? 1 : 0)
             }
-            .foregroundStyle(didCopy ? AppTheme.Surface.window : AppTheme.Text.primary)
-            .frame(width: 22, height: 22)
-            .background {
-                Circle()
-                    .fill(didCopy ? AppTheme.Text.primary : (isPillHovered ? HistoryInboxColors.copyFillHover : HistoryInboxColors.copyFill))
-            }
+            .foregroundStyle(didCopy ? AppTheme.Status.positive : AppTheme.Text.secondary)
+            .frame(width: 24, height: 24)
+            .modifier(GlassCircleBackground(isActive: false))
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .onHover { hovering in
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.12)) {
-                isPillHovered = hovering
-            }
-        }
         .help("Copy transcription")
         .accessibilityLabel(didCopy ? "Copied" : "Copy transcription")
     }

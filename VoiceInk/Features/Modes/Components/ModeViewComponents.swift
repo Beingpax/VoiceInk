@@ -137,17 +137,22 @@ struct ModeCatalogRow: View {
     }
 
     private var subtitle: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 10) {
             if isModelUnavailable {
                 Label("Model unavailable", systemImage: "exclamationmark.triangle.fill")
                     .labelStyle(.titleAndIcon)
                     .foregroundStyle(AppTheme.Status.warningStrong)
                     .fixedSize()
-                if !summary.isEmpty {
-                    Text(verbatim: "·")
-                }
             }
-            Text(verbatim: summary)
+            ForEach(Array(subtitleParts.enumerated()), id: \.offset) { _, part in
+                HStack(spacing: 3) {
+                    Image(systemName: part.icon)
+                        .font(.system(size: 9.5, weight: .medium))
+                        .foregroundStyle(AppTheme.Text.muted)
+                    Text(verbatim: part.text)
+                }
+                .layoutPriority(part.priority)
+            }
         }
         .font(.system(size: 11.5))
         .foregroundStyle(AppTheme.Text.secondary)
@@ -164,39 +169,68 @@ struct ModeCatalogRow: View {
         return true
     }
 
-    private var summary: String {
-        var parts: [String] = []
+    private struct SubtitlePart {
+        let icon: String
+        let text: String
+        // Lower truncates first.
+        var priority: Double = 1
+    }
+
+    // Matches the editor's order.
+    private var subtitleParts: [SubtitlePart] {
+        var parts: [SubtitlePart] = []
 
         if case .available(_, let model) = ModeRuntimeResolver.transcriptionModelResolution(
             mode: config,
             transcriptionModelManager: transcriptionModelManager
         ) {
-            parts.append(model.displayName)
+            parts.append(SubtitlePart(icon: "waveform", text: model.displayName, priority: 0))
         }
 
         if let language = languageName {
-            parts.append(language)
+            parts.append(SubtitlePart(icon: "globe", text: language))
         }
 
         if config.isAIEnhancementEnabled {
-            if config.selectedAIProvider == AIProvider.voiceInkRefine.rawValue {
-                parts.append(VoiceInkRefineService.resolvedModelName(config.selectedAIModel))
-            } else {
-                parts.append(selectedPrompt?.title ?? String(localized: "AI"))
+            parts.append(SubtitlePart(icon: "sparkles", text: aiModelName ?? String(localized: "AI"), priority: 0.5))
+            if let prompt = selectedPrompt {
+                parts.append(SubtitlePart(icon: "text.quote", text: prompt.title))
             }
         }
 
         if config.outputMode != .paste {
-            parts.append(config.outputMode.displayName)
+            parts.append(SubtitlePart(icon: config.outputMode.iconName, text: config.outputMode.displayName))
         } else if config.autoSendKey.isEnabled {
-            parts.append(config.autoSendKey.displayName)
+            parts.append(SubtitlePart(icon: "return", text: config.autoSendKey.displayName))
         }
 
-        return parts.joined(separator: " · ")
+        return parts
     }
 
+    private var aiProvider: AIProvider? {
+        config.selectedAIProvider.flatMap(AIProvider.init(rawValue:))
+    }
+
+    private var aiModelName: String? {
+        guard let provider = aiProvider else { return nil }
+        switch provider {
+        case .voiceInkRefine:
+            return VoiceInkRefineService.resolvedModelName(config.selectedAIModel)
+        case .localCLI:
+            return provider.rawValue
+        default:
+            guard let model = config.selectedAIModel, !model.isEmpty else { return provider.rawValue }
+            // Drop vendor prefix, e.g. "meta-llama/".
+            return model.split(separator: "/").last.map(String.init) ?? model
+        }
+    }
+
+    // Refine has no prompt.
     private var selectedPrompt: CustomPrompt? {
-        guard let promptId = config.selectedPrompt, let uuid = UUID(uuidString: promptId) else { return nil }
+        guard aiProvider != .voiceInkRefine,
+            let promptId = config.selectedPrompt,
+            let uuid = UUID(uuidString: promptId)
+        else { return nil }
         return enhancementService.allPrompts.first { $0.id == uuid }
     }
 
@@ -215,7 +249,8 @@ struct ModeCatalogRow: View {
                 languageCode, for: model, realtimeEnabled: config.isRealtimeTranscriptionEnabled)
         }
 
-        if code == "auto" { return String(localized: "Auto") }
+        // Auto is the default, so hide it.
+        if code == "auto" { return nil }
         if code == "en" { return String(localized: "English") }
         if let model = resolvedModel,
             let name = TranscriptionLanguageSupport.languages(
@@ -226,31 +261,51 @@ struct ModeCatalogRow: View {
         return code.uppercased()
     }
 
-    @ViewBuilder
     private var triggers: some View {
+        HStack(spacing: 10) {
+            ModeShortcutIndicator(modeID: config.id)
+            triggerIcons
+        }
+        .opacity(config.isEnabled ? 1 : 0.5)
+    }
+
+    @ViewBuilder
+    private var triggerIcons: some View {
         let apps = config.allAppConfigs
         let websiteCount = config.allURLConfigs.count
 
-        HStack(spacing: 8) {
-            if !apps.isEmpty || websiteCount > 0 {
-                HStack(spacing: -5) {
-                    ForEach(apps.prefix(maxAppIcons)) { app in
-                        ModeAppIcon(bundleId: app.bundleIdentifier)
-                    }
-                    if websiteCount > 0 {
-                        Image(systemName: "globe")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundStyle(AppTheme.Text.secondary)
-                            .frame(width: 20, height: 20)
-                            .background(Circle().fill(AppTheme.Surface.control))
+        if !apps.isEmpty || websiteCount > 0 {
+            let visibleApps = Array(apps.prefix(maxAppIcons))
+            // Extra websites share the globe tile.
+            let hiddenCount = (apps.count - visibleApps.count) + max(0, websiteCount - 1)
+
+            HStack(spacing: -6) {
+                ForEach(visibleApps) { app in
+                    ModeTriggerTile {
+                        ModeAppIcon(bundleId: app.bundleIdentifier, size: 17)
                     }
                 }
-                .help(triggerHelp)
+                if websiteCount > 0 {
+                    ModeTriggerTile {
+                        Image(systemName: "globe")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(AppTheme.Text.secondary)
+                    }
+                }
+                if hiddenCount > 0 {
+                    ModeTriggerTile {
+                        Text(verbatim: "+\(hiddenCount)")
+                            .font(.system(size: 10.5, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(AppTheme.Text.secondary)
+                            .padding(.horizontal, 4)
+                    }
+                }
             }
-
-            ModeShortcutIndicator(modeID: config.id)
+            .help(triggerHelp)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: triggerHelp))
         }
-        .opacity(config.isEnabled ? 1 : 0.5)
     }
 
     private var triggerHelp: String {
@@ -360,19 +415,35 @@ private struct ModeShortcutIndicator: View {
 
 struct ModeAppIcon: View {
     let bundleId: String
+    var size: CGFloat = 20
 
     var body: some View {
         if let icon = TriggerAppIconCache.shared.icon(for: bundleId) {
             Image(nsImage: icon)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(width: 20, height: 20)
+                .frame(width: size, height: size)
         } else {
             Image(systemName: "app.fill")
-                .font(.system(size: 14))
+                .font(.system(size: size * 0.7))
                 .foregroundColor(AppTheme.Text.secondary)
-                .frame(width: 20, height: 20)
+                .frame(width: size, height: size)
         }
+    }
+}
+
+private struct ModeTriggerTile<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+
+        content
+            .frame(minWidth: 24)
+            .frame(height: 24)
+            .background(shape.fill(AppTheme.Surface.control))
+            .overlay(shape.strokeBorder(AppTheme.Border.control.opacity(0.6), lineWidth: 0.5))
+            .shadow(color: AppTheme.Shadow.soft, radius: 1.5, x: -1, y: 0)
     }
 }
 

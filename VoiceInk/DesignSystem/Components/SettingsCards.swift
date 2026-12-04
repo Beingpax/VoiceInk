@@ -389,37 +389,11 @@ private struct SettingsRowLayout<Leading: View, Trailing: View>: View {
     }
 }
 
-struct SettingsButtonStyle: ButtonStyle {
+// Settings buttons share the app's glass style.
+struct SettingsButtonStyle: PrimitiveButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        SettingsButtonBody(configuration: configuration)
-    }
-}
-
-private struct SettingsButtonBody: View {
-    let configuration: ButtonStyleConfiguration
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var isHovered = false
-
-    var body: some View {
-        configuration.label
-            .font(.system(size: 12, weight: .medium))
-            .foregroundStyle(AppTheme.Text.primary)
-            .padding(.horizontal, 10)
-            .frame(minHeight: SettingsLayout.controlHeight)
-            .background(
-                RoundedRectangle(cornerRadius: SettingsLayout.controlRadius, style: .continuous)
-                    .fill(AppTheme.Text.primary.opacity(fillOpacity))
-            )
-            .contentShape(RoundedRectangle(cornerRadius: SettingsLayout.controlRadius, style: .continuous))
-            .opacity(isEnabled ? 1 : 0.45)
-            .onHover { isHovered = $0 }
-            .animation(.easeOut(duration: 0.12), value: isHovered)
-    }
-
-    private var fillOpacity: Double {
-        guard isEnabled else { return 0.05 }
-        if configuration.isPressed { return 0.13 }
-        return isHovered ? 0.10 : 0.06
+        Button(configuration)
+            .glassSecondaryButton()
     }
 }
 

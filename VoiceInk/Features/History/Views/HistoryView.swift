@@ -317,7 +317,7 @@ struct HistoryView: View {
             isSearching: isLoading
         ) {
             Spacer()
-            HistoryIconButton(systemName: "gearshape", help: "History settings") {
+            GlassIconButton(systemImage: "gearshape", help: "History settings", isActive: activePanel == .settings) {
                 activePanel = .settings
             }
         }
@@ -332,28 +332,28 @@ struct HistoryView: View {
 
                 Spacer(minLength: 8)
 
-                HistoryCommandButton("Analyze", systemImage: "chart.bar.xaxis") {
+                GlassCommandButton("Analyze", systemImage: "chart.bar.xaxis") {
                     activePanel = .analysis
                 }
 
-                HistoryCommandButton("Export", systemImage: "square.and.arrow.up") {
+                GlassCommandButton("Export", systemImage: "square.and.arrow.up") {
                     exportService.exportTranscriptionsToCSV(transcriptions: Array(selectedTranscriptions))
                 }
 
-                HistoryCommandButton("Delete", systemImage: "trash", isDestructive: true) {
+                GlassCommandButton("Delete", systemImage: "trash", isDestructive: true) {
                     showDeleteConfirmation = true
                 }
             }
 
             if !allSelected {
-                HistoryCommandButton("Select All") {
+                GlassCommandButton("Select All") {
                     Task { await selectAllTranscriptions() }
                 }
                 .disabled(displayedTranscriptions.isEmpty)
             }
 
             if !selectedTranscriptions.isEmpty {
-                HistoryCommandButton("Deselect All") {
+                GlassCommandButton("Deselect All") {
                     selectedTranscriptions.removeAll()
                 }
             }

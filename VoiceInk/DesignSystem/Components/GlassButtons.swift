@@ -70,28 +70,43 @@ struct GlassCloseButton: View {
     }
 }
 
-/// A round icon button, e.g. the arrows in History's full view. `isActive` marks an open popover.
+/// A round icon-only button, e.g. a settings gear. `isActive` marks an open popover or panel.
 struct GlassIconButton: View {
     let systemImage: String
     let help: LocalizedStringKey
     let isActive: Bool
+    let tint: Color?
+    let rotation: Angle
+    let size: CGFloat
     let action: () -> Void
 
     @Environment(\.isEnabled) private var isEnabled
 
-    init(systemImage: String, help: LocalizedStringKey, isActive: Bool = false, action: @escaping () -> Void) {
+    init(
+        systemImage: String,
+        help: LocalizedStringKey,
+        isActive: Bool = false,
+        tint: Color? = nil,
+        rotation: Angle = .zero,
+        size: CGFloat = 28,
+        action: @escaping () -> Void
+    ) {
         self.systemImage = systemImage
         self.help = help
         self.isActive = isActive
+        self.tint = tint
+        self.rotation = rotation
+        self.size = size
         self.action = action
     }
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 12, weight: .bold))
-                .foregroundStyle(isActive ? AppTheme.Accent.primary : AppTheme.Text.secondary)
-                .frame(width: 28, height: 28)
+                .font(.system(size: size * 3 / 7, weight: .bold))
+                .foregroundStyle(isActive ? AppTheme.Accent.primary : (tint ?? AppTheme.Text.secondary))
+                .rotationEffect(rotation)
+                .frame(width: size, height: size)
                 .modifier(GlassCircleBackground(isActive: isActive))
                 .contentShape(Circle())
         }
@@ -102,7 +117,7 @@ struct GlassIconButton: View {
     }
 }
 
-private struct GlassCircleBackground: ViewModifier {
+struct GlassCircleBackground: ViewModifier {
     let isActive: Bool
 
     @ViewBuilder
@@ -115,5 +130,48 @@ private struct GlassCircleBackground: ViewModifier {
         } else {
             content.background(Circle().fill(isActive ? AppTheme.Accent.fill : AppTheme.Surface.controlActive))
         }
+    }
+}
+
+/// A text button with an optional icon and shortcut hint, e.g. Export in History or Paste Text in Quick History.
+struct GlassCommandButton: View {
+    let title: LocalizedStringKey
+    let systemImage: String?
+    let shortcut: String?
+    let isDestructive: Bool
+    let action: () -> Void
+
+    init(
+        _ title: LocalizedStringKey,
+        systemImage: String? = nil,
+        shortcut: String? = nil,
+        isDestructive: Bool = false,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.systemImage = systemImage
+        self.shortcut = shortcut
+        self.isDestructive = isDestructive
+        self.action = action
+    }
+
+    var body: some View {
+        Button(role: isDestructive ? .destructive : nil, action: action) {
+            HStack(spacing: 6) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                }
+                Text(title)
+                    .lineLimit(1)
+                if let shortcut {
+                    Text(verbatim: shortcut)
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .foregroundStyle(AppTheme.Text.muted)
+                }
+            }
+            .foregroundStyle(isDestructive ? AppTheme.Status.error : AppTheme.Text.primary)
+            .fixedSize()
+        }
+        .glassSecondaryButton(.regular)
     }
 }

@@ -74,51 +74,8 @@ struct AppActionButton: View {
             Text(title)
                 .frame(minWidth: minWidth)
         }
-        .buttonStyle(AppActionButtonStyle(kind: kind))
-    }
-}
-
-private struct AppActionButtonStyle: ButtonStyle {
-    let kind: AppActionButtonKind
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundStyle(foregroundColor)
-            .padding(.horizontal, 14)
-            .frame(height: 32)
-            .background(backgroundColor)
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
-                    .strokeBorder(borderColor, lineWidth: 1)
-            }
-            .opacity(isEnabled ? (configuration.isPressed ? 0.78 : 1) : 0.45)
-    }
-
-    private var foregroundColor: Color {
-        switch kind {
-        case .secondary: AppTheme.Text.primary
-        case .primary: AppTheme.Text.onAccent
-        case .destructive: AppTheme.Text.onAccent
-        }
-    }
-
-    private var backgroundColor: Color {
-        switch kind {
-        case .secondary: AppTheme.Surface.control
-        case .primary: AppTheme.Accent.primary
-        case .destructive: AppTheme.Status.error
-        }
-    }
-
-    private var borderColor: Color {
-        switch kind {
-        case .secondary: AppTheme.Border.control
-        case .primary: AppTheme.Accent.border
-        case .destructive: AppTheme.OnDark.fill
-        }
+        .glassButton(prominent: kind != .secondary, .regular)
+        .tint(kind == .destructive ? AppTheme.Status.error : nil)
     }
 }
 
