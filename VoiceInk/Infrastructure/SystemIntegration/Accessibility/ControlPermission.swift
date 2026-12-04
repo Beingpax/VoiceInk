@@ -55,38 +55,6 @@ enum ControlPermission {
         return String(localized: "Accessibility")
     }
 
-    /// Step-by-step help for adding VoiceInk on macOS 27.3 and later, where macOS shows no prompt.
-    struct SetupHelp {
-        let title: String
-        let steps: [String]
-        let note: String
-        /// Shown when VoiceInk was added with Choose Apps.
-        let chosenAppsFix: String?
-    }
-
-    static var setupHelp: SetupHelp? {
-        guard usesProtectionOverride else { return nil }
-        return SetupHelp(
-            title: String(localized: "How to allow VoiceInk"),
-            steps: [
-                String(localized: "Click Open Settings."),
-                String(localized: "Scroll down, click +, and select VoiceInk."),
-                String(localized: "Choose Override System Protections, not Choose Apps."),
-                String(
-                    localized:
-                        "Click each OK, then Allow System & App Protection Override, and confirm with your password."),
-            ],
-            note: String(
-                localized: "This is the same permission VoiceInk used before. macOS now shows it differently."),
-            chosenAppsFix: status == .chosenAppsOnly
-                ? String(
-                    localized:
-                        "Added with Choose Apps? Click ⓘ next to VoiceInk and turn on Control Your Entire Mac and All Apps."
-                )
-                : nil
-        )
-    }
-
     /// A short line under the permission row, or nil when nothing needs saying.
     static var statusNote: String? {
         status == .chosenAppsOnly ? String(localized: "VoiceInk needs full access to work properly.") : nil

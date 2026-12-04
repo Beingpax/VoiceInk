@@ -55,9 +55,13 @@ struct HistoryTranscriptDetail: View {
     private var enhancedText: String? { transcription.historyEnhancementDetailText }
     /// Transcription itself failed or was canceled (enhancement failures have their own step).
     private var transcriptionFailed: Bool { state == .failed || state == .canceled }
-    /// Processing changed the model's words, so the + can show the Processed step.
+    /// Processing changed the model's words, so there's a Processed step.
     private var hasProcessing: Bool { !transcriptionFailed && transcription.rawText != nil }
-    private var shownRawText: String? { showsProcessing ? transcription.rawText : nil }
+    /// What the transcription model itself produced, before processing.
+    private var modelText: String { transcription.rawText ?? transcription.text }
+    /// Processed can fold away only when Enhanced follows; otherwise it holds the final text.
+    private var canCollapseProcessing: Bool { enhancedText != nil }
+    private var showsProcessedStep: Bool { hasProcessing && (showsProcessing || !canCollapseProcessing) }
 
     private var animation: Animation? {
         reduceMotion ? nil : .easeOut(duration: 0.16)
@@ -73,7 +77,7 @@ struct HistoryTranscriptDetail: View {
                 VStack(alignment: .leading, spacing: 0) {
                     recordedStep
                     transcribedStep
-                    if hasProcessing && !showsProcessing {
+                    if hasProcessing && !showsProcessedStep {
                         JournalCollapsedStep(
                             tint: AppTheme.Data.purple,
                             title: "Processed",
@@ -215,7 +219,7 @@ struct HistoryTranscriptDetail: View {
                     transcribeChip(title: "Try again")
                 }
             }
-        } else if shownRawText == nil && isFinal {
+        } else if !hasProcessing && isFinal {
             JournalStep(
                 tint: AppTheme.Data.transcript,
                 title: "Transcribed",
@@ -234,8 +238,8 @@ struct HistoryTranscriptDetail: View {
                 }
             }
         } else {
-            // The model's own words if processing changed them, else the pre-enhancement transcript.
-            let heard = shownRawText ?? transcription.text
+            // Always the model's own words, so the step matches its model and timing.
+            let heard = modelText
             JournalStep(
                 tint: AppTheme.Data.transcript,
                 title: "Transcribed",
@@ -258,9 +262,9 @@ struct HistoryTranscriptDetail: View {
                             CopyFeedback.flash($didCopyOriginal)
                         }
                         .help(
-                            shownRawText == nil
-                                ? "Copy what you said, before enhancement"
-                                : "Copy what you said, before processing"
+                            hasProcessing
+                                ? "Copy what you said, before processing"
+                                : "Copy what you said, before enhancement"
                         )
                         .transition(.opacity)
                     }
@@ -271,7 +275,7 @@ struct HistoryTranscriptDetail: View {
 
     @ViewBuilder
     private var processedStep: some View {
-        if !transcriptionFailed, let rawText = shownRawText {
+        if !transcriptionFailed, showsProcessedStep, let rawText = transcription.rawText {
             let isFinal = !transcription.hasEnhancedHistoryText
             JournalStep(
                 tint: AppTheme.Data.purple,
@@ -279,7 +283,8 @@ struct HistoryTranscriptDetail: View {
                 detail: "",
                 isLast: enhancedText == nil,
                 isFinal: isFinal,
-                titleAction: JournalTitleAction(help: "Hide processing", perform: toggleProcessing)
+                titleAction: canCollapseProcessing
+                    ? JournalTitleAction(help: "Hide processing", perform: toggleProcessing) : nil
             ) {
                 JournalLink(
                     showsProcessedChanges ? "Hide changes" : "Show changes",
@@ -373,7 +378,8 @@ struct HistoryTranscriptDetail: View {
 
     private func enhancedChanges() -> [HistoryDiffLine]? {
         guard let enhancedText else { return nil }
-        return HistoryTextDiff.lines(from: shownRawText ?? transcription.text, to: enhancedText)
+        // Compare with the step right above Enhanced.
+        return HistoryTextDiff.lines(from: showsProcessedStep ? transcription.text : modelText, to: enhancedText)
     }
 
     private func earlierText(_ text: Text, expanded: Bool) -> some View {

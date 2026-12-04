@@ -8,7 +8,6 @@ struct PermissionStepRow: View {
     let isLocked: Bool
     let showsRestartHint: Bool
     var guidance: String? = nil
-    var help: ControlPermission.SetupHelp? = nil
     let actionTitle: String
     let onSelect: () -> Void
     let onAction: () -> Void
@@ -20,19 +19,13 @@ struct PermissionStepRow: View {
                 stepNumberView
 
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(LocalizedStringKey(descriptor.title))
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(AppTheme.Text.primary)
-
-                        if let help {
-                            PermissionHelpButton(help: help)
-                        }
-                    }
+                    Text(LocalizedStringKey(descriptor.title))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(AppTheme.Text.primary)
 
                     Text(LocalizedStringKey(descriptor.subtitle))
-                        .font(.system(size: 12))
-                        .foregroundColor(AppTheme.Text.muted)
+                        .font(.system(size: 12.5))
+                        .foregroundColor(AppTheme.Text.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
@@ -58,63 +51,61 @@ struct PermissionStepRow: View {
                     .padding(.leading, 44)
             }
         }
-        .padding(14)
-        .background(
-            AppMaterialCardBackground(
-                isSelected: isActive && !isLocked,
-                cornerRadius: AppTheme.Radius.medium
-            )
-        )
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+        .background(isActive && !isLocked ? AppTheme.Surface.subtle : Color.clear)
         .opacity(isLocked ? 0.55 : 1)
-        .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
+        .contentShape(Rectangle())
+        .animation(.easeInOut(duration: 0.2), value: isActive)
         .onTapGesture {
             guard !isLocked else { return }
             onSelect()
         }
     }
 
+    @ViewBuilder
     private var stepNumberView: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
-                .fill(status.isGranted ? AppTheme.Surface.card : AppTheme.Surface.controlActive)
-
-            if status.isGranted {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(AppTheme.Text.primary)
-            } else {
-                Text("\(stepNumber)")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(isActive && !isLocked ? AppTheme.Text.primary : AppTheme.Text.muted)
-            }
+        if status.isGranted {
+            OnboardingDoneMark(size: 30)
+        } else {
+            Text("\(stepNumber)")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(isActive && !isLocked ? AppTheme.Text.primary : AppTheme.Text.muted)
+                .frame(width: 30, height: 30)
+                .background(Circle().fill(AppTheme.Surface.controlActive))
+                .overlay(
+                    Circle()
+                        .strokeBorder(AppTheme.Text.primary.opacity(0.7), lineWidth: 1.5)
+                        .opacity(isActive && !isLocked ? 1 : 0)
+                )
         }
-        .frame(width: 30, height: 30)
     }
 
     private var actionButton: some View {
         Button(action: onAction) {
             Text(LocalizedStringKey(actionTitle))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(AppTheme.Text.onAccent)
-                .frame(minWidth: 94)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
-                        .fill(AppTheme.Accent.primary)
-                )
         }
-        .buttonStyle(.plain)
+        .glassPrimaryButton(.regular)
     }
 
+    @ViewBuilder
     private var statusBadge: some View {
-        Text(isLocked ? LocalizedStringKey("Locked") : LocalizedStringKey(status.label))
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundColor(isLocked ? AppTheme.Text.muted : statusTone)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(isLocked ? AppTheme.Surface.subtle : statusTone.opacity(0.12))
-            .clipShape(Capsule())
+        if isLocked {
+            Label("Locked", systemImage: "lock.fill")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(AppTheme.Text.muted)
+        } else if status.isGranted {
+            Text(LocalizedStringKey(status.label))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(AppTheme.Text.secondary)
+        } else {
+            Text(LocalizedStringKey(status.label))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(statusTone)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(statusTone.opacity(0.12)))
+        }
     }
 
     private var statusTone: Color {
@@ -136,69 +127,7 @@ struct PermissionStepRow: View {
             Button("Quit") {
                 onQuit()
             }
-            .font(.system(size: 12, weight: .semibold))
-            .buttonStyle(.plain)
-            .foregroundColor(AppTheme.Text.primary)
+            .glassSecondaryButton(.small)
         }
-    }
-}
-
-/// An info button that shows how to grant a permission in System Settings.
-private struct PermissionHelpButton: View {
-    let help: ControlPermission.SetupHelp
-    @State private var isShowingHelp = false
-
-    var body: some View {
-        Button {
-            isShowingHelp.toggle()
-        } label: {
-            Image(systemName: "info.circle")
-                .font(.system(size: 13))
-                .foregroundColor(AppTheme.Text.muted)
-        }
-        .buttonStyle(.plain)
-        .help(help.title)
-        .accessibilityLabel(help.title)
-        .popover(isPresented: $isShowingHelp, arrowEdge: .bottom) {
-            PermissionHelpContent(help: help)
-        }
-    }
-}
-
-private struct PermissionHelpContent: View {
-    let help: ControlPermission.SetupHelp
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(help.title)
-                .font(.system(size: 13, weight: .semibold))
-
-            ForEach(Array(help.steps.enumerated()), id: \.offset) { index, step in
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(verbatim: "\(index + 1).")
-                        .font(.system(size: 12, weight: .semibold))
-                        .monospacedDigit()
-                    Text(step)
-                        .font(.system(size: 12))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            if let fix = help.chosenAppsFix {
-                Text(fix)
-                    .font(.system(size: 12))
-                    .foregroundColor(AppTheme.Status.error)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Divider()
-
-            Text(help.note)
-                .font(.system(size: 11))
-                .foregroundColor(AppTheme.Text.muted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(16)
-        .frame(width: 320, alignment: .leading)
     }
 }

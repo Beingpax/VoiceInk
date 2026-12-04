@@ -613,7 +613,7 @@ struct ProPillButtonStyle: ButtonStyle {
     }
 }
 
-private struct ProBenefitRow: View {
+struct ProBenefitRow: View {
     let title: LocalizedStringKey
 
     init(_ title: LocalizedStringKey) {

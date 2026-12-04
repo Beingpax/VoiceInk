@@ -17,7 +17,7 @@ struct TranscriptionModelDownloadCard: View {
                 progressPanel(status)
             }
         }
-        .padding(18)
+        .padding(20)
         .background(AppGroupedCardBackground())
     }
 
@@ -27,9 +27,17 @@ struct TranscriptionModelDownloadCard: View {
                 modelLogo
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(model.displayName)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(AppTheme.Text.primary)
+                    HStack(spacing: 6) {
+                        Text(model.displayName)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundColor(AppTheme.Text.primary)
+
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(AppTheme.Dashboard.blue)
+                            .help("Recommended")
+                            .accessibilityLabel(Text("Recommended"))
+                    }
 
                     Text("Fast multilingual transcription that runs locally on Mac.")
                         .font(.system(size: 12))
@@ -116,37 +124,24 @@ struct TranscriptionModelDownloadCard: View {
 
             ProgressView(value: status.fractionCompleted)
                 .progressViewStyle(.linear)
-                .tint(AppTheme.Accent.primary)
+                .tint(AppTheme.Dashboard.blue)
         }
     }
 
     private var downloadButton: some View {
         Button(action: isDownloading ? onCancel : onDownload) {
-            HStack(spacing: 6) {
-                Text(downloadButtonTitle)
-                Image(systemName: isDownloading ? "xmark.circle" : "arrow.down.circle")
-            }
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundColor(
-                isDownloading ? AppTheme.Text.onAccent : AppTheme.Text.onAccent
-            )
-            .padding(.horizontal, 14)
-            .padding(.vertical, 8)
-            .background(
-                Capsule()
-                    .fill(isDownloading ? AppTheme.Status.error : AppTheme.Accent.primary)
-            )
+            Label(downloadButtonTitle, systemImage: isDownloading ? "xmark" : "arrow.down")
         }
-        .buttonStyle(.plain)
+        .glassButton(prominent: !isDownloading, .regular)
     }
 
     private var statusBadge: some View {
-        Text("Downloaded")
-            .font(.system(size: 11, weight: .semibold))
-            .foregroundColor(AppTheme.Text.secondary)
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(Capsule().fill(AppTheme.Surface.controlActive))
+        HStack(spacing: 6) {
+            OnboardingDoneMark(size: 20)
+            Text("Downloaded")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(AppTheme.Text.primary)
+        }
     }
 
     private var downloadButtonTitle: LocalizedStringKey {

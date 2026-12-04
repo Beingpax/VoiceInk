@@ -231,258 +231,6 @@
         }
       }
     },
-    "%@ is not downloaded." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ wurde nicht heruntergeladen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ n’est pas téléchargé."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@がダウンロードされていません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未下载 %@。"
-          }
-        }
-      }
-    },
-    "%@ requires an Apple silicon Mac with at least %lld GB of memory." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ erfordert einen Mac mit Apple-Chip und mindestens %lld GB Arbeitsspeicher."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ nécessite un Mac Apple Silicon avec au moins %lld Go de mémoire."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@を使うには、メモリ%lldGB以上のAppleシリコン搭載Macが必要です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 需要配备 Apple 芯片且内存至少为 %lld GB 的 Mac。"
-          }
-        }
-      }
-    },
-    "Available on Apple silicon Macs with at least %lld GB of memory." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verfügbar auf Macs mit Apple-Chip und mindestens %lld GB Arbeitsspeicher."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disponible sur les Mac Apple Silicon avec au moins %lld Go de mémoire."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appleシリコン搭載でメモリ%lldGB以上のMacで使用できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "适用于配备 Apple 芯片且内存至少为 %lld GB 的 Mac。"
-          }
-        }
-      }
-    },
-    "Removes fillers and false starts, applies your spoken corrections, and formats lists, emails, and numbers. Everything stays on your Mac." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entfernt Füllwörter und Satzabbrüche, übernimmt deine gesprochenen Korrekturen und formatiert Listen, E-Mails und Zahlen. Alles bleibt auf deinem Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprime les mots de remplissage et les faux départs, applique vos corrections dictées et met en forme listes, e-mails et nombres. Tout reste sur votre Mac."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "言いよどみや言い直しを取り除き、話しながらの訂正を反映して、リスト・メール・数字を整えます。処理はすべてこのMac内で行われます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除口头禅和说错重来的部分，应用你口述的更正，并整理列表、邮件和数字。所有处理都留在你的 Mac 上。"
-          }
-        }
-      }
-    },
-    "Requires at least %lld GB of memory." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erfordert mindestens %lld GB Arbeitsspeicher."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nécessite au moins %lld Go de mémoire."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld GB 以上のメモリが必要です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要至少 %lld GB 内存。"
-          }
-        }
-      }
-    },
-    "The original Refine model. It cleans up English dictation, but it's larger and slower than Refine Mini." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das ursprüngliche Refine-Modell. Es bereinigt englische Diktate, ist aber größer und langsamer als Refine Mini."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le modèle Refine d’origine. Il nettoie les dictées en anglais, mais il est plus lourd et plus lent que Refine Mini."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最初のRefineモデルです。英語の音声入力を整えますが、Refine Miniより大きく、動作も遅くなります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最初的 Refine 模型。它可以整理英文口述，但比 Refine Mini 更大、更慢。"
-          }
-        }
-      }
-    },
-    "Use VoiceInk Refine Mini instead. It's twice as fast and uses half the memory." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nutze stattdessen VoiceInk Refine Mini. Es ist doppelt so schnell und braucht nur halb so viel Arbeitsspeicher."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utilisez plutôt VoiceInk Refine Mini. Il est deux fois plus rapide et utilise moitié moins de mémoire."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "代わりにVoiceInk Refine Miniを使ってください。2倍高速で、メモリ使用量は半分です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请改用 VoiceInk Refine Mini。它速度快一倍，内存占用只有一半。"
-          }
-        }
-      }
-    },
-    "VoiceInk · The first Refine model, replaced by Mini" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk · Das erste Refine-Modell, ersetzt durch Mini"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk · Le premier modèle Refine, remplacé par Mini"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk · 最初のRefineモデル。Miniに置き換えられました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk · 第一代 Refine 模型，已由 Mini 取代"
-          }
-        }
-      }
-    },
-    "VoiceInk · Turns raw dictation into clean text" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk · Macht aus Diktaten sauberen Text"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk · Transforme vos dictées en texte propre"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk · 音声入力をすっきりした文章に整えます"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VoiceInk · 把口述内容整理成干净的文字"
-          }
-        }
-      }
-    },
     "· %lld done" : {
       "comment" : "A label that indicates the number of files that have been successfully transcribed.",
       "isCommentAutoGenerated" : true,
@@ -1010,6 +758,34 @@
         }
       }
     },
+    "%@ is not downloaded." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ wurde nicht heruntergeladen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est pas téléchargé."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@がダウンロードされていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未下载 %@。"
+          }
+        }
+      }
+    },
     "%@ less" : {
       "comment" : "Dashboard story highlight, such as '12% less'.",
       "localizations" : {
@@ -1186,6 +962,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 Mac 上占用 %@"
+          }
+        }
+      }
+    },
+    "%@ requires an Apple silicon Mac with at least %lld GB of memory." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ erfordert einen Mac mit Apple-Chip und mindestens %lld GB Arbeitsspeicher."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nécessite un Mac Apple Silicon avec au moins %lld Go de mémoire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を使うには、メモリ%lldGB以上のAppleシリコン搭載Macが必要です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 需要配备 Apple 芯片且内存至少为 %lld GB 的 Mac。"
           }
         }
       }
@@ -4491,6 +4295,34 @@
         }
       }
     },
+    "7 days free" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 Tage kostenlos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7 jours gratuits"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "7日間無料"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费 7 天"
+          }
+        }
+      }
+    },
     "10 minutes" : {
       "comment" : "A 10-minute option in a picker.",
       "isCommentAutoGenerated" : true,
@@ -5343,34 +5175,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "激活现有密钥、购买许可证，或开始 7 天免费试用。"
-          }
-        }
-      }
-    },
-    "Activating" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wird aktiviert"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activation"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有効化中"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在激活"
           }
         }
       }
@@ -8892,6 +8696,34 @@
         }
       }
     },
+    "Available on Apple silicon Macs with at least %lld GB of memory." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verfügbar auf Macs mit Apple-Chip und mindestens %lld GB Arbeitsspeicher."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible sur les Mac Apple Silicon avec au moins %lld Go de mémoire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appleシリコン搭載でメモリ%lldGB以上のMacで使用できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于配备 Apple 芯片且内存至少为 %lld GB 的 Mac。"
+          }
+        }
+      }
+    },
     "Available Transcription Models" : {
       "localizations" : {
         "de" : {
@@ -8981,6 +8813,7 @@
       }
     },
     "Back" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -11044,6 +10877,7 @@
       }
     },
     "Continue" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -20716,6 +20550,34 @@
         }
       }
     },
+    "Lets VoiceInk type into other apps and use its shortcut everywhere." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit kann VoiceInk in andere Apps tippen und seinen Kurzbefehl überall nutzen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet à VoiceInk de taper dans d’autres apps et d’utiliser son raccourci partout."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInkが他のアプリに入力し、どこでもショートカットを使えるようにします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让 VoiceInk 能在其他 App 中输入，并在任何地方使用快捷键。"
+          }
+        }
+      }
+    },
     "License" : {
       "localizations" : {
         "de" : {
@@ -20768,34 +20630,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "许可证激活成功！"
-          }
-        }
-      }
-    },
-    "License active on this Mac." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lizenz auf diesem Mac aktiv."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Licence active sur ce Mac."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "このMacでライセンスが有効です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "许可证已在这台 Mac 上激活。"
           }
         }
       }
@@ -20965,35 +20799,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终身使用权"
-          }
-        }
-      }
-    },
-    "Lifetime access." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lebenslanger Zugang."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accès à vie."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "買い切り（永久利用）。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "终身使用权。"
           }
         }
       }
@@ -27101,36 +26906,6 @@
         }
       }
     },
-    "Parakeet V3 is not available." : {
-      "comment" : "A message displayed when Parakeet V3 is not available.",
-      "isCommentAutoGenerated" : true,
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parakeet V3 ist nicht verfügbar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parakeet V3 n'est pas disponible."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parakeet V3 は利用できません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parakeet V3 不可用。"
-          }
-        }
-      }
-    },
     "Paste" : {
       "localizations" : {
         "de" : {
@@ -28450,35 +28225,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在汇总你的 VoiceInk 活动。"
-          }
-        }
-      }
-    },
-    "Purchase License" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lizenz kaufen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acheter une licence"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライセンスを購入"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "购买许可证"
           }
         }
       }
@@ -29954,6 +29700,34 @@
         }
       }
     },
+    "Removes fillers and false starts, applies your spoken corrections, and formats lists, emails, and numbers. Everything stays on your Mac." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernt Füllwörter und Satzabbrüche, übernimmt deine gesprochenen Korrekturen und formatiert Listen, E-Mails und Zahlen. Alles bleibt auf deinem Mac."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprime les mots de remplissage et les faux départs, applique vos corrections dictées et met en forme listes, e-mails et nombres. Tout reste sur votre Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "言いよどみや言い直しを取り除き、話しながらの訂正を反映して、リスト・メール・数字を整えます。処理はすべてこのMac内で行われます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除口头禅和说错重来的部分，应用你口述的更正，并整理列表、邮件和数字。所有处理都留在你的 Mac 上。"
+          }
+        }
+      }
+    },
     "Repair" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30495,6 +30269,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "VoiceInk 正常运行所必需。"
+          }
+        }
+      }
+    },
+    "Requires at least %lld GB of memory." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erfordert mindestens %lld GB Arbeitsspeicher."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nécessite au moins %lld Go de mémoire."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld GB 以上のメモリが必要です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要至少 %lld GB 内存。"
           }
         }
       }
@@ -36243,6 +36045,34 @@
         }
       }
     },
+    "The original Refine model. It cleans up English dictation, but it's larger and slower than Refine Mini." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ursprüngliche Refine-Modell. Es bereinigt englische Diktate, ist aber größer und langsamer als Refine Mini."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modèle Refine d’origine. Il nettoie les dictées en anglais, mais il est plus lourd et plus lent que Refine Mini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初のRefineモデルです。英語の音声入力を整えますが、Refine Miniより大きく、動作も遅くなります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初的 Refine 模型。它可以整理英文口述，但比 Refine Mini 更大、更慢。"
+          }
+        }
+      }
+    },
     "The provided API key is invalid." : {
       "localizations" : {
         "de" : {
@@ -39306,31 +39136,30 @@
         }
       }
     },
-    "Use VoiceInk now." : {
-      "extractionState" : "manual",
+    "Use VoiceInk Refine Mini instead. It's twice as fast and uses half the memory." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VoiceInk jetzt nutzen."
+            "value" : "Nutze stattdessen VoiceInk Refine Mini. Es ist doppelt so schnell und braucht nur halb so viel Arbeitsspeicher."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utilisez VoiceInk maintenant."
+            "value" : "Utilisez plutôt VoiceInk Refine Mini. Il est deux fois plus rapide et utilise moitié moins de mémoire."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "さっそく VoiceInk を使ってみましょう。"
+            "value" : "代わりにVoiceInk Refine Miniを使ってください。2倍高速で、メモリ使用量は半分です。"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "立即使用 VoiceInk。"
+            "value" : "请改用 VoiceInk Refine Mini。它速度快一倍，内存占用只有一半。"
           }
         }
       }
@@ -40050,6 +39879,62 @@
         }
       }
     },
+    "VoiceInk · The first Refine model, replaced by Mini" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk · Das erste Refine-Modell, ersetzt durch Mini"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk · Le premier modèle Refine, remplacé par Mini"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk · 最初のRefineモデル。Miniに置き換えられました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk · 第一代 Refine 模型，已由 Mini 取代"
+          }
+        }
+      }
+    },
+    "VoiceInk · Turns raw dictation into clean text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk · Macht aus Diktaten sauberen Text"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk · Transforme vos dictées en texte propre"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk · 音声入力をすっきりした文章に整えます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk · 把口述内容整理成干净的文字"
+          }
+        }
+      }
+    },
     "VoiceInk automatically switches to this mode based on the app or website you're using, or when you say a trigger word during recording." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -40394,6 +40279,7 @@
       }
     },
     "VoiceInk is context-aware." : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -40450,6 +40336,7 @@
       }
     },
     "VoiceInk is private by default" : {
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -42495,6 +42382,538 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zoom 为 Zoom Scribe 转写内容提供的内置润色，由 Zoom AI Services 提供。附加功能：Zoom 可能收取额外费用，详情请见 zoom.ai。仅支持英语。"
+          }
+        }
+      }
+    },
+    "How to allow Microphone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So erlaubst du den Mikrofonzugriff"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment autoriser le micro"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクを許可する方法"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如何允许麦克风"
+          }
+        }
+      }
+    },
+    "Turn on VoiceInk in the Microphone list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere VoiceInk in der Liste „Mikrofon“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez VoiceInk dans la liste Micro."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「マイク」のリストでVoiceInkをオンにします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“麦克风”列表中打开 VoiceInk。"
+          }
+        }
+      }
+    },
+    "Come back to VoiceInk." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kehre zu VoiceInk zurück."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenez dans VoiceInk."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInkに戻ります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回到 VoiceInk。"
+          }
+        }
+      }
+    },
+    "macOS asks only once, so after Don't Allow it has to be turned on in Settings." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS fragt nur einmal. Nach „Nicht erlauben“ musst du es in den Einstellungen aktivieren."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ne demande qu'une fois : après « Refuser », il faut l'activer dans les Réglages."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSが確認するのは一度だけです。「許可しない」を選んだ場合は設定でオンにしてください。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 只询问一次。选了“不允许”后，需要在设置中打开。"
+          }
+        }
+      }
+    },
+    "How to allow %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So erlaubst du %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment autoriser %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@を許可する方法"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如何允许%@"
+          }
+        }
+      }
+    },
+    "Click Allow, then Open System Settings when macOS asks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Erlauben“ und dann auf „Systemeinstellungen öffnen“, wenn macOS fragt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez sur Permettre, puis sur « Ouvrir Réglages Système » quand macOS le demande."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「許可」をクリックし、macOSに聞かれたら「システム設定を開く」をクリックします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按“允许”，macOS 询问时点按“打开系统设置”。"
+          }
+        }
+      }
+    },
+    "Turn on VoiceInk in the %@ list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere VoiceInk in der Liste „%@“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez VoiceInk dans la liste %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」のリストでVoiceInkをオンにします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“%@”列表中打开 VoiceInk。"
+          }
+        }
+      }
+    },
+    "If VoiceInk isn't in the list, click + and pick it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlt VoiceInk in der Liste, klicke auf + und wähle es aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si VoiceInk n'est pas dans la liste, cliquez sur + et choisissez-le."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストにVoiceInkがない場合は、＋をクリックして選択します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果列表中没有 VoiceInk，请点按 + 并选择它。"
+          }
+        }
+      }
+    },
+    "Confirm with your password or Touch ID if asked." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestätige mit deinem Passwort oder Touch ID, falls gefragt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confirmez avec votre mot de passe ou Touch ID si demandé."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "求められたらパスワードまたはTouch IDで確認します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如有提示，请用密码或触控 ID 确认。"
+          }
+        }
+      }
+    },
+    "How to allow Screen Recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "So erlaubst du die Bildschirmaufnahme"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment autoriser l'enregistrement d'écran"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面収録を許可する方法"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如何允许屏幕录制"
+          }
+        }
+      }
+    },
+    "Turn on VoiceInk in the Screen & System Audio Recording list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktiviere VoiceInk in der Liste „Bildschirm- & Systemaudioaufnahme“."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez VoiceInk dans la liste « Enregistrement de l'écran et de l'audio du système »."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「画面収録とシステムオーディオ録音」のリストでVoiceInkをオンにします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“录屏与系统录音”列表中打开 VoiceInk。"
+          }
+        }
+      }
+    },
+    "Click Quit & Reopen when macOS asks." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Beenden & erneut öffnen“, wenn macOS fragt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez sur « Quitter et rouvrir » quand macOS le demande."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSに聞かれたら「終了して再度開く」をクリックします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 询问时，点按“退出并重新打开”。"
+          }
+        }
+      }
+    },
+    "Screen Recording is optional. You can skip it and turn it on later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Bildschirmaufnahme ist optional. Du kannst sie überspringen und später aktivieren."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'enregistrement d'écran est facultatif. Vous pouvez l'ignorer et l'activer plus tard."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面収録は任意です。スキップして後からオンにできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "屏幕录制是可选的。你可以先跳过，之后再打开。"
+          }
+        }
+      }
+    },
+    "Click Allow. System Settings opens." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf „Erlauben“. Die Systemeinstellungen öffnen sich."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez sur Permettre. Réglages Système s'ouvre."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「許可」をクリックします。システム設定が開きます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点按“允许”，系统设置会打开。"
+          }
+        }
+      }
+    },
+    "If VoiceInk isn't in the list, click + at the bottom and pick it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlt VoiceInk in der Liste, klicke unten auf + und wähle es aus."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si VoiceInk n'est pas dans la liste, cliquez sur + en bas et choisissez-le."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リストにVoiceInkがない場合は、下部の＋をクリックして選択します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果列表中没有 VoiceInk，请点按底部的 + 并选择它。"
+          }
+        }
+      }
+    },
+    "Make sure VoiceInk is turned on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Achte darauf, dass VoiceInk aktiviert ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez que VoiceInk est activé."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInkがオンになっていることを確認します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确保 VoiceInk 已打开。"
+          }
+        }
+      }
+    },
+    "Quit VoiceInk and open it again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beende VoiceInk und öffne es erneut."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quittez VoiceInk puis rouvrez-le."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInkを終了して、もう一度開きます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出 VoiceInk，然后重新打开。"
+          }
+        }
+      }
+    },
+    "macOS 27.3 doesn't ask for this permission, so VoiceInk is added by hand." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 27.3 fragt nicht nach dieser Berechtigung, daher fügst du VoiceInk selbst hinzu."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 27.3 ne demande pas cette autorisation : VoiceInk s'ajoute donc à la main."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 27.3ではこの許可を求められないため、VoiceInkを手動で追加します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 27.3 不会请求此权限，因此需要手动添加 VoiceInk。"
+          }
+        }
+      }
+    },
+    "Parakeet Ultra is not available." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parakeet Ultra ist nicht verfügbar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parakeet Ultra n'est pas disponible."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parakeet Ultra は利用できません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parakeet Ultra 不可用。"
           }
         }
       }

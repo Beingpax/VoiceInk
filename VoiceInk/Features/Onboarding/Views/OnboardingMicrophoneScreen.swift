@@ -43,17 +43,30 @@ struct OnboardingMicrophoneScreen: View {
             } else {
                 listHeader
 
-                ScrollView {
-                    LazyVStack(spacing: 10) {
-                        ForEach(devices, id: \.uid) { device in
-                            microphoneRow(for: device)
-                        }
+                // Shows every microphone when there's room, and scrolls only when there isn't.
+                ViewThatFits(in: .vertical) {
+                    deviceRows
+
+                    ScrollView {
+                        deviceRows
                     }
+                    .scrollIndicators(.automatic)
                 }
-                .frame(maxHeight: 280)
-                .scrollIndicators(.automatic)
             }
         }
+    }
+
+    private var deviceRows: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(devices.enumerated()), id: \.element.uid) { index, device in
+                if index > 0 {
+                    Divider()
+                        .padding(.leading, 60)
+                }
+                microphoneRow(for: device)
+            }
+        }
+        .appGroupedCard()
     }
 
     private var listHeader: some View {
@@ -66,7 +79,7 @@ struct OnboardingMicrophoneScreen: View {
 
             refreshButton
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, 6)
     }
 
     private func microphoneRow(for device: MicrophoneDevice) -> some View {
@@ -76,33 +89,33 @@ struct OnboardingMicrophoneScreen: View {
             selectedDeviceUID = device.uid
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: isSelected ? "checkmark" : "mic")
+                Image(systemName: "mic.fill")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(isSelected ? AppTheme.Text.primary : AppTheme.Text.muted)
+                    .foregroundColor(isSelected ? AppTheme.Text.primary : AppTheme.Text.secondary)
                     .frame(width: 30, height: 30)
-                    .background(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
-                            .fill(isSelected ? AppTheme.Surface.card : AppTheme.Surface.controlActive)
-                    )
+                    .background(Circle().fill(AppTheme.Surface.controlActive))
 
                 Text(device.name)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.system(size: 14, weight: isSelected ? .semibold : .medium))
                     .foregroundColor(AppTheme.Text.primary)
                     .lineLimit(1)
 
                 Spacer(minLength: 12)
+
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(AppTheme.Text.primary)
+                        .transition(.scale.combined(with: .opacity))
+                }
             }
-            .padding(14)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                AppMaterialCardBackground(
-                    isSelected: isSelected,
-                    cornerRadius: AppTheme.Radius.medium
-                )
-            )
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.15), value: isSelected)
     }
 
     private var emptyState: some View {

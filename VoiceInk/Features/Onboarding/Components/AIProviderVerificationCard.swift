@@ -157,16 +157,8 @@ struct AIProviderVerificationCard: View {
 
                     Text(isVerifying ? LocalizedStringKey("Testing...") : LocalizedStringKey("Test connection"))
                 }
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(canVerify ? AppTheme.Text.onAccent : AppTheme.Text.disabled)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(
-                    Capsule()
-                        .fill(canVerify ? AppTheme.Accent.primary : AppTheme.Surface.controlActive)
-                )
             }
-            .buttonStyle(.plain)
+            .glassPrimaryButton(.regular)
             .disabled(!canVerify)
         }
         .padding(.top, 2)

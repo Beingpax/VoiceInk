@@ -66,11 +66,12 @@ struct OnboardingExperienceCard: View {
         .frame(maxWidth: .infinity)
         .frame(height: panelHeight)
         .background(AppTheme.Surface.window.opacity(0.86))
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.xlarge, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
-                .stroke(fieldBorderColor, lineWidth: 1)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.xlarge, style: .continuous)
+                .strokeBorder(fieldBorderColor, lineWidth: isFieldFocused ? 1.5 : 1)
         )
+        .shadow(color: AppTheme.Shadow.subtle, radius: 8, y: 4)
         .opacity(hasShortcut ? 1 : 0.5)
         .animation(.easeInOut(duration: 0.18), value: hasShortcut)
     }
@@ -129,9 +130,12 @@ struct OnboardingExperienceCard: View {
 
     private var transformArrow: some View {
         Image(systemName: "arrow.right")
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundColor(AppTheme.Text.muted)
-            .frame(width: 46)
+            .font(.system(size: 13, weight: .bold))
+            .foregroundColor(.white)
+            .frame(width: 28, height: 28)
+            .background(Circle().fill(AppTheme.Dashboard.blue))
+            .frame(width: 52)
+            .accessibilityHidden(true)
     }
 
     private var respondStage: some View {
@@ -161,11 +165,10 @@ struct OnboardingExperienceCard: View {
             content()
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(16)
+        .padding(18)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .frame(height: height ?? panelHeight)
-        .background(AppTheme.Surface.control.opacity(0.45))
-        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
+        .background(AppGroupedCardBackground())
     }
 
     @ViewBuilder
@@ -190,7 +193,7 @@ struct OnboardingExperienceCard: View {
     }
 
     private var fieldBorderColor: Color {
-        isFieldFocused ? AppTheme.Accent.border : AppTheme.Border.subtle
+        isFieldFocused ? AppTheme.Dashboard.blue : AppTheme.GroupedCard.border
     }
 }
 

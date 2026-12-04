@@ -47,21 +47,9 @@ private struct OnboardingTrustContent: View {
 private struct TrustHeader: View {
     var body: some View {
         VStack(spacing: 16) {
-            Image(systemName: "lock.shield")
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundColor(AppTheme.Text.primary)
-                .frame(width: 56, height: 56)
-                .background(
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
-                        .fill(AppTheme.Surface.controlActive)
-                )
+            OnboardingSymbolTile(systemImage: "lock.shield")
 
-            Text("VoiceInk is private by default")
-                .font(.system(size: 32, weight: .bold))
-                .foregroundColor(AppTheme.Text.primary)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            OnboardingTitleText("VoiceInk is private by default")
         }
     }
 }

@@ -31,22 +31,10 @@ private struct OnboardingContextAwarenessContent: View {
     var body: some View {
         ZStack {
             VStack(spacing: 18) {
-                Image(systemName: "sparkles.square.fill.on.square")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundColor(AppTheme.Text.primary)
-                    .frame(width: 56, height: 56)
-                    .background(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
-                            .fill(AppTheme.Surface.controlActive)
-                    )
+                OnboardingSymbolTile(systemImage: "sparkles.square.fill.on.square")
 
                 VStack(spacing: 10) {
-                    Text("VoiceInk is context-aware.")
-                        .font(.system(size: 32, weight: .bold))
-                        .foregroundColor(AppTheme.Text.primary)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    OnboardingTitleText("VoiceInk is context-aware.")
 
                     Text(
                         "VoiceInk automatically understands what you are working with and selects your preferred setup. You can always configure this by editing or creating new modes."
@@ -54,6 +42,7 @@ private struct OnboardingContextAwarenessContent: View {
                     .font(.system(size: 15))
                     .foregroundColor(AppTheme.Text.secondary)
                     .multilineTextAlignment(.center)
+                    .lineSpacing(2)
                     .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 620)

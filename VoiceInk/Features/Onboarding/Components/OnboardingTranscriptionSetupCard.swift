@@ -82,7 +82,7 @@ struct OnboardingTranscriptionSetupCard: View {
             setupChoice(.cloud, systemImage: "cloud.fill")
         }
         .padding(4)
-        .background(AppMaterialCardBackground(cornerRadius: AppTheme.Radius.large))
+        .background(Capsule(style: .continuous).fill(AppTheme.Surface.controlActive.opacity(0.7)))
     }
 
     private func setupChoice(_ kind: OnboardingTranscriptionSetupKind, systemImage: String) -> some View {
@@ -100,14 +100,16 @@ struct OnboardingTranscriptionSetupCard: View {
             }
             .foregroundColor(isSelected ? AppTheme.Text.primary : AppTheme.Text.secondary)
             .frame(maxWidth: .infinity)
-            .frame(height: 36)
+            .frame(height: 34)
             .background(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
-                    .fill(isSelected ? AppTheme.Surface.controlActive : Color.clear)
+                Capsule(style: .continuous)
+                    .fill(isSelected ? AppTheme.GroupedCard.fill : Color.clear)
+                    .shadow(color: isSelected ? AppTheme.Shadow.soft : .clear, radius: 3, y: 1)
             )
-            .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
+            .contentShape(Capsule(style: .continuous))
         }
         .buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.18), value: isSelected)
     }
 
     @ViewBuilder
@@ -136,7 +138,7 @@ struct OnboardingTranscriptionSetupCard: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(AppTheme.Status.error)
 
-            Text("Parakeet V3 is not available.")
+            Text("Parakeet Ultra is not available.")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(AppTheme.Text.secondary)
 
@@ -194,6 +196,15 @@ struct OnboardingTranscriptionSetupCard: View {
                     Text(selectedProvider.providerKey)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(AppTheme.Text.primary)
+
+                    // The model onboarding sets up: the provider's first real-time model.
+                    if let model = selectedProvider.models.first(where: \.supportsStreaming)
+                        ?? selectedProvider.models.first
+                    {
+                        Text(verbatim: model.displayName)
+                            .font(.system(size: 11.5))
+                            .foregroundColor(AppTheme.Text.secondary)
+                    }
                 }
             }
 
@@ -283,16 +294,8 @@ struct OnboardingTranscriptionSetupCard: View {
 
                     Text(isVerifying ? LocalizedStringKey("Testing...") : LocalizedStringKey("Test connection"))
                 }
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(canVerify ? AppTheme.Text.onAccent : AppTheme.Text.disabled)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(
-                    Capsule()
-                        .fill(canVerify ? AppTheme.Accent.primary : AppTheme.Surface.controlActive)
-                )
             }
-            .buttonStyle(.plain)
+            .glassPrimaryButton(.regular)
             .disabled(!canVerify)
         }
         .padding(.top, 2)
