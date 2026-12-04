@@ -6,7 +6,7 @@ import XCTest
 /// `oklabs.scribeModel` is the one switch between Scribe V3 (default) and V2 for the managed mode;
 /// `oklabs.scribeRealtimeModel` forces the live model. Runs in the test process's own defaults domain.
 final class ScribeModelSettingsTests: XCTestCase {
-    private let keys = ["oklabs.scribeModel", "oklabs.scribeRealtimeModel"]
+    private let keys = ["oklabs.scribeModel", "oklabs.scribeRealtimeModel", "oklabs.scribeNoVerbatim"]
     private var saved: [String: Any] = [:]
 
     override func setUp() {
@@ -41,5 +41,14 @@ final class ScribeModelSettingsTests: XCTestCase {
         XCTAssertNil(OKLabsSettings.scribeRealtimeModel)
         defaults.set("scribe_v2_realtime", forKey: "oklabs.scribeRealtimeModel")
         XCTAssertEqual(OKLabsSettings.scribeRealtimeModel, "scribe_v2_realtime")
+    }
+
+    func testLiveDictationIsVerbatimByDefault() {
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: "oklabs.scribeNoVerbatim")
+        OKLabsSettings.registerDefaults(defaults)
+        XCTAssertFalse(OKLabsSettings.scribeNoVerbatim)
+        defaults.set(true, forKey: "oklabs.scribeNoVerbatim")
+        XCTAssertTrue(OKLabsSettings.scribeNoVerbatim)
     }
 }

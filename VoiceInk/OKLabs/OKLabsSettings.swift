@@ -12,6 +12,9 @@ enum OKLabsSettings {
         /// Realtime model id for the fork engine, e.g. `scribe_v2_realtime`. Empty (default):
         /// derived from the mode's Scribe model (v3 -> `scribe_v3_live`, v2 -> `scribe_v2_realtime`).
         static let scribeRealtimeModel = "oklabs.scribeRealtimeModel"
+        /// Send `no_verbatim=true` to live dictation: Scribe drops filler words, false starts and
+        /// disfluencies, and with them spoken profanity used as fillers. Default off (verbatim).
+        static let scribeNoVerbatim = "oklabs.scribeNoVerbatim"
         /// Override for the realtime endpoint (tests, regional endpoints).
         static let scribeEndpoint = "oklabs.scribeEndpoint"
         /// Keyterms file: one term per line (`#` comments) or a JSON array. Goes first, in file order.
@@ -35,6 +38,7 @@ enum OKLabsSettings {
     static func registerDefaults(_ defaults: UserDefaults = .standard) {
         defaults.register(defaults: [
             Key.scribeEngine: "oklabs",
+            Key.scribeNoVerbatim: false,
             Key.stripBracketedText: false,
             Key.applyWordReplacements: false,
             Key.automaticVocabularyCorrection: false,
@@ -66,6 +70,11 @@ enum OKLabsSettings {
             return nil
         }
         return raw
+    }
+
+    /// Default false: the live transcript keeps every spoken word, profanity included.
+    static var scribeNoVerbatim: Bool {
+        UserDefaults.standard.bool(forKey: Key.scribeNoVerbatim)
     }
 
     static var scribeEndpoint: URL? {
