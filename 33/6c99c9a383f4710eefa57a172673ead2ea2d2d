@@ -1,0 +1,44 @@
+VoiceInk/Features/Dashboard/State/DashboardStatsModels.swift
+  s_d0784405be83e3::t_4a77aba77eaf2a 432-433,467,470,477-478,489,496-501,504-510
+  s_d0784405be83e3::t_542c9cab6ea80a 502-503,511-512
+VoiceInk/Infrastructure/Persistence/Migrations/SessionMetricMigrationService.swift
+  s_d0784405be83e3::t_4a77aba77eaf2a 65,135-136
+VoiceInk/Infrastructure/Persistence/Models/Transcription.swift
+  s_d0784405be83e3::t_ceb1c3866d2931 14-15,39
+  s_d0784405be83e3::t_123ace2ca1d802 13,38
+VoiceInk/Features/Recording/Workflows/TranscriptionPipeline.swift
+  s_d0784405be83e3::t_bc315ce09917b1 100,304-306
+VoiceInk/Infrastructure/Persistence/Cleanup/TranscriptionAutoCleanupService.swift
+  s_d0784405be83e3::t_bc315ce09917b1 82,103
+VoiceInk/Features/Dashboard/State/DashboardStatsRefresher.swift
+  s_d0784405be83e3::t_4a77aba77eaf2a 65,74-76,83,97-98
+VoiceInk/Infrastructure/Persistence/Statistics/DashboardStatsLoader.swift
+  s_d0784405be83e3::t_ea3c48d046f170 46-47,49-59,63-64,66,78,80-82,88,92-95
+  s_d0784405be83e3::t_a9942bb69e5c6b 345
+  s_d0784405be83e3::t_ceb1c3866d2931 65,67,79,87,89-91,536-539
+  s_d0784405be83e3::t_2aa136c9aaee81 318-320,326-341,352-354,359-382
+  s_d0784405be83e3::t_123ace2ca1d802 505,535
+VoiceInk/Features/History/Views/HistoryView.swift
+  s_d0784405be83e3::t_bc315ce09917b1 472,489
+VoiceInk/Features/Dashboard/Views/DashboardContent.swift
+  s_d0784405be83e3::t_787214ba03c4ad 95-97
+VoiceInk/Features/Recording/Workflows/VoiceInkEngine.swift
+  s_d0784405be83e3::t_bc315ce09917b1 601
+  s_d0784405be83e3::t_e35bef9cb5aae5 816
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "336c99c9a383f4710eefa57a172673ead2ea2d2d",
+  "prompts": {},
+  "sessions": {
+    "s_d0784405be83e3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c59f4add-b194-4847-a3fb-1d0988654b97",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
