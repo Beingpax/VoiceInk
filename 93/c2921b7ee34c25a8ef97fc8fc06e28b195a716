@@ -1,0 +1,97 @@
+VoiceInk/Features/Onboarding/Views/OnboardingTrustScreen.swift
+  s_d0784405be83e3::t_9a006c8d36511f 50,52
+VoiceInk/Features/Dictionary/Workflows/VocabularyPhonetics.swift
+  s_f65e92a531d2ec::t_35b5a0a5f6ad0b 5-9,29,88,90,99-104,108-111,114,122-123
+VoiceInk/Features/Onboarding/State/OnboardingPermissionHelp.swift
+  s_d0784405be83e3::t_d42e76097719ae 107
+  s_d0784405be83e3::t_90bc0c65204981 1,3-5,7-23,27-30,33-43,46-59,61-79,81-82,85-97,99-106,108-110
+VoiceInk/Features/Dictionary/Workflows/PhoneticVocabularyMatcher.swift
+  s_f65e92a531d2ec::t_35b5a0a5f6ad0b 35,39-45,56,58,60-62,67,76-79,82-83,85,96,105-124,138-150,177-179,184-185,197,209-211,273-275,297-298,313-315,318,331-333,336,340-343,350-351,368-416,505-507
+VoiceInk/Features/Dictionary/Workflows/RecordingVocabularyPreparation.swift
+  s_f65e92a531d2ec::t_35b5a0a5f6ad0b 12-15,26
+VoiceInk/Features/Onboarding/Views/OnboardingAPIScreen.swift
+  s_d0784405be83e3::t_59e074fdf242da 31,33,36-37,40-44
+VoiceInk/Features/Onboarding/Views/OnboardingPermissionsScreen.swift
+  s_d0784405be83e3::t_527c208811fbdf 36-55,85-119,121-131,133-154
+  s_d0784405be83e3::t_adc33ee455836c 56-62,84
+  s_d0784405be83e3::t_d9bd63b6b0f894 120,132
+VoiceInk/Features/Onboarding/Views/OnboardingLicenseScreen.swift
+  s_d0784405be83e3::t_aafcc197141d64 1,4,15-16,18,20-25,27-31,33-63,65,75-79,81-98,101-102,104-105,110-121,123-133,137-171
+  s_d0784405be83e3::t_62a7999efaf0e1 17
+  s_d0784405be83e3::t_64599ce3c17bbb 64,66-74,80
+VoiceInk/Features/Modes/Templates/StarterModeFactory.swift
+  s_d0784405be83e3::t_1bf54146bdf680 5
+VoiceInk/Features/Onboarding/Components/OnboardingSections.swift
+  s_d0784405be83e3::t_0ac2534443e533 173,184,198
+  s_d0784405be83e3::t_704269f1ffbb54 155-160,162,164-167
+  s_d0784405be83e3::t_3d5604907a8f79 15,74,78,82,154,161,163
+  s_d0784405be83e3::t_d3da5339662e33 85-87
+  s_d0784405be83e3::t_9b23ebe8aac54f 27-28,30-31,34-35,37,45-73,75-77,79-81,83-84,141,144,150-153,168-172,174-183,185-197,199-216,219,330
+VoiceInk/Features/Onboarding/State/OnboardingCoordinator.swift
+  s_d0784405be83e3::t_1bf54146bdf680 372
+VoiceInk/Features/Dictionary/Workflows/EnglishLexicon.swift
+  s_f65e92a531d2ec::t_26171b6638ee9a 1-33
+VoiceInk/Features/Onboarding/Components/OnboardingTranscriptionSetupCard.swift
+  s_d0784405be83e3::t_c230597e5d7644 199-207
+  s_d0784405be83e3::t_c35ef52e5b38e4 85,103,105-107,109,112
+  s_d0784405be83e3::t_1bf54146bdf680 141
+  s_d0784405be83e3::t_0ac2534443e533 298
+VoiceInk/Localizable.xcstrings
+  s_d0784405be83e3::t_25e1a8c1b76de6 42889-42916
+  s_d0784405be83e3::t_51cb13c4a18938 42388-42888,42917-42919
+  s_d0784405be83e3::t_8465cdc554e2bc 761,765-766,771-772,777-778,783,969,974,980,8699,8704,8710,8716,8722,20581,20586,20592,20598,20604,20609,20614,20620,20626,20632,29703,29708,29714,29720,29726-29730,30276,30281,30287,30293,30299-30303,36048,36053,36059,36065,36071-36075,39139,39144,39150,39156,39162,39882,39887,39893,39899,39905,39910,39915,39921,39927,39933
+  s_d0784405be83e3::t_b483d360996131 762-764,767-770,773-776,779-782,970-973,975-979,8700-8703,8705-8709,8711-8715,8717-8721,29704-29707,29709-29713,29715-29719,29721-29725,30277-30280,30282-30286,30288-30292,30294-30298,36049-36052,36054-36058,36060-36064,36066-36070,39883-39886,39888-39892,39894-39898,39900-39904,39906-39909,39911-39914,39916-39920,39922-39926,39928-39932
+  s_d0784405be83e3::t_f392702af10118 4298-4321,20553,20558,20564,20570,20576
+VoiceInk/Features/Onboarding/Components/PermissionStepRow.swift
+  s_d0784405be83e3::t_704269f1ffbb54 66,68-72,74,80,91,93-108
+  s_d0784405be83e3::t_0ac2534443e533 88,130
+  s_d0784405be83e3::t_dfff12d990daf1 22-24
+  s_d0784405be83e3::t_e3490541120167 27-28
+  s_d0784405be83e3::t_adc33ee455836c 54-56,58-59,73,75-79
+VoiceInk/Features/Onboarding/Components/OnboardingExperienceCard.swift
+  s_d0784405be83e3::t_eb43f3553c3a68 69,71-72,74,133-138,168,171,196
+VoiceInk/Features/Onboarding/Views/OnboardingContextAwarenessScreen.swift
+  s_d0784405be83e3::t_9a006c8d36511f 34,37,45
+VoiceInk/Features/Onboarding/Views/OnboardingMicrophoneScreen.swift
+  s_d0784405be83e3::t_3d5604907a8f79 46-51,53,59-64,66,69,94,96,108
+  s_d0784405be83e3::t_3dcb172817cbb6 54
+  s_d0784405be83e3::t_8465cdc554e2bc 55-58
+  s_d0784405be83e3::t_40f00dbc13fad9 82,92,99,104-107,109-110,112-113,115,118
+VoiceInk/Features/History/Views/HistoryJournalDetailView.swift
+  s_d0784405be83e3::t_4dbd6ffcf0d788 58,60-64,80,222,241-242,265-267,278,286-287,381-382
+VoiceInk/Features/Onboarding/State/OnboardingPermissionModels.swift
+  s_d0784405be83e3::t_e3490541120167 132
+VoiceInk/Features/Onboarding/Views/OnboardingView.swift
+  s_d0784405be83e3::t_3d5604907a8f79 11
+VoiceInk/Features/Onboarding/Components/AIProviderVerificationCard.swift
+  s_d0784405be83e3::t_0ac2534443e533 161
+VoiceInk/Features/Onboarding/Components/TranscriptionModelDownloadCard.swift
+  s_d0784405be83e3::t_0e9206fe95d3c3 20,30-40,127,133,139-144
+  s_d0784405be83e3::t_0ac2534443e533 135
+VoiceInk/Features/Licensing/Views/LicenseManagementView.swift
+  s_d0784405be83e3::t_049f50ff5ec367 616
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "93c2921b7ee34c25a8ef97fc8fc06e28b195a716",
+  "prompts": {},
+  "sessions": {
+    "s_d0784405be83e3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c59f4add-b194-4847-a3fb-1d0988654b97",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    },
+    "s_f65e92a531d2ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c61e3e3b-3497-4d6b-b5cf-959c5cb9dd95",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
