@@ -1,0 +1,19 @@
+VoiceInk/Localizable.xcstrings
+  s_52a392af9273ae::t_36d6dd6021acf3 6242-6268,6271-6297,6300-6326,6329-6355,10425-10451,13572-13598,15131-15157,23772-23798,24171-24197,30025-30051,30196-30222,32012-32038,32213-32239,35035-35061,38495-38521
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "c545d3b9cf8c95fa70761918719288017ef56a5a",
+  "prompts": {},
+  "sessions": {
+    "s_52a392af9273ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f65cb13e-f557-4339-9f19-dc91158c3348",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
