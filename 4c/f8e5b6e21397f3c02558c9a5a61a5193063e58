@@ -1,0 +1,70 @@
+VoiceInk/DesignSystem/Components/SettingsCards.swift
+  s_e33bef7d2a6eee::t_3137e3babd70f1 392-393,395-396
+VoiceInk/DesignSystem/Components/AppControls.swift
+  s_e33bef7d2a6eee::t_344418f744bb6b 77-78
+VoiceInk/Localizable.xcstrings
+  s_52a392af9273ae::t_7bad96b2aed66d 234-235,240,246,252,258,263-264,269,275,281,287
+  s_0001d7b03838f3::t_d89836b9de7ebb 236-239,241-245,247-251,253-257,259-262,265-268,270-274,276-280,282-286,288-291
+VoiceInk/Features/ModelLibrary/Views/ModelSettingsPanel.swift
+  s_e33bef7d2a6eee::t_3137e3babd70f1 173
+VoiceInk/Features/Dictionary/Views/DictionarySettingsView.swift
+  s_52a392af9273ae::t_0b4894f595d8be 101-105,110
+VoiceInk/Features/ModelLibrary/Views/ModelManagementView.swift
+  s_52a392af9273ae::t_108f0e71097570 207-211
+VoiceInk/Features/AudioSettings/Views/AudioSetupView.swift
+  s_52a392af9273ae::t_04946e6a448f35 86-92
+VoiceInk/Features/Dashboard/Views/DashboardContent.swift
+  s_0001d7b03838f3::t_ff5d02910c9a6d 174,215-216,221
+  s_e33bef7d2a6eee::t_3137e3babd70f1 586,626
+  s_52a392af9273ae::t_0bd7faf137fac1 164,166-167,175,217,240-241
+VoiceInk/Features/Modes/Components/ModeViewComponents.swift
+  s_52a392af9273ae::t_c89691d4c8e7eb 253
+  s_52a392af9273ae::t_f767d356b360d0 418,425,428,430,435-446
+  s_52a392af9273ae::t_9fa1b35ecfa3fa 175,179,223,228,252,279
+  s_52a392af9273ae::t_87177406001b26 265-273,277-278,280-285,287-289,291-299,301,305-307
+  s_52a392af9273ae::t_70268ea781ba00 210-222,224-225,230-233
+  s_52a392af9273ae::t_a36d9b1e855203 140,146-152,154
+  s_52a392af9273ae::t_0303715dabec4f 172-174,176-177,180-181,187,191,195-197,202,204,207
+VoiceInk/Features/History/Views/HistoryAnalysisPanelView.swift
+  s_e33bef7d2a6eee::t_344418f744bb6b 50
+VoiceInk/Features/Dashboard/Components/DashboardLockedState.swift
+  s_52a392af9273ae::t_f401a8dd2b0408 3,7,10-12,15-25,27,29-36,39-49,52-55,58-69,71-80,84-92,94-103,107-124
+  s_0001d7b03838f3::t_3fa7799079270e 4-5,8-9,13,26,28,37-38,50-51,56-57,70,81-83,93,104-106
+VoiceInk/Features/History/Views/HistoryView.swift
+  s_52a392af9273ae::t_4a8ffc4de2e9fe 320
+VoiceInk/DesignSystem/Components/GlassButtons.swift
+  s_52a392af9273ae::t_aef718e73416a9 73
+  s_52a392af9273ae::t_4256d31c69f6fe 78-80,85-93,97-99,106-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "4cf8e5b6e21397f3c02558c9a5a61a5193063e58",
+  "prompts": {},
+  "sessions": {
+    "s_0001d7b03838f3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d6810956-6c36-46b4-8d8e-8c9e422e6167",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    },
+    "s_52a392af9273ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f65cb13e-f557-4339-9f19-dc91158c3348",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    },
+    "s_e33bef7d2a6eee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e8d98130-2f55-4d42-9a30-8a3a2adab78e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
