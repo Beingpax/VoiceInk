@@ -43,17 +43,28 @@ enum DashboardStatsLoader {
         _ summary: DashboardStatsSummary,
         context: ModelContext
     ) -> DashboardStatsSummary {
+        // All or nothing: a failed read leaves the outcomes unavailable rather than showing zeros.
+        guard let outcomes = try? recordingOutcomes(context: context) else { return summary }
         var summary = summary
+        summary.periodRecordingOutcomes = outcomes.periods
+        let recent = outcomes.periods[DashboardInsightPeriod.lastSevenDays.rawValue]
+        summary.recentFailedCount = recent?.failed
+        summary.recentCanceledCount = recent?.canceled
+        summary.recentFailureDates = outcomes.recentFailureDates
+        return summary
+    }
+
+    private static func recordingOutcomes(
+        context: ModelContext
+    ) throws -> (periods: [String: DashboardRecordingOutcomes], recentFailureDates: [Date]) {
         let failed = TranscriptionStatus.failed.rawValue
         let canceled = TranscriptionStatus.canceled.rawValue
 
-        // One read of the few problem rows, instead of a table scan per period.
-        var descriptor = FetchDescriptor<Transcription>(
-            predicate: #Predicate { $0.transcriptionStatus == failed || $0.transcriptionStatus == canceled },
-            sortBy: [SortDescriptor(\.timestamp)]
-        )
-        descriptor.propertiesToFetch = [\.timestamp, \.transcriptionStatus]
-        guard let rows = try? context.fetch(descriptor) else { return summary }
+        func count(_ status: String, since start: Date) throws -> Int {
+            try context.fetchCount(FetchDescriptor<RecordingOutcome>(
+                predicate: #Predicate { $0.status == status && $0.timestamp >= start }
+            ))
+        }
 
         let windows = DashboardPeriodWindows()
         let periodStarts: [(period: DashboardInsightPeriod, start: Date)] = [
@@ -63,41 +74,25 @@ enum DashboardStatsLoader {
             (.thisYear, windows.thisYearInterval.start),
             (.allTime, .distantPast),
         ]
-        var failedCounts = Array(repeating: 0, count: periodStarts.count)
-        var canceledCounts = Array(repeating: 0, count: periodStarts.count)
-        var recentFailures: [Date] = []
-        let recentStart = windows.recentSevenDayInterval.start
 
-        for row in rows {
-            let timestamp = row.timestamp
-            let isFailed = row.transcriptionStatus == failed
-            for (index, period) in periodStarts.enumerated() where timestamp >= period.start {
-                if isFailed {
-                    failedCounts[index] += 1
-                } else {
-                    canceledCounts[index] += 1
-                }
-            }
-            if isFailed, timestamp >= recentStart {
-                recentFailures.append(timestamp)
-            }
-        }
-
-        var periodOutcomes: [String: DashboardRecordingOutcomes] = [:]
-        for (index, period) in periodStarts.enumerated() {
-            periodOutcomes[period.period.rawValue] = DashboardRecordingOutcomes(
-                failed: failedCounts[index],
-                canceled: canceledCounts[index]
+        var periods: [String: DashboardRecordingOutcomes] = [:]
+        for (period, start) in periodStarts {
+            periods[period.rawValue] = DashboardRecordingOutcomes(
+                failed: try count(failed, since: start),
+                canceled: try count(canceled, since: start)
             )
         }
-        summary.periodRecordingOutcomes = periodOutcomes
 
-        let recent = periodOutcomes[DashboardInsightPeriod.lastSevenDays.rawValue]
-        summary.recentFailedCount = recent?.failed
-        summary.recentCanceledCount = recent?.canceled
         // The newest, matching the recent sessions they're merged with.
-        summary.recentFailureDates = Array(recentFailures.suffix(DashboardSessionSample.limit))
-        return summary
+        let recentStart = windows.recentSevenDayInterval.start
+        var descriptor = FetchDescriptor<RecordingOutcome>(
+            predicate: #Predicate { $0.status == failed && $0.timestamp >= recentStart },
+            sortBy: [SortDescriptor(\.timestamp, order: .reverse)]
+        )
+        descriptor.fetchLimit = DashboardSessionSample.limit
+        descriptor.propertiesToFetch = [\.timestamp]
+        let recentFailureDates = try context.fetch(descriptor).map(\.timestamp).reversed()
+        return (periods, Array(recentFailureDates))
     }
 
     private static func ingest(into accumulator: inout Accumulator, after: Date?, from modelContainer: ModelContainer) throws {
@@ -320,35 +315,72 @@ private struct ModelPerformanceAccumulator {
     var sessionCount = 0
     var totalProcessingDuration: TimeInterval = 0
     var totalAudioDuration: TimeInterval = 0
-    var processingDurations: [TimeInterval] = []
+    // Exact durations while few; past the cap only the fixed-size histogram is kept.
+    var exactDurations: [TimeInterval]? = []
+    var histogram = [Int](repeating: 0, count: ProcessingTimeHistogram.binCount)
 
     mutating func add(processingDuration: TimeInterval, audioDuration: TimeInterval = 0) {
         sessionCount += 1
         totalProcessingDuration += processingDuration
         totalAudioDuration += max(audioDuration, 0)
-        processingDurations.append(processingDuration)
+        histogram[ProcessingTimeHistogram.bin(for: processingDuration)] += 1
+        if sessionCount <= ProcessingTimeHistogram.exactLimit {
+            exactDurations?.append(processingDuration)
+        } else {
+            exactDurations = nil
+        }
+    }
+
+    private func percentile(_ fraction: Double) -> TimeInterval? {
+        guard let exactDurations else {
+            return ProcessingTimeHistogram.percentile(of: histogram, total: sessionCount, fraction)
+        }
+        let sorted = exactDurations.sorted()
+        guard !sorted.isEmpty else { return nil }
+        let index = Int((Double(sorted.count - 1) * fraction).rounded())
+        return sorted[min(max(index, 0), sorted.count - 1)]
     }
 
     func summary(kind: ModelInsightKind, name: String) -> ModelPerformanceSummary {
-        let sorted = processingDurations.sorted()
-        return ModelPerformanceSummary(
+        ModelPerformanceSummary(
             kind: kind,
             name: name,
             sessionCount: sessionCount,
             averageProcessingDuration: sessionCount > 0 ? totalProcessingDuration / Double(sessionCount) : nil,
             averageSpeedFactor: totalProcessingDuration > 0 && totalAudioDuration > 0
                 ? totalAudioDuration / totalProcessingDuration : nil,
-            fastProcessingDuration: percentile(sorted, 0.1),
-            typicalProcessingDuration: percentile(sorted, 0.5),
-            slowProcessingDuration: percentile(sorted, 0.9)
+            fastProcessingDuration: percentile(0.1),
+            typicalProcessingDuration: percentile(0.5),
+            slowProcessingDuration: percentile(0.9)
         )
     }
 }
 
-private func percentile(_ sorted: [TimeInterval], _ fraction: Double) -> TimeInterval? {
-    guard !sorted.isEmpty else { return nil }
-    let index = Int((Double(sorted.count - 1) * fraction).rounded())
-    return sorted[min(max(index, 0), sorted.count - 1)]
+/// Log buckets from 10 ms to an hour, about 4% wide, for model processing times.
+private enum ProcessingTimeHistogram {
+    static let exactLimit = 1_024
+    static let binCount = 320
+    private static let lower = log(0.01)
+    private static let upper = log(3_600.0)
+
+    static func bin(for duration: TimeInterval) -> Int {
+        let position = (log(max(duration, 0.01)) - lower) / (upper - lower) * Double(binCount)
+        return min(binCount - 1, max(0, Int(position)))
+    }
+
+    static func percentile(of histogram: [Int], total: Int, _ fraction: Double) -> TimeInterval? {
+        guard total > 0 else { return nil }
+        let target = Double(total) * fraction
+        var running = 0.0
+        for (bin, count) in histogram.enumerated() where count > 0 {
+            if running + Double(count) >= target {
+                let position = Double(bin) + (target - running) / Double(count)
+                return exp(lower + position / Double(binCount) * (upper - lower))
+            }
+            running += Double(count)
+        }
+        return nil
+    }
 }
 
 private struct TranscriptionAudioUsageAccumulator {
@@ -470,7 +502,7 @@ private struct DashboardPeakHourAccumulator {
 extension DashboardStatsLoader {
     /// Running totals behind the summary; a value type, so a cancelled refresh can't corrupt it.
     struct Accumulator: @unchecked Sendable {
-        /// Valid until the end of the hour they were started in.
+        /// Valid until the end of the day they were started in.
         let validUntil: Date
         let localeIdentifier: String
         private(set) var rowCount = 0
@@ -500,11 +532,11 @@ extension DashboardStatsLoader {
         fileprivate var cachedHighlightIndex: Int?
 
         init(startedAt date: Date = Date()) {
-            // Lay windows out to the end of this hour so later sessions still fit.
-            let hourCalendar = DashboardPeriodWindows.dashboardCalendar()
-            let hourEnd = hourCalendar.dateInterval(of: .hour, for: date)?.end ?? date
-            let effectiveNow = max(date, hourEnd.addingTimeInterval(-0.001))
-            validUntil = hourEnd
+            // Windows run to the end of today so later sessions still fit.
+            let dayCalendar = DashboardPeriodWindows.dashboardCalendar()
+            let dayEnd = dayCalendar.dateInterval(of: .day, for: date)?.end ?? date
+            let effectiveNow = max(date, dayEnd.addingTimeInterval(-0.001))
+            validUntil = dayEnd
             localeIdentifier = Locale.current.identifier
 
             let windows = DashboardPeriodWindows(now: effectiveNow)

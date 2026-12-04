@@ -35,7 +35,7 @@ final class DashboardStatsSnapshotStore: @unchecked Sendable {
     }
 
     /// Bump whenever the summary's shape or meaning changes, so older snapshots are rebuilt.
-    private static let currentVersion = 12
+    private static let currentVersion = 13
     private static let staleDefaultsKey = "dashboardStatsSnapshotStale"
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "DashboardStatsSnapshotStore")
     private let fileManager: FileManager

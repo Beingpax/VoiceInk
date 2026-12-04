@@ -92,10 +92,11 @@ struct DashboardContent: View {
         .background(DashboardWindowVisibilityReader(isVisible: $isWindowVisible))
         .onReceive(LifecycleObserver.shared.publisher(for: .applicationDidBecomeActive)) { _ in
             refreshAccessibilityStatus()
+            if isWindowVisible {
+                refreshStats()
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .sessionMetricsDidChange)) { _ in
-            DashboardStatsCache.shared.markStale()
-
             // Reload only when visible; a hidden window reloads once shown.
             if isWindowVisible {
                 refreshStats(debounce: statsRefreshDebounce)

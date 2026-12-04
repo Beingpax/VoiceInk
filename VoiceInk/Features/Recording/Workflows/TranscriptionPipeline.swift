@@ -94,9 +94,11 @@ class TranscriptionPipeline {
                 duration: canceledDuration,
                 modelName: transcription.transcriptionModelName ?? model.displayName
             )
+            SessionMetricRecorder.recordOutcome(of: transcription, in: modelContext)
 
             do {
                 try modelContext.save()
+                DashboardStatsCache.statsDidChange()
             } catch {
                 logger.error("Failed to save canceled transcription: \(error, privacy: .public)")
             }
@@ -296,12 +298,15 @@ class TranscriptionPipeline {
                 } catch {
                     logger.error("Failed to record session metric: \(error, privacy: .public)")
                 }
+            } else {
+                SessionMetricRecorder.recordOutcome(of: transcription, in: modelContext)
             }
 
             do {
                 try modelContext.save()
-                if didInsertSessionMetric {
-                    NotificationCenter.default.post(name: .sessionMetricsDidChange, object: nil)
+                // Failed saves change the failure counts even without a session metric.
+                if didInsertSessionMetric || transcription.transcriptionStatus != TranscriptionStatus.completed.rawValue {
+                    DashboardStatsCache.statsDidChange()
                 }
                 NotificationCenter.default.post(name: .transcriptionCompleted, object: transcription)
             } catch {

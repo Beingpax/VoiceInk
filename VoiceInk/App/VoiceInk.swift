@@ -59,6 +59,7 @@ struct VoiceInkApp: App {
             VocabularyWord.self,
             WordReplacement.self,
             SessionMetric.self,
+            RecordingOutcome.self,
         ])
         let resolvedContainer: ModelContainer
 
@@ -187,6 +188,9 @@ struct VoiceInkApp: App {
         let mainContext = resolvedContainer.mainContext
         Task { @MainActor in
             await statsMigrationTask?.value
+            // Before cleanup, so old failures are copied before their history can be deleted.
+            await SessionMetricMigrationService.shared.runOutcomeBackfillIfNeeded(
+                modelContainer: resolvedContainer)?.value
             TranscriptionAutoCleanupService.shared.startMonitoring(modelContext: mainContext)
 
             let tokenBackfillTask = SessionMetricMigrationService.shared.runEnhancementTokenBackfillIfNeeded(
@@ -253,7 +257,7 @@ struct VoiceInkApp: App {
             cloudKitDatabase: dictionaryCloudKit
         )
 
-        let statsSchema = Schema([SessionMetric.self])
+        let statsSchema = Schema([SessionMetric.self, RecordingOutcome.self])
         let statsConfig = ModelConfiguration(
             "stats",
             schema: statsSchema,
@@ -277,7 +281,7 @@ struct VoiceInkApp: App {
         let dictionarySchema = Schema([VocabularyWord.self, WordReplacement.self])
         let dictionaryConfig = ModelConfiguration("dictionary", schema: dictionarySchema, isStoredInMemoryOnly: true)
 
-        let statsSchema = Schema([SessionMetric.self])
+        let statsSchema = Schema([SessionMetric.self, RecordingOutcome.self])
         let statsConfig = ModelConfiguration("stats", schema: statsSchema, isStoredInMemoryOnly: true)
 
         do {

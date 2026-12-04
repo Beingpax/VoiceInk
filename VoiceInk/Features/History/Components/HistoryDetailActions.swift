@@ -120,8 +120,13 @@ final class HistoryDetailActions: ObservableObject {
                 transcription.enhancementDuration = result.duration
                 transcription.aiRequestSystemMessage = result.systemMessage
                 transcription.aiRequestUserMessage = result.userMessage
+                let didUpdateStats =
+                    (try? SessionMetricRecorder.updateAfterReEnhancement(of: transcription, in: modelContext)) ?? false
                 do {
                     try modelContext.save()
+                    if didUpdateStats {
+                        DashboardStatsCache.statsDidChange(discardingTotals: true)
+                    }
                 } catch {
                     modelContext.rollback()
                     work = nil

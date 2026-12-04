@@ -62,7 +62,7 @@ final class DashboardStatsRefresher {
         }
 
         let changeCountAtStart = cache.currentChangeCount()
-        let previous = cache.currentAccumulator()
+        let (previous, generationAtStart) = cache.currentAccumulator()
 
         loadTask = Task { [weak self] in
             let outcome: Result<(summary: DashboardStatsSummary, accumulator: DashboardStatsLoader.Accumulator), Error>
@@ -71,13 +71,16 @@ final class DashboardStatsRefresher {
             } catch {
                 outcome = .failure(error)
             }
-            self?.finish(outcome, changeCountAtStart: changeCountAtStart, container: container, onResult: onResult)
+            self?.finish(
+                outcome, changeCountAtStart: changeCountAtStart, generationAtStart: generationAtStart,
+                container: container, onResult: onResult)
         }
     }
 
     private func finish(
         _ outcome: Result<(summary: DashboardStatsSummary, accumulator: DashboardStatsLoader.Accumulator), Error>,
         changeCountAtStart: Int,
+        generationAtStart: Int,
         container: ModelContainer,
         onResult: @escaping @MainActor (DashboardStatsSummary) -> Void
     ) {
@@ -91,7 +94,8 @@ final class DashboardStatsRefresher {
                 DashboardStatsCache.shared.update(
                     result.summary,
                     accumulator: result.accumulator,
-                    changeCountAtLoadStart: changeCountAtStart
+                    changeCountAtLoadStart: changeCountAtStart,
+                    generationAtLoadStart: generationAtStart
                 )
                 onResult(result.summary)
             }

@@ -459,7 +459,7 @@ struct InsightWaitHumps: View {
     private static let smoothing = 1.3
     /// Minimum height of the smaller hump, so a rarely used path stays visible.
     private static let minimumHumpHeight = 0.55
-    private static let niceTicks: [TimeInterval] = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 60]
+    private static let niceTicks: [TimeInterval] = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 60, 120, 300, 600, 1_800, 3_600]
 
     private static let pinFontSize: CGFloat = 11.5
     private static let pinHeight: CGFloat = 22
@@ -811,6 +811,10 @@ struct InsightWaitHumps: View {
     }
 
     private static func tickLabel(_ seconds: TimeInterval) -> String {
+        if seconds >= 120 {
+            let minutes = (seconds / 60).formatted(.number.precision(.significantDigits(1...2)))
+            return String(localized: "\(minutes)m")
+        }
         let number = seconds.formatted(.number.precision(.significantDigits(1...2)))
         return String(localized: "\(number)s")
     }

@@ -68,7 +68,38 @@ enum SessionMetricRecorder {
         return true
     }
 
-    private static func finalTextForCounting(from transcription: Transcription) -> String {
+    /// Records a failed or canceled recording once; call before saving the context.
+    static func recordOutcome(of transcription: Transcription, in modelContext: ModelContext) {
+        guard let status = transcription.transcriptionStatus.flatMap(TranscriptionStatus.init(rawValue:)),
+            status == .failed || status == .canceled
+        else { return }
+
+        let transcriptionId = transcription.id
+        let existing = FetchDescriptor<RecordingOutcome>(predicate: #Predicate { $0.transcriptionId == transcriptionId })
+        guard ((try? modelContext.fetchCount(existing)) ?? 0) == 0 else { return }
+        modelContext.insert(
+            RecordingOutcome(transcriptionId: transcriptionId, timestamp: transcription.timestamp, status: status))
+    }
+
+    /// Matches a session's stats to its text after it's enhanced again in History.
+    @discardableResult
+    static func updateAfterReEnhancement(of transcription: Transcription, in modelContext: ModelContext) throws -> Bool {
+        let transcriptionId = transcription.id
+        var descriptor = FetchDescriptor<SessionMetric>(
+            predicate: #Predicate { $0.transcriptionId == transcriptionId }
+        )
+        descriptor.fetchLimit = 1
+        guard let metric = try modelContext.fetch(descriptor).first else { return false }
+
+        metric.wordCount = WordCounter.count(in: finalTextForCounting(from: transcription))
+        metric.aiEnhancementModelName = transcription.aiEnhancementModelName
+        metric.enhancementDuration = transcription.enhancementDuration.flatMap { $0 > 0 ? $0 : nil }
+        metric.enhancementEstimatedTokenCount = EnhancementTokenEstimate.estimate(from: transcription)?.tokenCount
+        return true
+    }
+
+    /// The final text: the AI output when there is one, else the transcript.
+    static func finalTextForCounting(from transcription: Transcription) -> String {
         if let enhancedText = transcription.enhancedText,
             transcription.enhancementDuration != nil,
             !enhancedText.isEmpty

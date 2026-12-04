@@ -597,7 +597,9 @@ class VoiceInkEngine: NSObject, ObservableObject {
             contextStore?.vocabularyPreparation.finish()
             transcription.text = String(localized: "Transcription Failed: No model selected")
             transcription.transcriptionStatus = TranscriptionStatus.failed.rawValue
+            SessionMetricRecorder.recordOutcome(of: transcription, in: modelContext)
             try? modelContext.save()
+            DashboardStatsCache.statsDidChange()
             recordingState = .idle
             activePipelineUseCase = .newSession
             return
@@ -808,10 +810,12 @@ class VoiceInkEngine: NSObject, ObservableObject {
         transcription.markAsCanceledTranscription(duration: duration)
 
         modelContext.insert(transcription)
+        SessionMetricRecorder.recordOutcome(of: transcription, in: modelContext)
 
         do {
             try modelContext.save()
             NotificationCenter.default.post(name: .transcriptionCreated, object: transcription)
+            DashboardStatsCache.statsDidChange()
         } catch {
             logger.error("Failed to save canceled recording: \(error, privacy: .public)")
         }

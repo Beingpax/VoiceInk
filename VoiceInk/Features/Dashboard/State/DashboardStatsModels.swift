@@ -100,8 +100,9 @@ struct ModelPerformanceSummary: Codable, Equatable, Identifiable, Sendable {
 /// Fixed log scale for processing times, shared by every model.
 enum ModelTimeHistogram {
     static let lowerBound: TimeInterval = 0.02
-    static let upperBound: TimeInterval = 60
-    static let binCount = 64
+    static let upperBound: TimeInterval = 3_600
+    // About 13% per bin, so long waits are measured without losing detail on short ones.
+    static let binCount = 96
 
     static func bin(for duration: TimeInterval) -> Int {
         let fraction = (log(max(duration, lowerBound)) - log(lowerBound)) / (log(upperBound) - log(lowerBound))
@@ -429,6 +430,8 @@ final class DashboardStatsCache: @unchecked Sendable {
     private var changeCount = 0
     /// Totals from the last load, so the next one only reads newer sessions. In memory only.
     private var accumulator: DashboardStatsLoader.Accumulator?
+    /// Bumped when existing sessions are edited, so totals from an older load are never kept.
+    private var totalsGeneration = 0
 
     private init() {}
 
@@ -462,17 +465,18 @@ final class DashboardStatsCache: @unchecked Sendable {
         return changeCount
     }
 
-    func currentAccumulator() -> DashboardStatsLoader.Accumulator? {
+    func currentAccumulator() -> (accumulator: DashboardStatsLoader.Accumulator?, generation: Int) {
         lock.lock()
         defer { lock.unlock() }
-        return accumulator
+        return (accumulator, totalsGeneration)
     }
 
     @discardableResult
     func update(
         _ summary: DashboardStatsSummary,
         accumulator: DashboardStatsLoader.Accumulator?,
-        changeCountAtLoadStart: Int
+        changeCountAtLoadStart: Int,
+        generationAtLoadStart: Int
     ) -> DashboardStatsSnapshotStore.Metadata {
         lock.lock()
         let changedDuringLoad = changeCount != changeCountAtLoadStart
@@ -483,11 +487,28 @@ final class DashboardStatsCache: @unchecked Sendable {
         lock.lock()
         self.summary = summary
         self.snapshotMetadata = metadata
-        self.accumulator = accumulator
+        self.accumulator = totalsGeneration == generationAtLoadStart ? accumulator : nil
         self.isStale = changedDuringLoad
         lock.unlock()
 
         return metadata
+    }
+
+    /// Call after any save that changes the stats, even when no dashboard is open.
+    /// Pass `discardingTotals` when existing sessions were edited, so the next load rebuilds.
+    static func statsDidChange(discardingTotals: Bool = false) {
+        if discardingTotals {
+            shared.discardTotals()
+        }
+        shared.markStale()
+        NotificationCenter.default.post(name: .sessionMetricsDidChange, object: nil)
+    }
+
+    private func discardTotals() {
+        lock.lock()
+        accumulator = nil
+        totalsGeneration += 1
+        lock.unlock()
     }
 
     func markStale() {
