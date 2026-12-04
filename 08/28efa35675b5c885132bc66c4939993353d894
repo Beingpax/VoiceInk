@@ -1,0 +1,64 @@
+VoiceInk/Features/AudioImport/Workflows/AudioFileTranscriptionManager.swift
+  s_d0784405be83e3::t_b4130bf39e44d4 239-240,256-257,270-271
+VoiceInk/Infrastructure/Persistence/Statistics/SessionMetricRecorder.swift
+  s_d0784405be83e3::t_06fe179e5d35b2 101-102
+  s_d0784405be83e3::t_8decf8b2cac501 71-83
+  s_d0784405be83e3::t_f19db76f01f136 84-100
+VoiceInk/Infrastructure/Persistence/Models/RecordingOutcome.swift
+  s_d0784405be83e3::t_19030dd761c493 1-20
+VoiceInk/Infrastructure/Persistence/Statistics/DashboardStatsLoader.swift
+  s_d0784405be83e3::t_f6b71484e4381f 64-65,88-89
+  s_d0784405be83e3::t_ea3c48d046f170 46-47,49-59,63,66,78,80-82,92-95
+  s_d0784405be83e3::t_a9942bb69e5c6b 345
+  s_d0784405be83e3::t_2aa136c9aaee81 318-320,326-341,352-354,359-382
+  s_d0784405be83e3::t_ceb1c3866d2931 67,79,87,90-91,536-539
+  s_d0784405be83e3::t_123ace2ca1d802 505,535
+VoiceInk/Features/History/Components/HistoryDetailActions.swift
+  s_d0784405be83e3::t_f19db76f01f136 123-124,127-129
+VoiceInk/Features/Recording/Workflows/VoiceInkEngine.swift
+  s_d0784405be83e3::t_bc315ce09917b1 602
+  s_d0784405be83e3::t_8878cba8d898ac 600,813
+  s_d0784405be83e3::t_e35bef9cb5aae5 818
+VoiceInk/Features/Recording/Workflows/TranscriptionPipeline.swift
+  s_d0784405be83e3::t_8878cba8d898ac 97,301-302
+  s_d0784405be83e3::t_bc315ce09917b1 101,307-309
+VoiceInk/Features/History/Workflows/AudioFileTranscriptionService.swift
+  s_d0784405be83e3::t_b4130bf39e44d4 148-149,182-183,213-214
+VoiceInk/Features/Dashboard/State/DashboardStatsRefresher.swift
+  s_d0784405be83e3::t_4a77aba77eaf2a 65,74-76,83,97-98
+VoiceInk/Features/Dashboard/Views/DashboardContent.swift
+  s_d0784405be83e3::t_787214ba03c4ad 95-97
+VoiceInk/App/VoiceInk.swift
+  s_d0784405be83e3::t_14cf57c5c701e4 191-193
+  s_d0784405be83e3::t_8decf8b2cac501 62,260,284
+VoiceInk/Infrastructure/Persistence/Migrations/SessionMetricMigrationService.swift
+  s_d0784405be83e3::t_0dfd227671e318 35-36,47-49,104,107-111
+  s_d0784405be83e3::t_4a77aba77eaf2a 129,199-200
+  s_d0784405be83e3::t_14cf57c5c701e4 12,15,18,37-46,50-54,56-63,65-66,78-103,105-106,112-128,279-286
+VoiceInk/Features/Dashboard/Components/InsightsVisuals.swift
+  s_d0784405be83e3::t_76c4fc43ac4146 462,814-817
+VoiceInk/Infrastructure/Persistence/Statistics/DashboardStatsSnapshotStore.swift
+  s_d0784405be83e3::t_76c4fc43ac4146 38
+VoiceInk/Localizable.xcstrings
+  s_d0784405be83e3::t_76c4fc43ac4146 42920-42947
+VoiceInk/Features/Dashboard/State/DashboardStatsModels.swift
+  s_d0784405be83e3::t_76c4fc43ac4146 103-105
+  s_d0784405be83e3::t_4a77aba77eaf2a 433-434,468,471,478-479,490,497-502,505-511
+  s_d0784405be83e3::t_542c9cab6ea80a 503-504,512-513
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "0828efa35675b5c885132bc66c4939993353d894",
+  "prompts": {},
+  "sessions": {
+    "s_d0784405be83e3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c59f4add-b194-4847-a3fb-1d0988654b97",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
