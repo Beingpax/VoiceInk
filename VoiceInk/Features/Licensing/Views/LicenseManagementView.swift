@@ -378,12 +378,12 @@ struct LicenseManagementView: View {
                 title: "Recommended Models",
                 subtitle: "Find the best transcription setup",
                 systemImage: "sparkles"
-            ) { openURL("https://tryvoiceink.com/recommended-models") },
+            ) { openURL(DocsLink.recommendedModels) },
             ProResource(
                 title: "Documentation",
                 subtitle: "Setup, features, and settings",
                 systemImage: "book"
-            ) { openURL("https://tryvoiceink.com/docs") },
+            ) { openURL(DocsLink.home) },
             ProResource(
                 title: "Videos & Guides",
                 subtitle: "Walkthroughs and product updates",

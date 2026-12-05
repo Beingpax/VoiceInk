@@ -194,7 +194,12 @@ struct LocalCLIDetailPanel: View {
             }
         } header: {
             LocalEnhancementPanelHeader(
-                title: Text("CLI Provider"), icon: .symbol("terminal"), onClose: onClose)
+                title: Text("CLI Provider"),
+                icon: .symbol("terminal"),
+                infoMessage: "Use an AI command-line tool you already have, such as Claude Code or Codex, to clean up your dictation.",
+                infoURL: DocsLink.localCLI,
+                onClose: onClose
+            )
         }
         .onAppear(perform: syncLocalCLIStateFromService)
     }
@@ -227,14 +232,22 @@ struct LocalCLIDetailPanel: View {
 private struct LocalEnhancementPanelHeader: View {
     let title: Text
     let icon: CatalogIcon
+    var infoMessage: LocalizedStringKey?
+    var infoURL: String?
     let onClose: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
             CatalogIconTile(icon: icon, size: 38)
 
-            title
-                .font(.system(size: 15, weight: .semibold))
+            HStack(spacing: 4) {
+                title
+                    .font(.system(size: 15, weight: .semibold))
+
+                if let infoMessage, let infoURL {
+                    InfoTip(infoMessage, learnMoreURL: infoURL)
+                }
+            }
 
             Spacer()
 

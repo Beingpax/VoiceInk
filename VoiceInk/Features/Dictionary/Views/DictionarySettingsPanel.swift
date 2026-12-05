@@ -8,7 +8,7 @@ struct AutoLearnSectionHeader: View {
             Text("Auto Learn")
             InfoTip(
                 "VoiceInk learns from corrections you make to dictated text.",
-                learnMoreURL: "https://tryvoiceink.com/docs/auto-learn-dictionary"
+                learnMoreURL: DocsLink.autoLearnDictionary
             )
             .accessibilityLabel("Learn about Dictionary Auto Learn")
         }

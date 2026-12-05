@@ -278,6 +278,8 @@ struct WordReplacementInfoPopover: View {
                 example(original: Text("my website link"), replacement: Text(verbatim: "https://tryvoiceink.com"))
                 example(original: Text("Voicing, Voice ink"), replacement: Text("VoiceInk"))
             }
+
+            DictionaryLearnMoreLink()
         }
         .padding(16)
         .frame(width: 380)

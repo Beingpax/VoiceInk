@@ -324,7 +324,7 @@ struct ModeConfigFormView: View {
     }
 
     private var aiEnhancementSection: some View {
-        SettingsSection("AI Enhancement") {
+        SettingsSection {
             Toggle("AI Enhancement", isOn: $draft.isAIEnhancementEnabled)
                 .onChange(of: draft.isAIEnhancementEnabled) { _, newValue in
                     if newValue {
@@ -402,6 +402,14 @@ struct ModeConfigFormView: View {
                         promptPicker
                     }
                 }
+            }
+        } header: {
+            HStack(spacing: 4) {
+                Text("AI Enhancement")
+                InfoTip(
+                    "Choose the AI provider, model, and prompt that rewrite your transcript in this mode.",
+                    learnMoreURL: DocsLink.modeAIEnhancement
+                )
             }
         }
     }
@@ -605,7 +613,9 @@ struct ModeConfigFormView: View {
                 InfoTip(
                     LocalizedStringKey(
                         "Runs locally with your user permissions. The final transcript is sent on stdin and exposed as VOICEINK_TRANSCRIPT."
-                    ))
+                    ),
+                    learnMoreURL: DocsLink.customCommands
+                )
                 Spacer()
                 Menu {
                     ForEach(CustomCommandTemplate.allCases) { template in

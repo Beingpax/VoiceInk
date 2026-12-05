@@ -138,6 +138,8 @@ struct VocabularyInfoPopover: View {
 
             Text(verbatim: "Prakash, VoiceInk, SwiftData, WebSocket")
                 .dictionaryExampleBox()
+
+            DictionaryLearnMoreLink()
         }
         .padding(16)
         .frame(width: 320)

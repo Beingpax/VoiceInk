@@ -94,7 +94,7 @@ struct DictionarySettingsView: View {
         AppScreenHeader(
             title: "Dictionary",
             infoMessage: dictionaryInfoMessage,
-            infoURL: "https://tryvoiceink.com/docs/auto-learn-dictionary"
+            infoURL: DocsLink.autoLearnDictionary
         ) {
             HStack(spacing: 8) {
                 if hasAutoLearnFailure {

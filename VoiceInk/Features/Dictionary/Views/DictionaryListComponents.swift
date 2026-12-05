@@ -152,3 +152,12 @@ extension View {
             .background(AppTheme.Surface.subtle, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
+
+struct DictionaryLearnMoreLink: View {
+    var body: some View {
+        if let url = URL(string: DocsLink.vocabularyOrReplacement) {
+            Link("Learn more", destination: url)
+                .font(.system(size: 12, weight: .medium))
+        }
+    }
+}

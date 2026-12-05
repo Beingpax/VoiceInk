@@ -185,7 +185,8 @@ struct PromptEditorView: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(AppTheme.Text.secondary)
                 InfoTip(
-                    "Adds it to the prompt at the cursor, like {{screen_context}}; click again to remove it. VoiceInk sends your words and any added context along with the prompt."
+                    "Adds it to the prompt at the cursor, like {{screen_context}}; click again to remove it. VoiceInk sends your words and any added context along with the prompt.",
+                    learnMoreURL: DocsLink.promptVariables
                 )
             }
 

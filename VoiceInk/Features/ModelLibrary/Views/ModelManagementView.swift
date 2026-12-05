@@ -203,7 +203,11 @@ struct ModelManagementView: View {
     // MARK: - Header
 
     private var headerSection: some View {
-        AppScreenHeader(title: "AI Models") {
+        AppScreenHeader(
+            title: "AI Models",
+            infoMessage: "Not sure which models to use? See the ones we recommend.",
+            infoURL: DocsLink.recommendedModels
+        ) {
             GlassIconButton(
                 systemImage: "gearshape",
                 help: "Model Settings",

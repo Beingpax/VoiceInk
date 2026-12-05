@@ -585,9 +585,16 @@ private struct CustomModelEditorHeader: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(title)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(AppTheme.Text.primary)
+            HStack(spacing: 4) {
+                Text(title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(AppTheme.Text.primary)
+
+                InfoTip(
+                    "Connect a service that isn't in VoiceInk's list. It must use the same request format as OpenAI's API.",
+                    learnMoreURL: DocsLink.customModels
+                )
+            }
 
             Spacer()
 
