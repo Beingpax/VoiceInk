@@ -39,7 +39,7 @@ private struct OnboardingContextAwarenessContent: View {
                     Text(
                         "VoiceInk automatically understands what you are working with and selects your preferred setup. You can always configure this by editing or creating new modes."
                     )
-                    .font(.system(size: 15))
+                    .font(.title3)
                     .foregroundColor(AppTheme.Text.secondary)
                     .multilineTextAlignment(.center)
                     .lineSpacing(2)
@@ -65,7 +65,7 @@ private struct OnboardingContextAwarenessContent: View {
 
     private var optionSwitchingText: some View {
         Text("Note: Press Option 1-9 during recording to switch modes manually.")
-            .font(.system(size: 13, weight: .medium))
+            .font(.body.weight(.medium))
             .foregroundColor(AppTheme.Text.secondary)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -135,11 +135,11 @@ private struct ContextAwarenessModePill: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: model.systemImage)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundColor(AppTheme.Text.secondary)
 
             Text(LocalizedStringKey(model.title))
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundColor(AppTheme.Text.primary)
                 .lineLimit(1)
         }
@@ -162,12 +162,12 @@ private struct ContextAwarenessModeHub: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "sparkles.square.fill.on.square")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundColor(AppTheme.Text.secondary)
                 .frame(width: 18)
 
             Text("VoiceInk Modes")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundColor(AppTheme.Text.primary)
                 .lineLimit(1)
         }

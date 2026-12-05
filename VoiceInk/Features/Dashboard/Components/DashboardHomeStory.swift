@@ -19,10 +19,11 @@ struct DashboardHomeStory: View {
         DashboardFlowLayout(spacing: fontSize * 0.26, lineSpacing: fontSize * 0.2) {
             ForEach(Array(Self.units(from: pieces).enumerated()), id: \.offset) { _, unit in
                 HStack(spacing: 0) {
-                    ForEach(Array(unit.enumerated()), id: \.offset) { _, fragment in
+                    ForEach(Array(unit.fragments.enumerated()), id: \.offset) { _, fragment in
                         fragmentView(fragment)
                     }
                 }
+                .layoutValue(key: DashboardFlowLayout.SpaceBefore.self, value: unit.hasSpaceBefore)
             }
         }
         .font(.system(size: fontSize, weight: .bold))
@@ -55,32 +56,122 @@ struct DashboardHomeStory: View {
         case token(DashboardHomeModel.StoryToken)
     }
 
-    /// Groups the sentence into unbreakable units: a word, or a highlight with its punctuation.
-    fileprivate static func units(from pieces: [DashboardHomeModel.StoryPiece]) -> [[Fragment]] {
-        var units: [[Fragment]] = []
-        var current: [Fragment] = []
+    /// A part the line never breaks inside: a word, a highlight with its punctuation, or a Chinese or Japanese character.
+    fileprivate struct Unit {
+        var fragments: [Fragment] = []
+        var hasSpaceBefore = false
+    }
 
-        func flush() {
-            guard !current.isEmpty else { return }
-            units.append(current)
-            current = []
+    fileprivate static func units(from pieces: [DashboardHomeModel.StoryPiece]) -> [Unit] {
+        var units: [Unit] = []
+        var current = Unit()
+        var word = ""
+        var previous: DashboardLineBreak.Kind?
+        var sawSpace = false
+
+        func flushWord() {
+            guard !word.isEmpty else { return }
+            current.fragments.append(.word(word))
+            word = ""
+        }
+
+        // Starts a new unit at a space, or where Chinese and Japanese allow a break without one.
+        func begin(_ kind: DashboardLineBreak.Kind) {
+            if sawSpace || previous.map({ DashboardLineBreak.allowsBreak(between: $0, and: kind) }) == true {
+                flushWord()
+                if !current.fragments.isEmpty { units.append(current) }
+                current = Unit(hasSpaceBefore: sawSpace)
+            }
+            sawSpace = false
+            previous = kind
         }
 
         for piece in pieces {
             switch piece {
             case .token(let token):
-                current.append(.token(token))
+                begin(.token)
+                flushWord()
+                current.fragments.append(.token(token))
             case .text(let text):
-                let words = text.split(separator: " ", omittingEmptySubsequences: false)
-                for (index, word) in words.enumerated() {
-                    if index > 0 { flush() }
-                    if !word.isEmpty { current.append(.word(String(word))) }
+                for character in text {
+                    if DashboardLineBreak.isSpace(character) {
+                        sawSpace = true
+                    } else {
+                        begin(DashboardLineBreak.Kind(character))
+                        word.append(character)
+                    }
                 }
             }
         }
-        flush()
+        flushWord()
+        if !current.fragments.isEmpty { units.append(current) }
         return units
     }
+}
+
+// MARK: - Line break rules
+
+/// Latin text breaks at spaces. Chinese and Japanese break between characters, but never before
+/// closing punctuation or small kana, and never after an opening bracket.
+enum DashboardLineBreak {
+    enum Kind: Equatable {
+        case other
+        case token
+        case ideographic
+        /// Can't start a line. A line may break after the wide Chinese and Japanese forms.
+        case closing(isWide: Bool)
+        /// Can't end a line.
+        case opening(isWide: Bool)
+
+        init(_ character: Character) {
+            if Self.wideClosing.contains(character) {
+                self = .closing(isWide: true)
+            } else if Self.wideOpening.contains(character) {
+                self = .opening(isWide: true)
+            } else if Self.closing.contains(character) {
+                self = .closing(isWide: false)
+            } else if Self.opening.contains(character) {
+                self = .opening(isWide: false)
+            } else if let scalar = character.unicodeScalars.first, Self.isIdeographic(scalar) {
+                self = .ideographic
+            } else {
+                self = .other
+            }
+        }
+
+        private static let wideClosing = Set("、。，．・：；？！ー゛゜ゝゞヽヾ々〻）］｝」』】〕〉》〙〗〟ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ…‥％")
+        private static let wideOpening = Set("（［｛「『【〔〈《〘〖〝")
+        private static let closing = Set(",.!?;:)]}%’”")
+        private static let opening = Set("([{‘“")
+
+        private static func isIdeographic(_ scalar: Unicode.Scalar) -> Bool {
+            switch scalar.value {
+            case 0x2E80...0x2FDF, 0x3000...0x303F, 0x3040...0x30FF, 0x31F0...0x31FF, 0x3400...0x4DBF,
+                0x4E00...0x9FFF, 0xF900...0xFAFF, 0xFF01...0xFF9F, 0x20000...0x3FFFF:
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    static func allowsBreak(between before: Kind, and after: Kind) -> Bool {
+        switch (before, after) {
+        case (_, .closing), (.opening, _):
+            return false
+        case (.ideographic, _), (.closing(isWide: true), _), (_, .ideographic), (_, .opening(isWide: true)):
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// No-break spaces, such as French puts before "!" or "%", keep their words together.
+    static func isSpace(_ character: Character) -> Bool {
+        character.isWhitespace && !noBreakSpaces.contains(character)
+    }
+
+    private static let noBreakSpaces: Set<Character> = ["\u{00A0}", "\u{2007}", "\u{202F}"]
 }
 
 // MARK: - Highlights
@@ -191,6 +282,11 @@ private struct DashboardStoryTokenView: View {
 // MARK: - Flow layout
 
 struct DashboardFlowLayout: Layout {
+    /// False joins a subview to the one before with no gap, as Chinese and Japanese text needs.
+    struct SpaceBefore: LayoutValueKey {
+        static let defaultValue = true
+    }
+
     var spacing: CGFloat = 8
     var lineSpacing: CGFloat = 8
 
@@ -212,13 +308,16 @@ struct DashboardFlowLayout: Layout {
         var y = bounds.minY
         for line in lines(for: subviews, maxWidth: bounds.width) {
             var x = bounds.minX
-            for index in line.indices {
+            for (position, index) in line.indices.enumerated() {
+                if position > 0 {
+                    x += gap(before: subviews[index])
+                }
                 let size = size(of: subviews[index], maxWidth: bounds.width)
                 subviews[index].place(
                     at: CGPoint(x: x, y: y + (line.height - size.height) / 2),
                     proposal: ProposedViewSize(size)
                 )
-                x += size.width + spacing
+                x += size.width
             }
             y += line.height + lineSpacing
         }
@@ -230,18 +329,23 @@ struct DashboardFlowLayout: Layout {
         return subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
     }
 
+    private func gap(before subview: LayoutSubview) -> CGFloat {
+        subview[SpaceBefore.self] ? spacing : 0
+    }
+
     private func lines(for subviews: Subviews, maxWidth: CGFloat) -> [Line] {
         var lines: [Line] = []
         var current = Line()
 
         for index in subviews.indices {
             let size = size(of: subviews[index], maxWidth: maxWidth)
-            let needed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
-            if needed > maxWidth, !current.indices.isEmpty {
+            var leading = current.indices.isEmpty ? 0 : gap(before: subviews[index])
+            if current.width + leading + size.width > maxWidth, !current.indices.isEmpty {
                 lines.append(current)
                 current = Line()
+                leading = 0
             }
-            current.width = current.indices.isEmpty ? size.width : current.width + spacing + size.width
+            current.width += leading + size.width
             current.height = max(current.height, size.height)
             current.indices.append(index)
         }

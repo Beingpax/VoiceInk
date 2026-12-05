@@ -446,7 +446,7 @@ struct DictionarySettingsPanel: View {
     private var panelHeader: some View {
         HStack(spacing: 12) {
             Text("Dictionary Settings")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.title3.weight(.semibold))
 
             Spacer()
 

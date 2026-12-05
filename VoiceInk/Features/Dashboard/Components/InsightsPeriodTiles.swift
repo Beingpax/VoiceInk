@@ -10,13 +10,13 @@ struct InsightsSavedTile: View {
         DashboardHomeTile(style: .blue) {
             DashboardHomeTileLabel("Time saved", color: AppTheme.OnDark.textTertiary)
 
-            DashboardHomeFigure(value: Formatters.formattedSavedTime(saved), size: 36, color: AppTheme.OnDark.text)
+            DashboardHomeFigure(value: Formatters.formattedSavedTime(saved), size: DisplayFontSize.medium, color: AppTheme.OnDark.text)
                 .padding(.top, 10)
 
             Spacer(minLength: 8)
 
             Text("Typing \(Formatters.formattedCompactNumber(words)) words at \(Int(DashboardTimeSaving.averageTypingSpeedWordsPerMinute)) wpm, minus the time spent talking")
-                .font(.system(size: 11.5))
+                .font(.subheadline)
                 .foregroundStyle(AppTheme.OnDark.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -33,7 +33,7 @@ struct InsightsDictationsTile: View {
         DashboardHomeTile {
             DashboardHomeTileLabel("Dictations")
 
-            DashboardHomeFigure(value: Formatters.formattedNumber(totals.count), size: 36)
+            DashboardHomeFigure(value: Formatters.formattedNumber(totals.count), size: DisplayFontSize.medium)
                 .padding(.top, 10)
 
             Spacer(minLength: 8)
@@ -63,7 +63,7 @@ struct InsightsOnDeviceTile: View {
                     .padding(.top, 10)
 
                 Text("never left your device")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(AppTheme.Text.secondary)
                     .padding(.top, 2)
 

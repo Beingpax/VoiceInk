@@ -110,7 +110,7 @@ struct ModeConfigFormView: View {
 
             TextField("Mode name", text: $draft.name)
                 .textFieldStyle(.plain)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.title3.weight(.semibold))
                 .focused($isNameFieldFocused)
 
             Spacer()
@@ -631,7 +631,7 @@ struct ModeConfigFormView: View {
             }
 
             TextEditor(text: $draft.customCommand)
-                .font(.system(size: 12, design: .monospaced))
+                .font(.system(.callout, design: .monospaced))
                 .frame(minHeight: 96)
                 .scrollContentBackground(.hidden)
                 .padding(8)

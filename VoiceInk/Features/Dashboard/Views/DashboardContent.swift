@@ -5,7 +5,8 @@ import SwiftUI
 
 struct DashboardContent: View {
     private static let fallbackDisplayName = String(localized: "there")
-    private static let displayNameFontSize: CGFloat = 23
+    // Title 1's size, used to measure the name field.
+    private static let displayNameFontSize: CGFloat = 22
     private static let displayNameFontWeight: NSFont.Weight = .bold
     private static let displayNameMinWidth: CGFloat = 72
     private static let displayNameMaxWidth: CGFloat = 280
@@ -58,29 +59,25 @@ struct DashboardContent: View {
         GeometryReader { geometry in
             let contentWidth = DashboardLayout.contentWidth(for: geometry.size.width)
 
-            ZStack(alignment: .top) {
-                DashboardAmbientBackground()
-
-                ScrollView {
-                    Group {
-                        if isInsightsViewPresented && canViewInsights {
-                            dashboardInsightsView(width: contentWidth)
-                        } else {
-                            dashboardMainContent(availableWidth: contentWidth)
-                        }
+            ScrollView {
+                Group {
+                    if isInsightsViewPresented && canViewInsights {
+                        dashboardInsightsView(width: contentWidth)
+                    } else {
+                        dashboardMainContent(availableWidth: contentWidth)
                     }
-                    .frame(width: contentWidth, alignment: .top)
-                    .frame(
-                        minHeight: max(0, geometry.size.height - DashboardLayout.contentBottomOffset),
-                        alignment: .top
-                    )
-                    .padding(.vertical, DashboardLayout.pageVerticalPadding)
-                    .padding(.horizontal, DashboardLayout.pageHorizontalPadding)
-                    // Centred once the page reaches its widest; the scroll area still spans the window.
-                    .frame(maxWidth: .infinity)
                 }
-                .scrollPosition($scrollPosition)
+                .frame(width: contentWidth, alignment: .top)
+                .frame(
+                    minHeight: max(0, geometry.size.height - DashboardLayout.contentBottomOffset),
+                    alignment: .top
+                )
+                .padding(.vertical, DashboardLayout.pageVerticalPadding)
+                .padding(.horizontal, DashboardLayout.pageHorizontalPadding)
+                // Centred once the page reaches its widest; the scroll area still spans the window.
+                .frame(maxWidth: .infinity)
             }
+            .scrollPosition($scrollPosition)
         }
         .task {
             refreshStats()
@@ -165,7 +162,7 @@ struct DashboardContent: View {
                     DashboardHomeStory(
                         pieces: pieces,
                         accessibilityText: DashboardHomeModel.plainText(pieces),
-                        fontSize: availableWidth > 900 ? 34 : 30
+                        fontSize: DisplayFontSize.small
                     )
                 }
             }
@@ -242,18 +239,21 @@ struct DashboardContent: View {
     }
 
     private var greetingHeader: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
+        let parts = greetingParts
+
+        return HStack(alignment: .firstTextBaseline, spacing: 0) {
             Group {
-                Text("\(greetingText),")
-                    .foregroundStyle(AppTheme.Text.primary)
-                    .onTapGesture(perform: dismissDisplayNameEditorIfNeeded)
+                greetingFragment(parts.before)
 
                 displayNameView
+
+                greetingFragment(parts.after)
 
                 if let headerSubtitle {
                     Text(headerSubtitle)
                         .fontWeight(.medium)
                         .foregroundStyle(AppTheme.Text.secondary)
+                        .padding(.leading, subtitleGap(after: parts.after))
                         .onTapGesture(perform: dismissDisplayNameEditorIfNeeded)
                 }
             }
@@ -265,6 +265,44 @@ struct DashboardContent: View {
             dismissingSpacer
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private static let nameMarker = "\u{FFFC}"
+    private static let greetingGap: CGFloat = 6
+
+    /// The text before and after the name, from one template so translators control order and punctuation.
+    private var greetingParts: (before: String, after: String) {
+        let line = String(
+            localized: "\(greetingText), \(Self.nameMarker).",
+            comment: "Dashboard greeting, such as “Good evening, Anna.” The first %@ is the greeting, the second is the person's name, which they can click to edit."
+        )
+        let parts = line.components(separatedBy: Self.nameMarker)
+        guard parts.count == 2 else { return (line, "") }
+        return (parts[0], parts[1])
+    }
+
+    /// Spaces at either end become fixed gaps, so the name editor keeps the same spacing.
+    @ViewBuilder
+    private func greetingFragment(_ text: String) -> some View {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty {
+            Text(verbatim: trimmed)
+                .foregroundStyle(AppTheme.Text.primary)
+                .padding(.leading, text.first?.isWhitespace == true ? Self.greetingGap : 0)
+                .padding(.trailing, text.last?.isWhitespace == true ? Self.greetingGap : 0)
+                .onTapGesture(perform: dismissDisplayNameEditorIfNeeded)
+        }
+    }
+
+    /// No gap after a Chinese or Japanese full stop, which already carries its own space.
+    private func subtitleGap(after text: String) -> CGFloat {
+        guard let last = text.last(where: { !$0.isWhitespace }) else { return Self.greetingGap }
+        switch DashboardLineBreak.Kind(last) {
+        case .closing(isWide: true), .ideographic:
+            return 0
+        default:
+            return Self.greetingGap
+        }
     }
 
     private var headerSubtitle: String? {
@@ -298,7 +336,7 @@ struct DashboardContent: View {
                     }
                 }
         } else {
-            Text(verbatim: "\(defaultedDisplayName).")
+            Text(verbatim: defaultedDisplayName)
                 .font(displayNameFont)
                 .foregroundStyle(AppTheme.Text.primary)
                 .lineLimit(1)
@@ -310,7 +348,7 @@ struct DashboardContent: View {
     }
 
     private var displayNameFont: Font {
-        .system(size: Self.displayNameFontSize, weight: .bold)
+        .title.weight(.bold)
     }
 
     private var dismissingSpacer: some View {
@@ -418,7 +456,7 @@ struct DashboardContent: View {
             DashboardIconGlyph(systemName: icon, color: color, size: 13, frameSize: 16)
 
             Text(title)
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
         }
@@ -562,7 +600,7 @@ private struct DashboardAccessibilityReminder: View {
                     .fill(AppTheme.Accent.fill)
 
                 Image(systemName: "hand.raised")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.title3.weight(.medium))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(AppTheme.Accent.primary)
             }
@@ -570,12 +608,12 @@ private struct DashboardAccessibilityReminder: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
                 Text(message)
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
@@ -602,7 +640,7 @@ private struct DashboardNoModesReminder: View {
                     .fill(AppTheme.Accent.fill)
 
                 Image(systemName: ViewType.modes.icon)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.title3.weight(.medium))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(AppTheme.Accent.primary)
             }
@@ -610,12 +648,12 @@ private struct DashboardNoModesReminder: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("Set Up a Mode")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
                 Text("VoiceInk needs at least one mode to record. Create one to start dictating.")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
@@ -674,13 +712,5 @@ private struct DashboardWindowVisibilityReader: NSViewRepresentable {
                 visibility.wrappedValue = isVisible
             }
         }
-    }
-}
-
-private struct DashboardAmbientBackground: View {
-    var body: some View {
-        Color.clear
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
     }
 }

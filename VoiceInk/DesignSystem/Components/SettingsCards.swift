@@ -8,7 +8,6 @@ enum SettingsLayout {
     static let rowTrailing: CGFloat = 10
     static let rowVertical: CGFloat = 7
     static let controlHeight: CGFloat = 24
-    static let controlRadius: CGFloat = AppTheme.Radius.small
 }
 
 // MARK: - Page and section
@@ -89,7 +88,7 @@ struct SettingsSection<Header: View, Accessory: View, Content: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 header
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.primary)
                 Spacer(minLength: 8)
                 accessory
@@ -119,7 +118,7 @@ struct SettingsSection<Header: View, Accessory: View, Content: View>: View {
                     }
                 }
             }
-            .font(.system(size: 13))
+            .font(.body)
             .labeledContentStyle(SettingsLabeledContentStyle())
             .toggleStyle(SettingsToggleStyle())
             .buttonStyle(SettingsButtonStyle())
@@ -127,7 +126,7 @@ struct SettingsSection<Header: View, Accessory: View, Content: View>: View {
 
             if let footer {
                 Text(footer)
-                    .font(.system(size: 11.5))
+                    .font(.subheadline)
                     .foregroundStyle(AppTheme.Text.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)

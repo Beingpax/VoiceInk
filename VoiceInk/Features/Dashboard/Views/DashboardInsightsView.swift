@@ -34,7 +34,7 @@ struct DashboardInsightsView: View {
             DashboardHomeStory(
                 pieces: model.story,
                 accessibilityText: model.storyText,
-                fontSize: width > 900 ? 34 : 30
+                fontSize: DisplayFontSize.small
             )
             .padding(.bottom, 4)
 
@@ -117,7 +117,7 @@ struct DashboardInsightsView: View {
         HStack(alignment: .center, spacing: 14) {
             Button(action: onBack) {
                 Image(systemName: "chevron.left")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .frame(width: 34, height: 34)
             }
             .buttonStyle(DashboardInsightButtonStyle())
@@ -125,7 +125,7 @@ struct DashboardInsightsView: View {
             .accessibilityLabel("Back to dashboard")
 
             Text("Insights")
-                .font(.system(size: 23, weight: .bold))
+                .font(.title.weight(.bold))
                 .tracking(-0.6)
                 .foregroundStyle(AppTheme.Text.primary)
                 .lineLimit(1)

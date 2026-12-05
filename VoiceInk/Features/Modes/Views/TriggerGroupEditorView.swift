@@ -23,10 +23,10 @@ struct TriggerGroupEditorView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(group.name)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(.primary)
             Text("Edit the apps and websites in this group.")
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
         .padding(12)
@@ -36,7 +36,7 @@ struct TriggerGroupEditorView: View {
         ScrollView {
             if group.isEmpty {
                 Text("No triggers in this group")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 32)
@@ -63,18 +63,18 @@ struct TriggerGroupEditorView: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                    .font(.system(size: 12))
+                    .font(.callout)
 
                 TextField("Add app or website...", text: $searchText)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 13))
+                    .font(.body)
                     .onSubmit(addWebsiteIfPossible)
 
                 if !searchText.isEmpty {
                     Button(action: { searchText = "" }) {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.secondary)
-                            .font(.system(size: 12))
+                            .font(.callout)
                     }
                     .buttonStyle(.plain)
                 }
@@ -121,7 +121,7 @@ struct TriggerGroupEditorView: View {
         HStack(spacing: 10) {
             TriggerAppIcon(bundleId: appConfig.bundleIdentifier, size: 28)
             Text(appConfig.appName)
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             Spacer()
@@ -137,7 +137,7 @@ struct TriggerGroupEditorView: View {
         HStack(spacing: 10) {
             TriggerSymbol(systemName: "globe")
             Text(urlConfig.url)
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             Spacer()

@@ -48,7 +48,7 @@ struct GlassCloseButton: View {
         if #available(macOS 26.0, *) {
             Button(action: action) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.callout.weight(.bold))
                     .foregroundStyle(.secondary)
                     .frame(width: 28, height: 28)
                     .glassEffect(.regular.interactive(), in: Circle())
@@ -165,7 +165,7 @@ struct GlassCommandButton: View {
                     .lineLimit(1)
                 if let shortcut {
                     Text(verbatim: shortcut)
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .font(.system(.caption, design: .rounded, weight: .medium))
                         .foregroundStyle(AppTheme.Text.muted)
                 }
             }

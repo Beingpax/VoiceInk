@@ -13,10 +13,10 @@ struct ModelDetailActionLabel: View {
                 .lineLimit(1)
 
             Image(systemName: icon)
-                .font(.system(size: 9.5, weight: .bold))
+                .font(.caption.weight(.bold))
                 .offset(x: isHovered ? 2 : 0)
         }
-        .font(.system(size: 12.5, weight: .semibold))
+        .font(.callout.weight(.semibold))
         .foregroundStyle(AppTheme.Accent.primary)
         .opacity(isHovered ? 0.8 : 1)
         .contentShape(Rectangle())
@@ -33,11 +33,11 @@ struct InsightEmptyState: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.secondary)
 
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(AppTheme.Text.secondary)
                 .lineLimit(1)
         }

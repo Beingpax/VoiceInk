@@ -62,7 +62,7 @@ struct LicenseManagementView: View {
                     resourcesSection
 
                     Text(String(format: String(localized: "Version %@ (%@)"), appVersion, appBuild))
-                        .font(.system(size: 11.5))
+                        .font(.subheadline)
                         .foregroundStyle(AppTheme.Text.muted)
                         .frame(maxWidth: .infinity)
                 }
@@ -199,14 +199,14 @@ struct LicenseManagementView: View {
     private var heroCopy: some View {
         VStack(alignment: .leading, spacing: 0) {
             heroTitle
-                .font(.system(size: 50, weight: .black, design: .rounded))
+                .font(.system(size: DisplayFontSize.large, weight: .black, design: .rounded))
                 .tracking(-2.2)
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
                 .accessibilityAddTraits(.isHeader)
 
             Text(heroSubtitle)
-                .font(.system(size: 15))
+                .font(.title3)
                 .foregroundStyle(AppTheme.Text.secondary)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -247,7 +247,7 @@ struct LicenseManagementView: View {
             HStack(spacing: 7) {
                 Text("Buy VoiceInk Pro")
                 Image(systemName: "arrow.up.right")
-                    .font(.system(size: 12, weight: .bold))
+                    .font(.callout.weight(.bold))
             }
         }
         .buttonStyle(ProPillButtonStyle(kind: .primary))
@@ -319,7 +319,7 @@ struct LicenseManagementView: View {
             ProLicenseRow(systemImage: "key", title: "License Key") {
                 HStack(spacing: 10) {
                     Text(maskedLicenseKey)
-                        .font(.system(size: 13, weight: .medium, design: .monospaced))
+                        .font(.system(.body, design: .monospaced, weight: .medium))
                         .tracking(1)
                         .foregroundStyle(AppTheme.Text.primary)
 
@@ -337,14 +337,14 @@ struct LicenseManagementView: View {
 
             ProLicenseRow(systemImage: "laptopcomputer", title: "Devices") {
                 Text(devicesText)
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(AppTheme.Text.secondary)
             }
 
             Button(action: openLicensePortal) {
                 ProLicenseRow(systemImage: "person.crop.circle", title: "Manage License & Devices") {
                     Image(systemName: "arrow.up.right")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.Text.muted)
                 }
             }
@@ -421,7 +421,7 @@ struct LicenseManagementView: View {
         let items = resources
         let pairs = stride(from: 0, to: items.count, by: 2).map { Array(items[$0..<min($0 + 2, items.count)]) }
 
-        return VStack(alignment: .leading, spacing: 9) {
+        return VStack(alignment: .leading, spacing: 8) {
             ProSectionHeader("Resources")
 
             VStack(spacing: 0) {
@@ -449,7 +449,7 @@ struct LicenseManagementView: View {
         Button(action: resource.action) {
             ProLicenseRow(systemImage: resource.systemImage, title: resource.title, subtitle: resource.subtitle) {
                 Image(systemName: resource.opensExternally ? "arrow.up.right" : "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.muted)
             }
         }
@@ -587,7 +587,7 @@ struct ProPillButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: isLarge ? 15 : height < 30 ? 12 : 13, weight: .semibold))
+            .font((isLarge ? Font.title3 : height < 30 ? .callout : .body).weight(.semibold))
             .foregroundStyle(kind == .primary ? AnyShapeStyle(ProLicenseStyle.buttonText) : AnyShapeStyle(AppTheme.Text.primary))
             .padding(.horizontal, isLarge ? 24 : height < 30 ? 10 : 16)
             .frame(maxWidth: fillsWidth ? .infinity : nil)
@@ -623,14 +623,14 @@ struct ProBenefitRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "checkmark")
-                .font(.system(size: 11, weight: .heavy))
+                .font(.subheadline.weight(.heavy))
                 .foregroundStyle(AppTheme.Dashboard.ink)
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(AppTheme.Dashboard.lime))
                 .accessibilityHidden(true)
 
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.title3.weight(.semibold))
         }
     }
 }
@@ -643,10 +643,11 @@ private struct ProSectionHeader: View {
     }
 
     var body: some View {
+        // Matches SettingsSection's header.
         Text(title)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(AppTheme.Text.secondary)
-            .padding(.horizontal, 6)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(AppTheme.Text.primary)
+            .padding(.horizontal, 4)
             .accessibilityAddTraits(.isHeader)
     }
 }
@@ -661,7 +662,7 @@ private struct ProLicenseSection<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 8) {
             ProSectionHeader(title)
 
             VStack(spacing: 0) {
@@ -706,7 +707,7 @@ private struct ProLicenseRow<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 13) {
             Image(systemName: systemImage)
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(isDestructive ? AppTheme.Status.error : AppTheme.Text.primary.opacity(0.85))
                 .frame(width: 28, height: 28)
                 .background(
@@ -717,13 +718,13 @@ private struct ProLicenseRow<Trailing: View>: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
-                    .font(.system(size: 13.5, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(isDestructive ? AppTheme.Status.error : AppTheme.Text.primary)
                     .lineLimit(1)
 
                 if let subtitle {
                     Text(subtitle)
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(AppTheme.Text.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -775,7 +776,7 @@ private struct ReportFeedbackBottomPanel: View {
             VStack(spacing: 20) {
                 VStack(spacing: 18) {
                     Text("Thank you for using VoiceInk")
-                        .font(.system(size: 24, weight: .semibold, design: .rounded))
+                        .font(.system(.title, design: .rounded, weight: .semibold))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -819,7 +820,7 @@ private struct ReportFeedbackBottomPanel: View {
 
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .frame(width: 28, height: 28)
                     .contentShape(Circle())

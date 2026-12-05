@@ -72,7 +72,7 @@ struct HistoryInfoPopover: View {
         ForEach(Array(rows.enumerated()), id: \.offset) { index, item in
             HStack(spacing: 9) {
                 Image(systemName: item.icon)
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(AppTheme.Text.secondary)
                     .frame(width: 16)
                 Text(item.label)
@@ -87,7 +87,7 @@ struct HistoryInfoPopover: View {
                     .truncationMode(.middle)
                     .textSelection(.enabled)
             }
-            .font(.system(size: 12))
+            .font(.callout)
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .overlay(alignment: .top) {
@@ -100,7 +100,7 @@ struct HistoryInfoPopover: View {
         if let audioURL = transcription.availableHistoryAudioURL {
             HStack(spacing: 9) {
                 Image(systemName: "folder")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(AppTheme.Text.secondary)
                     .frame(width: 16)
                 Text("Audio file")
@@ -112,7 +112,7 @@ struct HistoryInfoPopover: View {
                 .buttonStyle(.link)
                 .fontWeight(.semibold)
             }
-            .font(.system(size: 12))
+            .font(.callout)
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .overlay(alignment: .top) {
@@ -161,7 +161,7 @@ struct HistoryInfoPopover: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 9, weight: .bold))
+                            .font(.caption.weight(.bold))
                             .foregroundStyle(AppTheme.Text.secondary)
                             .rotationEffect(.degrees(showsRequest ? 90 : 0))
                             .frame(width: 10)
@@ -175,7 +175,7 @@ struct HistoryInfoPopover: View {
                         }
                         Spacer(minLength: 8)
                     }
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -210,7 +210,7 @@ struct HistoryInfoPopover: View {
     private func requestMessage(_ title: LocalizedStringKey, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.system(size: 10.5, weight: .semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.muted)
 
             // Long messages scroll inside a fixed height so the popover stays a sensible size.
@@ -228,7 +228,7 @@ struct HistoryInfoPopover: View {
 
     private func messageText(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 11, design: .monospaced))
+            .font(.system(.subheadline, design: .monospaced))
             .lineSpacing(2)
             .foregroundStyle(AppTheme.Text.secondary)
             .textSelection(.enabled)
@@ -238,7 +238,7 @@ struct HistoryInfoPopover: View {
 
     private func sectionTitle(_ title: LocalizedStringKey) -> some View {
         Text(title)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(AppTheme.Text.secondary)
             .padding(.horizontal, 4)
     }

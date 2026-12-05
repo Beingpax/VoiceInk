@@ -232,7 +232,7 @@ struct OnboardingView: View {
                 }
             }
             .buttonStyle(.borderless)
-            .font(.system(size: 13, weight: .medium))
+            .font(.body.weight(.medium))
             .foregroundStyle(AppTheme.Text.primary)
             .padding(8)
             .contentShape(Rectangle())

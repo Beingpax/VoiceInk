@@ -39,7 +39,7 @@ struct OnboardingLicenseScreen: View {
                             ? LocalizedStringKey("Your license key is verified. VoiceInk is ready to use on this Mac.")
                             : LocalizedStringKey(OnboardingStage.license.subtitle)
                     )
-                    .font(.system(size: 15))
+                    .font(.title3)
                     .foregroundColor(AppTheme.Text.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -67,7 +67,7 @@ struct OnboardingLicenseScreen: View {
                                     HStack(spacing: 7) {
                                         Text("Buy VoiceInk Pro")
                                         Image(systemName: "arrow.up.right")
-                                            .font(.system(size: 12, weight: .bold))
+                                            .font(.callout.weight(.bold))
                                     }
                                 }
                                 .buttonStyle(ProPillButtonStyle(kind: .primary, height: 42))
@@ -84,7 +84,7 @@ struct OnboardingLicenseScreen: View {
 
                         if let message = licenseViewModel.validationMessage, !licenseViewModel.validationSuccess {
                             Label(message, systemImage: "exclamationmark.triangle.fill")
-                                .font(.system(size: 12, weight: .medium))
+                                .font(.callout.weight(.medium))
                                 .foregroundColor(AppTheme.Status.error)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: 280, alignment: .leading)

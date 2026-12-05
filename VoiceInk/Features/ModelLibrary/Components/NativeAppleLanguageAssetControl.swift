@@ -57,7 +57,7 @@ struct NativeAppleLanguageAssetControl: View {
         case .needsDownload:
             Button(action: downloadAsset) {
                 Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.title3.weight(.semibold))
             }
             .buttonStyle(.plain)
             .controlSize(.small)
@@ -79,7 +79,7 @@ struct NativeAppleLanguageAssetControl: View {
         case .reservationLimitReached:
             Button(action: refreshAssetState) {
                 Image(systemName: "exclamationmark.circle")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.title3.weight(.semibold))
             }
             .buttonStyle(.plain)
             .controlSize(.small)
@@ -87,7 +87,7 @@ struct NativeAppleLanguageAssetControl: View {
         case .failed:
             Button(action: downloadAsset) {
                 Image(systemName: "arrow.clockwise.circle.fill")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.title3.weight(.semibold))
             }
             .buttonStyle(.plain)
             .controlSize(.small)

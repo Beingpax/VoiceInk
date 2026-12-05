@@ -16,11 +16,11 @@ struct DictationEmptyState<Preview: View>: View {
 
             VStack(spacing: 8) {
                 Text(title)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.primary)
                 if let message {
                     Text(message)
-                        .font(.system(size: 12.5))
+                        .font(.callout)
                         .foregroundStyle(AppTheme.Text.secondary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)

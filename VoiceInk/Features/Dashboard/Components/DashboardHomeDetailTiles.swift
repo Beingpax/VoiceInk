@@ -33,7 +33,7 @@ struct DashboardPagesTile: View {
                     .padding(.top, 10)
 
                     Text(words > 0 ? String(localized: "\(Formatters.formattedNumber(words)) words") : String(localized: "No dictations yet."))
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(AppTheme.Text.secondary)
                         .padding(.top, 4)
                 }
@@ -205,12 +205,12 @@ struct DashboardHugeFigure: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 3) {
             Text(value)
-                .font(.system(size: 64, weight: .heavy, design: .rounded))
+                .font(.system(size: DisplayFontSize.large, weight: .heavy, design: .rounded))
                 .tracking(-3)
                 .monospacedDigit()
                 .foregroundStyle(AppTheme.Text.primary)
             Text(unit)
-                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .font(.system(.title, design: .rounded, weight: .bold))
                 .tracking(-0.5)
                 .foregroundStyle(AppTheme.Text.secondary)
         }
@@ -262,7 +262,7 @@ private struct DashboardBarFooter<Leading: View, Trailing: View>: View {
             Spacer(minLength: 6)
             trailing()
         }
-        .font(.system(size: 11.5, weight: .medium))
+        .font(.subheadline.weight(.medium))
         .foregroundStyle(AppTheme.Text.secondary)
         .lineLimit(1)
         .padding(.top, 10)
@@ -277,7 +277,7 @@ private struct DashboardCount: View {
     var body: some View {
         HStack(spacing: 3) {
             Text(Formatters.formattedNumber(value))
-                .font(.system(size: 11.5, weight: .bold, design: .monospaced))
+                .font(.system(.subheadline, design: .monospaced, weight: .bold))
                 .foregroundStyle(color)
             Text(label)
         }
@@ -512,7 +512,7 @@ struct DashboardModesTile: View {
                 Spacer(minLength: 8)
                 if total > 0 {
                     Text(String(localized: "\(Formatters.formattedNumber(total)) words"))
-                        .font(.system(size: 11.5))
+                        .font(.subheadline)
                         .monospacedDigit()
                         .foregroundStyle(AppTheme.Text.secondary)
                         .lineLimit(1)
@@ -553,7 +553,7 @@ struct DashboardModesTile: View {
             "\(name) carries \(share) of what you say",
             comment: "Modes tile headline. The first argument is a mode name such as 'Email', the second a share such as '41%'."
         )
-        .font(.system(size: 17, weight: .bold))
+        .font(.title2.weight(.bold))
         .tracking(-0.3)
         .foregroundStyle(AppTheme.Text.primary)
         .lineLimit(1)
@@ -588,7 +588,7 @@ struct DashboardModesTile: View {
             .overlay(alignment: .leading) {
                 if width >= Self.minimumLabelWidth {
                     Text(InsightsFormat.percent(fraction))
-                        .font(.system(size: 11.5, weight: .heavy, design: .rounded))
+                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
                         .monospacedDigit()
                         .foregroundStyle(row.isLight ? AppTheme.Dashboard.ink : AppTheme.OnDark.text)
                         .lineLimit(1)
@@ -625,14 +625,14 @@ struct DashboardModesTile: View {
                         .fill(Self.fill(at: row.index))
                         .frame(width: 9, height: 9)
                     Text(row.name)
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(.callout.weight(.medium))
                         .foregroundStyle(AppTheme.Text.primary)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .help(row.name)
                     Spacer(minLength: 6)
                     Text(Formatters.formattedCompactNumber(row.words))
-                        .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                        .font(.system(.subheadline, design: .monospaced, weight: .semibold))
                         .foregroundStyle(AppTheme.Text.secondary)
                         .lineLimit(1)
                 }
@@ -658,7 +658,7 @@ struct DashboardModesTile: View {
                 "Longest dictations in \(name), about \(longest.wordsPerDictation) words each.",
                 comment: "Modes tile footnote. The first argument is a mode name such as 'Notes', the second the average words per dictation in it."
             )
-            .font(.system(size: 12))
+            .font(.callout)
             .foregroundStyle(AppTheme.Text.secondary)
             .lineLimit(1)
             .minimumScaleFactor(0.85)
@@ -718,12 +718,12 @@ struct DashboardDaypartsTile: View {
 
                 VStack {
                     Image(systemName: part.kind.symbol)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.callout.weight(.semibold))
                         .foregroundStyle(AppTheme.Text.secondary)
                         .padding(.top, 8)
                     Spacer(minLength: 0)
                     Text(percentText(part.fraction))
-                        .font(.system(size: 11.5, weight: .heavy, design: .rounded))
+                        .font(.system(.subheadline, design: .rounded, weight: .heavy))
                         .monospacedDigit()
                         .foregroundStyle(
                             height > 0.2

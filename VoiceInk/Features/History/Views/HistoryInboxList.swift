@@ -144,7 +144,7 @@ private struct HistoryModeFilterBar: View {
             HStack(spacing: 6) {
                 label()
             }
-            .font(.system(size: 12.5, weight: .semibold))
+            .font(.callout.weight(.semibold))
             .foregroundStyle(isSelected ? AppTheme.Text.onAccent : AppTheme.Text.secondary)
             .padding(.horizontal, 11)
             .frame(height: 28)
@@ -173,18 +173,18 @@ private struct HistoryLoadMoreButton: View {
                             .controlSize(.small)
                     } else {
                         Image(systemName: "arrow.down")
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                     }
                     Text(isLoading ? "Loading…" : "Load more")
                 }
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.primary)
             }
             .glassSecondaryButton(.large)
             .disabled(isLoading)
 
             Text(String(format: String(localized: "Showing the latest %lld"), Int64(shownCount)))
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(AppTheme.Text.muted)
         }
         .frame(maxWidth: .infinity)

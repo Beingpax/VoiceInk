@@ -461,7 +461,7 @@ struct InsightWaitHumps: View {
     private static let minimumHumpHeight = 0.55
     private static let niceTicks: [TimeInterval] = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 60, 120, 300, 600, 1_800, 3_600]
 
-    private static let pinFontSize: CGFloat = 11.5
+    private static let pinFontSize: CGFloat = 11
     private static let pinHeight: CGFloat = 22
     private static let pinSpacing: CGFloat = 8
     private static let leaderRoom: CGFloat = 14
@@ -552,12 +552,12 @@ struct InsightWaitHumps: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             headline
-                .font(.system(size: 15, weight: .semibold))
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.primary)
                 .fixedSize(horizontal: false, vertical: true)
 
             Text(caption)
-                .font(.system(size: 11.5))
+                .font(.subheadline)
                 .foregroundStyle(AppTheme.Text.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 3)
@@ -682,7 +682,7 @@ struct InsightWaitHumps: View {
             ForEach(Self.spacedTicks(ticks, x: x), id: \.self) { tick in
                 InsightPinLayout(anchor: CGPoint(x: x(tick), y: base + 4), unit: .top) {
                     Text(Self.tickLabel(tick))
-                        .font(.system(size: 10))
+                        .font(.caption)
                         .monospacedDigit()
                         .foregroundStyle(AppTheme.Text.muted)
                 }
@@ -793,7 +793,7 @@ struct InsightWaitHumps: View {
 
             InsightPinLayout(anchor: CGPoint(x: (start + end) / 2, y: top + 9), unit: .top) {
                 Text("+\(InsightsFormat.latency(cost)) for AI enhancement")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(AppTheme.Text.primary)
                     .lineLimit(1)
@@ -873,7 +873,7 @@ struct InsightsSegmentedControl<Value: Hashable>: View {
         case regular
 
         var height: CGFloat { self == .small ? 24 : 30 }
-        var fontSize: CGFloat { self == .small ? 11.5 : 12.5 }
+        var font: Font { self == .small ? .subheadline : .callout }
         var horizontalPadding: CGFloat { self == .small ? 11 : 14 }
     }
 
@@ -921,7 +921,7 @@ private struct InsightsSegment<Value: Hashable>: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: size.fontSize, weight: .semibold))
+                .font(size.font.weight(.semibold))
                 .foregroundStyle(
                     isSelected ? AppTheme.Text.onAccent : (isHovered ? AppTheme.Text.primary : AppTheme.Text.secondary)
                 )
@@ -973,7 +973,7 @@ struct InsightLegendSection: View {
                 Spacer(minLength: 8)
                 Text(unit)
             }
-            .font(.system(size: 11, weight: .semibold))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(AppTheme.Text.secondary)
 
             ForEach(isExpanded ? rows : Array(rows.prefix(visibleCount))) { row in
@@ -981,19 +981,19 @@ struct InsightLegendSection: View {
                 HStack(spacing: 8) {
                     InsightSwatch(color: row.color)
                     Text(row.title)
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(.callout.weight(.medium))
                         .lineLimit(1)
                         .truncationMode(.tail)
                     Spacer(minLength: 8)
                     if let detail = row.detail {
                         Text(detail)
-                            .font(.system(size: 11))
+                            .font(.subheadline)
                             .monospacedDigit()
                             .foregroundStyle(AppTheme.Text.secondary)
                             .lineLimit(1)
                     }
                     Text(row.value)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.callout.weight(.semibold))
                         .monospacedDigit()
                         .frame(minWidth: 48, alignment: .trailing)
                 }
@@ -1028,7 +1028,7 @@ struct InsightLegendSection: View {
                             Text("+ \(rows.count - visibleCount) more")
                         }
                     }
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(AppTheme.Text.secondary)
                         .padding(.leading, 16)
                         .contentShape(Rectangle())

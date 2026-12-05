@@ -98,7 +98,7 @@ private struct SpeedExplorerContent: View {
                 Spacer()
                 Text("Median time")
             }
-            .font(.system(size: 11, weight: .semibold))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(AppTheme.Text.secondary)
 
             VStack(spacing: 6) {
@@ -117,7 +117,7 @@ private struct SpeedExplorerContent: View {
         } label: {
             InsightModelRow(name: model.name, color: color, isSelected: isSelected) {
                 Text(InsightsFormat.latency(model.typicalDuration))
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .font(.system(.callout, design: .monospaced, weight: .semibold))
                     .frame(minWidth: 52, alignment: .trailing)
             }
         }

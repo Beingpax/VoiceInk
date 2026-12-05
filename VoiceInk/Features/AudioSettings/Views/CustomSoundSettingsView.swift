@@ -63,7 +63,7 @@ struct CustomSoundSettingsView: View {
                 }
             } label: {
                 Image(systemName: "play.fill")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.secondary)
                     .frame(width: 22, height: 22)
             }
@@ -75,7 +75,7 @@ struct CustomSoundSettingsView: View {
                 selectSound(for: type)
             } label: {
                 Image(systemName: "folder")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.secondary)
                     .frame(width: 22, height: 22)
             }
@@ -91,7 +91,7 @@ struct CustomSoundSettingsView: View {
                     }
                 } label: {
                     Image(systemName: "arrow.uturn.backward")
-                        .font(.system(size: 11, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(AppTheme.Text.secondary)
                         .frame(width: 22, height: 22)
                 }

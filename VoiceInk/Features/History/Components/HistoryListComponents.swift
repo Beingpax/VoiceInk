@@ -170,7 +170,7 @@ struct HistoryStatePill: View {
                 Text(label)
                     .lineLimit(1)
             }
-            .font(.system(size: 11, weight: .medium))
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(AppTheme.Text.secondary)
             .padding(.horizontal, 10)
             .frame(height: 24)

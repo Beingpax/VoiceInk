@@ -131,11 +131,11 @@ struct TriggerPickerPopover: View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .foregroundColor(AppTheme.Text.secondary)
-                .font(.system(size: 12))
+                .font(.callout)
 
             TextField("Search apps, website, or trigger word...", text: $searchText)
                 .textFieldStyle(.plain)
-                .font(.system(size: 13))
+                .font(.body)
                 .focused($isSearchFieldFocused)
                 .onSubmit(submitSearch)
 
@@ -143,7 +143,7 @@ struct TriggerPickerPopover: View {
                 Button(action: { searchText = "" }) {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundColor(AppTheme.Text.secondary)
-                        .font(.system(size: 12))
+                        .font(.callout)
                 }
                 .buttonStyle(.plain)
             }
@@ -278,7 +278,7 @@ struct TriggerPickerPopover: View {
 
     private var emptyState: some View {
         Text(query.isEmpty ? LocalizedStringKey("No apps found") : LocalizedStringKey("No matching apps"))
-            .font(.system(size: 12, weight: .medium))
+            .font(.callout.weight(.medium))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 32)
@@ -289,7 +289,7 @@ struct TriggerPickerPopover: View {
             ProgressView()
                 .controlSize(.small)
             Text("Loading apps")
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)

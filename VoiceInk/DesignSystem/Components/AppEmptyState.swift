@@ -8,14 +8,14 @@ struct AppEmptyState: View {
     var body: some View {
         VStack(spacing: 8) {
             Image(systemName: systemImage)
-                .font(.system(size: 24))
+                .font(.title)
                 .foregroundStyle(AppTheme.Text.muted)
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.primary)
             if let message {
                 Text(message)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(AppTheme.Text.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

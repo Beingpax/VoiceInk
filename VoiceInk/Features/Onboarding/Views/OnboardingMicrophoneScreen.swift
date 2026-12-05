@@ -72,7 +72,7 @@ struct OnboardingMicrophoneScreen: View {
     private var listHeader: some View {
         HStack {
             Text("Available Microphones")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundColor(AppTheme.Text.secondary)
 
             Spacer()
@@ -90,13 +90,13 @@ struct OnboardingMicrophoneScreen: View {
         } label: {
             HStack(spacing: 14) {
                 Image(systemName: "mic.fill")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundColor(isSelected ? AppTheme.Text.primary : AppTheme.Text.secondary)
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(AppTheme.Surface.controlActive))
 
                 Text(device.name)
-                    .font(.system(size: 14, weight: isSelected ? .semibold : .medium))
+                    .font(.body.weight(isSelected ? .semibold : .medium))
                     .foregroundColor(AppTheme.Text.primary)
                     .lineLimit(1)
 
@@ -104,7 +104,7 @@ struct OnboardingMicrophoneScreen: View {
 
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 13, weight: .bold))
+                        .font(.headline)
                         .foregroundColor(AppTheme.Text.primary)
                         .transition(.scale.combined(with: .opacity))
                 }
@@ -121,16 +121,16 @@ struct OnboardingMicrophoneScreen: View {
     private var emptyState: some View {
         VStack(spacing: 14) {
             Image(systemName: "mic.slash")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.title.weight(.semibold))
                 .foregroundColor(AppTheme.Text.secondary)
 
             VStack(spacing: 4) {
                 Text("No microphones found")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundColor(AppTheme.Text.primary)
 
                 Text("Connect a microphone or allow microphone access, then refresh.")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundColor(AppTheme.Text.secondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
@@ -149,10 +149,10 @@ struct OnboardingMicrophoneScreen: View {
         } label: {
             Label {
                 Text("Refresh")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
             } icon: {
                 Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .rotationEffect(.degrees(refreshIconRotation))
             }
             .foregroundColor(AppTheme.Text.secondary)

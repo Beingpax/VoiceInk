@@ -31,7 +31,7 @@ struct OnboardingHeroHeader: View {
                 OnboardingTitleText(title)
 
                 Text(LocalizedStringKey(subtitle))
-                    .font(.system(size: 15))
+                    .font(.title3)
                     .foregroundColor(AppTheme.Text.secondary)
                     .multilineTextAlignment(.center)
                     .lineSpacing(2)
@@ -45,9 +45,9 @@ struct OnboardingHeroHeader: View {
 /// The Pro page's headline type: heavy, rounded and tight.
 struct OnboardingTitleText: View {
     let title: String
-    var size: CGFloat = 34
+    var size: CGFloat = DisplayFontSize.small
 
-    init(_ title: String, size: CGFloat = 34) {
+    init(_ title: String, size: CGFloat = DisplayFontSize.small) {
         self.title = title
         self.size = size
     }
@@ -70,7 +70,7 @@ struct OnboardingSymbolTile: View {
 
     var body: some View {
         Image(systemName: systemImage)
-            .font(.system(size: 24, weight: .semibold))
+            .font(.title.weight(.semibold))
             .foregroundStyle(AppTheme.Text.primary)
             .frame(width: 58, height: 58)
             .background(
@@ -209,7 +209,7 @@ struct OnboardingTextButton: View {
     var body: some View {
         Button(action: action) {
             Text(LocalizedStringKey(title))
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundColor(isHovered ? AppTheme.Text.primary : AppTheme.Text.secondary)
                 .lineLimit(1)
                 .frame(minHeight: OnboardingButtonMetrics.height)
@@ -334,7 +334,7 @@ private struct SegmentedProgressRing: View {
             }
 
             Text(progress, format: .percent.precision(.fractionLength(0)))
-                .font(.system(size: 10, weight: .semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundColor(AppTheme.Text.primary)
         }
         .frame(width: 46, height: 46)

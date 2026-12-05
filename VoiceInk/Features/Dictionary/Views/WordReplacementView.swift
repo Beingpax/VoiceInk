@@ -42,18 +42,18 @@ struct WordReplacementView: View {
                 DictionaryComposerRow(canAdd: canAdd, addHelp: "Add word replacement", onAdd: addReplacement) {
                     TextField("", text: $originalWord, prompt: Text("Original text (use commas for multiple)"))
                         .textFieldStyle(.plain)
-                        .font(.system(size: 13))
+                        .font(.body)
                         .onSubmit { addReplacement() }
                         .labelsHidden()
 
                     Image(systemName: "arrow.right")
                         .foregroundStyle(AppTheme.Text.muted)
-                        .font(.system(size: 10, weight: .semibold))
+                        .font(.caption.weight(.semibold))
                         .frame(width: 10)
 
                     TextField("", text: $replacementWord, prompt: Text("Replacement text"))
                         .textFieldStyle(.plain)
-                        .font(.system(size: 13))
+                        .font(.body)
                         .onSubmit { addReplacement() }
                         .labelsHidden()
                 }
@@ -181,11 +181,11 @@ struct DictionaryListHeader<Info: View, Accessory: View>: View {
     var body: some View {
         HStack(spacing: 7) {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.secondary)
 
             Text(verbatim: "\(count)")
-                .font(.system(size: 12))
+                .font(.callout)
                 .monospacedDigit()
                 .foregroundStyle(AppTheme.Text.muted)
 
@@ -211,7 +211,7 @@ struct DictionaryInfoButton<Content: View>: View {
             isPresented.toggle()
         } label: {
             Image(systemName: "info.circle")
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(AppTheme.Text.secondary)
         }
         .buttonStyle(.borderless)
@@ -240,9 +240,9 @@ struct DictionarySortMenu<Mode: Hashable>: View {
                     Text(current.1)
                 }
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8.5, weight: .bold))
+                    .font(.caption.weight(.bold))
             }
-            .font(.system(size: 11.5))
+            .font(.subheadline)
             .foregroundStyle(AppTheme.Text.secondary)
         }
         .menuStyle(.borderlessButton)
@@ -256,7 +256,7 @@ struct WordReplacementInfoPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("How to use Word Replacements")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Separate multiple originals with commas:")
@@ -291,18 +291,18 @@ struct WordReplacementInfoPopover: View {
                 Text("Original:")
                     .dictionaryInfoLabel()
                 original
-                    .font(.system(size: 12.5))
+                    .font(.callout)
             }
 
             Image(systemName: "arrow.right")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.secondary)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text("Replacement:")
                     .dictionaryInfoLabel()
                 replacement
-                    .font(.system(size: 12.5))
+                    .font(.callout)
             }
         }
         .dictionaryExampleBox()
@@ -342,12 +342,12 @@ struct ReplacementRow: View {
 
             Image(systemName: "arrow.right")
                 .foregroundStyle(AppTheme.Text.muted)
-                .font(.system(size: 10, weight: .semibold))
+                .font(.caption.weight(.semibold))
                 .frame(width: 10)
 
             ScrollView(.horizontal) {
                 Text(replacement)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.primary)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
@@ -362,7 +362,7 @@ struct ReplacementRow: View {
                 Button("Delete", role: .destructive, action: onDelete)
             } label: {
                 Image(systemName: "ellipsis.circle")
-                    .font(.system(size: 14))
+                    .font(.title3)
                     .foregroundStyle(AppTheme.Text.secondary)
             }
             .menuStyle(.borderlessButton)

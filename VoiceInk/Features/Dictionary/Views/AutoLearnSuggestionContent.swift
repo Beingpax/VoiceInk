@@ -16,7 +16,7 @@ struct AutoLearnSuggestionContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Learn this correction?")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -36,12 +36,12 @@ struct AutoLearnSuggestionContent: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     if originalText != nil {
                         Image(systemName: "arrow.turn.down.right")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.callout.weight(.medium))
                             .foregroundStyle(.secondary)
                             .accessibilityLabel("Replace with")
                     }
                     Text(correctedText)
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.title2.weight(.semibold))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -51,7 +51,7 @@ struct AutoLearnSuggestionContent: View {
 
             if let errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(AppTheme.Status.error)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -76,7 +76,7 @@ struct AutoLearnSuggestionContent: View {
                 .environment(\.controlActiveState, .key)
                 .disabled(!isValid)
             }
-            .font(.system(size: 13, weight: .medium))
+            .font(.body.weight(.medium))
             .disabled(isApplying)
         }
         .padding(16)
@@ -97,7 +97,7 @@ struct AutoLearnSuggestionContent: View {
 
     private func originalTerms(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13))
+            .font(.body)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }

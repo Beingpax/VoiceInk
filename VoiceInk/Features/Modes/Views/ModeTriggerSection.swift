@@ -85,11 +85,11 @@ struct ModeTriggerSection: View {
     private var emptyTriggerState: some View {
         HStack(spacing: 8) {
             Image(systemName: "circle.dashed")
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(.secondary)
 
             Text("No automatic triggers")
-                .font(.system(size: 13))
+                .font(.body)
                 .foregroundStyle(.secondary)
 
             Spacer()

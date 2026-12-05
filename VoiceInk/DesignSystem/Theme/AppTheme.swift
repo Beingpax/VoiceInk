@@ -125,10 +125,6 @@ enum AppTheme {
         static let purple = Color(nsColor: .systemPurple)
     }
 
-    enum Insights {
-        static let elevated = AppTheme.adaptive(light: .white, dark: NSColor(white: 0.145, alpha: 1))
-    }
-
     enum Dashboard {
         static let blue = dynamic(light: 0x3043FF, dark: 0x4252FF)
         static let blueSoft = dynamic(light: 0x6A78FF, dark: 0x7280FF)
@@ -186,7 +182,7 @@ enum AppTheme {
         static let dashboard = Status.warningStrong
         static let modes = Color(nsColor: .systemIndigo)
         static let models = Color(nsColor: .systemBrown)
-        static let audio = Color(nsColor: .systemPink)
+        static let history = Color(nsColor: .systemPink)
         static let dictionary = Status.infoStrong
         static let transcribeAudio = Color(red: 0.86, green: 0.32, blue: 0.27)
         static let fallback = Status.neutral
@@ -218,8 +214,14 @@ enum AppTheme {
         static let medium: CGFloat = 10
         static let large: CGFloat = 14
         static let xlarge: CGFloat = 20
-        static let appIcon: CGFloat = 30
     }
+}
+
+/// Sizes above Apple's text styles, only for big numbers and headlines on the Dashboard, Pro page and onboarding.
+enum DisplayFontSize {
+    static let small: CGFloat = 30
+    static let medium: CGFloat = 40
+    static let large: CGFloat = 52
 }
 
 enum ProLicenseStyle {

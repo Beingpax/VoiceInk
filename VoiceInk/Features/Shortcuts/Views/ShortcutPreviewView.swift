@@ -60,7 +60,7 @@ struct KeyCapView: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 25, weight: .semibold, design: .rounded))
+            .font(.system(.largeTitle, design: .rounded, weight: .semibold))
             .foregroundColor(AppTheme.Text.primary)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)

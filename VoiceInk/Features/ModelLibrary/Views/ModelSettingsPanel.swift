@@ -68,12 +68,12 @@ private struct ModelSettingsTabButton: View {
         Button(action: action) {
             HStack(spacing: 7) {
                 Image(systemName: tab.systemImage)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(isSelected ? AppTheme.Accent.primary : AppTheme.Text.secondary)
 
                 Text(LocalizedStringKey(tab.rawValue))
-                    .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                    .font(.body.weight(isSelected ? .semibold : .medium))
                     .foregroundStyle(isSelected ? AppTheme.Text.primary : AppTheme.Text.secondary)
             }
             .frame(maxWidth: .infinity)

@@ -29,18 +29,18 @@ struct TranscriptionModelDownloadCard: View {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         Text(model.displayName)
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(.title2.weight(.semibold))
                             .foregroundColor(AppTheme.Text.primary)
 
                         Image(systemName: "checkmark.seal.fill")
-                            .font(.system(size: 14, weight: .semibold))
+                            .font(.title3.weight(.semibold))
                             .foregroundStyle(AppTheme.Accent.primary)
                             .help("Recommended")
                             .accessibilityLabel(Text("Recommended"))
                     }
 
                     Text("Fast multilingual transcription that runs locally on Mac.")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundColor(AppTheme.Text.secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.92)
@@ -86,7 +86,7 @@ struct TranscriptionModelDownloadCard: View {
 
     private func metadataPill(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 11, weight: .medium))
+            .font(.subheadline.weight(.medium))
             .foregroundColor(AppTheme.Text.secondary)
             .padding(.horizontal, 9)
             .padding(.vertical, 5)
@@ -95,7 +95,7 @@ struct TranscriptionModelDownloadCard: View {
 
     private func localizedMetadataPill(_ text: LocalizedStringKey) -> some View {
         Text(text)
-            .font(.system(size: 11, weight: .medium))
+            .font(.subheadline.weight(.medium))
             .foregroundColor(AppTheme.Text.secondary)
             .padding(.horizontal, 9)
             .padding(.vertical, 5)
@@ -119,7 +119,7 @@ struct TranscriptionModelDownloadCard: View {
                 Text(status.fractionCompleted, format: .percent.precision(.fractionLength(0)))
                     .fontDesign(.monospaced)
             }
-            .font(.system(size: 11, weight: .medium))
+            .font(.subheadline.weight(.medium))
             .foregroundColor(AppTheme.Text.secondary)
 
             ProgressView(value: status.fractionCompleted)
@@ -138,7 +138,7 @@ struct TranscriptionModelDownloadCard: View {
         HStack(spacing: 6) {
             OnboardingDoneMark(size: 20)
             Text("Downloaded")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundColor(AppTheme.Text.primary)
         }
     }

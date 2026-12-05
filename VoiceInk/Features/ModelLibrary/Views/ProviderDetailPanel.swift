@@ -65,7 +65,7 @@ struct ProviderDetailPanel: View {
             )
 
             Text(descriptor.displayName)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.title3.weight(.semibold))
 
             Spacer()
 
@@ -115,12 +115,12 @@ struct ProviderDetailPanel: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("Key verified")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
 
                 if let obfuscatedKey {
                     Text(obfuscatedKey)
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .font(.system(.subheadline, design: .monospaced, weight: .medium))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -132,7 +132,7 @@ struct ProviderDetailPanel: View {
                 isShowingRemoveAPIKeyConfirmation = true
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.secondary)
             }
@@ -162,7 +162,7 @@ struct ProviderDetailPanel: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("API Key")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
                 }
             }
@@ -170,7 +170,7 @@ struct ProviderDetailPanel: View {
             HStack(spacing: 8) {
                 SecureField("Paste API key", text: $apiKey)
                     .appTextField()
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .disabled(isVerifying)
                     .onChange(of: apiKey) { _, newValue in
                         guard !newValue.isEmpty else { return }
@@ -190,7 +190,7 @@ struct ProviderDetailPanel: View {
                         }
                         Text(isVerifying ? LocalizedStringKey("Verifying") : LocalizedStringKey("Verify"))
                     }
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                 }
                 .glassPrimaryButton()
                 .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isVerifying)
@@ -201,9 +201,9 @@ struct ProviderDetailPanel: View {
                     HStack(spacing: 5) {
                         Text(String(format: String(localized: "Get %@ API Key"), descriptor.displayName))
                         Image(systemName: "arrow.up.right")
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                     }
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                 }
                 .glassSecondaryButton()
                 .help(String(format: String(localized: "Open %@ API key page"), descriptor.displayName))
@@ -215,7 +215,7 @@ struct ProviderDetailPanel: View {
 
     private func providerDetailIcon(_ systemName: String) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 14, weight: .semibold))
+            .font(.title3.weight(.semibold))
             .foregroundStyle(.primary)
             .frame(width: 30, height: 30)
             .background(
@@ -313,7 +313,7 @@ struct ProviderDetailPanel: View {
     private func openRouterCatalogStatus(modelCount: Int) -> some View {
         HStack(spacing: 12) {
             Text(openRouterModelAvailabilityText(for: modelCount))
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(modelCount == 0 ? .secondary : .primary)
 
             Spacer()
@@ -330,7 +330,7 @@ struct ProviderDetailPanel: View {
                     }
                     Text(isRefreshingOpenRouterModels ? LocalizedStringKey("Refreshing") : LocalizedStringKey("Refresh"))
                 }
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
             }
             .glassSecondaryButton()
             .disabled(isRefreshingOpenRouterModels)
@@ -344,7 +344,7 @@ struct ProviderDetailPanel: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .lineLimit(1)
 
                 if let subtitle {
@@ -368,7 +368,7 @@ struct ProviderDetailPanel: View {
 
     private func modelTypeIcon(_ systemName: String) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(.primary)
             .frame(width: 24, height: 24)
             .background(

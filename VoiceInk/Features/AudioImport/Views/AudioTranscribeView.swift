@@ -81,7 +81,7 @@ struct AudioTranscribeView: View {
 
                 VStack(spacing: 14) {
                     Image(systemName: "arrow.down.doc")
-                        .font(.system(size: 32))
+                        .font(.largeTitle)
                         .foregroundColor(isDropTargeted ? AppTheme.Accent.primary : AppTheme.Text.muted)
 
                     Text("Drop audio or video files here")
@@ -153,7 +153,7 @@ struct AudioTranscribeView: View {
                 .appGroupedCard()
 
                 Text("Drop files anywhere to add more")
-                    .font(.system(size: 11.5))
+                    .font(.subheadline)
                     .foregroundStyle(AppTheme.Text.secondary)
                     .padding(.horizontal, 4)
                     .padding(.top, 2)
@@ -167,23 +167,23 @@ struct AudioTranscribeView: View {
     private var queueSectionHeader: some View {
         HStack(spacing: 7) {
             Text("Files")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.secondary)
 
             Text(verbatim: "\(transcriptionManager.queue.count)")
-                .font(.system(size: 12))
+                .font(.callout)
                 .monospacedDigit()
                 .foregroundStyle(AppTheme.Text.muted)
 
             if completedCount > 0 {
                 Text(String(localized: "· \(completedCount) done"))
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(AppTheme.Text.muted)
             }
 
             if failedCount > 0 {
                 Text(String(localized: "· \(failedCount) failed"))
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(AppTheme.Status.error)
             }
 
@@ -245,7 +245,7 @@ struct AudioTranscribeView: View {
     private var modePicker: some View {
         if modeManager.enabledConfigurations.isEmpty {
             Text("No mode")
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundColor(AppTheme.Text.secondary)
                 .fixedSize()
         } else if let selectedMode {
@@ -259,7 +259,7 @@ struct AudioTranscribeView: View {
                         .lineLimit(1)
                         .truncationMode(.tail)
                     Image(systemName: "chevron.up.chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.caption.weight(.semibold))
                         .foregroundColor(AppTheme.Text.secondary)
                 }
             }

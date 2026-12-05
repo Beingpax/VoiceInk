@@ -20,11 +20,11 @@ struct PermissionStepRow: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(LocalizedStringKey(descriptor.title))
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundColor(AppTheme.Text.primary)
 
                     Text(LocalizedStringKey(descriptor.subtitle))
-                        .font(.system(size: 12.5))
+                        .font(.callout)
                         .foregroundColor(AppTheme.Text.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -40,7 +40,7 @@ struct PermissionStepRow: View {
 
             if isActive && !isLocked && !status.isGranted, let guidance {
                 Text(guidance)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundColor(status == .limited ? AppTheme.Status.error : AppTheme.Text.muted)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.leading, 44)
@@ -69,7 +69,7 @@ struct PermissionStepRow: View {
             OnboardingDoneMark(size: 30)
         } else {
             Text("\(stepNumber)")
-                .font(.system(size: 12, weight: .bold))
+                .font(.callout.weight(.bold))
                 .foregroundColor(isActive && !isLocked ? AppTheme.Text.primary : AppTheme.Text.muted)
                 .frame(width: 30, height: 30)
                 .background(Circle().fill(AppTheme.Surface.controlActive))
@@ -92,15 +92,15 @@ struct PermissionStepRow: View {
     private var statusBadge: some View {
         if isLocked {
             Label("Locked", systemImage: "lock.fill")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundColor(AppTheme.Text.muted)
         } else if status.isGranted {
             Text(LocalizedStringKey(status.label))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundColor(AppTheme.Text.secondary)
         } else {
             Text(LocalizedStringKey(status.label))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundColor(statusTone)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 6)
@@ -120,7 +120,7 @@ struct PermissionStepRow: View {
     private var restartHint: some View {
         HStack(spacing: 8) {
             Text("Restart VoiceInk after enabling Screen Recording.")
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundColor(AppTheme.Text.muted)
                 .fixedSize(horizontal: false, vertical: true)
 

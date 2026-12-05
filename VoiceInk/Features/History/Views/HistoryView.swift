@@ -327,7 +327,7 @@ struct HistoryView: View {
         HStack(spacing: 8) {
             if !selectedTranscriptions.isEmpty {
                 Text(String(format: String(localized: "%lld selected"), Int64(selectedTranscriptions.count)))
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(AppTheme.Text.secondary)
 
                 Spacer(minLength: 8)
@@ -362,7 +362,8 @@ struct HistoryView: View {
                 Spacer()
             }
         }
-        .padding(.horizontal, 10)
+        // Same inset as the list, so the bar lines up with the rows above it.
+        .padding(.horizontal, HistoryLayout.headerInset)
         .frame(height: HistoryLayout.actionBarHeight)
     }
 

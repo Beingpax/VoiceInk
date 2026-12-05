@@ -8,7 +8,7 @@ struct FillerWordChip: View {
     var body: some View {
         HStack(spacing: 4) {
             Text(word)
-                .font(.system(size: 12))
+                .font(.callout)
                 .lineLimit(1)
                 .foregroundColor(AppTheme.Text.primary)
 
@@ -16,7 +16,7 @@ struct FillerWordChip: View {
                 Image(systemName: "xmark.circle.fill")
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(isHovered ? AppTheme.Status.error : .secondary)
-                    .font(.system(size: 10))
+                    .font(.caption)
             }
             .buttonStyle(.borderless)
             .onHover { hover in

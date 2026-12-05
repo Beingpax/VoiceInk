@@ -157,7 +157,7 @@ struct DictionarySettingsView: View {
             Text(isAutoLearnEnabled ? String(localized: "Auto-Learn on") : String(localized: "Auto-Learn off"))
             Spacer(minLength: 0)
         }
-        .font(.system(size: 11.5))
+        .font(.subheadline)
         .monospacedDigit()
         .foregroundStyle(AppTheme.Text.secondary)
         .lineLimit(1)

@@ -83,7 +83,7 @@ struct PromptTextEditor: NSViewRepresentable {
 // MARK: - Text view
 
 final class PromptTextView: NSTextView {
-    static let editorFont = NSFont.systemFont(ofSize: 13.5)
+    static let editorFont = NSFont.systemFont(ofSize: NSFont.systemFontSize)
     private static let tagRegex = try! NSRegularExpression(pattern: "</?[A-Z][A-Z0-9_]*>")
 
     var placeholderString = "" {

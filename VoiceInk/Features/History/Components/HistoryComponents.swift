@@ -18,7 +18,7 @@ struct HistorySearchHeader<Accessory: View>: View {
         HStack(spacing: 14) {
             TextField("Search transcriptions...", text: $searchText)
                 .textFieldStyle(.plain)
-                .font(.system(size: 15))
+                .font(.title3)
                 .focused(searchFocus)
                 .frame(maxWidth: 340)
 

@@ -169,9 +169,9 @@ struct DictionaryQuickAddView: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: m.icon)
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.caption.weight(.medium))
                         Text(m.label)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.callout.weight(.medium))
                     }
                     .foregroundStyle(mode == m ? .primary : .secondary)
                     .padding(.horizontal, 10)
@@ -208,11 +208,11 @@ struct DictionaryQuickAddView: View {
     private var vocabularyInput: some View {
         HStack(spacing: 11) {
             Image(systemName: "character.book.closed.fill")
-                .font(.system(size: 14))
+                .font(.body)
                 .foregroundStyle(.secondary)
             TextField("", text: $wordInput, prompt: Text("e.g. Prakash, VoiceInk").foregroundColor(AppTheme.Text.secondary))
                 .appTextField()
-                .font(.system(size: 14))
+                .font(.body)
                 .focused($focusedField, equals: .word)
                 .onSubmit { submitVocabulary() }
         }
@@ -224,19 +224,19 @@ struct DictionaryQuickAddView: View {
         VStack(spacing: 8) {
             HStack(spacing: 10) {
                 Text("Replace")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(.secondary)
                     .frame(width: 56, alignment: .trailing)
                 TextField("", text: $originalInput, prompt: Text("e.g. my email, my mail").foregroundColor(AppTheme.Text.secondary))
                     .appTextField()
-                    .font(.system(size: 14))
+                    .font(.body)
                     .focused($focusedField, equals: .original)
                     .onSubmit { focusedField = .replacement }
             }
 
             HStack(spacing: 10) {
                 Text("With")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(.secondary)
                     .frame(width: 56, alignment: .trailing)
                 TextField(
@@ -244,7 +244,7 @@ struct DictionaryQuickAddView: View {
                     prompt: Text("e.g. support@tryvoiceink.com").foregroundColor(AppTheme.Text.secondary)
                 )
                 .appTextField()
-                .font(.system(size: 14))
+                .font(.body)
                 .focused($focusedField, equals: .replacement)
                 .onSubmit { submitReplacement() }
             }

@@ -34,7 +34,7 @@ struct DictionaryEmptyState: View {
     var body: some View {
         VStack(spacing: 0) {
             Image(systemName: symbol)
-                .font(.system(size: 19, weight: .semibold))
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(AppTheme.Sidebar.dictionary)
                 .frame(width: 46, height: 46)
                 .background(Circle().fill(AppTheme.Sidebar.dictionary.opacity(0.12)))
@@ -42,11 +42,11 @@ struct DictionaryEmptyState: View {
                 .accessibilityHidden(true)
 
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.primary)
 
             Text(message)
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(AppTheme.Text.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
@@ -76,10 +76,10 @@ struct DictionaryEmptyState: View {
             HStack(spacing: 8) {
                 DictionaryExampleChip(text: "voice ink")
                 Image(systemName: "arrow.right")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.muted)
                 Text(verbatim: "VoiceInk")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.secondary)
             }
         }
@@ -91,7 +91,7 @@ private struct DictionaryExampleChip: View {
 
     var body: some View {
         Text(verbatim: text)
-            .font(.system(size: 12))
+            .font(.callout)
             .foregroundStyle(AppTheme.Text.secondary)
             .padding(.horizontal, 9)
             .padding(.vertical, 4)
@@ -111,7 +111,7 @@ struct DictionaryComposerRow<Fields: View>: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "plus.circle.fill")
-                .font(.system(size: 16))
+                .font(.title3)
                 .foregroundStyle(canAdd ? AppTheme.Accent.primary : AppTheme.Text.muted)
                 .accessibilityHidden(true)
 
@@ -134,18 +134,18 @@ struct DictionaryComposerRow<Fields: View>: View {
 
 extension View {
     func dictionaryInfoText() -> some View {
-        font(.system(size: 12))
+        font(.callout)
             .foregroundStyle(AppTheme.Text.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     func dictionaryInfoLabel() -> some View {
-        font(.system(size: 11.5, weight: .semibold))
+        font(.subheadline.weight(.semibold))
             .foregroundStyle(AppTheme.Text.secondary)
     }
 
     func dictionaryExampleBox() -> some View {
-        font(.system(size: 12.5))
+        font(.callout)
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -157,7 +157,7 @@ struct DictionaryLearnMoreLink: View {
     var body: some View {
         if let url = URL(string: DocsLink.vocabularyOrReplacement) {
             Link("Learn more", destination: url)
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
         }
     }
 }

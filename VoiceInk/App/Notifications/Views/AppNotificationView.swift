@@ -42,13 +42,13 @@ struct AppNotificationView: View {
             HStack(alignment: .center, spacing: 12) {
                 // Type icon
                 Image(systemName: type.iconName)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.title3.weight(.medium))
                     .foregroundColor(type.iconColor)
                     .frame(width: 20, height: 20)
 
                 // Single message text
                 Text(title)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .fontWeight(.medium)
                     .foregroundColor(AppTheme.OnDark.text)
                     .lineLimit(2)
@@ -62,7 +62,7 @@ struct AppNotificationView: View {
                         onClose()
                     }) {
                         Text(actionButton.label)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                             .foregroundColor(AppTheme.OnDark.text)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)

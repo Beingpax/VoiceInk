@@ -146,7 +146,7 @@ struct AudioFileRow: View {
                 if showsChanges, let changes {
                     TranscriptChangesView(changes: changes)
                 } else {
-                    MarkdownContentView(enhanced, fontSize: 14, foregroundColor: AppTheme.Text.primary)
+                    MarkdownContentView(enhanced, fontSize: 15, foregroundColor: AppTheme.Text.primary)
                 }
 
                 HStack(spacing: 14) {
@@ -172,7 +172,7 @@ struct AudioFileRow: View {
                     .help("Show what enhancement changed")
                 }
             } else {
-                MarkdownContentView(transcription.text, fontSize: 14, foregroundColor: AppTheme.Text.primary)
+                MarkdownContentView(transcription.text, fontSize: 15, foregroundColor: AppTheme.Text.primary)
 
                 // Enhancement ran but failed; its message explains why only the original is shown.
                 if let failure = transcription.historyEnhancementDetailText {
@@ -200,10 +200,10 @@ struct AudioFileRow: View {
     private func originalBlock(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Original")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.muted)
             Text(text)
-                .font(.system(size: 13))
+                .font(.body)
                 .lineSpacing(3)
                 .foregroundStyle(AppTheme.Text.secondary)
                 .textSelection(.enabled)

@@ -16,7 +16,7 @@ struct TriggerGroupRow: View {
             TriggerSymbol(systemName: groupSystemImage)
 
             Text(group.name)
-                .font(.system(size: 13))
+                .font(.body)
                 .foregroundStyle(AppTheme.Text.primary)
                 .lineLimit(1)
                 .layoutPriority(1)
@@ -120,7 +120,7 @@ private struct TriggerTextChip: View {
         AppPill(onRemove: onRemove, removeHelp: removeHelp) {
             HStack(spacing: 5) {
                 Image(systemName: systemName)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.secondary)
 
                 Text(title)
@@ -280,7 +280,7 @@ struct TriggerRemoveButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(AppTheme.Text.secondary)
         }
@@ -295,7 +295,7 @@ struct TriggerEditButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "pencil.circle.fill")
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(AppTheme.Text.secondary)
         }

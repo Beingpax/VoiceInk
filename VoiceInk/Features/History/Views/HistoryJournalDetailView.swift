@@ -130,10 +130,10 @@ struct HistoryTranscriptDetail: View {
 
                 VStack(alignment: .leading, spacing: 1) {
                     Text(verbatim: HistoryFormat.detailTitle(for: transcription))
-                        .font(.system(size: 14, weight: .semibold))
+                        .font(.title3.weight(.semibold))
                         .lineLimit(1)
                     Text(verbatim: HistoryFormat.detailSubtitle(for: transcription))
-                        .font(.system(size: 11.5, weight: .medium))
+                        .font(.subheadline.weight(.medium))
                         .foregroundStyle(AppTheme.Text.secondary)
                         .lineLimit(1)
                 }
@@ -178,7 +178,7 @@ struct HistoryTranscriptDetail: View {
                 JournalAudioPlayer(url: audioURL)
             } else {
                 Text("The audio for this recording wasn't kept.")
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(AppTheme.Text.muted)
             }
         }
@@ -202,7 +202,7 @@ struct HistoryTranscriptDetail: View {
                 EmptyView()
             } content: {
                 Text(transcription.text)
-                    .font(.system(size: 12.5))
+                    .font(.callout)
                     .foregroundStyle(AppTheme.Text.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if audioURL != nil {
@@ -323,7 +323,7 @@ struct HistoryTranscriptDetail: View {
                     EmptyView()
                 } content: {
                     Text(enhancedText)
-                        .font(.system(size: 12.5))
+                        .font(.callout)
                         .foregroundStyle(AppTheme.Text.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     enhanceChip(title: "Try again")
@@ -374,7 +374,7 @@ struct HistoryTranscriptDetail: View {
 
     private func earlierText(_ text: Text, expanded: Bool) -> some View {
         text
-            .font(.system(size: 13))
+            .font(.body)
             .lineSpacing(3)
             .foregroundStyle(AppTheme.Text.secondary)
             .lineLimit(expanded ? nil : 1)
@@ -385,7 +385,7 @@ struct HistoryTranscriptDetail: View {
 
     private func finalText(_ text: Text) -> some View {
         text
-            .font(.system(size: 14))
+            .font(.title3)
             .lineSpacing(4)
             .foregroundStyle(AppTheme.Text.primary)
             .textSelection(.enabled)
@@ -402,11 +402,11 @@ struct HistoryTranscriptDetail: View {
                 ProgressView()
                     .controlSize(.small)
                 Text(work == .retranscribing ? "Transcribing again…" : "Enhancing…")
-                    .font(.system(size: 11.5))
+                    .font(.subheadline)
                     .foregroundStyle(AppTheme.Text.secondary)
             } else if let words {
                 Text("^[\(words) word](inflect: true)")
-                    .font(.system(size: 11.5))
+                    .font(.subheadline)
                     .monospacedDigit()
                     .foregroundStyle(AppTheme.Text.muted)
             }
@@ -450,7 +450,7 @@ struct HistoryTranscriptDetail: View {
                 Text(title)
                 if let shortcut {
                     Text(verbatim: shortcut)
-                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .font(.system(.subheadline, design: .rounded, weight: .bold))
                         .opacity(0.7)
                 }
             }
@@ -547,9 +547,9 @@ private struct JournalCollapsedStep: View {
 
                     HStack(spacing: 4) {
                         Text(title)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.callout.weight(.semibold))
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 8.5, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                     }
                     .foregroundStyle(isHovered ? AppTheme.Text.secondary : AppTheme.Text.muted)
                 }
@@ -602,7 +602,7 @@ private struct JournalStep<Trailing: View, Content: View>: View {
 
                     if !detail.isEmpty {
                         Text(verbatim: detail)
-                            .font(.system(size: 11.5))
+                            .font(.subheadline)
                             .foregroundStyle(AppTheme.Text.muted)
                             .lineLimit(1)
                             .truncationMode(.middle)
@@ -636,10 +636,10 @@ private struct JournalStep<Trailing: View, Content: View>: View {
             Button(action: titleAction.perform) {
                 HStack(spacing: 4) {
                     Text(title)
-                        .font(.system(size: 12, weight: .semibold))
+                        .font(.callout.weight(.semibold))
                         .foregroundStyle(AppTheme.Text.primary)
                     Image(systemName: "chevron.down")
-                        .font(.system(size: 8.5, weight: .semibold))
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(isTitleHovered ? AppTheme.Text.secondary : AppTheme.Text.muted)
                 }
                 .contentShape(Rectangle())
@@ -650,7 +650,7 @@ private struct JournalStep<Trailing: View, Content: View>: View {
             .accessibilityHint(titleAction.help)
         } else {
             Text(title)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.primary)
         }
     }
@@ -702,17 +702,17 @@ private struct JournalChip: View {
                             .controlSize(.mini)
                     } else {
                         Image(systemName: systemImage)
-                            .font(.system(size: 11, weight: .semibold))
+                            .font(.subheadline.weight(.semibold))
                     }
                 }
                 .frame(width: 13)
 
                 Text(title)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .lineLimit(1)
 
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .bold))
+                    .font(.caption.weight(.bold))
                     .opacity(0.6)
             }
             .padding(.horizontal, 14)
@@ -738,10 +738,10 @@ private struct JournalPillButton: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .frame(width: 13)
                 Text(title)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
             }
             .padding(.horizontal, 14)
             .frame(height: 30)
@@ -767,7 +767,7 @@ private struct JournalAudioPlayer: View {
                 player.isPlaying ? player.pause() : player.play()
             } label: {
                 Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 11, weight: .bold))
+                    .font(.subheadline.weight(.bold))
                     .foregroundStyle(AppTheme.Text.onAccent)
                     .frame(width: 30, height: 30)
                     .background(Circle().fill(AppTheme.Accent.primary))
@@ -796,7 +796,7 @@ private struct JournalAudioPlayer: View {
                 player.cyclePlaybackRate()
             } label: {
                 Text(verbatim: rateLabel)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .padding(.horizontal, 10)
                     .frame(height: 26)
@@ -815,7 +815,7 @@ private struct JournalAudioPlayer: View {
 
     private func time(_ value: TimeInterval) -> some View {
         Text(verbatim: String(format: "%d:%02d", Int(value) / 60, Int(value) % 60))
-            .font(.system(size: 11, weight: .medium))
+            .font(.subheadline.weight(.medium))
             .monospacedDigit()
             .foregroundStyle(AppTheme.Text.secondary)
     }
@@ -925,7 +925,7 @@ private struct JournalPromptPopover: View {
                 VStack(alignment: .leading, spacing: 4) {
                     if promptsUnavailable {
                         Text("Custom prompts aren't available with VoiceInk Refine. Select another mode first.")
-                            .font(.system(size: 12))
+                            .font(.callout)
                             .foregroundStyle(AppTheme.Text.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 8)
@@ -934,7 +934,7 @@ private struct JournalPromptPopover: View {
 
                     if prompts.isEmpty {
                         Text("No Prompts Available")
-                            .font(.system(size: 13))
+                            .font(.body)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
                     } else {

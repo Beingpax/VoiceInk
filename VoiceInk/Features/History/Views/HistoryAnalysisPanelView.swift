@@ -38,10 +38,10 @@ struct HistoryAnalysisPanelView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Performance Analysis")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.title3.weight(.semibold))
 
                 Text(String(localized: "\(transcriptions.count) selected transcripts"))
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(AppTheme.Text.secondary)
             }
 
@@ -96,7 +96,7 @@ struct HistoryAnalysisPanelView: View {
     private var emptyState: some View {
         VStack(spacing: 8) {
             Image(systemName: "chart.bar.xaxis")
-                .font(.system(size: 32, weight: .light))
+                .font(.largeTitle.weight(.light))
                 .foregroundStyle(AppTheme.Text.secondary)
 
             Text("No model performance in selection")
@@ -244,14 +244,14 @@ private struct HistoryPerformanceSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text(valueTitle)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
                     .frame(width: 96, alignment: .trailing)
                     .padding(.trailing, 4)
             }
-            .font(.system(size: 13, weight: .semibold))
+            .font(.body.weight(.semibold))
             .foregroundStyle(AppTheme.Text.primary)
             .lineLimit(1)
 
@@ -278,7 +278,7 @@ private struct HistoryPerformanceRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(row.name)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
@@ -287,7 +287,7 @@ private struct HistoryPerformanceRow: View {
                 if let detail = row.detail {
                     HStack(spacing: 6) {
                         Text(detail)
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(AppTheme.Text.secondary)
                             .lineLimit(1)
                     }
@@ -296,7 +296,7 @@ private struct HistoryPerformanceRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(row.averageLatencyText)
-                .font(.system(size: 13, weight: .bold, design: .monospaced))
+                .font(.system(.body, design: .monospaced, weight: .bold))
                 .foregroundStyle(AppTheme.Text.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
@@ -326,11 +326,11 @@ private struct HistoryPerformanceEmptyRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.secondary)
 
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(AppTheme.Text.secondary)
                 .lineLimit(1)
         }

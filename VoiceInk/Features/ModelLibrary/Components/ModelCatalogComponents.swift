@@ -92,7 +92,7 @@ struct ModelCatalogRow<Status: View>: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(verbatim: title)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.body.weight(.semibold))
                             .foregroundStyle(AppTheme.Text.primary)
                             .lineLimit(1)
 
@@ -102,7 +102,7 @@ struct ModelCatalogRow<Status: View>: View {
                     }
 
                     Text(verbatim: subtitle)
-                        .font(.system(size: 11.5))
+                        .font(.subheadline)
                         .foregroundStyle(AppTheme.Text.secondary)
                         .lineLimit(1)
                 }
@@ -110,7 +110,7 @@ struct ModelCatalogRow<Status: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(verbatim: size ?? "")
-                .font(.system(size: 12))
+                .font(.callout)
                 .monospacedDigit()
                 .foregroundStyle(AppTheme.Text.secondary)
                 .lineLimit(1)
@@ -228,7 +228,7 @@ struct CatalogDownloadingStatus: View {
                     .controlSize(.small)
             } else {
                 Text(progress, format: .percent.precision(.fractionLength(0)))
-                    .font(.system(size: 11.5))
+                    .font(.subheadline)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
@@ -257,7 +257,7 @@ struct CatalogDoneMark: View {
 
     var body: some View {
         Image(systemName: "checkmark.circle.fill")
-            .font(.system(size: 14))
+            .font(.title3)
             .foregroundStyle(.secondary)
             .frame(height: 22)
             .help(Text(label))
@@ -311,9 +311,9 @@ struct CatalogScopePill: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Text(title)
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                 Text(verbatim: "\(count)")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .monospacedDigit()
                     .opacity(isSelected ? 0.75 : 1)
                     .foregroundStyle(isSelected ? AnyShapeStyle(AppTheme.Text.onAccent) : AnyShapeStyle(AppTheme.Text.muted))
@@ -359,18 +359,18 @@ struct CatalogExpandableSearch: View {
         HStack(spacing: 6) {
             if isExpanded {
                 Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(AppTheme.Text.muted)
 
                 TextField("Search models", text: $text)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12.5))
+                    .font(.callout)
                     .focused($isFocused)
                     .onExitCommand(perform: collapse)
 
                 Button(action: collapse) {
                     Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(AppTheme.Text.muted)
                 }
                 .buttonStyle(.plain)
@@ -379,7 +379,7 @@ struct CatalogExpandableSearch: View {
             } else {
                 Button(action: expand) {
                     Image(systemName: "magnifyingglass")
-                        .font(.system(size: 12.5, weight: .medium))
+                        .font(.callout.weight(.medium))
                         .foregroundStyle(AppTheme.Text.secondary)
                         .frame(width: height, height: height)
                         .contentShape(Capsule())

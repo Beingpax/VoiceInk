@@ -64,11 +64,11 @@ struct ModeCatalogList: View {
     private var sectionHeader: some View {
         HStack(spacing: 7) {
             Text("Modes")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.secondary)
 
             Text(verbatim: "\(modeManager.configurations.count)")
-                .font(.system(size: 12))
+                .font(.callout)
                 .monospacedDigit()
                 .foregroundStyle(AppTheme.Text.muted)
 
@@ -84,10 +84,10 @@ struct ModeCatalogList: View {
     private var quickSwitchTip: some View {
         HStack(spacing: 7) {
             Image(systemName: "keyboard")
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(AppTheme.Text.muted)
             Text("During recording, press Option + 1-9 to switch modes quickly.")
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(AppTheme.Text.secondary)
         }
         .padding(.horizontal, 4)
@@ -114,7 +114,7 @@ struct ModeCatalogRow: View {
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(config.name)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(AppTheme.Text.primary)
                         .lineLimit(1)
 
@@ -154,14 +154,14 @@ struct ModeCatalogRow: View {
             ForEach(Array(subtitleParts.enumerated()), id: \.offset) { _, part in
                 HStack(spacing: 3) {
                     Image(systemName: part.icon)
-                        .font(.system(size: 9.5, weight: .medium))
+                        .font(.caption.weight(.medium))
                         .foregroundStyle(AppTheme.Text.muted)
                     Text(verbatim: part.text)
                 }
                 .layoutPriority(part.priority)
             }
         }
-        .font(.system(size: 11.5))
+        .font(.subheadline)
         .foregroundStyle(AppTheme.Text.secondary)
         .lineLimit(1)
     }
@@ -295,14 +295,14 @@ struct ModeCatalogRow: View {
                 if websiteCount > 0 {
                     ModeTriggerTile {
                         Image(systemName: "globe")
-                            .font(.system(size: 11, weight: .medium))
+                            .font(.subheadline.weight(.medium))
                             .foregroundStyle(AppTheme.Text.secondary)
                     }
                 }
                 if hiddenCount > 0 {
                     ModeTriggerTile {
                         Text(verbatim: "+\(hiddenCount)")
-                            .font(.system(size: 10.5, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                             .monospacedDigit()
                             .foregroundStyle(AppTheme.Text.secondary)
                             .padding(.horizontal, 4)
@@ -327,7 +327,7 @@ struct ModeCatalogRow: View {
                 Image(systemName: "checkmark.circle.fill")
                 Text("Default")
             }
-            .font(.system(size: 11.5, weight: .semibold))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(AppTheme.Text.secondary)
             .help("Default mode is used when no app or website matches")
         } else {

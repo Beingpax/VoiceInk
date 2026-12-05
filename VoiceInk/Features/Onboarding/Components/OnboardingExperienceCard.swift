@@ -46,7 +46,7 @@ struct OnboardingExperienceCard: View {
     private var sayPanel: some View {
         panelShell(kicker: step.sampleLabel) {
             Text(LocalizedStringKey(step.sampleText))
-                .font(.system(size: 17, weight: .medium))
+                .font(.title2.weight(.medium))
                 .foregroundColor(AppTheme.Text.primary)
                 .lineSpacing(5)
                 .fixedSize(horizontal: false, vertical: true)
@@ -81,17 +81,17 @@ struct OnboardingExperienceCard: View {
             trafficLights
 
             Image(systemName: "note.text")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundColor(AppTheme.Text.secondary)
 
             Text("Notes")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundColor(AppTheme.Text.primary)
 
             Spacer(minLength: 0)
 
             Image(systemName: "square.and.pencil")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundColor(AppTheme.Text.muted)
         }
         .padding(.horizontal, 12)
@@ -115,7 +115,7 @@ struct OnboardingExperienceCard: View {
         ZStack(alignment: .topLeading) {
             if text.isEmpty {
                 Text(LocalizedStringKey(step.fieldPlaceholder))
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundColor(AppTheme.Text.muted)
                     .padding(editorTextInset)
                     .allowsHitTesting(false)
@@ -130,7 +130,7 @@ struct OnboardingExperienceCard: View {
 
     private var transformArrow: some View {
         Image(systemName: "arrow.right")
-            .font(.system(size: 13, weight: .bold))
+            .font(.headline)
             .foregroundColor(.white)
             .frame(width: 28, height: 28)
             .background(Circle().fill(AppTheme.Accent.primary))
@@ -141,7 +141,7 @@ struct OnboardingExperienceCard: View {
     private var respondStage: some View {
         panelShell(kicker: step.sampleLabel, height: 150) {
             Text(LocalizedStringKey(step.sampleText))
-                .font(.system(size: 20, weight: .medium))
+                .font(.title.weight(.medium))
                 .foregroundColor(AppTheme.Text.primary)
                 .lineSpacing(5)
                 .fixedSize(horizontal: false, vertical: true)
@@ -157,7 +157,7 @@ struct OnboardingExperienceCard: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(LocalizedStringKey(kicker))
-                .font(.system(size: 11, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .textCase(.uppercase)
                 .tracking(1.0)
                 .foregroundColor(AppTheme.Text.muted)
@@ -226,7 +226,7 @@ private struct OnboardingExperienceInstruction: View {
 
     private func instructionText(_ value: String) -> some View {
         Text(LocalizedStringKey(value))
-            .font(.system(size: 15, weight: .medium))
+            .font(.title3.weight(.medium))
             .foregroundColor(AppTheme.Text.primary)
             .fixedSize(horizontal: false, vertical: true)
     }

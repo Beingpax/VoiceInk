@@ -238,7 +238,7 @@ extension ViewType {
         case .models: return AppTheme.Sidebar.models
         case .audio: return AppTheme.Sidebar.fallback
         case .dictionary: return AppTheme.Sidebar.dictionary
-        case .history: return AppTheme.Sidebar.audio
+        case .history: return AppTheme.Sidebar.history
         case .transcribeAudio: return AppTheme.Sidebar.transcribeAudio
         case .settings: return AppTheme.Sidebar.fallback
         case .license: return AppTheme.Sidebar.license
@@ -282,7 +282,7 @@ private struct SidebarRow: View {
                     .accessibilityHidden(true)
 
                 Text(viewType.title)
-                    .font(.system(size: 13.5, weight: isSelected ? .semibold : .medium))
+                    .font(.body.weight(isSelected ? .semibold : .medium))
                     .lineLimit(1)
 
                 Spacer(minLength: 0)
@@ -365,13 +365,13 @@ private struct SidebarSearchField: View {
     var body: some View {
         HStack(spacing: 7) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(isFocused ? AppTheme.Text.primary : AppTheme.Text.secondary)
                 .accessibilityHidden(true)
 
             TextField("Search", text: $text)
                 .textFieldStyle(.plain)
-                .font(.system(size: 13.5, weight: .medium))
+                .font(.body.weight(.medium))
                 .focused($isFocused)
                 .onSubmit(onSubmit)
                 .onKeyPress(.downArrow) {
@@ -387,7 +387,6 @@ private struct SidebarSearchField: View {
                     isFocused = false
                     return .handled
                 }
-                .accessibilityLabel(Text("Search settings"))
 
             trailingAccessory
         }
@@ -428,7 +427,7 @@ private struct SidebarSearchField: View {
                 isFocused = true
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(.tertiary)
             }
             .buttonStyle(.plain)
@@ -437,7 +436,7 @@ private struct SidebarSearchField: View {
             .transition(.opacity)
         } else if !isFocused {
             Text(verbatim: "⌘F")
-                .font(.system(size: 11, weight: .medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 5)
                 .frame(height: 18)

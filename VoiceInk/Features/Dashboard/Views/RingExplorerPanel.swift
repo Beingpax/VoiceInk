@@ -113,11 +113,11 @@ private struct RingExplorerContent: View {
                 VStack(spacing: 3) {
                     InsightSelectedName(name: selected.name, color: colors.color(for: selected.name, kind: selected.kind))
                     Text(InsightsFormat.percent(share(of: selected)))
-                        .font(.system(size: 30, weight: .heavy, design: .rounded))
+                        .font(.system(size: DisplayFontSize.small, weight: .heavy, design: .rounded))
                         .tracking(-1)
                         .foregroundStyle(AppTheme.Text.primary)
                     Text(shareCaption(for: selected))
-                        .font(.system(size: 9.5))
+                        .font(.caption)
                         .foregroundStyle(AppTheme.Text.secondary)
                 }
                 .lineLimit(1)
@@ -220,7 +220,7 @@ private struct RingExplorerContent: View {
             Spacer()
             Text(unit)
         }
-        .font(.system(size: 11, weight: .semibold))
+        .font(.subheadline.weight(.semibold))
         .foregroundStyle(AppTheme.Text.secondary)
     }
 
@@ -233,10 +233,10 @@ private struct RingExplorerContent: View {
         } label: {
             InsightModelRow(name: selection.name, color: color, isSelected: isSelected) {
                 Text(detail)
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(AppTheme.Text.secondary)
                 Text(InsightsFormat.percent(share))
-                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .font(.system(.callout, design: .monospaced, weight: .semibold))
                     .frame(minWidth: 44, alignment: .trailing)
             }
         }
@@ -289,7 +289,7 @@ struct InsightModelUsageExtras: View {
                 ForEach(Array(modes.prefix(3).enumerated()), id: \.offset) { _, mode in
                     HStack(spacing: 8) {
                         Text(mode.name)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.callout.weight(.semibold))
                             .lineLimit(1)
                             .frame(width: 90, alignment: .leading)
                         InsightSplitBar(
@@ -300,7 +300,7 @@ struct InsightModelUsageExtras: View {
                             height: 7
                         )
                         Text(InsightsFormat.percent(Double(mode.count) / Double(max(total, 1))))
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                            .font(.system(.subheadline, design: .monospaced, weight: .semibold))
                             .foregroundStyle(AppTheme.Text.secondary)
                             .frame(width: 40, alignment: .trailing)
                     }
@@ -320,7 +320,7 @@ struct InsightModelUsageExtras: View {
                             HStack(spacing: 6) {
                                 ModelProviderIcon(modelName: partner.name, kind: partner.kind, size: 18)
                                 Text("\(partner.name) · \(partner.count)")
-                                    .font(.system(size: 11.5, weight: .semibold))
+                                    .font(.subheadline.weight(.semibold))
                                     .lineLimit(1)
                             }
                             .padding(.leading, 4)
@@ -376,7 +376,7 @@ struct InsightSelectedName: View {
         HStack(spacing: 4) {
             Circle().fill(color).frame(width: 6, height: 6)
             Text(name)
-                .font(.system(size: 11, weight: .medium))
+                .font(.subheadline.weight(.medium))
                 .foregroundStyle(AppTheme.Text.secondary)
                 .truncationMode(.tail)
         }
@@ -395,7 +395,7 @@ struct InsightModelRow<Trailing: View>: View {
         HStack(spacing: 10) {
             InsightSwatch(color: color)
             Text(name)
-                .font(.system(size: 12.5, weight: isSelected ? .semibold : .medium))
+                .font(.callout.weight(isSelected ? .semibold : .medium))
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: 8)
@@ -437,28 +437,32 @@ struct InsightModelProfileCard<Extra: View>: View {
                 ModelProviderIcon(modelName: name, kind: kind, size: 32)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name)
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.title3.weight(.bold))
                         .tracking(-0.3)
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Text(kind.localizedTitle)
-                        .font(.system(size: 11))
+                        .font(.subheadline)
                         .foregroundStyle(AppTheme.Text.secondary)
                 }
                 Spacer(minLength: 8)
             }
 
-            HStack(spacing: 8) {
+            // Four facts take two rows, so a long value like "0.15 sec" needn't shrink below the others.
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: facts.count > 3 ? 2 : max(facts.count, 1)),
+                spacing: 8
+            ) {
                 ForEach(Array(facts.enumerated()), id: \.offset) { _, fact in
                     VStack(alignment: .leading, spacing: 3) {
                         Text(fact.value)
-                            .font(.system(size: 18, weight: .heavy, design: .rounded))
+                            .font(.system(.title2, design: .rounded, weight: .heavy))
                             .tracking(-0.5)
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         Text(fact.label)
-                            .font(.system(size: 11))
+                            .font(.subheadline)
                             .foregroundStyle(AppTheme.Text.secondary)
                             .lineLimit(1)
                     }

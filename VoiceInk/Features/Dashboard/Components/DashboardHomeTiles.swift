@@ -74,7 +74,7 @@ struct DashboardHomeTileLabel: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 12, weight: .semibold))
+            .font(.callout.weight(.semibold))
             .foregroundStyle(color)
             .lineLimit(1)
             .accessibilityAddTraits(.isHeader)
@@ -92,7 +92,7 @@ struct DashboardLegendKey: View {
             Text(text)
                 .monospacedDigit()
         }
-        .font(.system(size: 11, weight: .medium))
+        .font(.subheadline.weight(.medium))
         .foregroundStyle(AppTheme.Text.secondary)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
@@ -102,7 +102,7 @@ struct DashboardLegendKey: View {
 struct DashboardHomeFigure: View {
     let value: String
     var unit: String? = nil
-    var size: CGFloat = 40
+    var size: CGFloat = DisplayFontSize.medium
     var color: Color = AppTheme.Text.primary
     var unitColor: Color = AppTheme.Text.secondary
 
@@ -129,7 +129,7 @@ struct DashboardHomeEmptyNote: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 12.5))
+            .font(.callout)
             .foregroundStyle(AppTheme.Text.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -216,7 +216,7 @@ struct DashboardWeekChartTile: View {
             legendItem(fill: AnyShapeStyle(LinearGradient.dashboardBar), title: current)
             legendItem(fill: AnyShapeStyle(AppTheme.Dashboard.groove), title: previous)
         }
-        .font(.system(size: 11, weight: .medium))
+        .font(.subheadline.weight(.medium))
         .foregroundStyle(AppTheme.Text.secondary)
         .lineLimit(1)
         .accessibilityHidden(true)
@@ -249,7 +249,7 @@ struct DashboardWeekChartTile: View {
                     VStack(spacing: 5) {
                         if !isDense {
                             Text(Self.valueText(day.words))
-                                .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
+                                .font(.system(.caption, design: .monospaced, weight: .semibold))
                                 .foregroundStyle(day.isToday ? AppTheme.Text.primary : AppTheme.Text.secondary)
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
@@ -271,7 +271,7 @@ struct DashboardWeekChartTile: View {
             }
 
             Text(showsLabel ? day.label : " ")
-                .font(.system(size: isDense ? 10.5 : 11.5, weight: day.isToday ? .bold : .semibold))
+                .font((isDense ? Font.caption : .subheadline).weight(day.isToday ? .bold : .semibold))
                 .foregroundStyle(day.isToday ? AppTheme.Text.primary : AppTheme.Text.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -314,7 +314,7 @@ struct DashboardSavedTile: View {
                     DashboardHomeTileLabel("Saved with VoiceInk", color: AppTheme.OnDark.textTertiary)
                     DashboardHomeFigure(
                         value: Formatters.formattedSavedTime(allTimeSaved),
-                        size: 46,
+                        size: DisplayFontSize.large,
                         color: AppTheme.OnDark.text
                     )
                 }
@@ -324,13 +324,13 @@ struct DashboardSavedTile: View {
                 if weekSaved >= 60 {
                     VStack(alignment: .trailing, spacing: 4) {
                         Text(verbatim: "+\(Formatters.formattedSavedTime(weekSaved))")
-                            .font(.system(size: 20, weight: .bold, design: .rounded))
+                            .font(.system(.title, design: .rounded, weight: .bold))
                             .tracking(-0.6)
                             .monospacedDigit()
                             .foregroundStyle(AppTheme.Dashboard.lime)
                             .lineLimit(1)
                         Text("last 7 days")
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.subheadline.weight(.medium))
                             .foregroundStyle(AppTheme.OnDark.textTertiary)
                     }
                     .padding(.top, 2)
@@ -339,7 +339,7 @@ struct DashboardSavedTile: View {
             }
 
             Text(caption)
-                .font(.system(size: 12.5))
+                .font(.callout)
                 .foregroundStyle(AppTheme.OnDark.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
@@ -350,12 +350,12 @@ struct DashboardSavedTile: View {
                 HStack(spacing: 7) {
                     if !canViewInsights {
                         Image(systemName: "lock.fill")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.subheadline.weight(.bold))
                     }
                     canViewInsights ? Text("View Insights") : Text("Insights Locked")
                     if canViewInsights {
                         Image(systemName: "arrow.right")
-                            .font(.system(size: 12, weight: .bold))
+                            .font(.callout.weight(.bold))
                     }
                 }
             }
@@ -389,7 +389,7 @@ private struct DashboardLimeButtonBody: View {
 
     var body: some View {
         configuration.label
-            .font(.system(size: 13, weight: .bold))
+            .font(.headline)
             .foregroundStyle(isLocked ? AppTheme.OnDark.textSecondary : AppTheme.Dashboard.ink)
             .padding(.horizontal, 14)
             .frame(height: 34)
@@ -418,7 +418,7 @@ struct DashboardStreakTile: View {
                 DashboardHomeTileLabel("Streak")
                 Spacer(minLength: 4)
                 Image(systemName: "flame.fill")
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.title2.weight(.semibold))
                     .foregroundStyle(
                         LinearGradient(colors: AppTheme.Dashboard.flame, startPoint: .top, endPoint: .bottom)
                     )
@@ -442,7 +442,7 @@ struct DashboardStreakTile: View {
                             .aspectRatio(1, contentMode: .fit)
                             .frame(maxWidth: 22)
                         Text(day.label)
-                            .font(.system(size: 10, weight: .semibold))
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.Text.secondary)
                     }
                     .frame(maxWidth: .infinity)
@@ -488,7 +488,7 @@ struct DashboardTodayTile: View {
             DashboardHomeFigure(
                 value: Formatters.formattedNumber(words),
                 unit: words == 1 ? String(localized: "word") : String(localized: "words"),
-                size: 34
+                size: DisplayFontSize.medium
             )
             .padding(.top, 10)
 
@@ -503,7 +503,7 @@ struct DashboardTodayTile: View {
                         .frame(width: 2, height: 10)
                     Text("Typical day \(Formatters.formattedNumber(typicalDay.typical))")
                 }
-                .font(.system(size: 10.5, weight: .medium))
+                .font(.caption.weight(.medium))
                 .foregroundStyle(AppTheme.Text.secondary)
                 .lineLimit(1)
                 .padding(.top, 8)
@@ -606,7 +606,7 @@ struct DashboardAppsTile: View {
                         .fill(tint)
                         .overlay(
                             Text(verbatim: String(app.name.prefix(1)))
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .font(.system(.subheadline, design: .rounded, weight: .bold))
                                 .foregroundStyle(AppTheme.OnDark.text)
                         )
                         .padding(1)
@@ -615,7 +615,7 @@ struct DashboardAppsTile: View {
             .frame(width: 22, height: 22)
 
             Text(app.name)
-                .font(.system(size: 12.5, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(AppTheme.Text.primary)
                 .lineLimit(1)
                 .frame(width: 78, alignment: .leading)
@@ -632,7 +632,7 @@ struct DashboardAppsTile: View {
                 }
 
             Text(Self.shareText(app.share))
-                .font(.system(size: 11.5, weight: .semibold, design: .monospaced))
+                .font(.system(.subheadline, design: .monospaced, weight: .semibold))
                 .foregroundStyle(AppTheme.Text.secondary)
                 .lineLimit(1)
                 .frame(minWidth: 38, alignment: .trailing)

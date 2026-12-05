@@ -16,7 +16,7 @@ struct ModelManagementView: View {
     @StateObject private var customModelManager = CustomCloudModelManager.shared
     @StateObject private var customAIProviderManager = CustomAIProviderManager.shared
 
-    /// Empty means All. Opens on Local.
+    /// nil means All.
     @State private var selectedScope: ModelCatalogScope? = .local
     @State private var showsAllLocalModels = false
     @State private var searchText = ""
@@ -78,7 +78,6 @@ struct ModelManagementView: View {
                 || $0.provider == .transcribeCpp)
                 && transcriptionModelManager.isAvailableOnCurrentOS($0)
         }
-        // Apple Speech first, matching the previous order.
         return models.filter { $0.provider == .nativeApple } + models.filter { $0.provider != .nativeApple }
     }
 
@@ -148,13 +147,20 @@ struct ModelManagementView: View {
                     }
                     .padding(.horizontal, ModelCatalogLayout.horizontalInset)
                     .padding(.top, 14)
-                    .padding(.bottom, 24)
+                    .padding(.bottom, Self.footerHeight + QuickPanelMetrics.fadeLength + 12)
                     .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-
-            footer
+            .overlay(alignment: .bottom) {
+                QuickPanelScrollEdge(
+                    edge: .bottom,
+                    contentHeight: Self.footerHeight,
+                    leadingBleed: SidebarLayout.trailingRadius
+                ) {
+                    footer
+                }
+            }
         }
         .frame(minWidth: 600, minHeight: 500)
         .sidePanel(
@@ -289,7 +295,6 @@ struct ModelManagementView: View {
                     }
                 }
 
-                // Import shows only in the full list, below the Whisper models.
                 if section.id == ModelCatalogSection.localTranscriptionID && section.isExpandable && showsAllLocalModels {
                     Divider()
                         .opacity(0.6)
@@ -605,6 +610,8 @@ struct ModelManagementView: View {
 
     // MARK: - Footer
 
+    private static let footerHeight: CGFloat = 34
+
     private var footer: some View {
         let controller = self.controller
         let installed = localModels.filter { controller.state(for: $0).isDownloaded }
@@ -650,11 +657,7 @@ struct ModelManagementView: View {
         .foregroundStyle(AppTheme.Text.secondary)
         .lineLimit(1)
         .padding(.horizontal, ModelCatalogLayout.horizontalInset)
-        .frame(height: 34)
-        .overlay(alignment: .top) {
-            Divider()
-                .opacity(0.6)
-        }
+        .frame(height: Self.footerHeight)
     }
 
     // MARK: - Panels

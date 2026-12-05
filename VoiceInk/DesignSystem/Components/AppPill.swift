@@ -21,7 +21,7 @@ struct AppPill<Label: View>: View {
     var body: some View {
         HStack(spacing: 5) {
             label
-                .font(.system(size: 12))
+                .font(.callout)
 
             removeButton
         }

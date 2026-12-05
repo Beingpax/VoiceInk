@@ -30,7 +30,7 @@ struct VocabularyView: View {
                 DictionaryComposerRow(canAdd: canAdd, addHelp: "Add word", onAdd: addWords) {
                     TextField("", text: $newWord, prompt: Text("Add word to vocabulary"))
                         .textFieldStyle(.plain)
-                        .font(.system(size: 13))
+                        .font(.body)
                         .onSubmit { addWords() }
                         .labelsHidden()
                 }
@@ -121,7 +121,7 @@ struct VocabularyInfoPopover: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("How to use Vocabulary")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
 
             Text(
                 "Vocabulary helps supported transcription models and AI enhancement preserve important names, technical terms, and unique spellings."

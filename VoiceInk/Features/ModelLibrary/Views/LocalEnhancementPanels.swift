@@ -147,7 +147,7 @@ struct LocalCLIDetailPanel: View {
                                     }
                                 } label: {
                                     Label("Template", systemImage: "doc.on.doc")
-                                        .font(.system(size: 12, weight: .medium))
+                                        .font(.callout.weight(.medium))
                                 }
                                 .menuStyle(.button)
                                 .glassSecondaryButton()
@@ -155,7 +155,7 @@ struct LocalCLIDetailPanel: View {
                             }
 
                             TextEditor(text: $localCLICommandTemplate)
-                                .font(.system(size: 12, design: .monospaced))
+                                .font(.system(.callout, design: .monospaced))
                                 .frame(minHeight: 110)
                                 .scrollContentBackground(.hidden)
                                 .padding(8)
@@ -171,7 +171,7 @@ struct LocalCLIDetailPanel: View {
                                 }
 
                             Text("Variables: VOICEINK_SYSTEM_PROMPT, VOICEINK_USER_PROMPT, VOICEINK_FULL_PROMPT")
-                                .font(.system(size: 11, design: .monospaced))
+                                .font(.system(.subheadline, design: .monospaced))
                                 .foregroundStyle(AppTheme.Text.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -242,7 +242,7 @@ private struct LocalEnhancementPanelHeader: View {
 
             HStack(spacing: 4) {
                 title
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.title3.weight(.semibold))
 
                 if let infoMessage, let infoURL {
                     InfoTip(infoMessage, learnMoreURL: infoURL)

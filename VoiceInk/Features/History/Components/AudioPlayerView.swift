@@ -178,7 +178,7 @@ struct WaveformView: View {
                         ProgressView()
                             .controlSize(.small)
                         Text("Loading...")
-                            .font(.system(size: 10))
+                            .font(.caption)
                             .foregroundColor(AppTheme.Text.secondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -201,7 +201,7 @@ struct WaveformView: View {
 
                     if isHovering {
                         Text(formatTime(duration * Double(hoverLocation / geometry.size.width)))
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.caption.weight(.medium))
                             .monospacedDigit()
                             .foregroundColor(AppTheme.Surface.window)
                             .padding(.horizontal, 6)

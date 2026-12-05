@@ -69,17 +69,17 @@ struct ModelUsageCard: View {
             VStack(spacing: 1) {
                 Text("Audio")
                     .textCase(.uppercase)
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .tracking(0.6)
                     .foregroundStyle(AppTheme.Text.muted)
                 Text(InsightsFormat.audio(totalAudio))
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.title.weight(.semibold))
                     .tracking(-0.4)
                     .monospacedDigit()
                     .foregroundStyle(AppTheme.Text.primary)
                 if totalTokens > 0 {
                     Text("\(InsightsFormat.tokens(totalTokens)) tokens")
-                        .font(.system(size: 10.5))
+                        .font(.caption)
                         .foregroundStyle(AppTheme.Text.secondary)
                 }
             }
@@ -165,7 +165,7 @@ struct ModelPerformanceCard: View {
                         waitHumps
                     } else {
                         Text("No timed dictations in this period.")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.callout.weight(.medium))
                             .foregroundStyle(AppTheme.Text.secondary)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }

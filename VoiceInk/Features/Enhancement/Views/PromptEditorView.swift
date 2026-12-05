@@ -142,7 +142,7 @@ struct PromptEditorView: View {
         HStack(spacing: 12) {
             TextField("Prompt name", text: $title)
                 .textFieldStyle(.plain)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.title3.weight(.semibold))
                 .focused($isTitleFocused)
 
             Spacer(minLength: 8)
@@ -157,7 +157,7 @@ struct PromptEditorView: View {
     private var templateRow: some View {
         HStack(spacing: 6) {
             Text("Start from")
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(AppTheme.Text.secondary)
 
             ForEach(PromptTemplates.all) { template in
@@ -182,7 +182,7 @@ struct PromptEditorView: View {
         HStack(spacing: 8) {
             HStack(spacing: 4) {
                 Text("Add")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.secondary)
                 InfoTip(
                     "Adds it to the prompt at the cursor, like {{screen_context}}; click again to remove it. VoiceInk sends your words and any added context along with the prompt.",

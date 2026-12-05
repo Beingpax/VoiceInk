@@ -12,14 +12,14 @@ struct EnhancementPromptRow: View {
             HStack(spacing: 8) {
                 Text(prompt.title)
                     .foregroundColor(isDisabled ? AppTheme.Text.disabled : AppTheme.Text.primary)
-                    .font(.system(size: 13))
+                    .font(.body)
                     .lineLimit(1)
 
                 if isSelected {
                     Spacer()
                     Image(systemName: "checkmark")
                         .foregroundColor(isDisabled ? AppTheme.Status.positive.opacity(0.70) : AppTheme.Status.positive)
-                        .font(.system(size: 10))
+                        .font(.caption)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

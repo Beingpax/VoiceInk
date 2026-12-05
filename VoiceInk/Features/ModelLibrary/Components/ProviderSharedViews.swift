@@ -98,7 +98,7 @@ struct ModelPanelSectionTitle: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 13, weight: .semibold))
+            .font(.body.weight(.semibold))
             .foregroundStyle(AppTheme.Text.primary)
             .padding(.horizontal, 4)
     }

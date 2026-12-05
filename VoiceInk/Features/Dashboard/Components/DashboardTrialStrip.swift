@@ -10,7 +10,7 @@ struct DashboardTrialStrip: View {
                 DashboardHomeTileLabel("Trial")
 
                 headline
-                    .font(.system(size: 26, weight: .heavy, design: .rounded))
+                    .font(.system(.largeTitle, design: .rounded, weight: .heavy))
                     .tracking(-0.9)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
@@ -31,7 +31,7 @@ struct DashboardTrialStrip: View {
                     HStack(spacing: 6) {
                         Text("Buy VoiceInk Pro")
                         Image(systemName: "arrow.up.right")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.subheadline.weight(.bold))
                     }
                 }
                 .buttonStyle(ProPillButtonStyle(kind: .primary, height: 34))

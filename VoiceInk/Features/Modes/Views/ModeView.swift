@@ -147,12 +147,12 @@ struct ModeView: View {
     private var emptyState: some View {
         VStack(spacing: 10) {
             Image(systemName: "square.stack.3d.up")
-                .font(.system(size: 26))
+                .font(.largeTitle)
                 .foregroundStyle(AppTheme.Text.muted)
             Text("Create your first mode")
-                .font(.system(size: 14, weight: .medium))
+                .font(.title3.weight(.medium))
             Text("Set how VoiceInk transcribes and formats your speech, then start dictating in any app.")
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(AppTheme.Text.secondary)
                 .multilineTextAlignment(.center)
             CatalogAddButton(title: "New Mode") {

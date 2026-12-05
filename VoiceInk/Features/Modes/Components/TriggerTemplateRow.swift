@@ -49,11 +49,11 @@ struct TriggerListRow<Leading: View, Accessory: View>: View {
 
                 VStack(alignment: .leading, spacing: 1) {
                     title
-                        .font(.system(size: 13, weight: .medium))
+                        .font(.body.weight(.medium))
                         .foregroundStyle(state == .unavailable ? AppTheme.Text.secondary : AppTheme.Text.primary)
                     if let subtitle {
                         subtitle
-                            .font(.system(size: 11))
+                            .font(.subheadline)
                             .foregroundStyle(AppTheme.Text.secondary)
                     }
                 }
@@ -64,7 +64,7 @@ struct TriggerListRow<Leading: View, Accessory: View>: View {
                 accessory()
 
                 stateIcon
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.title3.weight(.medium))
                     .frame(width: 18)
             }
             .padding(.horizontal, ModelCatalogLayout.rowInset)
@@ -115,7 +115,7 @@ struct TriggerListHeading: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 12, weight: .semibold))
+            .font(.callout.weight(.semibold))
             .foregroundStyle(AppTheme.Text.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 4)

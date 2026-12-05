@@ -23,9 +23,9 @@ struct RecorderToggleButton: View {
         Button(action: action) {
             Group {
                 if isEmoji {
-                    Text(icon).font(.system(size: 14))
+                    Text(icon).font(.title3)
                 } else {
-                    Image(systemName: icon).font(.system(size: 13))
+                    Image(systemName: icon).font(.body)
                 }
             }
             .foregroundColor(disabled ? AppTheme.OnDark.textDisabled : (isEnabled ? AppTheme.OnDark.text : AppTheme.OnDark.textTertiary))
@@ -169,7 +169,7 @@ struct RecorderCloseButton: View {
                     )
 
                 Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundColor(AppTheme.OnDark.textSecondary)
             }
             .frame(width: 21, height: 21)
@@ -309,7 +309,7 @@ struct LiveTranscriptView: View {
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
                 Text(text)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundColor(AppTheme.OnDark.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
@@ -433,7 +433,7 @@ struct AssistantPanelView: View {
 
                     if let statusText {
                         Text(statusText)
-                            .font(.system(size: 11))
+                            .font(.subheadline)
                             .foregroundColor(AppTheme.OnDark.textTertiary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
@@ -463,7 +463,7 @@ struct AssistantPanelView: View {
             ZStack(alignment: .leading) {
                 if shouldShowLiveFollowUpText {
                     Text(liveFollowUpText)
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(followUpTextColor)
                         .lineLimit(1)
                         .truncationMode(.head)
@@ -472,7 +472,7 @@ struct AssistantPanelView: View {
 
                 TextField("", text: $draftMessage)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(followUpTextColor)
                     .tint(followUpTextColor)
                     .disabled(!session.canSendFollowUp)
@@ -487,7 +487,7 @@ struct AssistantPanelView: View {
 
             Button(action: sendDraftMessage) {
                 Image(systemName: "paperplane.fill")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .foregroundColor(canSendDraft ? AppTheme.HUD.background : AppTheme.OnDark.textDisabled)
                     .frame(width: 24, height: 24)
                     .background(canSendDraft ? AppTheme.OnDark.textSecondary : AppTheme.OnDark.fillSubtle)

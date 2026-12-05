@@ -86,7 +86,7 @@ struct AppPanelHeader: View {
     var body: some View {
         HStack(spacing: 12) {
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.title3.weight(.semibold))
                 .foregroundColor(AppTheme.Text.primary)
 
             Spacer()
@@ -109,8 +109,11 @@ struct AppScreenHeader<Trailing: View>: View {
         HStack {
             HStack(spacing: 8) {
                 Text(title)
-                    .font(.system(size: 28, weight: .bold))
+                    .font(.largeTitle.weight(.bold))
                     .foregroundColor(AppTheme.Text.primary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .accessibilityAddTraits(.isHeader)
 
                 if let infoMessage {
                     if let infoURL {

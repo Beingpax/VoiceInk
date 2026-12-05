@@ -28,12 +28,12 @@ struct DashboardJourneyTile: View {
                 DashboardHomeFigure(
                     value: Formatters.formattedNumber(journey.dayCount),
                     unit: journey.dayCount == 1 ? String(localized: "day") : String(localized: "days"),
-                    size: 52
+                    size: DisplayFontSize.large
                 )
                 .padding(.top, 12)
 
                 Text("\(Formatters.formattedNumber(journey.totalWords)) words since \(Self.dateText(journey.firstDay))")
-                    .font(.system(size: 12.5))
+                    .font(.callout)
                     .foregroundStyle(AppTheme.Text.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 8)
@@ -310,7 +310,7 @@ private struct PassedMilestoneCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(content.date)
-                .font(.system(size: 11, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .opacity(0.75)
 
             Spacer(minLength: 0)
@@ -323,7 +323,7 @@ private struct PassedMilestoneCard: View {
                 .padding(.top, 12)
 
             Text(content.footer)
-                .font(.system(size: 10.5, weight: .semibold))
+                .font(.caption.weight(.semibold))
                 .opacity(0.85)
                 .padding(.top, 8)
         }
@@ -410,7 +410,7 @@ private struct NextMilestoneCard: View {
     private var labels: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Up next", comment: "Top of the next milestone card on the dashboard.")
-                .font(.system(size: 11, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .opacity(0.6)
 
             Spacer(minLength: 0)
@@ -426,7 +426,7 @@ private struct NextMilestoneCard: View {
                 localized: "\(Formatters.formattedCompactNumber(wordsToGo)) to go",
                 comment: "Words left until the next milestone, such as '37K to go'."
             ))
-            .font(.system(size: 10.5, weight: .semibold))
+            .font(.caption.weight(.semibold))
             .padding(.top, 8)
         }
         .lineLimit(1)
@@ -441,11 +441,11 @@ private struct MilestoneValue: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(DashboardJourneyTile.milestoneText(words))
-                .font(.system(size: 30, weight: .heavy, design: .rounded))
+                .font(.system(size: DisplayFontSize.small, weight: .heavy, design: .rounded))
                 .tracking(-1.1)
                 .minimumScaleFactor(0.7)
             Text("words")
-                .font(.system(size: 11.5, weight: .semibold))
+                .font(.subheadline.weight(.semibold))
                 .opacity(0.75)
         }
     }

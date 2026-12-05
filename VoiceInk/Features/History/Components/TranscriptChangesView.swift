@@ -39,13 +39,13 @@ struct TranscriptChangesView: View {
 
         return HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(verbatim: marker)
-                .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .font(.system(.subheadline, design: .monospaced, weight: .semibold))
                 .foregroundStyle(tint ?? .clear)
                 .frame(width: 8)
                 .accessibilityHidden(true)
 
             Text(text)
-                .font(.system(size: isFinal ? 14 : 13))
+                .font(isFinal ? .title3 : .body)
                 .lineSpacing(isFinal ? 4 : 3)
                 .foregroundStyle(
                     line.kind == .removed || isBlank || !isFinal ? AppTheme.Text.secondary : AppTheme.Text.primary
@@ -79,7 +79,7 @@ struct TranscriptChangesView: View {
                 .frame(width: 10, height: 10)
             Text(label)
         }
-        .font(.system(size: 10.5, weight: .medium))
+        .font(.caption.weight(.medium))
         .foregroundStyle(AppTheme.Text.muted)
     }
 }
@@ -103,11 +103,11 @@ struct JournalLink: View {
         Button(action: action) {
             HStack(spacing: 5) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .frame(width: 13)
                 Text(title)
             }
-            .font(.system(size: 11.5, weight: .medium))
+            .font(.subheadline.weight(.medium))
             .foregroundStyle(isHovered || isActive ? AppTheme.Text.primary : AppTheme.Text.secondary)
             .contentShape(Rectangle())
         }

@@ -62,7 +62,7 @@ struct SettingsView: View {
                                 withAnimation { recordingShortcutManager.secondaryRecordingShortcut = .none }
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
-                                    .font(.system(size: 13))
+                                    .font(.body)
                                     .foregroundStyle(AppTheme.Text.muted)
                             }
                             .buttonStyle(.plain)
@@ -77,7 +77,7 @@ struct SettingsView: View {
                         } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: "plus")
-                                    .font(.system(size: 9, weight: .bold))
+                                    .font(.caption.weight(.bold))
                                 Text("Add")
                             }
                         }
@@ -132,7 +132,7 @@ struct SettingsView: View {
                             cancelRecordingShortcutRecorderResetID += 1
                         } label: {
                             Image(systemName: "arrow.counterclockwise")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(AppTheme.Text.secondary)
                         }
                         .buttonStyle(.plain)

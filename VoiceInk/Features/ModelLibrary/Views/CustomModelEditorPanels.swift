@@ -439,7 +439,7 @@ private struct CustomModelTextField: View {
     var body: some View {
         HStack(spacing: 12) {
             Text(label)
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .frame(width: CustomModelEditorMetrics.labelWidth, alignment: .leading)
@@ -452,7 +452,7 @@ private struct CustomModelTextField: View {
                 }
             }
             .appTextField()
-            .font(.system(size: 12))
+            .font(.callout)
             .frame(maxWidth: CustomModelEditorMetrics.fieldMaxWidth, alignment: .trailing)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -487,14 +487,14 @@ private struct ConnectionTestRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Text("Connection")
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
                 .frame(width: CustomModelEditorMetrics.labelWidth, alignment: .leading)
 
             Button(action: action) {
                 Text("Test")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
             }
             .glassSecondaryButton()
             .disabled(isDisabled || state.isTesting)
@@ -517,11 +517,11 @@ private struct ConnectionTestRow: View {
                     .controlSize(.small)
                 Text("Testing…")
             }
-            .font(.system(size: 12))
+            .font(.callout)
             .foregroundStyle(AppTheme.Text.secondary)
         case .success:
             Label("Test successful", systemImage: "checkmark.circle")
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(AppTheme.Status.positive)
                 .lineLimit(1)
         }
@@ -549,7 +549,7 @@ private struct CustomModelToggleRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(.primary)
                 .frame(width: CustomModelEditorMetrics.labelWidth, alignment: .leading)
 
@@ -587,7 +587,7 @@ private struct CustomModelEditorHeader: View {
         HStack(spacing: 12) {
             HStack(spacing: 4) {
                 Text(title)
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.title3.weight(.semibold))
                     .foregroundColor(AppTheme.Text.primary)
 
                 InfoTip(

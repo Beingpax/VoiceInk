@@ -17,11 +17,11 @@ struct HistoryDayHeading: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline) {
             Text(section.title)
-                .font(.system(size: 13, weight: .bold))
+                .font(.headline)
                 .foregroundStyle(AppTheme.Text.primary)
             Spacer(minLength: 8)
             Text(summary)
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .monospacedDigit()
                 .foregroundStyle(AppTheme.Text.muted)
         }
@@ -98,12 +98,12 @@ struct HistoryTranscriptRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(lines.title)
-                    .font(.system(size: 13.5, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(failed ? state.tint : AppTheme.Text.primary)
                     .lineLimit(1)
                 if !lines.preview.isEmpty {
                     Text(lines.preview)
-                        .font(.system(size: 12.5))
+                        .font(.callout)
                         .foregroundStyle(AppTheme.Text.secondary)
                         .lineLimit(1)
                 }
@@ -114,12 +114,12 @@ struct HistoryTranscriptRow: View {
 
             VStack(alignment: .trailing, spacing: 4) {
                 Text(transcription.timestamp, format: .dateTime.hour().minute())
-                    .font(.system(size: 11.5, weight: .medium))
+                    .font(.subheadline.weight(.medium))
                     .monospacedDigit()
                     .foregroundStyle(AppTheme.Text.secondary)
 
                 Text(transcription.duration > 0 ? HistoryFormat.clock(transcription.duration) : " ")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .monospacedDigit()
                     .foregroundStyle(AppTheme.Text.muted)
                     .frame(height: 22)
@@ -214,7 +214,7 @@ struct HistoryTranscriptRow: View {
                     .fill(AppTheme.Accent.primary)
                     .frame(width: 20, height: 20)
                 Image(systemName: "checkmark")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.caption.weight(.bold))
                     .foregroundStyle(AppTheme.Text.onAccent)
             } else if isSelecting {
                 Circle()
@@ -227,7 +227,7 @@ struct HistoryTranscriptRow: View {
                 Circle()
                     .fill(state.tint.opacity(0.14))
                 Image(systemName: "exclamationmark")
-                    .font(.system(size: 13, weight: .heavy))
+                    .font(.body.weight(.heavy))
                     .foregroundStyle(state.tint)
             } else {
                 AppCardBackground(isSelected: false, cornerRadius: AppTheme.Radius.large)
@@ -244,7 +244,7 @@ struct HistoryTranscriptRow: View {
             ModeIconView(icon: icon, size: icon.kind == .emoji ? 17 : 13)
         } else {
             Image(systemName: "waveform")
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(.primary)
         }
     }
@@ -253,11 +253,11 @@ struct HistoryTranscriptRow: View {
         Button(action: copy) {
             ZStack {
                 Image(systemName: "doc.on.doc")
-                    .font(.system(size: 9.5, weight: .semibold))
+                    .font(.caption.weight(.semibold))
                     .scaleEffect(didCopy ? 0.5 : 1)
                     .opacity(didCopy ? 0 : 1)
                 Image(systemName: "checkmark")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.caption.weight(.bold))
                     .scaleEffect(didCopy ? 1 : 0.5)
                     .opacity(didCopy ? 1 : 0)
             }

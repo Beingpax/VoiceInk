@@ -35,36 +35,34 @@ struct AppSearchResultsView: View {
         return groups
     }
 
+    // Laid out like SettingsPage, so the title stays put when a search starts.
     var body: some View {
-        ScrollViewReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    Text("Results for “\(query)”")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(AppTheme.Text.primary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .accessibilityAddTraits(.isHeader)
+        VStack(spacing: 0) {
+            AppScreenHeader(title: "Results for “\(query)”")
 
-                    if results.isEmpty {
-                        ContentUnavailableView.search(text: query)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 60)
-                    } else {
-                        ForEach(groups) { group in
-                            section(page: group.page, items: group.items)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+                        if results.isEmpty {
+                            ContentUnavailableView.search(text: query)
+                                .frame(maxWidth: .infinity)
+                                .padding(.top, 60)
+                        } else {
+                            ForEach(groups) { group in
+                                section(page: group.page, items: group.items)
+                            }
                         }
                     }
+                    .frame(maxWidth: SettingsLayout.maxContentWidth, alignment: .topLeading)
+                    .padding(.horizontal, SettingsLayout.pageInset)
+                    .padding(.top, 6)
+                    .padding(.bottom, 32)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-                .frame(maxWidth: 720, alignment: .leading)
-                .padding(.horizontal, 32)
-                .padding(.top, 28)
-                .padding(.bottom, 40)
-                .frame(maxWidth: .infinity)
-            }
-            .onChange(of: selectedIndex) { _, index in
-                guard results.indices.contains(index) else { return }
-                proxy.scrollTo(results[index].id)
+                .onChange(of: selectedIndex) { _, index in
+                    guard results.indices.contains(index) else { return }
+                    proxy.scrollTo(results[index].id)
+                }
             }
         }
     }
@@ -75,7 +73,7 @@ struct AppSearchResultsView: View {
                 SidebarIconTile(systemName: page.icon, background: page.sidebarTint, size: 18)
                     .accessibilityHidden(true)
                 Text(page.title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.primary)
             }
             .padding(.horizontal, 4)
@@ -102,7 +100,7 @@ struct AppSearchResultsView: View {
         } label: {
             HStack(spacing: 12) {
                 Text(highlighted(result.section == nil ? String(localized: "Open \(result.title)") : result.title))
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(AppTheme.Text.primary)
                     .lineLimit(1)
 
@@ -110,13 +108,13 @@ struct AppSearchResultsView: View {
 
                 if let section = result.section {
                     Text(section)
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(AppTheme.Text.secondary)
                         .lineLimit(1)
                 }
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.muted)
             }
             .padding(.horizontal, 14)

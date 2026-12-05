@@ -62,7 +62,7 @@ struct LocalModelDetailPanel: View {
                     summaryStrip
 
                     Text(verbatim: summary)
-                        .font(.system(size: 12.5))
+                        .font(.callout)
                         .foregroundStyle(AppTheme.Text.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -90,7 +90,7 @@ struct LocalModelDetailPanel: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
                     Text(verbatim: title)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.title3.weight(.semibold))
                         .lineLimit(1)
                     if isRecommended {
                         RecommendedModelSeal(size: 13)
@@ -142,7 +142,7 @@ struct LocalModelDetailPanel: View {
         case .downloading(let progress, let isIndeterminate):
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: isIndeterminate ? String(localized: "Preparing…") : downloadedAmount(progress))
-                    .font(.system(size: 12.5, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .monospacedDigit()
                 Group {
                     if isIndeterminate {
@@ -166,7 +166,7 @@ struct LocalModelDetailPanel: View {
         case .downloaded:
             HStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 16))
+                    .font(.title3)
                     .foregroundStyle(AppTheme.Text.primary)
                 summaryText(
                     String(localized: "Downloaded"),
@@ -175,14 +175,14 @@ struct LocalModelDetailPanel: View {
         case .builtIn:
             HStack(spacing: 8) {
                 Image(systemName: "checkmark.circle.fill")
-                    .font(.system(size: 16))
+                    .font(.title3)
                     .foregroundStyle(AppTheme.Text.primary)
                 summaryText(String(localized: "Built into macOS"), detail: String(localized: "Nothing to download"))
             }
         case .unavailable(let reason):
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 14))
+                    .font(.title3)
                     .foregroundStyle(AppTheme.Status.warningStrong)
                 summaryText(String(localized: "Not available on this Mac"), detail: reason)
             }
@@ -220,10 +220,10 @@ struct LocalModelDetailPanel: View {
     private var notRecommendedNote: some View {
         HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(AppTheme.Status.warningStrong)
             Text("Use VoiceInk Refine Mini instead. It's twice as fast and uses half the memory.")
-            .font(.system(size: 12))
+            .font(.callout)
             .foregroundStyle(AppTheme.Text.primary)
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -238,7 +238,7 @@ struct LocalModelDetailPanel: View {
     private func summaryText(_ title: String, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: title)
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .monospacedDigit()
             if let detail {
                 Text(verbatim: detail)
@@ -293,7 +293,7 @@ struct LocalModelDetailPanel: View {
             detailIcon(systemImage, size: 24)
 
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
 
             Spacer()
 

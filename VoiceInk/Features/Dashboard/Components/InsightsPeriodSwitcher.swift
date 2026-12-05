@@ -39,10 +39,10 @@ private struct InsightsPeriodMenuButton: View {
             HStack(spacing: 7) {
                 Text(selection.title)
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .bold))
+                    .font(.caption.weight(.bold))
                     .foregroundStyle(AppTheme.Text.secondary)
             }
-            .font(.system(size: 12.5, weight: .semibold))
+            .font(.callout.weight(.semibold))
             .foregroundStyle(AppTheme.Text.primary)
             .padding(.horizontal, 14)
             .frame(height: 36)
@@ -88,14 +88,14 @@ private struct InsightsPeriodRow: View {
         Button(action: action) {
             HStack(spacing: 8) {
                 Text(title)
-                    .font(.system(size: 13, weight: isSelected ? .semibold : .regular))
+                    .font(.body.weight(isSelected ? .semibold : .regular))
                     .foregroundStyle(AppTheme.Text.primary)
 
                 Spacer(minLength: 8)
 
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(AppTheme.Accent.primary)
                 }
             }
