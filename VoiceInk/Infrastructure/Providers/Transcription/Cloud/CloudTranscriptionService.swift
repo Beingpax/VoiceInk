@@ -63,13 +63,22 @@ class CloudTranscriptionService: TranscriptionService {
                 throw CloudTranscriptionError.unsupportedProvider
             }
             let apiKey = try requireAPIKey(forProvider: cloudProvider.providerKey)
+            let customVocabulary: [String]
             #if OKLABS
-            if let noVerbatim = context.scribeBatchNoVerbatim, let elevenLabs = cloudProvider as? ElevenLabsProvider {
-                return try await elevenLabs.transcribeFallback(
-                    audioData: audioData, fileName: fileName, apiKey: apiKey, model: model.name, language: language,
-                    customVocabulary: context.vocabulary?.terms ?? [], noVerbatim: noVerbatim, timeout: timeout
-                )
+            if let elevenLabs = cloudProvider as? ElevenLabsProvider {
+                let keyterms = context.vocabulary?.savedTerms ?? []
+                if let noVerbatim = context.scribeBatchNoVerbatim {
+                    return try await elevenLabs.transcribeFallback(
+                        audioData: audioData, fileName: fileName, apiKey: apiKey, model: model.name, language: language,
+                        customVocabulary: keyterms, noVerbatim: noVerbatim, timeout: timeout
+                    )
+                }
+                customVocabulary = Keyterms.limit(keyterms, limits: .batch).terms
+            } else {
+                customVocabulary = context.vocabulary?.terms ?? []
             }
+            #else
+            customVocabulary = context.vocabulary?.terms ?? []
             #endif
             return try await ZoomScribeRequestOptions.$textPolishingRequested.withValue(
                 context.zoomTextPolishingEnabled
@@ -80,7 +89,7 @@ class CloudTranscriptionService: TranscriptionService {
                     apiKey: apiKey,
                     model: model.name,
                     language: language,
-                    customVocabulary: context.vocabulary?.terms ?? [],
+                    customVocabulary: customVocabulary,
                     timeout: timeout
                 )
             }

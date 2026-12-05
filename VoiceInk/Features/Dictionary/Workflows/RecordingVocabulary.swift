@@ -6,15 +6,28 @@ import os
 struct RecordingVocabulary: Sendable {
     private static let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "VocabularyCorrection")
 
+    let savedTerms: [String]
     let terms: [String]
 
     init(savedTerms: [String] = [], screenNames: [String] = []) {
-        var seen = Set<String>()
+        self.savedTerms = Self.uniqueTerms(savedTerms)
         // Saved spellings win collisions and retain priority when providers limit hints.
-        terms = (savedTerms + screenNames).compactMap { value in
-            let term = value.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
-            let key = term.precomposedStringWithCanonicalMapping.lowercased()
-            guard !term.isEmpty, seen.insert(key).inserted else { return nil }
+        terms = screenNames.isEmpty ? self.savedTerms : Self.uniqueTerms(self.savedTerms + screenNames)
+    }
+
+    static func normalizedTerm(_ value: String) -> String {
+        value.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+    }
+
+    static func termIdentity(_ value: String) -> String {
+        normalizedTerm(value).precomposedStringWithCanonicalMapping.lowercased()
+    }
+
+    private static func uniqueTerms(_ values: [String]) -> [String] {
+        var seen = Set<String>()
+        return values.compactMap { value in
+            let term = normalizedTerm(value)
+            guard !term.isEmpty, seen.insert(termIdentity(term)).inserted else { return nil }
             return term
         }
     }

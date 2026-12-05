@@ -40,9 +40,12 @@ let package = Package(
             ],
             swiftSettings: [.define("OKLABS")]),
         .target(
-            name: "OKLabsVocabulary", path: "VoiceInk",
+            name: "OKLabsVocabulary", dependencies: ["ScribeCore"], path: "VoiceInk",
             sources: [
                 "OKLabs/OKLabsSettings.swift",
+                "OKLabs/OKLabsKeytermsFile.swift",
+                "Infrastructure/Persistence/Models/VocabularyWord.swift",
+                "Features/Dictionary/Workflows/CustomVocabularyService.swift",
                 "Features/Dictionary/Workflows/RecordingVocabulary.swift",
                 "Features/Dictionary/Workflows/PhoneticVocabularyMatcher.swift",
                 "Features/Dictionary/Workflows/VocabularyPhonetics.swift",

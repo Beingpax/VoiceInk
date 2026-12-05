@@ -378,7 +378,7 @@ launchctl bootout gui/$(id -u)/uk.oklabs.voiceink-autoupdate; launchctl disable 
 | Key | Type, default | Meaning |
 |---|---|---|
 | `oklabs.scribeEngine` | string, `oklabs` | `upstream` = LLMkit's ElevenLabs client instead of the fork engine |
-| `oklabs.keytermsFile` | string, unset | keyterms file: one term per line (`#` comments) or a JSON array; first in file order, re-read for every recording |
+| `oklabs.keytermsFile` | string, unset | one-time import into Vocabulary on launch: one term per line (`#` comments) or a JSON string array |
 | `oklabs.managedMode` | bool, `false` | on every launch (after onboarding), make the "Scribe" mode default: the `oklabs.scribeModel` Scribe model with realtime on, language auto, no AI, no screen/selection/clipboard context; disable every other mode |
 | `oklabs.stripBracketedText` | bool, `false` | upstream's removal of `()`, `[]`, `{}` and `<tag>…</tag>` from transcripts |
 | `oklabs.applyWordReplacements` | bool, `false` | apply Dictionary → Word Replacements |
@@ -396,10 +396,15 @@ Keychain (service `com.prakashjoshipax.VoiceInk.Local`, account `elevenLabsAPIKe
 written to `LocalKeychain_elevenLabsAPIKey` is moved there on first use. The build ships no
 keyterms.
 
-Add names in **Dictionary → Vocabulary**. With ElevenLabs selected, the editor shows the available
-keyterm budget, including entries from `oklabs.keytermsFile`, and checks new entries before saving.
-The OKLabs realtime engine accepts at most 100 terms and 1,000 total characters. Batch requests
-use their own limits of 1,000 terms, 50 characters and five words per term.
+Manage ElevenLabs keyterms in **Dictionary → Vocabulary**. With ElevenLabs selected, the editor
+shows the request budget for this list and checks new entries before saving. Realtime requests from
+the OKLabs engine accept at most 100 terms and 1,000 total characters. Batch requests use their own
+limits of 1,000 terms, 50 characters and five words per term.
+
+On launch the app imports a configured legacy `oklabs.keytermsFile` into the existing Vocabulary,
+skipping duplicate spellings. The source file is kept for rollback, and later file edits do not
+change Vocabulary or restore deleted terms. Live and batch ElevenLabs requests use the saved
+Vocabulary list as their only source of keyterms.
 
 Upstream removed the vocabulary-correction toggle in November 2026. The fork keeps
 `IsAutomaticVocabularyCorrectionEnabled` as an explicit opt-in: unset or `false`

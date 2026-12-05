@@ -17,7 +17,7 @@ enum OKLabsSettings {
         static let scribeNoVerbatim = "oklabs.scribeNoVerbatim"
         /// Override for the realtime endpoint (tests, regional endpoints).
         static let scribeEndpoint = "oklabs.scribeEndpoint"
-        /// Keyterms file: one term per line (`#` comments) or a JSON array. Goes first, in file order.
+        /// One-time Vocabulary import: one term per line (`#` comments) or a JSON string array.
         static let keytermsFile = "oklabs.keytermsFile"
         /// Remove `()`, `[]`, `{}` and `<tag>…</tag>` from transcripts (upstream always does). Default off.
         static let stripBracketedText = "oklabs.stripBracketedText"
@@ -84,15 +84,6 @@ enum OKLabsSettings {
             return nil
         }
         return URL(string: raw)
-    }
-
-    static var keytermsFile: String? {
-        guard let raw = UserDefaults.standard.string(forKey: Key.keytermsFile)?
-            .trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty
-        else {
-            return nil
-        }
-        return raw
     }
 
     static var stripsBracketedText: Bool {

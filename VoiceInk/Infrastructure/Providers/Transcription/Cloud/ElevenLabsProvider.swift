@@ -114,10 +114,13 @@ struct ElevenLabsProvider: CloudProvider {
         #if OKLABS
         // OKLabs fork engine; `defaults write … oklabs.scribeEngine upstream` switches back.
         if OKLabsSettings.usesForkScribeEngine {
-            return ScribeRealtimeProvider(keyterms: vocabulary.terms)
+            return ScribeRealtimeProvider(keyterms: vocabulary.savedTerms)
         }
-        #endif
+        return ElevenLabsStreamingProvider(
+            customVocabulary: Keyterms.limit(vocabulary.savedTerms, limits: .upstreamRealtime).terms)
+        #else
         return ElevenLabsStreamingProvider(customVocabulary: vocabulary.terms)
+        #endif
     }
 
     func verifyAPIKey(_ key: String) async -> (isValid: Bool, errorMessage: String?) {
