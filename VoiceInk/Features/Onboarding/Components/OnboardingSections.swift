@@ -327,7 +327,7 @@ private struct SegmentedProgressRing: View {
                 Circle()
                     .trim(from: segmentStart(index), to: segmentEnd(index))
                     .stroke(
-                        index < filledSegments ? AppTheme.Dashboard.blue : AppTheme.Surface.controlActive,
+                        index < filledSegments ? AppTheme.Accent.primary : AppTheme.Surface.controlActive,
                         style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))

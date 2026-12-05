@@ -419,15 +419,13 @@ private struct CustomModelEditorSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
+            ModelPanelSectionTitle(title: title)
 
             VStack(spacing: 0) {
                 content()
             }
             .padding(12)
-            .background(ProviderSurface(cornerRadius: AppTheme.Radius.medium))
+            .background(AppCardBackground())
         }
     }
 }
@@ -453,7 +451,7 @@ private struct CustomModelTextField: View {
                     TextField("", text: $text, prompt: Text(verbatim: placeholder))
                 }
             }
-            .textFieldStyle(.roundedBorder)
+            .appTextField()
             .font(.system(size: 12))
             .frame(maxWidth: CustomModelEditorMetrics.fieldMaxWidth, alignment: .trailing)
         }
@@ -555,8 +553,7 @@ private struct CustomModelToggleRow: View {
                 .foregroundStyle(.primary)
                 .frame(width: CustomModelEditorMetrics.labelWidth, alignment: .leading)
 
-            Toggle("", isOn: $isOn)
-                .labelsHidden()
+            SettingsSwitch(isOn: $isOn)
 
             Spacer(minLength: 0)
         }
@@ -578,7 +575,7 @@ private struct CustomModelErrorBox: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
-        .background(ProviderSurface(cornerRadius: AppTheme.Radius.medium))
+        .background(AppCardBackground())
     }
 }
 
@@ -589,8 +586,7 @@ private struct CustomModelEditorHeader: View {
     var body: some View {
         HStack(spacing: 12) {
             Text(title)
-                .font(.headline)
-                .fontWeight(.semibold)
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundColor(AppTheme.Text.primary)
 
             Spacer()

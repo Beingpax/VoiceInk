@@ -35,7 +35,7 @@ struct SettingsView: View {
     @State private var isRestoreClipboardExpanded = false
 
     var body: some View {
-        SettingsPage {
+        SettingsPage(title: "Settings") {
             SettingsSection {
                 LabeledContent("Primary Shortcut") {
                     HStack(spacing: 6) {

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -52,6 +53,12 @@ struct ModeCatalogList: View {
                 .padding(.top, 9)
         }
         .onDrop(of: [UTType.text], delegate: ModeDropResetDelegate(draggedModeID: $draggedModeID))
+        .task(id: draggedModeID) {
+            // A drag dropped outside the list never reaches a drop delegate, so clear it on mouse up.
+            while draggedModeID != nil, (try? await Task.sleep(for: .milliseconds(250))) != nil {
+                if NSEvent.pressedMouseButtons & 1 == 0 { draggedModeID = nil }
+            }
+        }
     }
 
     private var sectionHeader: some View {
@@ -324,8 +331,7 @@ struct ModeCatalogRow: View {
             .foregroundStyle(AppTheme.Text.secondary)
             .help("Default mode is used when no app or website matches")
         } else {
-            Toggle(
-                "",
+            SettingsSwitch(
                 isOn: Binding(
                     get: { config.isEnabled },
                     set: { isOn in
@@ -337,9 +343,6 @@ struct ModeCatalogRow: View {
                     }
                 )
             )
-            .toggleStyle(.switch)
-            .controlSize(.small)
-            .labelsHidden()
             .help(config.isEnabled ? String(localized: "Turn off this mode") : String(localized: "Turn on this mode"))
         }
     }

@@ -2,18 +2,16 @@ import SwiftUI
 
 struct AppCardBackground: View {
     var isSelected: Bool = false
-    var cornerRadius: CGFloat = AppTheme.Radius.large
+    var cornerRadius: CGFloat = AppTheme.Radius.xlarge
 
     var body: some View {
-        RoundedRectangle(cornerRadius: cornerRadius)
-            .fill(AppTheme.Surface.card)
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(
-                        isSelected ? AppTheme.Surface.controlActive : AppTheme.Border.subtle,
-                        lineWidth: isSelected ? 1.5 : 1
-                    )
-            )
+        AppGroupedCardBackground(cornerRadius: cornerRadius)
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .strokeBorder(AppTheme.Accent.border, lineWidth: 1.5)
+                }
+            }
     }
 }
 
@@ -36,33 +34,6 @@ extension View {
     func appGroupedCard(cornerRadius: CGFloat = AppTheme.Radius.xlarge) -> some View {
         clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
             .background(AppGroupedCardBackground(cornerRadius: cornerRadius))
-    }
-}
-
-struct AppMaterialCardBackground: View {
-    var isSelected: Bool = false
-    var cornerRadius: CGFloat = AppTheme.Radius.large
-
-    static let fill = AppTheme.Surface.materialCard
-
-    static func border(for isSelected: Bool) -> Color {
-        isSelected ? AppTheme.Surface.controlActive : AppTheme.Border.subtle
-    }
-
-    static func lineWidth(for isSelected: Bool) -> CGFloat {
-        isSelected ? 1.5 : 1
-    }
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: cornerRadius)
-            .fill(Self.fill)
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius)
-                    .stroke(
-                        Self.border(for: isSelected),
-                        lineWidth: Self.lineWidth(for: isSelected)
-                    )
-            )
     }
 }
 

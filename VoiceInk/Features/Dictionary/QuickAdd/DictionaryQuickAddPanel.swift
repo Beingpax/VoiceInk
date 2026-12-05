@@ -211,7 +211,7 @@ struct DictionaryQuickAddView: View {
                 .font(.system(size: 14))
                 .foregroundStyle(.secondary)
             TextField("", text: $wordInput, prompt: Text("e.g. Prakash, VoiceInk").foregroundColor(AppTheme.Text.secondary))
-                .textFieldStyle(.roundedBorder)
+                .appTextField()
                 .font(.system(size: 14))
                 .focused($focusedField, equals: .word)
                 .onSubmit { submitVocabulary() }
@@ -228,7 +228,7 @@ struct DictionaryQuickAddView: View {
                     .foregroundStyle(.secondary)
                     .frame(width: 56, alignment: .trailing)
                 TextField("", text: $originalInput, prompt: Text("e.g. my email, my mail").foregroundColor(AppTheme.Text.secondary))
-                    .textFieldStyle(.roundedBorder)
+                    .appTextField()
                     .font(.system(size: 14))
                     .focused($focusedField, equals: .original)
                     .onSubmit { focusedField = .replacement }
@@ -243,7 +243,7 @@ struct DictionaryQuickAddView: View {
                     "", text: $replacementInput,
                     prompt: Text("e.g. support@tryvoiceink.com").foregroundColor(AppTheme.Text.secondary)
                 )
-                .textFieldStyle(.roundedBorder)
+                .appTextField()
                 .font(.system(size: 14))
                 .focused($focusedField, equals: .replacement)
                 .onSubmit { submitReplacement() }

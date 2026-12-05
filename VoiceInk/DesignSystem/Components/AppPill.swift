@@ -1,6 +1,6 @@
 import SwiftUI
 
-struct DictionaryPill<Label: View>: View {
+struct AppPill<Label: View>: View {
     private let label: Label
     private let onRemove: (() -> Void)?
     private let removeHelp: LocalizedStringKey

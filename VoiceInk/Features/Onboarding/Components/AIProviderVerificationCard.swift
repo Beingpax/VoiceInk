@@ -328,7 +328,7 @@ private struct AIProviderSelectionCard: View {
             }
         }
         .padding(16)
-        .background(ProviderSurface(cornerRadius: AppTheme.Radius.large))
+        .background(AppCardBackground())
     }
 }
 
@@ -369,7 +369,7 @@ private struct ProviderChoiceButton: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 54)
-            .background(ProviderSurface(isActive: isSelected, cornerRadius: AppTheme.Radius.medium))
+            .background(AppCardBackground(isSelected: isSelected))
             .contentShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
         }
         .buttonStyle(.plain)

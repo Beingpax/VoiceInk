@@ -119,36 +119,27 @@ struct VocabularyView: View {
 
 struct VocabularyInfoPopover: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("How to use Vocabulary")
-                .font(.headline)
+                .font(.system(size: 13, weight: .semibold))
 
             Text(
                 "Vocabulary helps supported transcription models and AI enhancement preserve important names, technical terms, and unique spellings."
             )
-            .font(.subheadline)
-            .foregroundColor(AppTheme.Text.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+            .dictionaryInfoText()
 
             Text("Add one entry at a time, or paste multiple entries separated by commas.")
-                .font(.subheadline)
-                .foregroundColor(AppTheme.Text.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+                .dictionaryInfoText()
 
             Divider()
 
             Text("Examples")
-                .font(.subheadline)
-                .foregroundColor(AppTheme.Text.secondary)
+                .dictionaryInfoLabel()
 
             Text(verbatim: "Prakash, VoiceInk, SwiftData, WebSocket")
-                .font(.callout)
-                .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(AppTheme.Surface.textBackground)
-                .cornerRadius(AppTheme.Radius.small)
+                .dictionaryExampleBox()
         }
-        .padding()
+        .padding(16)
         .frame(width: 320)
     }
 }
@@ -158,7 +149,7 @@ struct VocabularyWordView: View {
     let onDelete: () -> Void
 
     var body: some View {
-        DictionaryPill(onRemove: onDelete, removeHelp: "Remove word") {
+        AppPill(onRemove: onDelete, removeHelp: "Remove word") {
             Text(item.word)
                 .lineLimit(1)
         }

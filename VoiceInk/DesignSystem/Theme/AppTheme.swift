@@ -4,7 +4,6 @@ enum AppTheme {
     enum Accent {
         static let primary = Color.accentColor
         static let fill = primary.opacity(0.12)
-        static let shadow = primary.opacity(0.20)
         static let border = primary.opacity(0.40)
         static let foreground = primary.opacity(0.65)
     }
@@ -18,7 +17,6 @@ enum AppTheme {
         static let window = Color(nsColor: .windowBackgroundColor)
         static let textBackground = Color(nsColor: .textBackgroundColor)
         static let scrim = Color.black.opacity(0.12)
-        static let switchKnob = Color.white
         static let logoTile = Color.white.opacity(0.92)
     }
 

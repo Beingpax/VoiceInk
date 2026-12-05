@@ -203,7 +203,7 @@ struct ModelManagementView: View {
     // MARK: - Header
 
     private var headerSection: some View {
-        AppScreenHeader(title: "Model Catalog") {
+        AppScreenHeader(title: "AI Models") {
             GlassIconButton(
                 systemImage: "gearshape",
                 help: "Model Settings",
@@ -660,16 +660,7 @@ struct ModelManagementView: View {
         switch activePanel {
         case .settings:
             VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    Text("Model Settings")
-                        .font(.headline)
-                        .fontWeight(.semibold)
-                    Spacer()
-                    GlassCloseButton(action: closePanel)
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 12)
-                .overlay(Divider().opacity(0.5), alignment: .bottom)
+                AppPanelHeader(title: "Model Settings", onClose: closePanel)
                 ModelSettingsPanel()
             }
         case .localModel(let name):
@@ -754,14 +745,14 @@ struct ModelManagementView: View {
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .background(AppTheme.Status.warningStrong.opacity(0.12))
-                .cornerRadius(AppTheme.Radius.small)
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous))
             }
             .buttonStyle(.plain)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background(AppTheme.Status.warningStrong.opacity(0.08))
-        .cornerRadius(AppTheme.Radius.medium)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
     }
 
     // MARK: - Deletion

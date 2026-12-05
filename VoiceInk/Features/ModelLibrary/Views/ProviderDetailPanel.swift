@@ -65,8 +65,7 @@ struct ProviderDetailPanel: View {
             )
 
             Text(descriptor.displayName)
-                .font(.headline)
-                .fontWeight(.semibold)
+                .font(.system(size: 15, weight: .semibold))
 
             Spacer()
 
@@ -142,7 +141,7 @@ struct ProviderDetailPanel: View {
             .help("Remove API key")
         }
         .padding(12)
-        .background(ProviderSurface(cornerRadius: AppTheme.Radius.medium))
+        .background(AppCardBackground())
         .alert("Remove API Key?", isPresented: $isShowingRemoveAPIKeyConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) {
@@ -170,7 +169,7 @@ struct ProviderDetailPanel: View {
 
             HStack(spacing: 8) {
                 SecureField("Paste API key", text: $apiKey)
-                    .textFieldStyle(.roundedBorder)
+                    .appTextField()
                     .font(.system(size: 12))
                     .disabled(isVerifying)
                     .onChange(of: apiKey) { _, newValue in
@@ -211,7 +210,7 @@ struct ProviderDetailPanel: View {
             }
         }
         .padding(12)
-        .background(ProviderSurface(cornerRadius: AppTheme.Radius.medium))
+        .background(AppCardBackground())
     }
 
     private func providerDetailIcon(_ systemName: String) -> some View {
@@ -220,10 +219,10 @@ struct ProviderDetailPanel: View {
             .foregroundStyle(.primary)
             .frame(width: 30, height: 30)
             .background(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(AppTheme.Surface.control)
                     .overlay(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                             .stroke(AppTheme.Border.control.opacity(0.45), lineWidth: 1)
                     )
             )
@@ -373,10 +372,10 @@ struct ProviderDetailPanel: View {
             .foregroundStyle(.primary)
             .frame(width: 24, height: 24)
             .background(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.small)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                     .fill(AppTheme.Surface.control)
                     .overlay(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.small)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                             .stroke(AppTheme.Border.control.opacity(0.45), lineWidth: 1)
                     )
             )

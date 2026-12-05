@@ -142,7 +142,7 @@ struct PromptEditorView: View {
         HStack(spacing: 12) {
             TextField("Prompt name", text: $title)
                 .textFieldStyle(.plain)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 15, weight: .semibold))
                 .focused($isTitleFocused)
 
             Spacer(minLength: 8)
@@ -151,8 +151,7 @@ struct PromptEditorView: View {
                 .keyboardShortcut(.cancelAction)
         }
         .padding(.horizontal, 20)
-        .padding(.top, 18)
-        .padding(.bottom, 16)
+        .frame(height: QuickPanelMetrics.headerHeight)
     }
 
     private var templateRow: some View {

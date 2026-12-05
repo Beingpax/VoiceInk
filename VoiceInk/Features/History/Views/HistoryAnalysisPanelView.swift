@@ -38,7 +38,7 @@ struct HistoryAnalysisPanelView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Performance Analysis")
-                    .font(.headline.weight(.semibold))
+                    .font(.system(size: 15, weight: .semibold))
 
                 Text(String(localized: "\(transcriptions.count) selected transcripts"))
                     .font(.system(size: 11, weight: .medium))

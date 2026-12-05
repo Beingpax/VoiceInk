@@ -64,7 +64,7 @@ struct HistoryInboxList: View {
                     .padding(.top, 8)
                 }
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, HistoryLayout.headerInset)
             .padding(.top, HistoryLayout.listTopInset + 2)
             .padding(.bottom, HistoryLayout.listBottomInset)
         }
@@ -73,17 +73,11 @@ struct HistoryInboxList: View {
     }
 
     private var emptyMessage: some View {
-        VStack(spacing: 8) {
-            Image(systemName: hasSearchQuery ? "magnifyingglass" : "text.bubble")
-                .font(.system(size: 26))
-                .foregroundStyle(AppTheme.Text.muted)
-            Text(emptyTitle)
-                .font(.system(size: 14, weight: .medium))
-            Text(emptyDetail)
-                .font(.system(size: 12))
-                .foregroundStyle(AppTheme.Text.secondary)
-        }
-        .frame(maxWidth: .infinity)
+        AppEmptyState(
+            systemImage: hasSearchQuery ? "magnifyingglass" : "text.bubble",
+            title: emptyTitle,
+            message: emptyDetail
+        )
         .padding(.vertical, 90)
     }
 
@@ -119,7 +113,7 @@ private struct HistoryModeFilterBar: View {
                             ModeIconView(
                                 icon: icon,
                                 size: icon.kind == .emoji ? 12 : 10.5,
-                                color: selection == option.name ? AppTheme.Surface.window : AppTheme.Text.secondary
+                                color: selection == option.name ? AppTheme.Text.onAccent : AppTheme.Text.secondary
                             )
                         }
                         Text(option.name)
@@ -150,11 +144,12 @@ private struct HistoryModeFilterBar: View {
             HStack(spacing: 6) {
                 label()
             }
-            .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
-            .foregroundStyle(isSelected ? AppTheme.Surface.window : AppTheme.Text.secondary)
-            .padding(.horizontal, 12)
+            .font(.system(size: 12.5, weight: .semibold))
+            .foregroundStyle(isSelected ? AppTheme.Text.onAccent : AppTheme.Text.secondary)
+            .padding(.horizontal, 11)
             .frame(height: 28)
-            .background(Capsule().fill(isSelected ? AppTheme.Text.primary : AppTheme.Surface.controlActive))
+            .background(Capsule().fill(isSelected ? AppTheme.Accent.primary : Color.clear))
+            .overlay(Capsule().strokeBorder(isSelected ? Color.clear : AppTheme.Border.control, lineWidth: 1))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)

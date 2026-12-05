@@ -68,8 +68,7 @@ struct EditReplacementPanel: View {
     private var header: some View {
         HStack(spacing: 12) {
             Text("Edit Word Replacement")
-                .font(.headline)
-                .fontWeight(.semibold)
+                .font(.system(size: 15, weight: .semibold))
 
             Spacer()
 

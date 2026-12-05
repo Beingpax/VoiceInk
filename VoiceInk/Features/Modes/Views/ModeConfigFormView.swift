@@ -110,7 +110,7 @@ struct ModeConfigFormView: View {
 
             TextField("Mode name", text: $draft.name)
                 .textFieldStyle(.plain)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 15, weight: .semibold))
                 .focused($isNameFieldFocused)
 
             Spacer()
@@ -183,34 +183,20 @@ struct ModeConfigFormView: View {
                 )
                 .foregroundColor(AppTheme.Text.secondary)
             } else {
-                let availableModels = warmupSnapshot.usableTranscriptionModels
-                let openRouterModels = availableModels.filter { $0.provider == .openRouter }
+                let models = warmupSnapshot.usableTranscriptionModels
+                let options = models.filter { $0.provider != .openRouter } + models.filter { $0.provider == .openRouter }
+                let model = { (key: String) in options.first { $0.selectionKey == key } }
 
-                LabeledContent("Model") {
-                    Menu {
-                        ForEach(availableModels.filter { $0.provider != .openRouter }, id: \.selectionKey) { model in
-                            transcriptionModelMenuItem(model)
-                        }
-
-                        if !openRouterModels.isEmpty {
-                            Menu("OpenRouter") {
-                                ForEach(openRouterModels, id: \.selectionKey) { model in
-                                    transcriptionModelMenuItem(model)
-                                }
-                            }
-                        }
-                    } label: {
-                        // Resolves removed models to their replacement.
-                        Text(
-                            selectedTranscriptionModel
-                                .flatMap { model in availableModels.first { $0.selectionKey == model.selectionKey } }
-                                .map(\.displayName)
-                                ?? String(localized: "Unavailable")
-                        )
-                            .lineLimit(1)
-                    }
-                    .menuStyle(.borderlessButton)
-                }
+                SettingsPicker(
+                    "Model",
+                    selection: Binding(
+                        get: { selectedTranscriptionModel?.selectionKey ?? "" },
+                        set: { draft.selectedTranscriptionModelName = $0 }
+                    ),
+                    options: options.map { $0.selectionKey },
+                    title: { model($0)?.displayName ?? $0 },
+                    section: { model($0)?.provider == .openRouter ? "OpenRouter" : nil }
+                )
                 .onChange(of: draft.selectedTranscriptionModelName) { _, newModelName in
                     if let modelName = newModelName,
                         let model = warmupSnapshot.transcriptionModel(named: modelName)
@@ -237,19 +223,6 @@ struct ModeConfigFormView: View {
                         InfoTip("Apply intelligent text formatting to break large block of text into paragraphs.")
                     }
                 }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func transcriptionModelMenuItem(_ model: any TranscriptionModel) -> some View {
-        Button {
-            draft.selectedTranscriptionModelName = model.selectionKey
-        } label: {
-            if selectedTranscriptionModel?.selectionKey == model.selectionKey {
-                Label(model.displayName, systemImage: "checkmark")
-            } else {
-                Text(model.displayName)
             }
         }
     }
@@ -653,9 +626,9 @@ struct ModeConfigFormView: View {
                 .scrollContentBackground(.hidden)
                 .padding(8)
                 .background(AppTheme.Surface.control)
-                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.small)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                         .stroke(AppTheme.Border.control.opacity(0.4), lineWidth: 1)
                 )
 

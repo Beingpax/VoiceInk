@@ -17,7 +17,7 @@ struct ModelDetailActionLabel: View {
                 .offset(x: isHovered ? 2 : 0)
         }
         .font(.system(size: 12.5, weight: .semibold))
-        .foregroundStyle(AppTheme.Dashboard.accentText)
+        .foregroundStyle(AppTheme.Accent.primary)
         .opacity(isHovered ? 0.8 : 1)
         .contentShape(Rectangle())
         .onHover { hovering in

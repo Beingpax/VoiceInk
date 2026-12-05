@@ -12,7 +12,7 @@ struct HistorySheetHeader: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: HistoryFormat.detailTitle(for: transcription))
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(AppTheme.Text.primary)
                     .lineLimit(1)
 

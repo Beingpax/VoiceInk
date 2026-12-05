@@ -931,8 +931,8 @@ private struct InsightsSegment<Value: Hashable>: View {
                 .background {
                     if isSelected {
                         Capsule()
-                            .fill(AppTheme.Dashboard.blue)
-                            .shadow(color: AppTheme.Dashboard.blue.opacity(0.4), radius: 6, y: 3)
+                            .fill(AppTheme.Accent.primary)
+                            .shadow(color: AppTheme.Accent.primary.opacity(0.4), radius: 6, y: 3)
                             .matchedGeometryEffect(id: "selection", in: namespace)
                     } else if isHovered {
                         Capsule().fill(AppTheme.Surface.subtle)

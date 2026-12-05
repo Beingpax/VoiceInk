@@ -34,7 +34,7 @@ struct TranscriptionModelDownloadCard: View {
 
                         Image(systemName: "checkmark.seal.fill")
                             .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(AppTheme.Dashboard.blue)
+                            .foregroundStyle(AppTheme.Accent.primary)
                             .help("Recommended")
                             .accessibilityLabel(Text("Recommended"))
                     }
@@ -124,7 +124,6 @@ struct TranscriptionModelDownloadCard: View {
 
             ProgressView(value: status.fractionCompleted)
                 .progressViewStyle(.linear)
-                .tint(AppTheme.Dashboard.blue)
         }
     }
 

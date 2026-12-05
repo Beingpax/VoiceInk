@@ -102,6 +102,6 @@ struct ModeRow: View {
         }
         .buttonStyle(.plain)
         .background(isSelected ? AppTheme.Surface.card : Color.clear)
-        .cornerRadius(AppTheme.Radius.small)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous))
     }
 }

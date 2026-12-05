@@ -2,7 +2,7 @@ import SwiftUI
 
 enum SettingsLayout {
     static let maxContentWidth: CGFloat = 860
-    static let pageInset: CGFloat = 28
+    static let pageInset: CGFloat = 24
     static let sectionSpacing: CGFloat = 22
     static let rowLeading: CGFloat = 14
     static let rowTrailing: CGFloat = 10
@@ -14,22 +14,30 @@ enum SettingsLayout {
 // MARK: - Page and section
 
 struct SettingsPage<Content: View>: View {
+    private let title: LocalizedStringKey?
     private let content: Content
 
-    init(@ViewBuilder content: () -> Content) {
+    init(title: LocalizedStringKey? = nil, @ViewBuilder content: () -> Content) {
+        self.title = title
         self.content = content()
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
-                content
+        VStack(spacing: 0) {
+            if let title {
+                AppScreenHeader(title: title)
             }
-            .frame(maxWidth: SettingsLayout.maxContentWidth, alignment: .topLeading)
-            .padding(.horizontal, SettingsLayout.pageInset)
-            .padding(.top, 24)
-            .padding(.bottom, 32)
-            .frame(maxWidth: .infinity, alignment: .top)
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: SettingsLayout.sectionSpacing) {
+                    content
+                }
+                .frame(maxWidth: SettingsLayout.maxContentWidth, alignment: .topLeading)
+                .padding(.horizontal, SettingsLayout.pageInset)
+                .padding(.top, title == nil ? 24 : 6)
+                .padding(.bottom, 32)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
         }
     }
 }
@@ -169,6 +177,7 @@ struct SettingsMenuPicker<Value: Hashable>: View {
     private let options: [Value]
     private let title: (Value) -> String
     private let systemImage: ((Value) -> String)?
+    private let section: ((Value) -> String?)?
     private let actions: [SettingsMenuAction]
 
     init(
@@ -176,12 +185,14 @@ struct SettingsMenuPicker<Value: Hashable>: View {
         options: [Value],
         title: @escaping (Value) -> String,
         systemImage: ((Value) -> String)? = nil,
+        section: ((Value) -> String?)? = nil,
         actions: [SettingsMenuAction] = []
     ) {
         _selection = selection
         self.options = options
         self.title = title
         self.systemImage = systemImage
+        self.section = section
         self.actions = actions
     }
 
@@ -189,6 +200,7 @@ struct SettingsMenuPicker<Value: Hashable>: View {
         SettingsPopUpButton(
             titles: options.map(title),
             images: systemImage.map { options.map($0) } ?? [],
+            sections: section.map { options.map($0) } ?? [],
             actionTitles: actions.map(\.title),
             selectedIndex: options.firstIndex(of: selection),
             onSelect: { index in
@@ -206,6 +218,7 @@ struct SettingsMenuPicker<Value: Hashable>: View {
 private struct SettingsPopUpButton: NSViewRepresentable {
     let titles: [String]
     let images: [String]
+    let sections: [String?]
     let actionTitles: [String]
     let selectedIndex: Int?
     let onSelect: (Int) -> Void
@@ -231,14 +244,29 @@ private struct SettingsPopUpButton: NSViewRepresentable {
         coordinator.onAction = onAction
         coordinator.optionCount = titles.count
 
-        if coordinator.titles != titles || coordinator.images != images || coordinator.actionTitles != actionTitles {
+        if coordinator.titles != titles || coordinator.images != images || coordinator.sections != sections
+            || coordinator.actionTitles != actionTitles
+        {
             coordinator.titles = titles
             coordinator.images = images
+            coordinator.sections = sections
             coordinator.actionTitles = actionTitles
             button.removeAllItems()
-            // Added through the menu so repeated titles aren't merged.
+            // Added through the menu so repeated titles aren't merged. Options are tagged from 1, actions below 0.
+            var currentSection: String?
             for (index, title) in titles.enumerated() {
+                let section = sections.indices.contains(index) ? sections[index] : nil
+                if section != currentSection {
+                    currentSection = section
+                    if index > 0 {
+                        button.menu?.addItem(.separator())
+                    }
+                    if let section {
+                        button.menu?.addItem(.sectionHeader(title: section))
+                    }
+                }
                 let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                item.tag = index + 1
                 if images.indices.contains(index) {
                     item.image = NSImage(systemSymbolName: images[index], accessibilityDescription: nil)
                 }
@@ -246,8 +274,10 @@ private struct SettingsPopUpButton: NSViewRepresentable {
             }
             if !actionTitles.isEmpty {
                 button.menu?.addItem(.separator())
-                for title in actionTitles {
-                    button.menu?.addItem(NSMenuItem(title: title, action: nil, keyEquivalent: ""))
+                for (index, title) in actionTitles.enumerated() {
+                    let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                    item.tag = -(index + 1)
+                    button.menu?.addItem(item)
                 }
             }
         }
@@ -269,27 +299,27 @@ private struct SettingsPopUpButton: NSViewRepresentable {
         var onAction: (Int) -> Void = { _ in }
         var titles: [String] = []
         var images: [String] = []
+        var sections: [String?] = []
         var actionTitles: [String] = []
         var optionCount = 0
         var selectedIndex: Int?
 
         func restoreSelection(in button: NSPopUpButton) {
             if let selectedIndex, selectedIndex < optionCount {
-                button.selectItem(at: selectedIndex)
+                button.selectItem(withTag: selectedIndex + 1)
             } else {
                 button.select(nil)
             }
         }
 
         @objc func didSelect(_ sender: NSPopUpButton) {
-            let index = sender.indexOfSelectedItem
-            guard index >= 0 else { return }
-            if index < optionCount {
-                onSelect(index)
+            guard let tag = sender.selectedItem?.tag, tag != 0 else { return }
+            if tag > 0 {
+                onSelect(tag - 1)
             } else {
                 // Actions sit after a separator and never become the selection.
                 restoreSelection(in: sender)
-                onAction(index - optionCount - 1)
+                onAction(-tag - 1)
             }
         }
     }
@@ -312,6 +342,7 @@ struct SettingsPicker<Value: Hashable, Label: View>: View {
     private let options: [Value]
     private let title: (Value) -> String
     private let systemImage: ((Value) -> String)?
+    private let section: ((Value) -> String?)?
     private let label: Label
 
     init(
@@ -319,18 +350,21 @@ struct SettingsPicker<Value: Hashable, Label: View>: View {
         options: [Value],
         title: @escaping (Value) -> String,
         systemImage: ((Value) -> String)? = nil,
+        section: ((Value) -> String?)? = nil,
         @ViewBuilder label: () -> Label
     ) {
         _selection = selection
         self.options = options
         self.title = title
         self.systemImage = systemImage
+        self.section = section
         self.label = label()
     }
 
     var body: some View {
         LabeledContent {
-            SettingsMenuPicker(selection: $selection, options: options, title: title, systemImage: systemImage)
+            SettingsMenuPicker(
+                selection: $selection, options: options, title: title, systemImage: systemImage, section: section)
         } label: {
             label
         }
@@ -343,9 +377,12 @@ extension SettingsPicker where Label == Text {
         selection: Binding<Value>,
         options: [Value],
         title: @escaping (Value) -> String,
-        systemImage: ((Value) -> String)? = nil
+        systemImage: ((Value) -> String)? = nil,
+        section: ((Value) -> String?)? = nil
     ) {
-        self.init(selection: selection, options: options, title: title, systemImage: systemImage) { Text(titleKey) }
+        self.init(selection: selection, options: options, title: title, systemImage: systemImage, section: section) {
+            Text(titleKey)
+        }
     }
 }
 
@@ -399,31 +436,11 @@ struct SettingsButtonStyle: PrimitiveButtonStyle {
 
 struct SettingsSwitch: View {
     @Binding var isOn: Bool
-    @Environment(\.isEnabled) private var isEnabled
-
-    private let width: CGFloat = 32
-    private let height: CGFloat = 19
-    private let inset: CGFloat = 2
 
     var body: some View {
-        let knob = height - inset * 2
-
-        Capsule(style: .continuous)
-            .fill(isOn ? AppTheme.Accent.primary : AppTheme.Surface.controlActive)
-            .frame(width: width, height: height)
-            .overlay(alignment: isOn ? .trailing : .leading) {
-                Circle()
-                    .fill(AppTheme.Surface.switchKnob)
-                    .shadow(color: AppTheme.Shadow.lifted, radius: 1.5, y: 1)
-                    .frame(width: knob, height: knob)
-                    .padding(inset)
-            }
-            .contentShape(Capsule())
-            .onTapGesture {
-                guard isEnabled else { return }
-                isOn.toggle()
-            }
-            .opacity(isEnabled ? 1 : 0.45)
-            .animation(.spring(response: 0.24, dampingFraction: 0.82), value: isOn)
+        Toggle(isOn: $isOn) { EmptyView() }
+            .toggleStyle(.switch)
+            .labelsHidden()
+            .controlSize(.small)
     }
 }

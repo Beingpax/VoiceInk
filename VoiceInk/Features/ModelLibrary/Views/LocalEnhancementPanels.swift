@@ -27,7 +27,7 @@ struct OllamaDetailPanel: View {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack(spacing: 8) {
                                 TextField("", text: $ollamaBaseURL, prompt: Text(verbatim: "http://localhost:11434"))
-                                    .textFieldStyle(.roundedBorder)
+                                    .appTextField()
                                     .disabled(aiService.isOllamaRefreshing)
                                     .onChange(of: ollamaBaseURL) { _, _ in
                                         ollamaUserRefreshError = nil
@@ -63,13 +63,11 @@ struct OllamaDetailPanel: View {
 
                     if !ollamaModelNames.isEmpty {
                         ProviderConfigurationGroup(title: "Model") {
-                            Picker("Model", selection: $selectedOllamaModel) {
-                                ForEach(ollamaModelNames, id: \.self) { model in
-                                    Text(model).tag(model)
-                                }
-                            }
-                            .pickerStyle(.menu)
-                            .labelsHidden()
+                            SettingsMenuPicker(
+                                selection: $selectedOllamaModel,
+                                options: ollamaModelNames,
+                                title: { $0 }
+                            )
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .onChange(of: selectedOllamaModel) { _, newValue in
                                 aiService.updateSelectedOllamaModel(newValue)
@@ -162,9 +160,9 @@ struct LocalCLIDetailPanel: View {
                                 .scrollContentBackground(.hidden)
                                 .padding(8)
                                 .background(AppTheme.Surface.textBackground)
-                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small))
+                                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous))
                                 .overlay(
-                                    RoundedRectangle(cornerRadius: AppTheme.Radius.small)
+                                    RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                                         .stroke(AppTheme.Border.control.opacity(0.4), lineWidth: 1)
                                 )
                                 .onChange(of: localCLICommandTemplate) { _, newValue in
@@ -180,19 +178,11 @@ struct LocalCLIDetailPanel: View {
                     }
 
                     ProviderConfigurationGroup(title: "Timeout") {
-                        Picker("Timeout", selection: $localCLITimeoutSeconds) {
-                            Text("15s").tag(15.0)
-                            Text("30s").tag(30.0)
-                            Text("45s").tag(45.0)
-                            Text("60s").tag(60.0)
-                            Text("90s").tag(90.0)
-                            Text("120s").tag(120.0)
-                            Text("180s").tag(180.0)
-                            Text("300s").tag(300.0)
-                        }
-                        .pickerStyle(.menu)
-                        .labelsHidden()
-                        .frame(width: 110, alignment: .leading)
+                        SettingsMenuPicker(
+                            selection: $localCLITimeoutSeconds,
+                            options: [15.0, 30, 45, 60, 90, 120, 180, 300],
+                            title: Self.timeoutTitle
+                        )
                         .onChange(of: localCLITimeoutSeconds) { _, newValue in
                             aiService.updateLocalCLITimeoutSeconds(newValue)
                         }
@@ -207,6 +197,19 @@ struct LocalCLIDetailPanel: View {
                 title: Text("CLI Provider"), icon: .symbol("terminal"), onClose: onClose)
         }
         .onAppear(perform: syncLocalCLIStateFromService)
+    }
+
+    private static func timeoutTitle(_ seconds: Double) -> String {
+        switch seconds {
+        case 15: String(localized: "15s")
+        case 30: String(localized: "30s")
+        case 45: String(localized: "45s")
+        case 60: String(localized: "60s")
+        case 90: String(localized: "90s")
+        case 120: String(localized: "120s")
+        case 180: String(localized: "180s")
+        default: String(localized: "300s")
+        }
     }
 
     private func syncLocalCLIStateFromService() {
@@ -231,8 +234,7 @@ private struct LocalEnhancementPanelHeader: View {
             CatalogIconTile(icon: icon, size: 38)
 
             title
-                .font(.headline)
-                .fontWeight(.semibold)
+                .font(.system(size: 15, weight: .semibold))
 
             Spacer()
 

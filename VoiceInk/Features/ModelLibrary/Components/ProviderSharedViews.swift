@@ -62,9 +62,7 @@ struct ProviderConfigurationGroup<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
+            ModelPanelSectionTitle(title: title)
 
             content()
         }
@@ -82,9 +80,7 @@ struct ProviderModelListSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
+            ModelPanelSectionTitle(title: title)
 
             VStack(alignment: .leading, spacing: 0) {
                 content()
@@ -92,17 +88,19 @@ struct ProviderModelListSection<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 4)
-            .background(ProviderSurface(cornerRadius: AppTheme.Radius.medium))
+            .background(AppCardBackground())
         }
     }
 }
 
-struct ProviderSurface: View {
-    var isActive: Bool = false
-    var cornerRadius: CGFloat = AppTheme.Radius.medium
+struct ModelPanelSectionTitle: View {
+    let title: LocalizedStringKey
 
     var body: some View {
-        AppMaterialCardBackground(isSelected: isActive, cornerRadius: cornerRadius)
+        Text(title)
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(AppTheme.Text.primary)
+            .padding(.horizontal, 4)
     }
 }
 

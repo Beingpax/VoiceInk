@@ -131,3 +131,24 @@ struct DictionaryComposerRow<Fields: View>: View {
         .frame(minHeight: 48)
     }
 }
+
+extension View {
+    func dictionaryInfoText() -> some View {
+        font(.system(size: 12))
+            .foregroundStyle(AppTheme.Text.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    func dictionaryInfoLabel() -> some View {
+        font(.system(size: 11.5, weight: .semibold))
+            .foregroundStyle(AppTheme.Text.secondary)
+    }
+
+    func dictionaryExampleBox() -> some View {
+        font(.system(size: 12.5))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(AppTheme.Surface.subtle, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}

@@ -133,7 +133,7 @@ struct OnboardingExperienceCard: View {
             .font(.system(size: 13, weight: .bold))
             .foregroundColor(.white)
             .frame(width: 28, height: 28)
-            .background(Circle().fill(AppTheme.Dashboard.blue))
+            .background(Circle().fill(AppTheme.Accent.primary))
             .frame(width: 52)
             .accessibilityHidden(true)
     }
@@ -193,7 +193,7 @@ struct OnboardingExperienceCard: View {
     }
 
     private var fieldBorderColor: Color {
-        isFieldFocused ? AppTheme.Dashboard.blue : AppTheme.GroupedCard.border
+        isFieldFocused ? AppTheme.Accent.primary : AppTheme.GroupedCard.border
     }
 }
 

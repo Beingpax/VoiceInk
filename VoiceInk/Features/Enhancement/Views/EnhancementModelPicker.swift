@@ -68,7 +68,7 @@ struct EnhancementModelPicker: View {
 
             if isCustomChoice {
                 TextField("Model ID", text: $customModelDraft)
-                    .textFieldStyle(.roundedBorder)
+                    .appTextField()
                     .onChange(of: customModelDraft) { _, newValue in
                         if isCustomChoice {
                             draftModel = newValue.trimmingCharacters(in: .whitespacesAndNewlines)

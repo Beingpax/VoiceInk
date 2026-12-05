@@ -254,89 +254,56 @@ struct DictionarySortMenu<Mode: Hashable>: View {
 
 struct WordReplacementInfoPopover: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("How to use Word Replacements")
-                .font(.headline)
+                .font(.system(size: 13, weight: .semibold))
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Separate multiple originals with commas:")
-                    .font(.subheadline)
-                    .foregroundColor(AppTheme.Text.secondary)
+                    .dictionaryInfoText()
 
                 Text("Voicing, Voice ink, Voiceing")
-                    .font(.callout)
-                    .padding(8)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(AppTheme.Surface.textBackground)
-                    .cornerRadius(AppTheme.Radius.small)
+                    .dictionaryExampleBox()
             }
 
             Text("Scroll horizontally to view all phrases.")
-                .font(.caption)
-                .foregroundColor(AppTheme.Text.secondary)
+                .dictionaryInfoText()
 
             Divider()
 
             Text("Examples")
-                .font(.subheadline)
-                .foregroundColor(AppTheme.Text.secondary)
+                .dictionaryInfoLabel()
 
-            VStack(spacing: 12) {
-                HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Original:")
-                            .font(.caption)
-                            .foregroundColor(AppTheme.Text.secondary)
-                        Text("my website link")
-                            .font(.callout)
-                    }
-
-                    Image(systemName: "arrow.right")
-                        .font(.caption)
-                        .foregroundColor(AppTheme.Text.secondary)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Replacement:")
-                            .font(.caption)
-                            .foregroundColor(AppTheme.Text.secondary)
-                        Text(verbatim: "https://tryvoiceink.com")
-                            .font(.callout)
-                    }
-                }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(AppTheme.Surface.textBackground)
-                .cornerRadius(AppTheme.Radius.small)
-
-                HStack(spacing: 8) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Original:")
-                            .font(.caption)
-                            .foregroundColor(AppTheme.Text.secondary)
-                        Text("Voicing, Voice ink")
-                            .font(.callout)
-                    }
-
-                    Image(systemName: "arrow.right")
-                        .font(.caption)
-                        .foregroundColor(AppTheme.Text.secondary)
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Replacement:")
-                            .font(.caption)
-                            .foregroundColor(AppTheme.Text.secondary)
-                        Text("VoiceInk")
-                            .font(.callout)
-                    }
-                }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(AppTheme.Surface.textBackground)
-                .cornerRadius(AppTheme.Radius.small)
+            VStack(spacing: 8) {
+                example(original: Text("my website link"), replacement: Text(verbatim: "https://tryvoiceink.com"))
+                example(original: Text("Voicing, Voice ink"), replacement: Text("VoiceInk"))
             }
         }
-        .padding()
+        .padding(16)
         .frame(width: 380)
+    }
+
+    private func example(original: Text, replacement: Text) -> some View {
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Original:")
+                    .dictionaryInfoLabel()
+                original
+                    .font(.system(size: 12.5))
+            }
+
+            Image(systemName: "arrow.right")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(AppTheme.Text.secondary)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Replacement:")
+                    .dictionaryInfoLabel()
+                replacement
+                    .font(.system(size: 12.5))
+            }
+        }
+        .dictionaryExampleBox()
     }
 }
 
@@ -422,7 +389,7 @@ private struct ReplacementSourcePill: View {
     let onRemove: () -> Void
 
     var body: some View {
-        DictionaryPill(
+        AppPill(
             onRemove: showsRemoveButton ? onRemove : nil,
             removeHelp: "Remove \(source) from Word Replacements",
             removeAccessibilityLabel: "Remove \(source) from Word Replacements"

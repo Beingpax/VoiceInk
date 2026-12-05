@@ -90,8 +90,7 @@ struct LocalModelDetailPanel: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
                     Text(verbatim: title)
-                        .font(.headline)
-                        .fontWeight(.semibold)
+                        .font(.system(size: 15, weight: .semibold))
                         .lineLimit(1)
                     if isRecommended {
                         RecommendedModelSeal(size: 13)
@@ -132,7 +131,7 @@ struct LocalModelDetailPanel: View {
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ProviderSurface(cornerRadius: AppTheme.Radius.medium))
+        .background(AppCardBackground())
     }
 
     @ViewBuilder

@@ -28,11 +28,11 @@ struct FillerWordChip: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.small)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                 .fill(AppTheme.Surface.window.opacity(0.4))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.small)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                 .stroke(AppTheme.Border.subtle, lineWidth: 1)
         )
     }
@@ -87,7 +87,7 @@ struct FillerWordsSettingsSection: View {
                 .font(.headline)
 
             TextField("Filler word", text: $newWord)
-                .textFieldStyle(.roundedBorder)
+                .appTextField()
                 .onSubmit { addWord() }
 
             if let errorMessage {

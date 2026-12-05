@@ -86,8 +86,7 @@ struct AppPanelHeader: View {
     var body: some View {
         HStack(spacing: 12) {
             Text(title)
-                .font(.headline)
-                .fontWeight(.semibold)
+                .font(.system(size: 15, weight: .semibold))
                 .foregroundColor(AppTheme.Text.primary)
 
             Spacer()
@@ -95,8 +94,7 @@ struct AppPanelHeader: View {
             GlassCloseButton(action: onClose)
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .overlay(Divider().opacity(0.5), alignment: .bottom)
+        .frame(height: QuickPanelMetrics.headerHeight)
         .zIndex(1)
     }
 }

@@ -4,7 +4,7 @@ import SwiftUI
 enum HistoryLayout {
     static let listTopInset = QuickPanelMetrics.headerHeight + 10
     static let listBottomInset = QuickPanelMetrics.footerHeight + 18
-    static let headerInset: CGFloat = 18
+    static let headerInset: CGFloat = 24
     static let actionBarHeight: CGFloat = 44
 }
 
@@ -39,19 +39,12 @@ struct HistoryEmptyState: View {
     let emptyMessage: LocalizedStringKey
 
     var body: some View {
-        VStack(spacing: 10) {
-            Spacer()
-            Image(systemName: hasSearchQuery ? "magnifyingglass" : "text.bubble")
-                .font(.system(size: 28))
-                .foregroundStyle(AppTheme.Text.muted)
-            Text(hasSearchQuery ? "No matching transcriptions" : "No transcriptions yet")
-                .font(.system(size: 14, weight: .medium))
-            Text(hasSearchQuery ? "Try another search term." : emptyMessage)
-                .font(.system(size: 12))
-                .foregroundStyle(AppTheme.Text.secondary)
-            Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        AppEmptyState(
+            systemImage: hasSearchQuery ? "magnifyingglass" : "text.bubble",
+            title: hasSearchQuery ? "No matching transcriptions" : "No transcriptions yet",
+            message: hasSearchQuery ? LocalizedStringKey("Try another search term.") : emptyMessage
+        )
+        .frame(maxHeight: .infinity)
     }
 }
 

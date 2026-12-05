@@ -114,7 +114,7 @@ struct ModeIconPickerView: View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 TextField("+", text: $newEmojiText)
-                    .textFieldStyle(.roundedBorder)
+                    .appTextField()
                     .font(.title2)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 70)

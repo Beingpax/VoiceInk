@@ -66,7 +66,7 @@ struct RecommendedModelSeal: View {
     var body: some View {
         Image(systemName: "checkmark.seal.fill")
             .font(.system(size: size, weight: .semibold))
-            .foregroundStyle(AppTheme.Dashboard.blue)
+            .foregroundStyle(AppTheme.Accent.primary)
             .help("Recommended")
             .accessibilityLabel(Text("Recommended"))
     }

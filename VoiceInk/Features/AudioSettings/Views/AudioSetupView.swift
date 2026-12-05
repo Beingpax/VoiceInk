@@ -10,7 +10,7 @@ struct AudioSetupView: View {
     @State private var refreshIconRotation = 0.0
 
     var body: some View {
-        SettingsPage {
+        SettingsPage(title: "Audio") {
             SettingsSection("Audio Input") {
                 inputSettingsRows
             } accessory: {

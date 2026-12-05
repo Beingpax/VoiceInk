@@ -294,7 +294,7 @@ private struct SidebarRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 shape
-                    .fill(isSelected ? AppTheme.Dashboard.blue : .clear)
+                    .fill(isSelected ? AppTheme.Accent.primary : .clear)
                     .overlay {
                         shape.strokeBorder(
                             isSelected ? selectedForegroundColor.opacity(0.18) : .clear,

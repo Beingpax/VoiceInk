@@ -67,15 +67,15 @@ struct KeyCapView: View {
             .background(
                 ZStack {
                     // Main key surface
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .fill(surfaceGradient)
                         .overlay(
-                            RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
+                            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                                 .fill(highlightGradient)
                         )
 
                     // Border
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .strokeBorder(
                             LinearGradient(
                                 colors: [
@@ -98,7 +98,7 @@ struct KeyCapView: View {
             )
             // Bottom edge shadow
             .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(
                         LinearGradient(
                             colors: [
@@ -112,7 +112,7 @@ struct KeyCapView: View {
                     .offset(y: 1)
                     .blur(radius: 2)
                     .mask(
-                        RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                             .fill(
                                 LinearGradient(
                                     colors: [.clear, .black],
@@ -125,14 +125,14 @@ struct KeyCapView: View {
             )
             // Inner shadow effect
             .overlay(
-                RoundedRectangle(cornerRadius: AppTheme.Radius.medium)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .stroke(
                         AppTheme.Keycap.innerHighlight,
                         lineWidth: 1
                     )
                     .blur(radius: 1)
                     .offset(x: -1, y: -1)
-                    .mask(RoundedRectangle(cornerRadius: AppTheme.Radius.medium))
+                    .mask(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
             )
             .scaleEffect(isPressed ? 0.95 : 1.0)
             .animation(.spring(response: 0.2, dampingFraction: 0.6), value: isPressed)
