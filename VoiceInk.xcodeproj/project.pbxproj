@@ -887,7 +887,7 @@
 			repositoryURL = "https://github.com/JiehoonKwak/LLMkit.git";
 			requirement = {
 				kind = revision;
-				revision = 92338e2bdf7a433e7fe873c8f59b4eff191432a8;
+				revision = d63e9135e1c3784da4bd8d64b671173659ab1eeb;
 			};
 		};
 		E1ADD45D2CC544F100303ECB /* XCRemoteSwiftPackageReference "Sparkle" */ = {

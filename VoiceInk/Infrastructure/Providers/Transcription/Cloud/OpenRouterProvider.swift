@@ -73,9 +73,18 @@ enum OpenRouterTranscriptionCatalog {
         try OpenRouterCatalogStore.shared.save(catalog, for: .transcription)
     }
 
-    static func refreshCapabilitiesIfNeeded(timeout: TimeInterval = 5) async {
+    static func refreshCapabilitiesIfNeeded(timeout: TimeInterval = 5) async throws {
         guard needsCapabilityRefresh else { return }
-        try? await refresh(timeout: timeout)
+        try Task.checkCancellation()
+        do {
+            try await refresh(timeout: timeout)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as NSError where error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled {
+            throw CancellationError()
+        } catch {
+            // Keep the cached catalog on ordinary refresh failures so transcription still proceeds.
+        }
     }
 }
 
@@ -110,7 +119,7 @@ struct OpenRouterProvider: CloudProvider {
         customVocabulary: [String], timeout: TimeInterval
     ) async throws -> String {
         if !customVocabulary.isEmpty {
-            await OpenRouterTranscriptionCatalog.refreshCapabilitiesIfNeeded(timeout: min(timeout, 5))
+            try await OpenRouterTranscriptionCatalog.refreshCapabilitiesIfNeeded(timeout: min(timeout, 5))
         }
 
         let capabilities = OpenRouterTranscriptionCatalog.model(for: model)?.transcription
@@ -171,6 +180,9 @@ struct OpenRouterProvider: CloudProvider {
         return supportsKeyterms ? .keyterms(maxItems: maxKeyterms) : .prompt
     }
 
+    /// Non-keyterms models that honor `prompt` on OpenRouter (notably `openai/whisper-large-v3`
+    /// and `openai/whisper-large-v3-turbo`) route through Groq/Together, where Groq's 896 UTF-8
+    /// byte prompt cap still applies and rejects larger prompts with HTTP 400.
     static func vocabularyPrompt(from terms: [String]) -> String? {
         let trimmed = terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
         return GroqProvider.vocabularyPrompt(from: trimmed)
