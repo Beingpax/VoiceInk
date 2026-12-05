@@ -15,11 +15,7 @@ enum DictionaryService {
         existing: [VocabularyWord],
         context: ModelContext
     ) -> String? {
-        let parts =
-            input
-            .split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
+        let parts = vocabularyWords(in: input)
 
         guard !parts.isEmpty else { return nil }
 
@@ -42,6 +38,12 @@ enum DictionaryService {
             }
         }
         return errors.isEmpty ? nil : errors.joined(separator: "; ")
+    }
+
+    static func vocabularyWords(in input: String) -> [String] {
+        input.split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
     }
 
     @discardableResult

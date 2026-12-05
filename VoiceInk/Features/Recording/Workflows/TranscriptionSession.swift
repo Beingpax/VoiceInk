@@ -211,8 +211,14 @@ final class StreamingTranscriptionSession: TranscriptionSession {
         logger.notice(
             "Using batch fallback for \(model.displayName, privacy: .public) file=\(audioURL.lastPathComponent, privacy: .public)"
         )
+        var fallbackContext = context.withVocabulary(vocabulary)
+        #if OKLABS
+        if model.provider == .elevenLabs, OKLabsSettings.usesForkScribeEngine {
+            fallbackContext.scribeBatchNoVerbatim = OKLabsSettings.scribeNoVerbatim
+        }
+        #endif
         let text = try await fallbackService.transcribe(
-            audioURL: audioURL, model: model, context: context.withVocabulary(vocabulary)
+            audioURL: audioURL, model: model, context: fallbackContext
         )
         logger.notice(
             "Batch fallback completed elapsed=\(Date().timeIntervalSince(fallbackStart), format: .fixed(precision: 3), privacy: .public)s chars=\(text.count, privacy: .public)"

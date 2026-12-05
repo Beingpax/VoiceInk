@@ -6,6 +6,8 @@ struct TranscriptionRequestContext {
     var vocabulary: RecordingVocabulary? = nil
     /// The mode's Zoom Polishing choice. Read by the Zoom Scribe batch and streaming paths only.
     var zoomTextPolishingEnabled: Bool = false
+    /// Set only for fallback from the OKLabs Scribe live engine.
+    var scribeBatchNoVerbatim: Bool? = nil
 
     static var currentDefaults: TranscriptionRequestContext {
         let language = UserDefaults.standard.string(forKey: "SelectedLanguage") ?? "auto"
@@ -25,7 +27,7 @@ struct TranscriptionRequestContext {
         guard model.provider == .whisper else {
             return TranscriptionRequestContext(
                 language: language, prompt: nil, vocabulary: vocabulary,
-                zoomTextPolishingEnabled: zoomTextPolishingEnabled)
+                zoomTextPolishingEnabled: zoomTextPolishingEnabled, scribeBatchNoVerbatim: scribeBatchNoVerbatim)
         }
 
         return self

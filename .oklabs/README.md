@@ -378,7 +378,7 @@ launchctl bootout gui/$(id -u)/uk.oklabs.voiceink-autoupdate; launchctl disable 
 | Key | Type, default | Meaning |
 |---|---|---|
 | `oklabs.scribeEngine` | string, `oklabs` | `upstream` = LLMkit's ElevenLabs client instead of the fork engine |
-| `oklabs.keytermsFile` | string, unset | keyterms file: one term per line (`#` comments) or a JSON array; first in file order, max 50 × 20 characters, re-read for every recording |
+| `oklabs.keytermsFile` | string, unset | keyterms file: one term per line (`#` comments) or a JSON array; first in file order, re-read for every recording |
 | `oklabs.managedMode` | bool, `false` | on every launch (after onboarding), make the "Scribe" mode default: the `oklabs.scribeModel` Scribe model with realtime on, language auto, no AI, no screen/selection/clipboard context; disable every other mode |
 | `oklabs.stripBracketedText` | bool, `false` | upstream's removal of `()`, `[]`, `{}` and `<tag>…</tag>` from transcripts |
 | `oklabs.applyWordReplacements` | bool, `false` | apply Dictionary → Word Replacements |
@@ -386,7 +386,7 @@ launchctl bootout gui/$(id -u)/uk.oklabs.voiceink-autoupdate; launchctl disable 
 | `oklabs.notifyOnFailure` | bool, `true` | notification with Retry (re-transcribes, copies to the clipboard) when a transcription fails |
 | `oklabs.scribeModel` | string, `scribe_v3` | model the managed "Scribe" mode is reset to on every launch: `scribe_v3`, `scribe_v2` or `scribe_v2_medical`; anything else means `scribe_v3`. The one switch back to V2 |
 | `oklabs.scribeRealtimeModel` | string, unset | force the fork engine's live model, e.g. `scribe_v2_realtime`; unset = follow the mode's Scribe model (V3 → `scribe_v3_live`, V2 and V2 Medical → `scribe_v2_realtime`) |
-| `oklabs.scribeNoVerbatim` | bool, `false` | send `no_verbatim=true` to live dictation: Scribe removes filler words, false starts and disfluencies, and in practice spoken profanity with them; `false` keeps the transcript verbatim |
+| `oklabs.scribeNoVerbatim` | bool, `false` | send `no_verbatim=true` to OKLabs live dictation and its batch fallback: Scribe removes filler words, false starts and disfluencies, and in practice spoken profanity with them; `false` keeps the transcript verbatim |
 | `oklabs.scribeEndpoint` | string, unset | realtime endpoint override, e.g. a regional `wss://…/v1/speech-to-text/realtime` |
 
 The fork also registers these upstream keys as `false` by default:
@@ -395,6 +395,11 @@ The fork also registers these upstream keys as `false` by default:
 Keychain (service `com.prakashjoshipax.VoiceInk.Local`, account `elevenLabsAPIKey`); a Data value
 written to `LocalKeychain_elevenLabsAPIKey` is moved there on first use. The build ships no
 keyterms.
+
+Add names in **Dictionary → Vocabulary**. With ElevenLabs selected, the editor shows the available
+keyterm budget, including entries from `oklabs.keytermsFile`, and checks new entries before saving.
+The OKLabs realtime engine accepts at most 100 terms and 1,000 total characters. Batch requests
+use their own limits of 1,000 terms, 50 characters and five words per term.
 
 Upstream removed the vocabulary-correction toggle in November 2026. The fork keeps
 `IsAutomaticVocabularyCorrectionEnabled` as an explicit opt-in: unset or `false`
@@ -407,9 +412,9 @@ Model: the live model follows the mode's Scribe model, so the Scribe V2 / V3 cho
 is honoured (V3 → `scribe_v3_live`, V2 and V2 Medical → `scribe_v2_realtime`; ElevenLabs has no
 live medical model). With `oklabs.managedMode` on, that choice is reset on every launch to
 `oklabs.scribeModel` (default `scribe_v3`); change the key, not the UI, to stay on V2. Both
-live models take the same parameters (manual commit, `no_verbatim`, 50 keyterms of at most
-20 characters), see https://elevenlabs.io/docs/overview/models#scribe-v3-live. Meetings default
-to Scribe V3 batch when dictation runs on Scribe V2; a model picked in the meeting window wins.
+live models take the same parameters (manual commit, `no_verbatim`, up to 100 keyterms
+and 1,000 characters total), see https://elevenlabs.io/docs/api-reference/speech-to-text/v-1-speech-to-text-realtime.
+Meetings default to Scribe V3 batch when dictation runs on Scribe V2; a model picked in the meeting window wins.
 
 100 ms frames; the client commits at the first 0.3 s pause after 30 s and always by 34 s, so the
 server's ~36 s auto-commit never fires; every commit is counted and answered (`commit_throttled`

@@ -12,11 +12,6 @@ public enum ScribeLimits {
     public static let realtimeModel = ScribeModels.realtimeV3
     public static let defaultEndpoint = URL(string: "wss://api.elevenlabs.io/v1/speech-to-text/realtime")!
 
-    /// Realtime keyterm limits, the same for v2 Realtime and v3 Live (batch allows 1000 terms
-    /// of 50 characters; realtime rejects more). https://elevenlabs.io/docs/overview/capabilities/speech-to-text
-    public static let maxKeyterms = 50
-    public static let maxKeytermChars = 20
-
     /// 100 ms frames while streaming live (ElevenLabs recommends 0.1-1 s).
     public static let liveFrameSamples = 1_600
     /// 0.5 s frames when uploading a recording that already exists.
@@ -45,7 +40,7 @@ public enum ScribeLimits {
 /// Scribe model ids and how the fork picks the realtime one.
 ///
 /// v3 (released 2026-11-10) keeps the v2 Realtime feature set on the same WebSocket,
-/// including manual commits and the 50 x 20 keyterm limits, so only `model_id` changes:
+/// including manual commits and realtime keyterm limits, so only `model_id` changes:
 /// https://elevenlabs.io/docs/overview/models#scribe-v3-live
 public enum ScribeModels {
     public static let batchV2 = "scribe_v2"

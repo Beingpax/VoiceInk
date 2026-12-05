@@ -16,30 +16,11 @@ public struct BatchScribe: Sendable {
     }
 
     public func transcribe(_ samples: [Int16]) async throws -> String {
-        let boundary = "oklabs-\(UUID().uuidString)"
-        var body = Data()
-        func field(_ name: String, _ value: String) {
-            body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8))
-        }
-        body.append(
-            Data(
-                "--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\nContent-Type: audio/wav\r\n\r\n"
-                    .utf8))
-        body.append(BenchAudio.wav16k(samples))
-        body.append(Data("\r\n".utf8))
-        field("model_id", model)
-        field("temperature", "0.0")
-        field("tag_audio_events", "false")
-        field("no_verbatim", "true")
-        for term in keyterms { field("keyterms", term) }
-        body.append(Data("--\(boundary)--\r\n".utf8))
-
-        var request = URLRequest(url: endpoint, timeoutInterval: timeout)
-        request.httpMethod = "POST"
-        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        request.setValue(apiKey, forHTTPHeaderField: "xi-api-key")
-        let (data, response) = try await URLSession.shared.upload(for: request, from: body)
+        let request = ScribeBatchRequest.build(
+            audio: BenchAudio.wav16k(samples), fileName: "audio.wav", apiKey: apiKey, model: model,
+            language: nil, keyterms: keyterms, noVerbatim: true, timeout: timeout, endpoint: endpoint
+        )
+        let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else {
             // Status only: an error body may echo request details. A bad key, missing
