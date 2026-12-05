@@ -9,12 +9,7 @@ enum OKLabsKeytermsFile {
     static func terms() -> [String] {
         guard let path = OKLabsSettings.keytermsFile else { return [] }
         do {
-            let terms = try Keyterms.load(path: path)
-            let selection = Keyterms.limit(terms)
-            if !selection.dropSummary.isEmpty {
-                logger.warning("Keyterms file \(path, privacy: .public): \(selection.dropSummary, privacy: .public)")
-            }
-            return terms
+            return try Keyterms.load(path: path)
         } catch {
             logger.error("Keyterms file \(path, privacy: .public) unreadable: \(error.localizedDescription, privacy: .public)")
             return []

@@ -187,27 +187,42 @@ final class KeytermTests: XCTestCase {
         XCTAssertEqual(selection.dropSummary, "")
     }
 
-    func testSkipsLongTermsBadCharactersAndDuplicates() {
+    func testAcceptsLongRealtimeTermsAndSkipsUnsupportedCharactersAndDuplicates() {
+        let longTerm = "An ElevenLabs phrase over twenty characters"
         let selection = Keyterms.limit([
-            "Alpha", "alpha", "ABCDEFGHIJKLMNOPQRSTU", "ABCDEFGHIJKLMNOPQRST", "Ca[t]", "<b>", "back\\slash", " ",
-            "Beta",
+            "Alpha", "alpha", longTerm, "Ca[t]", "<b>", "back\\slash", " ", "Beta",
         ])
-        XCTAssertEqual(selection.terms, ["Alpha", "ABCDEFGHIJKLMNOPQRST", "Beta"])
-        XCTAssertEqual(selection.tooLong, ["ABCDEFGHIJKLMNOPQRSTU"])
+        XCTAssertEqual(selection.terms, ["Alpha", longTerm, "Beta"])
+        XCTAssertTrue(selection.tooLong.isEmpty)
         XCTAssertEqual(selection.unsupported, ["Ca[t]", "<b>", "back\\slash"])
         XCTAssertEqual(selection.duplicates, ["alpha"])
     }
 
-    func testCharacterLimitCountsUnicodeScalars() {
-        let cyrillic = String(repeating: "я", count: 20)
-        XCTAssertEqual(Keyterms.limit([cyrillic]).terms, [cyrillic])
-        XCTAssertEqual(Keyterms.limit([cyrillic + "я"]).tooLong.count, 1)
+    func testCharacterBudgetCountsUnicodeScalarsAcrossTerms() {
+        let cyrillic = String(repeating: "я", count: 997)
+        let tooLong = String(repeating: "ы", count: 1_001)
+        let selection = Keyterms.limit([tooLong, cyrillic, "more", "ok", "x", "y"])
+        XCTAssertEqual(selection.terms, [cyrillic, "ok", "x"])
+        XCTAssertEqual(selection.characterCount, 1_000)
+        XCTAssertEqual(selection.tooLong, [tooLong])
+        XCTAssertEqual(selection.overLimit, ["more", "y"])
     }
 
-    func testKeepsTheFirstFifty() {
-        let selection = Keyterms.limit(sampleKeyterms + ["Extra1", "Extra2"])
-        XCTAssertEqual(selection.terms, sampleKeyterms)
+    func testKeepsTheFirstHundredTerms() {
+        let terms = (1...100).map { "Term\($0)" }
+        let selection = Keyterms.limit(terms + ["Extra1", "Extra2"])
+        XCTAssertEqual(selection.terms, terms)
         XCTAssertEqual(selection.overLimit, ["Extra1", "Extra2"])
+    }
+
+    func testBatchAndUpstreamKeepTheirOwnLimits() {
+        let longTerm = String(repeating: "a", count: 50)
+        let tooLong = String(repeating: "b", count: 51)
+        let sixWords = "one two three four five six"
+        let batch = Keyterms.limit([longTerm, tooLong, sixWords], limits: .batch)
+        XCTAssertEqual(batch.terms, [longTerm])
+        XCTAssertEqual(batch.tooLong, [tooLong, sixWords])
+        XCTAssertTrue(Keyterms.limit([longTerm], limits: .upstreamRealtime).terms.isEmpty)
     }
 
     func testFileTermsComeFirst() {

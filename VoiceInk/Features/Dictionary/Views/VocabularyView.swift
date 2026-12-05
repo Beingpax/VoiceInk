@@ -2,8 +2,12 @@ import SwiftData
 import SwiftUI
 
 struct VocabularyView: View {
-    @Query private var vocabularyWords: [VocabularyWord]
+    @Query(sort: \VocabularyWord.word) private var vocabularyWords: [VocabularyWord]
     @Environment(\.modelContext) private var modelContext
+    #if OKLABS
+    @EnvironmentObject private var transcriptionModelManager: TranscriptionModelManager
+    @ObservedObject private var modeManager = ModeManager.shared
+    #endif
     @State private var newWord = ""
     @State private var showAlert = false
     @State private var alertMessage = ""
@@ -67,6 +71,12 @@ struct VocabularyView: View {
             }
             .animation(.easeInOut(duration: 0.2), value: shouldShowAddButton)
 
+            #if OKLABS
+            if let limits = elevenLabsKeytermLimits {
+                keytermUsage(limits: limits)
+            }
+            #endif
+
             if !vocabularyWords.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     Button(action: toggleSort) {
@@ -107,6 +117,20 @@ struct VocabularyView: View {
     private func addWords() {
         let input = newWord.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !input.isEmpty else { return }
+        #if OKLABS
+        if let limits = elevenLabsKeytermLimits {
+            let saved = savedKeyterms()
+            let proposed = RecordingVocabulary(savedTerms: saved + DictionaryService.vocabularyWords(in: input)).terms
+            let addedCount = proposed.count - saved.count
+            let current = Keyterms.limit(saved, limits: limits)
+            let after = Keyterms.limit(proposed, limits: limits)
+            if after.terms.count < current.terms.count + addedCount {
+                alertMessage = String(localized: "These entries exceed the active ElevenLabs keyterm limits or contain unsupported characters.")
+                showAlert = true
+                return
+            }
+        }
+        #endif
         if let error = DictionaryService.addVocabularyWords(
             input, existing: Array(vocabularyWords), context: modelContext)
         {
@@ -116,6 +140,44 @@ struct VocabularyView: View {
         }
         newWord = ""
     }
+
+    #if OKLABS
+    private var elevenLabsKeytermLimits: ScribeKeytermLimits? {
+        guard let mode = modeManager.currentEffectiveConfiguration,
+            let selection = mode.selectedTranscriptionModelName,
+            let model = TranscriptionModelRegistry.model(
+                forSelectionKey: selection, in: transcriptionModelManager.allAvailableModels),
+            model.provider == .elevenLabs
+        else { return nil }
+
+        if TranscriptionRealtimeSupport.isEnabled(for: model, modeValue: mode.isRealtimeTranscriptionEnabled) {
+            return OKLabsSettings.usesForkScribeEngine ? .realtime : .upstreamRealtime
+        }
+        return .batch
+    }
+
+    private func savedKeyterms() -> [String] {
+        RecordingVocabulary(savedTerms: OKLabsKeytermsFile.terms() + vocabularyWords.map(\.word)).terms
+    }
+
+    private func keytermUsage(limits: ScribeKeytermLimits) -> some View {
+        let selection = Keyterms.limit(savedKeyterms(), limits: limits)
+        return VStack(alignment: .leading, spacing: 3) {
+            if let total = limits.maxTotalCharacters {
+                Text("ElevenLabs keyterms: \(selection.terms.count)/\(limits.maxTerms) terms, \(selection.characterCount)/\(total) characters")
+            } else if let perTerm = limits.maxTermCharacters, let words = limits.maxWordsPerTerm {
+                Text("ElevenLabs keyterms: \(selection.terms.count)/\(limits.maxTerms) terms, up to \(perTerm) characters and \(words) words per term")
+            } else if let perTerm = limits.maxTermCharacters {
+                Text("ElevenLabs keyterms: \(selection.terms.count)/\(limits.maxTerms) terms, up to \(perTerm) characters per term")
+            }
+            if selection.droppedCount > 0 {
+                Text("Entries outside the current limits: \(selection.droppedCount)")
+            }
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+    #endif
 
     private func removeWord(_ word: VocabularyWord) {
         if let error = DictionaryService.removeVocabularyWord(word, context: modelContext) {

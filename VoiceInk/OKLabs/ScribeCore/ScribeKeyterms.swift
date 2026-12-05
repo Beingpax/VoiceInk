@@ -1,17 +1,38 @@
 import Foundation
 
-/// The keyterms that go to the realtime API, plus everything that was left out and why.
+/// Limits for each outbound Scribe request. Realtime counts Unicode scalars across all terms.
+/// Batch and the upstream realtime client retain LLMkit's per-entry checks.
+public struct ScribeKeytermLimits: Sendable {
+    public static let realtime = Self(maxTerms: 100, maxTotalCharacters: 1_000)
+    public static let upstreamRealtime = Self(maxTerms: 50, maxTermCharacters: 20)
+    public static let batch = Self(maxTerms: 1_000, maxTermCharacters: 50, maxWordsPerTerm: 5)
+
+    public let maxTerms: Int
+    public let maxTotalCharacters: Int?
+    public let maxTermCharacters: Int?
+    public let maxWordsPerTerm: Int?
+
+    private init(maxTerms: Int, maxTotalCharacters: Int? = nil, maxTermCharacters: Int? = nil, maxWordsPerTerm: Int? = nil) {
+        self.maxTerms = maxTerms
+        self.maxTotalCharacters = maxTotalCharacters
+        self.maxTermCharacters = maxTermCharacters
+        self.maxWordsPerTerm = maxWordsPerTerm
+    }
+}
+
+/// Selected keyterms and the reasons other entries were skipped.
 public struct KeytermSelection: Equatable, Sendable {
     public init() {}
 
     public var terms: [String] = []
-    /// Longer than `ScribeLimits.maxKeytermChars` characters (Unicode scalars, as voxtype counts).
+    public var characterCount = 0
+    /// Too long to fit even in an otherwise empty request, or too many words for batch.
     public var tooLong: [String] = []
     /// Contains one of `<>{}[]\`, which the realtime endpoint rejects.
     public var unsupported: [String] = []
     /// Case-insensitive duplicates of an earlier term.
     public var duplicates: [String] = []
-    /// Valid terms past the first `ScribeLimits.maxKeyterms`.
+    /// Valid terms that exceed the remaining count or character budget.
     public var overLimit: [String] = []
 
     public var droppedCount: Int { tooLong.count + unsupported.count + overLimit.count }
@@ -19,9 +40,9 @@ public struct KeytermSelection: Equatable, Sendable {
     /// One line for the log; empty when nothing was dropped.
     public var dropSummary: String {
         var parts: [String] = []
-        if !tooLong.isEmpty { parts.append("too long (>\(ScribeLimits.maxKeytermChars)): \(tooLong)") }
-        if !unsupported.isEmpty { parts.append("unsupported characters: \(unsupported)") }
-        if !overLimit.isEmpty { parts.append("over the \(ScribeLimits.maxKeyterms)-term limit: \(overLimit)") }
+        if !tooLong.isEmpty { parts.append("too long: \(tooLong.count)") }
+        if !unsupported.isEmpty { parts.append("unsupported characters: \(unsupported.count)") }
+        if !overLimit.isEmpty { parts.append("over the request limit: \(overLimit.count)") }
         return parts.joined(separator: "; ")
     }
 }
@@ -55,8 +76,8 @@ public enum Keyterms {
             .filter { !$0.isEmpty && !$0.hasPrefix("#") }
     }
 
-    /// Dedupe case-insensitively in order, drop invalid terms, keep the first 50.
-    public static func limit(_ raw: [String]) -> KeytermSelection {
+    /// Select valid terms in priority order, allowing later short terms to use any remaining space.
+    public static func limit(_ raw: [String], limits: ScribeKeytermLimits = .realtime) -> KeytermSelection {
         var selection = KeytermSelection()
         var seen = Set<String>()
         for candidate in raw {
@@ -68,7 +89,12 @@ public enum Keyterms {
                 continue
             }
             seen.insert(key)
-            if term.unicodeScalars.count > ScribeLimits.maxKeytermChars {
+            let characterCount = limits.maxTotalCharacters == nil ? term.count : term.unicodeScalars.count
+            let termLimit = limits.maxTermCharacters ?? limits.maxTotalCharacters ?? Int.max
+            let tooManyWords = limits.maxWordsPerTerm.map {
+                term.split(whereSeparator: { $0.isWhitespace }).count > $0
+            } ?? false
+            if characterCount > termLimit || tooManyWords {
                 selection.tooLong.append(term)
                 continue
             }
@@ -76,11 +102,13 @@ public enum Keyterms {
                 selection.unsupported.append(term)
                 continue
             }
-            if selection.terms.count >= ScribeLimits.maxKeyterms {
+            if selection.terms.count >= limits.maxTerms
+                || selection.characterCount + characterCount > (limits.maxTotalCharacters ?? Int.max) {
                 selection.overLimit.append(term)
                 continue
             }
             selection.terms.append(term)
+            selection.characterCount += characterCount
         }
         return selection
     }

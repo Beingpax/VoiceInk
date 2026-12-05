@@ -63,6 +63,14 @@ class CloudTranscriptionService: TranscriptionService {
                 throw CloudTranscriptionError.unsupportedProvider
             }
             let apiKey = try requireAPIKey(forProvider: cloudProvider.providerKey)
+            #if OKLABS
+            if let noVerbatim = context.scribeBatchNoVerbatim, let elevenLabs = cloudProvider as? ElevenLabsProvider {
+                return try await elevenLabs.transcribeFallback(
+                    audioData: audioData, fileName: fileName, apiKey: apiKey, model: model.name, language: language,
+                    customVocabulary: context.vocabulary?.terms ?? [], noVerbatim: noVerbatim, timeout: timeout
+                )
+            }
+            #endif
             return try await ZoomScribeRequestOptions.$textPolishingRequested.withValue(
                 context.zoomTextPolishingEnabled
             ) {
