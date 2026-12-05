@@ -20,21 +20,17 @@ enum DictionaryService {
         guard !parts.isEmpty else { return nil }
 
         if parts.count == 1, let word = parts.first {
-            if existing.contains(where: { $0.word.lowercased() == word.lowercased() }) {
+            if existing.contains(where: { RecordingVocabulary.termIdentity($0.word) == RecordingVocabulary.termIdentity(word) }) {
                 return String(format: String(localized: "'%@' is already in the vocabulary"), word)
             }
             return insertVocabularyWord(word, context: context)
         }
 
-        var addedWords = Set(existing.map { $0.word.lowercased() })
+        var addedWords = Set(existing.map { RecordingVocabulary.termIdentity($0.word) })
         var errors = [String]()
-        for word in parts {
-            let lower = word.lowercased()
-            if !addedWords.contains(lower) {
-                if let error = insertVocabularyWord(word, context: context) {
-                    errors.append(error)
-                }
-                addedWords.insert(lower)
+        for word in parts where addedWords.insert(RecordingVocabulary.termIdentity(word)).inserted {
+            if let error = insertVocabularyWord(word, context: context) {
+                errors.append(error)
             }
         }
         return errors.isEmpty ? nil : errors.joined(separator: "; ")
@@ -42,7 +38,7 @@ enum DictionaryService {
 
     static func vocabularyWords(in input: String) -> [String] {
         input.split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .map { RecordingVocabulary.normalizedTerm(String($0)) }
             .filter { !$0.isEmpty }
     }
 

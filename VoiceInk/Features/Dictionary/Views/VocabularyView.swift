@@ -119,12 +119,14 @@ struct VocabularyView: View {
         guard !input.isEmpty else { return }
         #if OKLABS
         if let limits = elevenLabsKeytermLimits {
-            let saved = savedKeyterms()
-            let proposed = RecordingVocabulary(savedTerms: saved + DictionaryService.vocabularyWords(in: input)).terms
-            let addedCount = proposed.count - saved.count
+            let words = vocabularyWords.map(\.word)
+            let saved = CustomVocabularyService.snapshot(terms: words).savedTerms
+            let proposed = CustomVocabularyService.snapshot(
+                terms: words + DictionaryService.vocabularyWords(in: input)).savedTerms
+            let additions = Set(proposed).subtracting(saved)
             let current = Keyterms.limit(saved, limits: limits)
             let after = Keyterms.limit(proposed, limits: limits)
-            if after.terms.count < current.terms.count + addedCount {
+            if !Set(after.terms).isSuperset(of: additions.union(current.terms)) {
                 alertMessage = String(localized: "These entries exceed the active ElevenLabs keyterm limits or contain unsupported characters.")
                 showAlert = true
                 return
@@ -157,7 +159,7 @@ struct VocabularyView: View {
     }
 
     private func savedKeyterms() -> [String] {
-        RecordingVocabulary(savedTerms: OKLabsKeytermsFile.terms() + vocabularyWords.map(\.word)).terms
+        CustomVocabularyService.snapshot(terms: vocabularyWords.map(\.word)).savedTerms
     }
 
     private func keytermUsage(limits: ScribeKeytermLimits) -> some View {

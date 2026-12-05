@@ -102,6 +102,9 @@ struct VoiceInkApp: App {
 
         container = resolvedContainer
         DictionaryService.cleanUpDictionaryContent(context: resolvedContainer.mainContext, source: "launch")
+        #if OKLABS
+        OKLabsKeytermsFile.importIfNeeded(context: resolvedContainer.mainContext)
+        #endif
 
         // Initialize services with proper sharing of instances
         let aiService = AIService()

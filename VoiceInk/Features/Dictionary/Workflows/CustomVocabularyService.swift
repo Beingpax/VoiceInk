@@ -8,13 +8,11 @@ final class CustomVocabularyService {
     private init() {}
 
     func loadSavedVocabulary(from context: ModelContext) -> RecordingVocabulary {
-        let descriptor = FetchDescriptor<VocabularyWord>(sortBy: [SortDescriptor(\VocabularyWord.word)])
-        let words = (try? context.fetch(descriptor)) ?? []
-        #if OKLABS
-        // OKLabs fork: terms from `oklabs.keytermsFile` come first, in file order.
-        return RecordingVocabulary(savedTerms: OKLabsKeytermsFile.terms() + words.map(\.word))
-        #else
-        return RecordingVocabulary(savedTerms: words.map(\.word))
-        #endif
+        let words = (try? context.fetch(FetchDescriptor<VocabularyWord>())) ?? []
+        return Self.snapshot(terms: words.map(\.word))
+    }
+
+    static func snapshot(terms: [String]) -> RecordingVocabulary {
+        RecordingVocabulary(savedTerms: terms.sorted())
     }
 }
