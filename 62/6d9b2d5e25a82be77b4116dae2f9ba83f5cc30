@@ -1,0 +1,51 @@
+VoiceInk/Features/Modes/Views/ModeConfigFormView.swift
+  s_1b351c921196db::t_f2504467b64f9e 616-618
+  s_1b351c921196db::t_6a288c2e38389d 327,406-412
+VoiceInk/App/Configuration/DocsLink.swift
+  s_1b351c921196db::t_d0f83109f91e4a 1-20
+VoiceInk/Features/Modes/Views/ModeView.swift
+  s_1b351c921196db::t_f2504467b64f9e 52
+VoiceInk/Features/Settings/Views/SettingsView.swift
+  s_1b351c921196db::t_f2504467b64f9e 171-172,200-201
+VoiceInk/Features/Enhancement/Views/PromptEditorView.swift
+  s_1b351c921196db::t_f2504467b64f9e 188-189
+VoiceInk/Features/Dictionary/Views/DictionaryListComponents.swift
+  s_1b351c921196db::t_330db77b7e28df 155-163
+VoiceInk/Features/ModelLibrary/Views/LocalEnhancementPanels.swift
+  s_1b351c921196db::t_6a288c2e38389d 197-202,235-236,246,250
+  s_1b351c921196db::t_e89e0ef5c29003 243-245,247-249
+VoiceInk/Features/ModelLibrary/Views/ModelManagementView.swift
+  s_1b351c921196db::t_6a288c2e38389d 206-210
+VoiceInk/Features/ModelLibrary/Views/CustomModelEditorPanels.swift
+  s_1b351c921196db::t_e89e0ef5c29003 588-597
+VoiceInk/Features/Modes/Views/ModeTriggerSection.swift
+  s_1b351c921196db::t_f2504467b64f9e 56-57
+VoiceInk/Features/Dictionary/Views/DictionarySettingsPanel.swift
+  s_1b351c921196db::t_f2504467b64f9e 11
+VoiceInk/Features/Licensing/Views/LicenseManagementView.swift
+  s_1b351c921196db::t_f2504467b64f9e 381,386
+VoiceInk/Features/Dictionary/Views/DictionarySettingsView.swift
+  s_1b351c921196db::t_f2504467b64f9e 97
+VoiceInk/Features/Dictionary/Views/WordReplacementView.swift
+  s_1b351c921196db::t_330db77b7e28df 281-282
+VoiceInk/Localizable.xcstrings
+  s_1b351c921196db::t_4298df7586b76c 234-347
+VoiceInk/Features/Dictionary/Views/VocabularyView.swift
+  s_1b351c921196db::t_330db77b7e28df 141-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "626d9b2d5e25a82be77b4116dae2f9ba83f5cc30",
+  "prompts": {},
+  "sessions": {
+    "s_1b351c921196db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa489ec9-0905-410c-9b85-26d74494e351",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
