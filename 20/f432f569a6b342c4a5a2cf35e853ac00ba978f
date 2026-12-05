@@ -1,0 +1,140 @@
+VoiceInk/Features/Dashboard/Components/ModelInsightPanelComponents.swift
+  s_1b351c921196db::t_fc26eeb44e611d 10,14,25-26
+VoiceInk/Features/ModelLibrary/Views/ProviderDetailPanel.swift
+  s_1b351c921196db::t_f3f5a9d7492f3a 144,213
+  s_1b351c921196db::t_8c9d07098d4a76 172
+  s_1b351c921196db::t_79744af9c35337 68,222,225,375,378
+VoiceInk/Features/Enhancement/Views/PromptEditorView.swift
+  s_1b351c921196db::t_fc26eeb44e611d 145,154
+VoiceInk/Features/Modes/Views/TriggerPickerPopover.swift
+  s_1b351c921196db::t_e8bc6f3243e19c 104,111-112,114,119,159-174,176,205-208,210-219
+  s_1b351c921196db::t_c5aa826fa1dcee 157,251-259,267-275
+VoiceInk/DesignSystem/Components/AppControls.swift
+  s_1b351c921196db::t_1ed61aaa10b314 89,97
+VoiceInk/Features/Modes/Components/TriggerSelectionItems.swift
+  s_1b351c921196db::t_dd6ab08f5f2100 19-20,71,74,120-124,126-129,177,181,192,215,263,270,283,285,298,300
+VoiceInk/Features/ModelLibrary/Components/ProviderSharedViews.swift
+  s_1b351c921196db::t_d53fadd028d1fe 101-103
+  s_1b351c921196db::t_cb64eedf7f650a 65,83,96-97,100
+  s_1b351c921196db::t_f3f5a9d7492f3a 91
+VoiceInk/Features/Modes/Views/ModePopover.swift
+  s_1b351c921196db::t_e69ebda408ba99 105
+VoiceInk/Features/ModelLibrary/Views/CustomModelEditorPanels.swift
+  s_1b351c921196db::t_8c9d07098d4a76 454
+  s_1b351c921196db::t_ba604a5ff63460 556
+  s_1b351c921196db::t_cb64eedf7f650a 422
+  s_1b351c921196db::t_f3f5a9d7492f3a 428,578,589
+VoiceInk/Features/ModelLibrary/Views/LocalModelDetailPanel.swift
+  s_1b351c921196db::t_f3f5a9d7492f3a 93,134
+VoiceInk/Features/ModelLibrary/Views/LocalEnhancementPanels.swift
+  s_1b351c921196db::t_c3fc9abd26d6db 66-70,181-183,185,237
+  s_1b351c921196db::t_79744af9c35337 163,165
+  s_1b351c921196db::t_3da9c9d904361f 184,202-212
+  s_1b351c921196db::t_8c9d07098d4a76 30
+VoiceInk/Features/Settings/Views/SettingsView.swift
+  s_1b351c921196db::t_40672185601fbf 38
+VoiceInk/Features/ModelLibrary/Views/ModelManagementView.swift
+  s_1b351c921196db::t_79744af9c35337 748,755
+  s_1b351c921196db::t_c3fc9abd26d6db 206
+  s_1b351c921196db::t_a6098e47997b4d 663
+VoiceInk/Features/Modes/Views/TriggerGroupEditorView.swift
+  s_1b351c921196db::t_418a73a250dc67 101
+  s_1b351c921196db::t_67f3ee7686bfe3 37-45,47,50,52,55-56,85-89,91-92,95,97,100,106-107,132-133,148-149
+  s_1b351c921196db::t_cc6ee5c32afc12 26,111-116,122
+VoiceInk/Features/ModelLibrary/Components/ModelCatalogComponents.swift
+  s_1b351c921196db::t_b68ba0b591d2cf 69
+VoiceInk/Features/History/Components/HistoryComponents.swift
+  s_1b351c921196db::t_c3fc9abd26d6db 7,42-47
+VoiceInk/Features/History/Components/EnhancementPromptRow.swift
+  s_1b351c921196db::t_e69ebda408ba99 32
+VoiceInk/Features/Modes/Views/ModeTriggerSelectionView.swift
+  s_1b351c921196db::t_f7645b384bc744 13-32,50
+VoiceInk/Features/Dictionary/Views/DictionaryListComponents.swift
+  s_1b351c921196db::t_639cf04dec0aca 134-154
+VoiceInk/Features/Modes/Views/ModeConfigFormView.swift
+  s_1b351c921196db::t_74f2d44b52b30e 186-188,193,196-198
+  s_1b351c921196db::t_4910e90bcee797 190-192,194-195,199
+  s_1b351c921196db::t_e69ebda408ba99 629,631
+  s_1b351c921196db::t_fc26eeb44e611d 113
+VoiceInk/Features/Shortcuts/Views/ShortcutPreviewView.swift
+  s_1b351c921196db::t_e69ebda408ba99 70,73,78,101,115,128,135
+VoiceInk/Features/Dashboard/Components/InsightsVisuals.swift
+  s_1b351c921196db::t_b68ba0b591d2cf 934-935
+VoiceInk/DesignSystem/Components/AppPill.swift
+  s_1b351c921196db::t_194464f8f5ca25 3
+VoiceInk/Features/Onboarding/Components/OnboardingTranscriptionSetupCard.swift
+  s_1b351c921196db::t_f3f5a9d7492f3a 490,531
+VoiceInk/Features/History/Views/HistoryInboxList.swift
+  s_1b351c921196db::t_564e8a3fced024 116,148
+  s_1b351c921196db::t_40672185601fbf 67
+  s_1b351c921196db::t_c3fc9abd26d6db 76-80,147,149,151-152
+VoiceInk/Features/Onboarding/Components/OnboardingSections.swift
+  s_1b351c921196db::t_b68ba0b591d2cf 330
+VoiceInk/Features/Onboarding/Components/AIProviderVerificationCard.swift
+  s_1b351c921196db::t_f3f5a9d7492f3a 331,372
+VoiceInk/Features/Enhancement/Views/EnhancementModelPicker.swift
+  s_1b351c921196db::t_8c9d07098d4a76 71
+VoiceInk/Features/Modes/Components/TriggerTemplateRow.swift
+  s_1b351c921196db::t_68acf4a87aac45 70-72,118,121-132
+  s_1b351c921196db::t_24154211b5b0e3 11-12,15-20,24-25,33-37,39-42,46,48,50-53,59-60,62,64,66-68,76-104,106-117,119-120,138,141-148
+  s_1b351c921196db::t_c4c5df58f20465 10,21-23,27,29-32,38,43,54-58,105
+VoiceInk/Localizable.xcstrings
+  s_1b351c921196db::t_c29fff53a5b149 7682-7709
+VoiceInk/Features/Modes/Components/ModeViewComponents.swift
+  s_1b351c921196db::t_f3f5a9d7492f3a 57-59
+  s_1b351c921196db::t_8b27fcd1748b52 334
+  s_1b351c921196db::t_3301e2d85c85fc 1,56,60-61
+VoiceInk/Features/Modes/Views/ModeIconPickerView.swift
+  s_1b351c921196db::t_8c9d07098d4a76 117
+VoiceInk/DesignSystem/Components/SettingsCards.swift
+  s_1b351c921196db::t_ba604a5ff63460 441-444
+  s_1b351c921196db::t_1ed61aaa10b314 5,27,36-37,39
+  s_1b351c921196db::t_5ac3b32389e2f8 180,188,195,203,221,247-249,252,256,258-261,263-264,266-267,277-278,280,302,345,353,360,366-367,380-381,383-385
+  s_1b351c921196db::t_40672185601fbf 17,20-21,26,28-35,38
+  s_1b351c921196db::t_f3f5a9d7492f3a 255,262,265,269,279,309,316-318,322
+VoiceInk/Features/Enhancement/Views/FillerWordsSettingsView.swift
+  s_1b351c921196db::t_8c9d07098d4a76 90
+  s_1b351c921196db::t_e69ebda408ba99 31,35
+VoiceInk/DesignSystem/Components/AppTextField.swift
+  s_1b351c921196db::t_369d1fe7e672c2 1-20
+VoiceInk/Features/AudioSettings/Views/AudioSetupView.swift
+  s_1b351c921196db::t_40672185601fbf 13
+VoiceInk/DesignSystem/Components/AppEmptyState.swift
+  s_1b351c921196db::t_fe963e22feb599 1-26
+VoiceInk/Features/Dictionary/QuickAdd/DictionaryQuickAddPanel.swift
+  s_1b351c921196db::t_8c9d07098d4a76 214,231,246
+VoiceInk/App/Navigation/AppSidebar.swift
+  s_1b351c921196db::t_b68ba0b591d2cf 297
+VoiceInk/Features/Dictionary/Views/WordReplacementView.swift
+  s_1b351c921196db::t_194464f8f5ca25 392
+  s_1b351c921196db::t_639cf04dec0aca 257,259,263,266,270,275,277-279,282,285-306
+VoiceInk/Features/Dictionary/Views/VocabularyView.swift
+  s_1b351c921196db::t_639cf04dec0aca 122,124,129,132,137,140,142
+  s_1b351c921196db::t_194464f8f5ca25 152
+VoiceInk/Features/Onboarding/Components/OnboardingExperienceCard.swift
+  s_1b351c921196db::t_b68ba0b591d2cf 136,196
+VoiceInk/DesignSystem/Surfaces/AppSurfaces.swift
+  s_1b351c921196db::t_7593e08bf99bb9 13
+  s_1b351c921196db::t_f3f5a9d7492f3a 5,12
+  s_1b351c921196db::t_1ed61aaa10b314 8-11,14
+VoiceInk/Features/Onboarding/Components/TranscriptionModelDownloadCard.swift
+  s_1b351c921196db::t_b68ba0b591d2cf 37
+VoiceInk/Features/Dashboard/Components/ModelInsightComponents.swift
+  s_1b351c921196db::t_b68ba0b591d2cf 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "20f432f569a6b342c4a5a2cf35e853ac00ba978f",
+  "prompts": {},
+  "sessions": {
+    "s_1b351c921196db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa489ec9-0905-410c-9b85-26d74494e351",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
