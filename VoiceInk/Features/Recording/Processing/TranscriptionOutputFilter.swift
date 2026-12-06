@@ -42,10 +42,11 @@ struct TranscriptionOutputFilter {
 }
 
 /// Repairs only the gaps left by configured fillers; surviving words keep their original casing.
-private enum FillerWordCleanup {
+enum FillerWordCleanup {
     private static let punctuation: Set<Character> = [",", ".", "!", "?", ":", ";", "…", "。", "！", "？", "।", "॥"]
     private static let openingQuotes: Set<Character> = ["\"", "'", "“", "‘", "«"]
     private static let closingQuotes: Set<Character> = ["\"", "'", "”", "’", "»"]
+    private static let hyphens: Set<Character> = ["-", "\u{2010}", "\u{2011}"]
     private static let sentenceEndings: Set<Character> = ["!", "?", "。", "！", "？", "।", "॥"]
     private static let abbreviations: Set<String> = [
         "dr", "mr", "mrs", "ms", "prof", "sr", "jr", "vs", "etc", "inc", "ltd", "co",
@@ -69,7 +70,15 @@ private enum FillerWordCleanup {
             let words = filler.split(whereSeparator: { $0.isWhitespace })
             guard !words.isEmpty else { continue }
             let phrase = words.map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: "[ \\t]+")
-            guard let regex = try? NSRegularExpression(pattern: "\\b\(phrase)\\b", options: .caseInsensitive) else { continue }
+            var pattern = "\\b\(phrase)\\b"
+            if filler.contains(where: hyphens.contains) {
+                // Treat hyphenated fillers as a whole word, including when a shorter filler
+                // is also configured. This keeps compounds and quoted literal fillers intact.
+                let joiner = #"[-\u2010\u2011]"#
+                let wordCharacter = #"[\p{L}\p{M}\p{N}_]"#
+                pattern = "(?<!\(wordCharacter)\(joiner))\(pattern)(?!\(joiner)\(wordCharacter))"
+            }
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { continue }
             regex.enumerateMatches(in: text, range: NSRange(location: 0, length: offset)) { match, _, _ in
                 guard let range = match?.range else { return }
                 let start = offsets[range.location]
