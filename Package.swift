@@ -44,6 +44,8 @@ let package = Package(
             sources: [
                 "OKLabs/OKLabsSettings.swift",
                 "OKLabs/OKLabsKeytermsFile.swift",
+                "Features/Enhancement/State/FillerWordManager.swift",
+                "Features/Recording/Processing/TranscriptionOutputFilter.swift",
                 "Infrastructure/Persistence/Models/VocabularyWord.swift",
                 "Features/Dictionary/Workflows/CustomVocabularyService.swift",
                 "Features/Dictionary/Workflows/RecordingVocabulary.swift",
