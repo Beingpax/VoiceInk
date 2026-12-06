@@ -56,35 +56,11 @@ enum OpenRouterTranscriptionCatalog {
         models.first { $0.id == id }
     }
 
-    /// True when cached transcription models predate per-model capability metadata.
-    static var needsCapabilityRefresh: Bool {
-        let cached = models
-        return !cached.isEmpty && cached.allSatisfy { $0.transcription == nil }
-    }
-
     @MainActor
     static func refresh() async throws {
-        try await refresh(timeout: 15)
-    }
-
-    static func refresh(timeout: TimeInterval) async throws {
-        let catalog = try await OpenRouterClient.fetchTranscriptionModelCatalog(timeout: timeout)
+        let catalog = try await OpenRouterClient.fetchTranscriptionModelCatalog()
         guard !catalog.isEmpty else { throw LLMKitError.noResultReturned }
         try OpenRouterCatalogStore.shared.save(catalog, for: .transcription)
-    }
-
-    static func refreshCapabilitiesIfNeeded(timeout: TimeInterval = 5) async throws {
-        guard needsCapabilityRefresh else { return }
-        try Task.checkCancellation()
-        do {
-            try await refresh(timeout: timeout)
-        } catch is CancellationError {
-            throw CancellationError()
-        } catch let error as NSError where error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled {
-            throw CancellationError()
-        } catch {
-            // Keep the cached catalog on ordinary refresh failures so transcription still proceeds.
-        }
     }
 }
 
@@ -118,10 +94,7 @@ struct OpenRouterProvider: CloudProvider {
         audioData: Data, fileName: String, apiKey: String, model: String, language: String?,
         customVocabulary: [String], timeout: TimeInterval
     ) async throws -> String {
-        if !customVocabulary.isEmpty {
-            try await OpenRouterTranscriptionCatalog.refreshCapabilitiesIfNeeded(timeout: min(timeout, 5))
-        }
-
+        // Capabilities come from the saved catalog, updated whenever the models are refreshed.
         let capabilities = OpenRouterTranscriptionCatalog.model(for: model)?.transcription
         switch Self.vocabularyMode(
             supportsKeyterms: capabilities?.supportsKeyterms == true,
