@@ -11,7 +11,11 @@ struct WhisperModelFile: Identifiable {
     let name: String
     let url: URL
     var coreMLEncoderURL: URL?  // Path to the unzipped .mlmodelc directory
-    var isCoreMLDownloaded: Bool { coreMLEncoderURL != nil }
+
+    /// Only non-quantized models have a Core ML encoder, and only they are warmed up after download.
+    static func hasCoreMLEncoder(modelNamed name: String) -> Bool {
+        !name.contains("q5") && !name.contains("q8")
+    }
 
     var downloadURL: String {
         "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/\(filename)"
@@ -23,33 +27,12 @@ struct WhisperModelFile: Identifiable {
 
     // Core ML related properties
     var coreMLZipDownloadURL: String? {
-        // Only non-quantized models have Core ML versions
-        guard !name.contains("q5") && !name.contains("q8") else { return nil }
+        guard Self.hasCoreMLEncoder(modelNamed: name) else { return nil }
         return "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/\(name)-encoder.mlmodelc.zip"
-    }
-
-    var coreMLEncoderDirectoryName: String? {
-        guard coreMLZipDownloadURL != nil else { return nil }
-        return "\(name)-encoder.mlmodelc"
     }
 }
 
 // MARK: - Private download task delegate
-
-private class TaskDelegate: NSObject, URLSessionTaskDelegate {
-    private let continuation: CheckedContinuation<Void, Never>
-    private let finished = ManagedAtomic(false)
-
-    init(_ continuation: CheckedContinuation<Void, Never>) {
-        self.continuation = continuation
-    }
-
-    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        if finished.exchange(true, ordering: .acquiring) == false {
-            continuation.resume()
-        }
-    }
-}
 
 private final class DownloadRequestState: @unchecked Sendable {
     private let lock = NSLock()
@@ -446,7 +429,18 @@ class WhisperModelManager: ObservableObject {
     }
 
     private func shouldWarmup(_ model: WhisperModel) -> Bool {
-        !model.name.contains("q5") && !model.name.contains("q8")
+        WhisperModelFile.hasCoreMLEncoder(modelNamed: model.name)
+    }
+
+    func isDownloading(modelNamed name: String) -> Bool {
+        downloadProgress[name + "_main"] != nil || downloadProgress[name + "_coreml"] != nil
+    }
+
+    func downloadFraction(modelNamed name: String) -> Double {
+        let main = downloadProgress[name + "_main"] ?? 0
+        guard WhisperModelFile.hasCoreMLEncoder(modelNamed: name) else { return main }
+        let coreML = downloadProgress[name + "_coreml"] ?? 0
+        return main * 0.5 + coreML * 0.5
     }
 
     private func handleModelDownloadError(_ model: WhisperModel, _ error: Error) {
@@ -482,17 +476,6 @@ class WhisperModelManager: ObservableObject {
             whisperContext = nil
             isModelLoaded = false
         }
-    }
-
-    func clearDownloadedModels() async {
-        for model in availableModels {
-            do {
-                try FileManager.default.removeItem(at: model.url)
-            } catch {
-                logError("Error deleting model during cleanup", error)
-            }
-        }
-        availableModels.removeAll()
     }
 
     // MARK: - Resource Management
@@ -558,74 +541,3 @@ class WhisperModelManager: ObservableObject {
 // MARK: - WhisperModelProvider
 
 extension WhisperModelManager: WhisperModelProvider {}
-
-// MARK: - Download Progress View
-
-struct DownloadProgressView: View {
-    let modelName: String
-    let downloadProgress: [String: Double]
-    var isOptimizing = false
-
-    @Environment(\.colorScheme) private var colorScheme
-
-    private var mainProgress: Double {
-        downloadProgress[modelName + "_main"] ?? 0
-    }
-
-    private var coreMLProgress: Double {
-        supportsCoreML ? (downloadProgress[modelName + "_coreml"] ?? 0) : 0
-    }
-
-    private var supportsCoreML: Bool {
-        !modelName.contains("q5") && !modelName.contains("q8")
-    }
-
-    private var totalProgress: Double {
-        if isOptimizing {
-            return 1
-        }
-
-        return supportsCoreML ? (mainProgress * 0.5) + (coreMLProgress * 0.5) : mainProgress
-    }
-
-    private var downloadPhase: String {
-        if isOptimizing {
-            return String(localized: "Optimizing model for your device")
-        }
-
-        if supportsCoreML && downloadProgress[modelName + "_coreml"] != nil {
-            return String(format: String(localized: "Downloading Core ML Model for %@"), modelName)
-        }
-        return String(format: String(localized: "Downloading %@ Model"), modelName)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(downloadPhase)
-                    .lineLimit(1)
-
-                Spacer()
-
-                Text(totalProgress, format: .percent.precision(.fractionLength(0)))
-                    .fontDesign(.monospaced)
-            }
-            .font(.system(size: 12, weight: .medium))
-            .foregroundColor(Color(.secondaryLabelColor))
-
-            GeometryReader { geometry in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(AppTheme.Border.control.opacity(0.3))
-                        .frame(height: 6)
-
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(AppTheme.Accent.primary)
-                        .frame(width: max(0, min(geometry.size.width * totalProgress, geometry.size.width)), height: 6)
-                }
-            }
-            .frame(height: 6)
-        }
-        .padding(.vertical, 4)
-    }
-}

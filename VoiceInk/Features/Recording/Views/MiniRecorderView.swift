@@ -15,8 +15,8 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     private let compactWidth: CGFloat = 184
     private let expandedWidth: CGFloat = 300
     private let assistantWidth: CGFloat = 520
-    private let compactCornerRadius: CGFloat = 20
-    private let expandedCornerRadius: CGFloat = 14
+    private let compactCornerRadius: CGFloat = AppTheme.Radius.xlarge
+    private let expandedCornerRadius: CGFloat = AppTheme.Radius.large
 
     // true when live transcript is streaming in during recording
     private var hasLiveTranscript: Bool {
@@ -74,7 +74,7 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
         VStack(spacing: 0) {
             if hasLiveTranscript {
                 LiveTranscriptView(text: stateProvider.partialTranscript)
-                Divider().background(Color.white.opacity(0.15))
+                Divider().background(AppTheme.OnDark.fill)
             }
         }
     }
@@ -87,14 +87,14 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
                     liveFollowUpText: liveAssistantFollowUpText,
                     onSend: onAssistantFollowUp
                 )
-                Divider().background(Color.white.opacity(0.15))
+                Divider().background(AppTheme.OnDark.fill)
             } else {
                 transcriptSection
             }
             controlBar
         }
         .frame(width: hasAssistantResponse ? assistantWidth : (hasLiveTranscript ? expandedWidth : compactWidth))
-        .background(Color.black)
+        .background(AppTheme.HUD.background)
         .clipShape(
             RoundedRectangle(
                 cornerRadius: hasLiveTranscript || hasAssistantResponse ? expandedCornerRadius : compactCornerRadius,

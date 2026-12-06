@@ -35,9 +35,3 @@ extension ModeConfig {
         (urlConfigs ?? []) + (triggerGroups ?? []).flatMap(\.urlConfigs)
     }
 }
-
-extension Array where Element == ModeTriggerGroup {
-    func containsTemplate(_ templateId: String) -> Bool {
-        contains { $0.templateId == templateId }
-    }
-}

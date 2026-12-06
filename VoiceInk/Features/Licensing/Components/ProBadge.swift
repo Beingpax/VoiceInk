@@ -3,12 +3,12 @@ import SwiftUI
 struct ProBadge: View {
     var body: some View {
         Text("PRO")
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundColor(.white)
+            .font(.caption.weight(.semibold))
+            .foregroundColor(AppTheme.Text.onAccent)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(
-                RoundedRectangle(cornerRadius: 4)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.small)
                     .fill(AppTheme.Status.infoStrong.opacity(0.80))
             )
     }

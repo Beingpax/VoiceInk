@@ -149,9 +149,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
             self.assistantChat = nil
         }
 
-        let appSupportDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk")
-        self.recordingsDirectory = appSupportDirectory.appendingPathComponent("Recordings")
+        self.recordingsDirectory = AppDirectories.recordings
 
         self.serviceRegistry = TranscriptionServiceRegistry(
             modelProvider: whisperModelManager,
@@ -609,7 +607,9 @@ class VoiceInkEngine: NSObject, ObservableObject {
             contextStore?.vocabularyPreparation.finish()
             transcription.text = String(localized: "Transcription Failed: No model selected")
             transcription.transcriptionStatus = TranscriptionStatus.failed.rawValue
+            SessionMetricRecorder.recordOutcome(of: transcription, in: modelContext)
             try? modelContext.save()
+            DashboardStatsCache.statsDidChange()
             recordingState = .idle
             activePipelineUseCase = .newSession
             return
@@ -820,10 +820,12 @@ class VoiceInkEngine: NSObject, ObservableObject {
         transcription.markAsCanceledTranscription(duration: duration)
 
         modelContext.insert(transcription)
+        SessionMetricRecorder.recordOutcome(of: transcription, in: modelContext)
 
         do {
             try modelContext.save()
             NotificationCenter.default.post(name: .transcriptionCreated, object: transcription)
+            DashboardStatsCache.statsDidChange()
         } catch {
             logger.error("Failed to save canceled recording: \(error, privacy: .public)")
         }
@@ -886,7 +888,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
 
             // Preserve an already-warm XPC model immediately, while retaining the
             // debounce below before any new model preparation begins.
-            await aiService.voiceInkRefineService.keepPreparedModelWarmForRecording()
+            await VoiceInkRefineService.keepPreparedModelWarmForRecording()
 
             do {
                 try await Task.sleep(for: .milliseconds(450))
@@ -909,7 +911,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
                 return
             }
 
-            await aiService.voiceInkRefineService.prepareForRecording()
+            await VoiceInkRefineService.service(named: configuration.modelName)?.prepareForRecording()
         }
     }
 
@@ -937,13 +939,9 @@ class VoiceInkEngine: NSObject, ObservableObject {
         let preparationTask = voiceInkRefinePreparationTask
         voiceInkRefinePreparationTask = nil
         preparationTask?.cancel()
-        enhancementService?.clearCapturedContexts()
 
         await preparationTask?.value
-        await enhancementService?
-            .getAIService()?
-            .voiceInkRefineService
-            .unloadPreparedModelIfNeeded()
+        await VoiceInkRefineService.unloadPreparedModelIfNeeded()
     }
 
     func cleanupResources() async {

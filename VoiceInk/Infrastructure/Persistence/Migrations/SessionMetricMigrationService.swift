@@ -9,11 +9,13 @@ final class SessionMetricMigrationService {
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "SessionMetricMigrationService")
     private let completionKey = "HasCompletedStatsMigration"
     private let tokenBackfillCompletionKey = "HasCompletedStatsTokenBackfillV3"
+    private let outcomeBackfillCompletionKey = "HasCompletedRecordingOutcomeBackfill"
     private(set) var isStatsMigrationRunning = false
     private(set) var isTokenBackfillRunning = false
+    private(set) var isOutcomeBackfillRunning = false
 
     var isRunning: Bool {
-        isStatsMigrationRunning || isTokenBackfillRunning
+        isStatsMigrationRunning || isTokenBackfillRunning || isOutcomeBackfillRunning
     }
 
     private init() {}
@@ -27,30 +29,41 @@ final class SessionMetricMigrationService {
         let completionKey = self.completionKey
 
         return Task.detached(priority: .utility) {
-            let backgroundContext = ModelContext(modelContainer)
             var insertedCount = 0
 
             do {
-                let existingIds = Set(
-                    try backgroundContext.fetch(FetchDescriptor<SessionMetric>())
-                        .map { $0.transcriptionId }
-                )
+                // Recordings from now on record their own stats; skipping them avoids counting one twice.
+                let startedAt = Date()
+                var idDescriptor = FetchDescriptor<SessionMetric>()
+                idDescriptor.propertiesToFetch = [\.transcriptionId]
+                let existingIds = Set(try ModelContext(modelContainer).fetch(idDescriptor).map(\.transcriptionId))
 
-                let descriptor = FetchDescriptor<Transcription>(
-                    predicate: #Predicate<Transcription> { $0.transcriptionStatus == "completed" }
-                )
-                let transcriptions = try backgroundContext.fetch(descriptor)
+                // In batches, with a fresh context each, so a long history isn't held in memory.
+                let batchSize = 500
+                var offset = 0
+                while true {
+                    let context = ModelContext(modelContainer)
+                    var descriptor = FetchDescriptor<Transcription>(
+                        predicate: #Predicate<Transcription> {
+                            $0.transcriptionStatus == "completed" && $0.timestamp < startedAt
+                        },
+                        sortBy: [SortDescriptor(\.timestamp)]
+                    )
+                    descriptor.fetchLimit = batchSize
+                    descriptor.fetchOffset = offset
+                    let batch = try context.fetch(descriptor)
 
-                for transcription in transcriptions {
-                    guard !existingIds.contains(transcription.id) else { continue }
+                    for transcription in batch
+                    where !existingIds.contains(transcription.id) && Self.isDictation(transcription) {
+                        context.insert(Self.makeSessionMetric(from: transcription))
+                        insertedCount += 1
+                    }
+                    if context.hasChanges {
+                        try context.save()
+                    }
 
-                    let metric = Self.makeSessionMetric(from: transcription)
-                    backgroundContext.insert(metric)
-                    insertedCount += 1
-                }
-
-                if insertedCount > 0 {
-                    try backgroundContext.save()
+                    if batch.count < batchSize { break }
+                    offset += batch.count
                 }
 
                 UserDefaults.standard.set(true, forKey: completionKey)
@@ -62,7 +75,58 @@ final class SessionMetricMigrationService {
 
             await MainActor.run {
                 SessionMetricMigrationService.shared.isStatsMigrationRunning = false
-                NotificationCenter.default.post(name: .sessionMetricsDidChange, object: nil)
+                DashboardStatsCache.statsDidChange()
+            }
+        }
+    }
+
+    /// Copies past failed and canceled recordings into the stats store, once.
+    @discardableResult
+    func runOutcomeBackfillIfNeeded(modelContainer: ModelContainer) -> Task<Void, Never>? {
+        guard !UserDefaults.standard.bool(forKey: outcomeBackfillCompletionKey), !isOutcomeBackfillRunning else {
+            return nil
+        }
+        isOutcomeBackfillRunning = true
+
+        let logger = self.logger
+        let completionKey = self.outcomeBackfillCompletionKey
+
+        return Task.detached(priority: .utility) {
+            do {
+                let context = ModelContext(modelContainer)
+                var descriptor = FetchDescriptor<Transcription>(
+                    predicate: #Predicate<Transcription> {
+                        $0.transcriptionStatus == "failed" || $0.transcriptionStatus == "canceled"
+                    }
+                )
+                descriptor.propertiesToFetch = [\.id, \.timestamp, \.transcriptionStatus]
+                var insertedCount = 0
+                for transcription in try context.fetch(descriptor) {
+                    guard let status = transcription.transcriptionStatus.flatMap(TranscriptionStatus.init(rawValue:))
+                    else { continue }
+                    // Checked per row, so a failure recorded live meanwhile isn't copied twice. Failures are few.
+                    let transcriptionId = transcription.id
+                    let existing = FetchDescriptor<RecordingOutcome>(
+                        predicate: #Predicate { $0.transcriptionId == transcriptionId })
+                    guard try context.fetchCount(existing) == 0 else { continue }
+                    context.insert(
+                        RecordingOutcome(
+                            transcriptionId: transcription.id, timestamp: transcription.timestamp, status: status))
+                    insertedCount += 1
+                }
+                if context.hasChanges {
+                    try context.save()
+                }
+
+                UserDefaults.standard.set(true, forKey: completionKey)
+                logger.notice("Copied \(insertedCount, privacy: .public) recording outcome(s) into the stats store")
+            } catch {
+                logger.error("Recording outcome backfill failed: \(error, privacy: .public)")
+            }
+
+            await MainActor.run {
+                SessionMetricMigrationService.shared.isOutcomeBackfillRunning = false
+                DashboardStatsCache.statsDidChange()
             }
         }
     }
@@ -132,7 +196,8 @@ final class SessionMetricMigrationService {
 
             await MainActor.run {
                 SessionMetricMigrationService.shared.isTokenBackfillRunning = false
-                NotificationCenter.default.post(name: .sessionMetricsDidChange, object: nil)
+                // The backfill edits existing sessions, which the reused totals can't see.
+                DashboardStatsCache.statsDidChange(discardingTotals: true)
             }
         }
     }
@@ -209,6 +274,16 @@ final class SessionMetricMigrationService {
         }
 
         return transcription.text
+    }
+
+    /// Imported files, re-transcriptions and typed chats aren't dictations.
+    nonisolated private static func isDictation(_ transcription: Transcription) -> Bool {
+        if let fileName = transcription.audioFileURL.flatMap(URL.init(string:))?.lastPathComponent,
+            fileName.hasPrefix("transcribed_") || fileName.hasPrefix("retranscribed_")
+        {
+            return false
+        }
+        return transcription.audioFileURL != nil || transcription.duration > 0
     }
 
     nonisolated private static func positiveDuration(_ duration: TimeInterval?) -> TimeInterval? {

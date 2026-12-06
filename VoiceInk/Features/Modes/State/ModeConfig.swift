@@ -55,9 +55,6 @@ struct ModeConfig: Codable, Identifiable, Equatable {
     var selectedLanguage: String?
     var zoomTextPolishingEnabled: Bool = false
     var isTextFormattingEnabled: Bool = false
-    var useClipboardContext: Bool
-    var useSelectedTextContext: Bool
-    var useScreenCapture: Bool
     var selectedAIProvider: String?
     var selectedAIModel: String?
     var outputMode: ModeOutputMode = .paste
@@ -69,8 +66,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
     enum CodingKeys: String, CodingKey {
         case id, name, icon, appConfigs, urlConfigs, triggerGroups, triggerWords, isAIEnhancementEnabled,
             selectedPrompt, isRealtimeTranscriptionEnabled, selectedLanguage, zoomTextPolishingEnabled,
-            isTextFormattingEnabled,
-            useClipboardContext, useSelectedTextContext, useScreenCapture, selectedAIProvider, selectedAIModel,
+            isTextFormattingEnabled, selectedAIProvider, selectedAIModel,
             outputMode, autoSendKey, isAutoSendEnabled, customCommand, isEnabled, isDefault
         case legacyEmoji = "emoji"
         case selectedWhisperModel
@@ -83,8 +79,6 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         isAIEnhancementEnabled: Bool, selectedPrompt: String? = nil,
         selectedTranscriptionModelName: String? = nil, isRealtimeTranscriptionEnabled: Bool = true,
         selectedLanguage: String? = nil, zoomTextPolishingEnabled: Bool = false,
-        useClipboardContext: Bool = false, useSelectedTextContext: Bool = true,
-        useScreenCapture: Bool = false,
         isTextFormattingEnabled: Bool = false, selectedAIProvider: String? = nil, selectedAIModel: String? = nil,
         outputMode: ModeOutputMode = .paste, autoSendKey: FinishAndSendKey = .none,
         customCommand: ModeCustomCommand? = nil,
@@ -99,9 +93,6 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         self.triggerWords = Self.normalizedTriggerWords(triggerWords)
         self.isAIEnhancementEnabled = isAIEnhancementEnabled
         self.selectedPrompt = selectedPrompt
-        self.useClipboardContext = useClipboardContext
-        self.useSelectedTextContext = useSelectedTextContext
-        self.useScreenCapture = useScreenCapture
         self.outputMode = outputMode
         self.autoSendKey = autoSendKey
         self.customCommand = customCommand
@@ -152,19 +143,6 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         selectedLanguage = try container.decodeIfPresent(String.self, forKey: .selectedLanguage)
         zoomTextPolishingEnabled = try container.decodeIfPresent(Bool.self, forKey: .zoomTextPolishingEnabled) ?? false
         isTextFormattingEnabled = try container.decodeIfPresent(Bool.self, forKey: .isTextFormattingEnabled) ?? false
-        useClipboardContext =
-            try container.decodeIfPresent(Bool.self, forKey: .useClipboardContext)
-            ?? UserDefaults.standard.bool(forKey: "useClipboardContext")
-        if let decodedSelectedTextContext = try container.decodeIfPresent(Bool.self, forKey: .useSelectedTextContext) {
-            useSelectedTextContext = decodedSelectedTextContext
-        } else if UserDefaults.standard.object(forKey: "useSelectedTextContext") == nil {
-            useSelectedTextContext = true
-        } else {
-            useSelectedTextContext = UserDefaults.standard.bool(forKey: "useSelectedTextContext")
-        }
-        useScreenCapture =
-            try container.decodeIfPresent(Bool.self, forKey: .useScreenCapture)
-            ?? UserDefaults.standard.bool(forKey: "useScreenCaptureContext")
         selectedAIProvider = try container.decodeIfPresent(String.self, forKey: .selectedAIProvider)
         selectedAIModel = try container.decodeIfPresent(String.self, forKey: .selectedAIModel)
         outputMode = try container.decodeIfPresent(ModeOutputMode.self, forKey: .outputMode) ?? .paste
@@ -206,9 +184,6 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         try container.encodeIfPresent(selectedLanguage, forKey: .selectedLanguage)
         try container.encode(zoomTextPolishingEnabled, forKey: .zoomTextPolishingEnabled)
         try container.encode(isTextFormattingEnabled, forKey: .isTextFormattingEnabled)
-        try container.encode(useClipboardContext, forKey: .useClipboardContext)
-        try container.encode(useSelectedTextContext, forKey: .useSelectedTextContext)
-        try container.encode(useScreenCapture, forKey: .useScreenCapture)
         try container.encodeIfPresent(selectedAIProvider, forKey: .selectedAIProvider)
         try container.encodeIfPresent(selectedAIModel, forKey: .selectedAIModel)
         try container.encode(outputMode, forKey: .outputMode)
@@ -599,10 +574,6 @@ class ModeManager: ObservableObject {
         return getDefaultConfiguration() ?? enabledConfigurations.first
     }
 
-    func hasDefaultConfiguration() -> Bool {
-        return configurations.contains { $0.isDefault }
-    }
-
     func setAsDefault(configId: UUID, skipSave: Bool = false) {
         guard let targetIndex = configurations.firstIndex(where: { $0.id == configId }) else {
             return
@@ -726,38 +697,6 @@ class ModeManager: ObservableObject {
         NotificationCenter.default.post(name: .modeShortcutAvailabilityDidChange, object: nil)
     }
 
-    func addAppConfig(_ appConfig: AppConfig, to config: ModeConfig) {
-        if var updatedConfig = configurations.first(where: { $0.id == config.id }) {
-            var configs = updatedConfig.appConfigs ?? []
-            configs.append(appConfig)
-            updatedConfig.appConfigs = configs
-            updateConfiguration(updatedConfig)
-        }
-    }
-
-    func removeAppConfig(_ appConfig: AppConfig, from config: ModeConfig) {
-        if var updatedConfig = configurations.first(where: { $0.id == config.id }) {
-            updatedConfig.appConfigs?.removeAll(where: { $0.id == appConfig.id })
-            updateConfiguration(updatedConfig)
-        }
-    }
-
-    func addURLConfig(_ urlConfig: URLConfig, to config: ModeConfig) {
-        if var updatedConfig = configurations.first(where: { $0.id == config.id }) {
-            var configs = updatedConfig.urlConfigs ?? []
-            configs.append(urlConfig)
-            updatedConfig.urlConfigs = configs
-            updateConfiguration(updatedConfig)
-        }
-    }
-
-    func removeURLConfig(_ urlConfig: URLConfig, from config: ModeConfig) {
-        if var updatedConfig = configurations.first(where: { $0.id == config.id }) {
-            updatedConfig.urlConfigs?.removeAll(where: { $0.id == urlConfig.id })
-            updateConfiguration(updatedConfig)
-        }
-    }
-
     func getConfigurationForTriggerWord(_ text: String) -> (mode: ModeConfig, processedText: String)? {
         guard
             let detection = ModeTriggerWordDetectionService.detect(
@@ -788,22 +727,8 @@ class ModeManager: ObservableObject {
         self.objectWillChange.send()
     }
 
-    func updateCurrentEffectiveConfiguration(_ update: (inout ModeConfig) -> Void) {
-        guard var config = currentEffectiveConfiguration else { return }
-        update(&config)
-        updateConfiguration(config)
-
-        if activeConfiguration?.id == config.id {
-            activeConfiguration = config
-        }
-    }
-
     var currentActiveConfiguration: ModeConfig? {
         return activeConfiguration
-    }
-
-    func getAllAvailableConfigurations() -> [ModeConfig] {
-        return configurations
     }
 
     func isEmojiInUse(_ emoji: String) -> Bool {

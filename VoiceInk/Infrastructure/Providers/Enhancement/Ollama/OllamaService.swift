@@ -43,11 +43,6 @@ class OllamaService: ObservableObject {
     }
 
     @MainActor
-    func refreshModels() async {
-        _ = await refreshConnectionAndModels()
-    }
-
-    @MainActor
     func refreshConnectionAndModels() async -> Result<[OllamaModel], Error> {
         isLoadingModels = true
         defer { isLoadingModels = false }

@@ -114,7 +114,7 @@ struct ModeIconPickerView: View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 TextField("+", text: $newEmojiText)
-                    .textFieldStyle(.roundedBorder)
+                    .appTextField()
                     .font(.title2)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 70)
@@ -136,7 +136,7 @@ struct ModeIconPickerView: View {
                 Button("Add") {
                     attemptAddCustomEmoji()
                 }
-                .buttonStyle(.borderedProminent)
+                .glassPrimaryButton()
                 .disabled(
                     newEmojiText.isEmpty || !newEmojiText.isValidEmoji || emojiManager.allEmojis.contains(newEmojiText))
 
@@ -145,7 +145,7 @@ struct ModeIconPickerView: View {
                     newEmojiText = ""
                     inputFeedbackMessage = ""
                 }
-                .buttonStyle(.bordered)
+                .glassSecondaryButton()
             }
 
             if !inputFeedbackMessage.isEmpty {
@@ -218,7 +218,7 @@ private struct ModeIconButton: View {
                     .overlay(
                         Circle()
                             .strokeBorder(
-                                isSelected ? AppTheme.Accent.primary : Color.gray.opacity(0.25),
+                                isSelected ? AppTheme.Accent.primary : AppTheme.Border.control,
                                 lineWidth: isSelected ? 2 : 1)
                     )
             }
@@ -228,9 +228,9 @@ private struct ModeIconButton: View {
                 Button(action: removeAction) {
                     Image(systemName: "xmark.circle.fill")
                         .symbolRenderingMode(.palette)
-                        .foregroundStyle(Color.white, AppTheme.Status.error)
+                        .foregroundStyle(AppTheme.Text.onAccent, AppTheme.Status.error)
                         .font(.caption2)
-                        .background(Circle().fill(Color.white.opacity(0.8)))
+                        .background(Circle().fill(AppTheme.Surface.logoTile))
                 }
                 .buttonStyle(.borderless)
                 .offset(x: 6, y: -6)
@@ -251,7 +251,7 @@ private struct AddEmojiButton: View {
                 .frame(width: 44, height: 44)
                 .overlay(
                     Circle()
-                        .strokeBorder(Color.gray.opacity(0.25), lineWidth: 1)
+                        .strokeBorder(AppTheme.Border.control, lineWidth: 1)
                 )
         }
         .buttonStyle(.plain)

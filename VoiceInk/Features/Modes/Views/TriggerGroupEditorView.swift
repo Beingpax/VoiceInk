@@ -23,10 +23,10 @@ struct TriggerGroupEditorView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(group.name)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(.primary)
             Text("Edit the apps and websites in this group.")
-                .font(.system(size: 11))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
         .padding(12)
@@ -34,24 +34,27 @@ struct TriggerGroupEditorView: View {
 
     private var content: some View {
         ScrollView {
-            LazyVStack(spacing: 4) {
-                if group.isEmpty {
-                    Text("No triggers in this group")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 32)
-                } else {
-                    ForEach(group.appConfigs) { appConfig in
+            if group.isEmpty {
+                Text("No triggers in this group")
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 32)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(group.appConfigs.enumerated()), id: \.element.id) { index, appConfig in
                         groupAppRow(appConfig)
+                            .listDivider(index > 0)
                     }
 
-                    ForEach(group.urlConfigs) { urlConfig in
+                    ForEach(Array(group.urlConfigs.enumerated()), id: \.element.id) { index, urlConfig in
                         groupWebsiteRow(urlConfig)
+                            .listDivider(index > 0 || !group.appConfigs.isEmpty)
                     }
                 }
+                .appGroupedCard()
+                .padding(10)
             }
-            .padding(6)
         }
     }
 
@@ -60,18 +63,18 @@ struct TriggerGroupEditorView: View {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
                     .foregroundStyle(.secondary)
-                    .font(.system(size: 12))
+                    .font(.callout)
 
                 TextField("Add app or website...", text: $searchText)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 13))
+                    .font(.body)
                     .onSubmit(addWebsiteIfPossible)
 
                 if !searchText.isEmpty {
                     Button(action: { searchText = "" }) {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(.secondary)
-                            .font(.system(size: 12))
+                            .font(.callout)
                     }
                     .buttonStyle(.plain)
                 }
@@ -79,68 +82,46 @@ struct TriggerGroupEditorView: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
 
-            if canOfferWebsite {
-                websiteSuggestionRow
-                    .padding(.horizontal, 6)
-            }
+            if canOfferWebsite || !suggestedApps.isEmpty {
+                VStack(spacing: 0) {
+                    if canOfferWebsite {
+                        websiteSuggestionRow
+                    }
 
-            appSuggestions
-        }
-        .padding(.bottom, 6)
-    }
-
-    @ViewBuilder
-    private var appSuggestions: some View {
-        let apps = filteredApps.prefix(4)
-        if !apps.isEmpty {
-            VStack(spacing: 2) {
-                ForEach(Array(apps), id: \.bundleId) { app in
-                    Button {
-                        addApp(app)
-                    } label: {
-                        HStack(spacing: 8) {
+                    ForEach(Array(suggestedApps.enumerated()), id: \.element.bundleId) { index, app in
+                        TriggerListRow(title: Text(app.name), state: .addable, action: { addApp(app) }) {
                             Image(nsImage: app.icon)
                                 .resizable()
-                                .frame(width: 22, height: 22)
-                                .cornerRadius(5)
-                            Text(app.name)
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(.primary)
-                            Spacer()
+                                .frame(width: 28, height: 28)
                         }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 5)
-                        .contentShape(Rectangle())
+                        .listDivider(index > 0 || canOfferWebsite)
                     }
-                    .buttonStyle(.plain)
                 }
+                .appGroupedCard()
+                .padding([.horizontal, .bottom], 10)
             }
         }
+    }
+
+    private var suggestedApps: [InstalledAppInfo] {
+        Array(filteredApps.prefix(4))
     }
 
     private var websiteSuggestionRow: some View {
-        Button(action: addWebsiteIfPossible) {
-            HStack(spacing: 8) {
-                TriggerSymbol(systemName: "globe")
-                Text(String(format: String(localized: "Add %@"), websiteCandidate))
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
-                Spacer()
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .contentShape(Rectangle())
-            .background(RoundedRectangle(cornerRadius: 8).fill(AppTheme.Surface.card))
+        TriggerListRow(
+            title: Text(String(format: String(localized: "Add %@"), websiteCandidate)),
+            state: .addable,
+            action: addWebsiteIfPossible
+        ) {
+            TriggerSymbol(systemName: "globe")
         }
-        .buttonStyle(.plain)
     }
 
     private func groupAppRow(_ appConfig: AppConfig) -> some View {
         HStack(spacing: 10) {
-            TriggerAppIcon(bundleId: appConfig.bundleIdentifier, size: 24)
+            TriggerAppIcon(bundleId: appConfig.bundleIdentifier, size: 28)
             Text(appConfig.appName)
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             Spacer()
@@ -148,15 +129,15 @@ struct TriggerGroupEditorView: View {
                 group.appConfigs.removeAll { $0.id == appConfig.id }
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
+        .padding(.horizontal, ModelCatalogLayout.rowInset)
+        .padding(.vertical, 8)
     }
 
     private func groupWebsiteRow(_ urlConfig: URLConfig) -> some View {
         HStack(spacing: 10) {
             TriggerSymbol(systemName: "globe")
             Text(urlConfig.url)
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             Spacer()
@@ -164,8 +145,8 @@ struct TriggerGroupEditorView: View {
                 group.urlConfigs.removeAll { $0.id == urlConfig.id }
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .padding(.horizontal, ModelCatalogLayout.rowInset)
+        .padding(.vertical, 8)
     }
 
     private var filteredApps: [InstalledAppInfo] {

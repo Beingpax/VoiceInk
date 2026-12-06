@@ -5,9 +5,8 @@ import ScreenCaptureKit
 import Vision
 
 @MainActor
-class ScreenCaptureService: ObservableObject {
-    @Published var isCapturing = false
-    @Published var lastCapturedText: String?
+class ScreenCaptureService {
+    private var isCapturing = false
 
     private struct FocusedWindowHint: Sendable {
         let processID: pid_t
@@ -57,7 +56,6 @@ class ScreenCaptureService: ObservableObject {
         }
 
         guard !Task.isCancelled else { return nil }
-        lastCapturedText = contextText
         return contextText
     }
 

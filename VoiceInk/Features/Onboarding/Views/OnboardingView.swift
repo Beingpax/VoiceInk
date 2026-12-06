@@ -8,7 +8,7 @@ struct OnboardingView: View {
     @EnvironmentObject var aiService: AIService
     @EnvironmentObject var enhancementService: AIEnhancementService
     @StateObject private var coordinator = OnboardingCoordinator()
-    let contentMaxWidth: CGFloat = 560
+    let contentMaxWidth: CGFloat = 640
 
     var body: some View {
         let isTranscriptionModelDownloaded = coordinator.isTranscriptionModelDownloaded(
@@ -232,8 +232,8 @@ struct OnboardingView: View {
                 }
             }
             .buttonStyle(.borderless)
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(AppTheme.Action.secondaryForeground)
+            .font(.body.weight(.medium))
+            .foregroundStyle(AppTheme.Text.primary)
             .padding(8)
             .contentShape(Rectangle())
             .help("Skip the remaining onboarding steps")

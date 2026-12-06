@@ -23,10 +23,10 @@ struct GitHubStarPromptCard: View {
         .frame(width: 280, alignment: .leading)
         .background(cardBackground)
         .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(AppTheme.Border.card, lineWidth: 1)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
+                .strokeBorder(AppTheme.Border.subtle, lineWidth: 1)
         )
-        .shadow(color: Color.black.opacity(0.22), radius: 22, x: 0, y: 10)
+        .shadow(color: AppTheme.Shadow.lifted, radius: 22, x: 0, y: 10)
         .animation(.easeInOut(duration: 0.2), value: completionState)
     }
 
@@ -34,11 +34,11 @@ struct GitHubStarPromptCard: View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Help people discover VoiceInk")
-                    .font(.system(size: 14.5, weight: .bold))
+                    .font(.headline)
                     .foregroundStyle(.primary)
 
                 Text("If VoiceInk has been useful, a star on GitHub helps others find it.")
-                    .font(.system(size: 11.5, weight: .regular))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineSpacing(2)
             }
@@ -53,17 +53,17 @@ struct GitHubStarPromptCard: View {
                                 .tint(.secondary)
                         } else {
                             Image(systemName: openFailed ? "exclamationmark.triangle.fill" : "star")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(openFailed ? .orange : .primary)
                         }
 
                         Text(openFailed ? "Couldn't open — try again" : "Star on GitHub")
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.callout.weight(.semibold))
                     }
                     .foregroundStyle(.primary)
                     .padding(.horizontal, 11)
                     .frame(height: 28)
-                    .background(AppTheme.Surface.controlActive, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(AppTheme.Surface.controlActive, in: RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
                 }
                 .buttonStyle(.plain)
                 .disabled(isLocked)
@@ -71,7 +71,7 @@ struct GitHubStarPromptCard: View {
 
                 Button(action: onLater) {
                     Text("Later")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.callout.weight(.medium))
                         .foregroundStyle(.secondary)
                         .padding(.horizontal, 10)
                         .frame(height: 28)
@@ -87,11 +87,11 @@ struct GitHubStarPromptCard: View {
     private var completionContent: some View {
         HStack(spacing: 8) {
             Image(systemName: completionState == .starred ? "checkmark.circle.fill" : "arrow.up.right.circle.fill")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(completionState == .starred ? AppTheme.Sidebar.license : .secondary)
 
             Text(completionState == .starred ? "Starred — thank you!" : "GitHub opened")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundStyle(.primary)
 
             Spacer(minLength: 0)
@@ -105,6 +105,6 @@ struct GitHubStarPromptCard: View {
             VisualEffectView(material: .popover, blendingMode: .withinWindow)
             AppTheme.Surface.materialCard
         }
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
     }
 }

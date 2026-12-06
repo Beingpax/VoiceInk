@@ -1,11 +1,12 @@
 import Foundation
 
-/// A small, English-oriented Metaphone-style encoder. These are general
-/// grapheme rules, not vocabulary-specific error aliases or a pronunciation
-/// dictionary. Codes approximate consonant sounds; they are not IPA or a
-/// reliable pronunciation model for every personal name/language.
 enum VocabularyPhonetics {
     static func key(_ word: String) -> String {
+        strip(code(word))
+    }
+
+    /// Consonant code with "_" marking vowel gaps, so repeats across a vowel stay distinct.
+    static func code(_ word: String) -> String {
         let letters = Array(word.lowercased().utf8)
         guard !letters.isEmpty, letters.allSatisfy({ (97...122).contains($0) }) else { return "" }
         let a = letters.map { Character(Unicode.Scalar($0)) }
@@ -25,7 +26,7 @@ enum VocabularyPhonetics {
             if c == previous && c != "c" { i += 1; continue }
             switch c {
             case "a", "e", "i", "o", "u":
-                if i == 0 { code += "A" }
+                code += i == 0 ? "A" : "_"
             case "b": code += "P"
             case "c":
                 if next == "h" {
@@ -84,13 +85,9 @@ enum VocabularyPhonetics {
         return collapse(code)
     }
 
-    static func phraseKey(_ words: [String]) -> String {
-        phraseKeyFromCodes(words.map(key))
-    }
-
-    /// Reuse word encodings across overlapping spans and vocabulary candidates.
+    /// Joins word codes from `code(_:)` into a phrase key comparable with `key(_:)`.
     static func phraseKeyFromCodes(_ codes: [String]) -> String {
-        collapse(codes.joined())
+        strip(collapse(codes.joined()))
     }
 
     private static func collapse(_ value: String) -> String {
@@ -99,16 +96,22 @@ enum VocabularyPhonetics {
         return result
     }
 
-    /// Weighted sound-code alignment. Related sibilants have a smaller cost;
-    /// inserting/deleting a sound always has a full cost. This is a heuristic
-    /// distance, not an acoustic probability or a metric-tree distance.
+    private static func strip(_ value: String) -> String {
+        value.replacingOccurrences(of: "_", with: "")
+    }
+
+    /// Weighted sound-code alignment. Related sibilants and glides cost less.
+    /// This is a heuristic distance, not an acoustic probability or a metric-tree distance.
     static func distance(_ lhs: String, _ rhs: String) -> Double {
         let a = Array(lhs.utf8), b = Array(rhs.utf8)
         guard !a.isEmpty, !b.isEmpty else { return lhs == rhs ? 0 : 1 }
-        var previous = (0...b.count).map(Double.init)
+        // Glides (H, W, Y) are often heard as or written for vowels, so they cost half.
+        func weight(_ c: UInt8) -> Double { c == 72 || c == 87 || c == 89 ? 0.5 : 1 }
+        var previous = [0.0]
+        for y in b { previous.append(previous[previous.count - 1] + weight(y)) }
         for i in a.indices {
             var row = [Double](repeating: 0, count: b.count + 1)
-            row[0] = Double(i + 1)
+            row[0] = previous[0] + weight(a[i])
             for j in b.indices {
                 let x = a[i], y = b[j]
                 let substitution: Double
@@ -116,8 +119,8 @@ enum VocabularyPhonetics {
                 else if (x == 83 && y == 88) || (x == 88 && y == 83) { substitution = 0.25 }
                 else if (x == 74 && y == 88) || (x == 88 && y == 74)
                     || (x == 84 && y == 48) || (x == 48 && y == 84) { substitution = 0.5 }
-                else { substitution = 1 }
-                row[j + 1] = min(previous[j + 1] + 1, row[j] + 1, previous[j] + substitution)
+                else { substitution = max(weight(x), weight(y)) }
+                row[j + 1] = min(previous[j + 1] + weight(x), row[j] + weight(y), previous[j] + substitution)
             }
             previous = row
         }

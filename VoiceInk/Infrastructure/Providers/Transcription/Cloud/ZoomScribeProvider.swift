@@ -12,9 +12,18 @@ struct ZoomScribeProvider: CloudProvider {
         UserDefaults.standard.bool(forKey: textPolishingKey)
     }
 
-    /// Text Polishing applies only to the English models. Auto (`nil`, "", "auto") resolves to English for them.
+    static let multilingualModelName = "zoom-scribe-multilingual"
+    static let proModelName = "zoom-scribe-en-pro-v2.1"
+
+    /// Removed models and the model that replaces them.
+    static let retiredModelReplacements: [String: String] = [
+        "zoom-scribe-en": multilingualModelName,
+        "zoom-scribe-en-pro": proModelName,
+    ]
+
+    /// Text Polishing applies only to the English Pro model. Auto (`nil`, "", "auto") resolves to English for it.
     static func textPolishingAllowed(model: String, language: String?) -> Bool {
-        guard model == "zoom-scribe-en" || model == "zoom-scribe-en-pro" else { return false }
+        guard model == proModelName else { return false }
         guard let language else { return true }
         let normalized = language.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return ["", "auto", "en"].contains(normalized)
@@ -35,27 +44,18 @@ struct ZoomScribeProvider: CloudProvider {
     var models: [CloudModel] {
         [
             CloudModel(
-                name: "zoom-scribe-multilingual",
-                displayName: "Zoom Scribe Multilingual",
-                description: "Zoom Scribe multilingual speech to text with automatic language detection.",
+                name: Self.multilingualModelName,
+                displayName: Self.multilingualModelName,
+                description: "Zoom Scribe with automatic language detection across English, Arabic, Chinese, French, German, Italian, Japanese, Korean, Portuguese and Spanish.",
                 provider: .zoomScribe,
                 isMultilingual: true,
                 supportsStreaming: true,
                 supportedLanguages: LanguageDictionary.forCodes([], includesAutoDetect: true)
             ),
             CloudModel(
-                name: "zoom-scribe-en",
-                displayName: "Zoom Scribe",
-                description: "Zoom Scribe speech to text. Choose one of 10 languages: English, Arabic, Chinese, French, German, Italian, Japanese, Korean, Portuguese and Spanish.",
-                provider: .zoomScribe,
-                isMultilingual: true,
-                supportsStreaming: true,
-                supportedLanguages: LanguageDictionary.forCodes(ZoomScribeProvider.supportedLanguageCodes)
-            ),
-            CloudModel(
-                name: "zoom-scribe-en-pro",
-                displayName: "Zoom Scribe English Pro",
-                description: "Zoom Scribe high accuracy English speech to text. Requires Zoom Scribe premium model access. Add-on: may incur extra cost. See zoom.ai.",
+                name: Self.proModelName,
+                displayName: Self.proModelName,
+                description: "Zoom Scribe Pro v2.1, Zoom's highest-accuracy English model. Requires Zoom Scribe premium model access. Add-on: may incur extra cost. See zoom.ai.",
                 provider: .zoomScribe,
                 isMultilingual: false,
                 supportsStreaming: true,

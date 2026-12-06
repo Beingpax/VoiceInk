@@ -30,7 +30,7 @@ struct ProviderBrandIcon: View {
             } else {
                 Image(systemName: fallbackSystemImage)
                     .font(.system(size: iconSize, weight: .semibold))
-                    .foregroundStyle(isSelected ? AppTheme.Accent.primary : Color.secondary)
+                    .foregroundStyle(isSelected ? AppTheme.Accent.primary : AppTheme.Text.secondary)
             }
         }
         .frame(width: size, height: size)
@@ -38,7 +38,7 @@ struct ProviderBrandIcon: View {
 
     private var backgroundColor: Color {
         if hasBrandAsset {
-            return Color.white.opacity(isSelected ? 0.96 : 0.9)
+            return AppTheme.Surface.logoTile
         }
         return AppTheme.Surface.control
     }
@@ -48,22 +48,6 @@ struct ProviderBrandIcon: View {
             return AppTheme.Accent.border
         }
         return AppTheme.Border.control.opacity(hasBrandAsset ? 0.45 : 0.2)
-    }
-}
-
-struct ProviderSectionHeader: View {
-    let title: LocalizedStringKey
-    let subtitle: LocalizedStringKey
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title)
-                .font(.system(size: 15, weight: .semibold))
-            Text(subtitle)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 }
 
@@ -78,9 +62,7 @@ struct ProviderConfigurationGroup<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
+            ModelPanelSectionTitle(title: title)
 
             content()
         }
@@ -98,9 +80,7 @@ struct ProviderModelListSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.secondary)
+            ModelPanelSectionTitle(title: title)
 
             VStack(alignment: .leading, spacing: 0) {
                 content()
@@ -108,17 +88,19 @@ struct ProviderModelListSection<Content: View>: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.vertical, 4)
-            .background(ProviderSurface(cornerRadius: 10))
+            .background(AppCardBackground())
         }
     }
 }
 
-struct ProviderSurface: View {
-    var isActive: Bool = false
-    var cornerRadius: CGFloat = 10
+struct ModelPanelSectionTitle: View {
+    let title: LocalizedStringKey
 
     var body: some View {
-        AppMaterialCardBackground(isSelected: isActive, cornerRadius: cornerRadius)
+        Text(title)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(AppTheme.Text.primary)
+            .padding(.horizontal, 4)
     }
 }
 

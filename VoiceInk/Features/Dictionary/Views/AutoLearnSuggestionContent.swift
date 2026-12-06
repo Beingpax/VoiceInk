@@ -16,7 +16,7 @@ struct AutoLearnSuggestionContent: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Learn this correction?")
-                .font(.system(size: 15, weight: .semibold))
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -36,12 +36,12 @@ struct AutoLearnSuggestionContent: View {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     if originalText != nil {
                         Image(systemName: "arrow.turn.down.right")
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.callout.weight(.medium))
                             .foregroundStyle(.secondary)
                             .accessibilityLabel("Replace with")
                     }
                     Text(correctedText)
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.title2.weight(.semibold))
                         .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -51,8 +51,8 @@ struct AutoLearnSuggestionContent: View {
 
             if let errorMessage {
                 Text(errorMessage)
-                    .font(.system(size: 12))
-                    .foregroundStyle(Color(nsColor: .systemRed))
+                    .font(.callout)
+                    .foregroundStyle(AppTheme.Status.error)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -66,19 +66,17 @@ struct AutoLearnSuggestionContent: View {
                     Text("Dismiss")
                         .frame(minWidth: 60)
                 }
-                .buttonStyle(.bordered)
+                .glassSecondaryButton(.regular)
                 Button(action: onApprove) {
                     Text("Add Correction")
                         .frame(minWidth: 104)
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Color.accentColor)
+                .glassPrimaryButton(.regular)
+                .tint(AppTheme.Accent.primary)
                 .environment(\.controlActiveState, .key)
                 .disabled(!isValid)
             }
-            .font(.system(size: 13, weight: .medium))
-            .buttonBorderShape(.capsule)
-            .controlSize(.regular)
+            .font(.body.weight(.medium))
             .disabled(isApplying)
         }
         .padding(16)
@@ -91,7 +89,7 @@ struct AutoLearnSuggestionContent: View {
                 deadline: dismissalDeadline
             )
             .frame(maxHeight: .infinity, alignment: .bottom)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
             .allowsHitTesting(false)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -99,7 +97,7 @@ struct AutoLearnSuggestionContent: View {
 
     private func originalTerms(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13))
+            .font(.body)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
@@ -107,12 +105,12 @@ struct AutoLearnSuggestionContent: View {
 
 private struct AutoLearnSuggestionSurface: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    private let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+    private let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
 
     @ViewBuilder
     func body(content: Content) -> some View {
         if reduceTransparency {
-            content.background(Color(nsColor: .windowBackgroundColor), in: shape)
+            content.background(AppTheme.Surface.window, in: shape)
         } else if #available(macOS 26.0, *) {
             content.glassEffect(.regular, in: shape)
         } else {

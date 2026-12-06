@@ -1,0 +1,229 @@
+import Foundation
+
+struct DashboardHomeDetails {
+    static let wordsPerPage = 500
+
+    /// The median and the busiest day among active days of the last 30, today excluded.
+    struct TypicalDay {
+        let typical: Int
+        let best: Int
+    }
+
+    struct Daypart: Identifiable {
+        enum Kind: CaseIterable {
+            case morning, afternoon, evening, night
+        }
+
+        let kind: Kind
+        let fraction: Double
+
+        var id: Kind { kind }
+    }
+
+    /// Whether recordings worked end to end, not counting cancellations.
+    struct Reliability {
+        enum Outcome {
+            case finished
+            case failed
+            /// Transcribed, but AI enhancement failed, so the text was left as spoken.
+            case enhancementFailed
+        }
+
+        /// Recordings that produced text, including those whose enhancement failed.
+        let completed: Int
+        let failed: Int
+        let enhancementFailed: Int
+        let canceled: Int
+        var outcomes: [Outcome] = []
+
+        var problems: Int { failed + enhancementFailed }
+
+        /// Recordings that worked end to end, out of those that weren't cancelled.
+        var successRate: Double? {
+            let attempted = completed + failed
+            return attempted > 0 ? Double(completed - enhancementFailed) / Double(attempted) : nil
+        }
+    }
+
+    struct Milestone: Identifiable {
+        let words: Int
+        let date: Date
+
+        var id: Int { words }
+    }
+
+    struct Journey {
+        let firstDay: Date
+        let dayCount: Int
+        let totalWords: Int
+        let passed: [Milestone]
+        let next: Int
+
+        var wordsToNext: Int {
+            max(next - totalWords, 0)
+        }
+
+        /// How far from the last milestone passed (or zero) toward the next.
+        var progressToNext: Double {
+            let floor = passed.last?.words ?? 0
+            return min(max(Double(totalWords - floor) / Double(max(next - floor, 1)), 0), 1)
+        }
+    }
+
+    /// The milestones in order. Past the last one they continue every `milestoneStep` words.
+    static let milestoneLadder = [
+        20_000, 50_000, 100_000, 200_000, 500_000, 750_000,
+        1_000_000, 1_200_000, 1_500_000, 2_000_000, 2_500_000, 3_000_000,
+        4_000_000, 5_000_000, 7_500_000, 10_000_000, 15_000_000,
+    ]
+    static let milestoneStep = 5_000_000
+
+    let reliability: Reliability?
+    let modes: [InsightModeWords]
+    let typicalDay: TypicalDay?
+    let dayparts: [Daypart]
+    /// How much of the week's audio was transcribed on this Mac.
+    let localShare: InsightsLocalShare?
+
+    private static let minimumTypicalDays = 3
+
+    init(summary: DashboardStatsSummary) {
+        let week = summary.activity(for: .lastSevenDays)
+        let dailyWords = summary.highlights?.dailyWords ?? []
+
+        modes = week.modesByWords
+
+        reliability = Self.reliability(
+            activity: week,
+            failed: summary.recentFailedCount ?? 0,
+            canceled: summary.recentCanceledCount ?? 0,
+            sessions: summary.recentSessions ?? [],
+            failures: summary.recentFailureDates ?? []
+        )
+
+        typicalDay = Self.typicalDay(history: dailyWords)
+        dayparts = Self.dayparts(summary.lastSevenDayPeakHours)
+        localShare = InsightsLocalShare(usage: summary.modelUsage(for: .lastSevenDays))
+    }
+
+    // MARK: Rules
+
+    /// Nil when there were no recordings; empty `sessions` and `failures` show counts alone.
+    static func reliability(
+        activity: DashboardPeriodActivity,
+        failed: Int,
+        canceled: Int,
+        sessions: [DashboardSessionSample],
+        failures: [Date]
+    ) -> Reliability? {
+        guard activity.sessionCount + failed + canceled > 0 else { return nil }
+        return Reliability(
+            completed: activity.sessionCount,
+            failed: failed,
+            enhancementFailed: activity.failedEnhancementCount,
+            canceled: canceled,
+            outcomes: outcomes(sessions: sessions, failed: failures)
+        )
+    }
+
+    private static func outcomes(sessions: [DashboardSessionSample], failed: [Date]) -> [Reliability.Outcome] {
+        let finished = sessions.map { ($0.timestamp, $0.enhancementFailed ? Reliability.Outcome.enhancementFailed : .finished) }
+        return (finished + failed.map { ($0, Reliability.Outcome.failed) })
+            .sorted { $0.0 < $1.0 }
+            .map { $0.1 }
+    }
+
+    private static func typicalDay(history: [Int]) -> TypicalDay? {
+        let active = history.dropLast().suffix(30).filter { $0 > 0 }.sorted()
+        guard active.count >= minimumTypicalDays, let best = active.last else { return nil }
+        let middle = active.count / 2
+        let median = active.count.isMultiple(of: 2) ? (active[middle - 1] + active[middle]) / 2 : active[middle]
+        return TypicalDay(typical: median, best: best)
+    }
+
+    /// Morning 5–12, afternoon 12–17, evening 17–22 and night 22–5.
+    static func dayparts(_ peak: DashboardPeakHoursSummary) -> [Daypart] {
+        var words: [Daypart.Kind: Int] = [:]
+        for point in peak.hourlyActivity {
+            let kind: Daypart.Kind
+            switch point.hour {
+            case 5..<12: kind = .morning
+            case 12..<17: kind = .afternoon
+            case 17..<22: kind = .evening
+            default: kind = .night
+            }
+            words[kind, default: 0] += point.wordCount
+        }
+        let total = words.values.reduce(0, +)
+        guard total > 0 else { return [] }
+        return Daypart.Kind.allCases.map { Daypart(kind: $0, fraction: Double(words[$0] ?? 0) / Double(total)) }
+    }
+
+    /// Milestones passed and the next one, always over all time.
+    static func journey(summary: DashboardStatsSummary) -> Journey? {
+        let days = summary.allTimeDailyActivity
+        guard summary.totalWords > 0, let first = days.first?.date else { return nil }
+        let calendar = DashboardPeriodWindows.dashboardCalendar()
+        let today = calendar.startOfDay(for: summary.highlights?.lastDay ?? Date())
+
+        var pending = passedMilestones(upTo: summary.totalWords)[...]
+        var passed: [Milestone] = []
+        var running = 0
+        for day in days {
+            running += day.words
+            while let target = pending.first, running >= target {
+                passed.append(Milestone(words: target, date: day.date))
+                pending = pending.dropFirst()
+            }
+        }
+        // Daily totals can trail the overall count; date any leftovers today.
+        passed += pending.map { Milestone(words: $0, date: today) }
+
+        let dayCount = (calendar.dateComponents([.day], from: calendar.startOfDay(for: first), to: today).day ?? 0) + 1
+        return Journey(
+            firstDay: first,
+            dayCount: max(dayCount, 1),
+            totalWords: summary.totalWords,
+            passed: passed,
+            next: nextMilestone(after: summary.totalWords)
+        )
+    }
+
+    /// The milestone at `index`: the ladder, then every `milestoneStep` words after its last rung.
+    static func milestone(at index: Int) -> Int {
+        guard index >= milestoneLadder.count else { return milestoneLadder[index] }
+        return milestoneLadder[milestoneLadder.count - 1] + (index - milestoneLadder.count + 1) * milestoneStep
+    }
+
+    static func passedMilestones(upTo words: Int) -> [Int] {
+        var result: [Int] = []
+        while milestone(at: result.count) <= words {
+            result.append(milestone(at: result.count))
+        }
+        return result
+    }
+
+    static func nextMilestone(after words: Int) -> Int {
+        milestone(at: passedMilestones(upTo: words).count)
+    }
+}
+
+extension DashboardHomeDetails.Daypart.Kind {
+    var title: String {
+        switch self {
+        case .morning: return String(localized: "Morning")
+        case .afternoon: return String(localized: "Afternoon")
+        case .evening: return String(localized: "Evening")
+        case .night: return String(localized: "Night")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .morning: return "sunrise.fill"
+        case .afternoon: return "sun.max.fill"
+        case .evening: return "sunset.fill"
+        case .night: return "moon.stars.fill"
+        }
+    }
+}

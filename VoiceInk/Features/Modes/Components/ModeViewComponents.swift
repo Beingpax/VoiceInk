@@ -1,99 +1,387 @@
+import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
-struct VoiceInkButton: View {
-    let title: LocalizedStringKey
-    let action: () -> Void
-    var isDisabled: Bool = false
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.headline)
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 12)
-                .background(
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(isDisabled ? AppTheme.Accent.disabled : AppTheme.Accent.primary)
-                )
-        }
-        .buttonStyle(.plain)
-        .disabled(isDisabled)
-    }
-}
-
-struct ModeEmptyStateView: View {
-    let action: () -> Void
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "bolt.circle.fill")
-                .font(.system(size: 48))
-                .foregroundColor(.secondary)
-
-            Text("No Modes")
-                .font(.title2)
-                .fontWeight(.semibold)
-
-            Text("Add customized modes for different contexts")
-                .foregroundColor(.secondary)
-                .multilineTextAlignment(.center)
-
-            VoiceInkButton(
-                title: "Add New Mode",
-                action: action
-            )
-            .frame(maxWidth: 250)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-struct ModeConfigurationsGrid: View {
+struct ModeCatalogList: View {
     @ObservedObject var modeManager: ModeManager
-    let onEditConfig: (ModeConfig) -> Void
-    @EnvironmentObject var enhancementService: AIEnhancementService
+    let onAdd: () -> Void
+    let onEdit: (ModeConfig) -> Void
+    let onDelete: (ModeConfig) -> Void
+
+    @State private var draggedModeID: UUID?
 
     var body: some View {
-        LazyVStack(spacing: 12) {
-            ForEach($modeManager.configurations) { $config in
-                ConfigurationRow(
-                    config: $config,
-                    isEditing: false,
-                    modeManager: modeManager,
-                    onEditConfig: onEditConfig
-                )
+        VStack(alignment: .leading, spacing: 7) {
+            sectionHeader
+
+            VStack(spacing: 0) {
+                ForEach(Array(modeManager.configurations.enumerated()), id: \.element.id) { index, config in
+                    ModeCatalogRow(
+                        config: config,
+                        isDragged: draggedModeID == config.id,
+                        modeManager: modeManager,
+                        onEdit: { onEdit(config) },
+                        onDelete: { onDelete(config) }
+                    )
+                    // Each row owns its divider so moves don't shift lines.
+                    .overlay(alignment: .top) {
+                        if index > 0 {
+                            Divider()
+                                .opacity(0.6)
+                        }
+                    }
+                    .onDrag {
+                        draggedModeID = config.id
+                        return NSItemProvider(object: config.id.uuidString as NSString)
+                    } preview: {
+                        // The dimmed row already shows what's moving.
+                        Color.clear.frame(width: 1, height: 1)
+                    }
+                    .onDrop(
+                        of: [UTType.text],
+                        delegate: ModeRowDropDelegate(
+                            item: config,
+                            modeManager: modeManager,
+                            draggedModeID: $draggedModeID
+                        )
+                    )
+                }
+            }
+            .appGroupedCard()
+
+            quickSwitchTip
+                .padding(.top, 9)
+        }
+        .onDrop(of: [UTType.text], delegate: ModeDropResetDelegate(draggedModeID: $draggedModeID))
+        .task(id: draggedModeID) {
+            // A drag dropped outside the list never reaches a drop delegate, so clear it on mouse up.
+            while draggedModeID != nil, (try? await Task.sleep(for: .milliseconds(250))) != nil {
+                if NSEvent.pressedMouseButtons & 1 == 0 { draggedModeID = nil }
             }
         }
     }
+
+    private var sectionHeader: some View {
+        HStack(spacing: 7) {
+            Text("Modes")
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(AppTheme.Text.secondary)
+
+            Text(verbatim: "\(modeManager.configurations.count)")
+                .font(.callout)
+                .monospacedDigit()
+                .foregroundStyle(AppTheme.Text.muted)
+
+            Spacer(minLength: 8)
+
+            CatalogAddButton(title: "New Mode", action: onAdd)
+                .help("Add a new mode")
+        }
+        .padding(.horizontal, 4)
+        .frame(minHeight: 24)
+    }
+
+    private var quickSwitchTip: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "keyboard")
+                .font(.callout)
+                .foregroundStyle(AppTheme.Text.muted)
+            Text("During recording, press Option + 1-9 to switch modes quickly.")
+                .font(.callout)
+                .foregroundStyle(AppTheme.Text.secondary)
+        }
+        .padding(.horizontal, 4)
+    }
 }
 
-struct DefaultModeIndicator: View {
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 11, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.primary)
+struct ModeCatalogRow: View {
+    let config: ModeConfig
+    let isDragged: Bool
+    let modeManager: ModeManager
+    let onEdit: () -> Void
+    let onDelete: () -> Void
 
-            Text("Default")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+    @EnvironmentObject private var enhancementService: AIEnhancementService
+    @EnvironmentObject private var transcriptionModelManager: TranscriptionModelManager
+    @State private var isHovered = false
+
+    private let maxAppIcons = 3
+
+    var body: some View {
+        HStack(spacing: ModelCatalogLayout.columnSpacing) {
+            HStack(spacing: 11) {
+                ModeIconTile(icon: config.icon, size: ModelCatalogLayout.tileSize)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(config.name)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(AppTheme.Text.primary)
+                        .lineLimit(1)
+
+                    subtitle
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .opacity(config.isEnabled ? 1 : 0.5)
+
+            triggers
+
+            status
+                .frame(width: 64, alignment: .trailing)
         }
-        .padding(.leading, 7)
-        .padding(.trailing, 9)
-        .frame(height: 24)
-        .background {
-            Capsule()
-                .fill(AppTheme.Surface.card)
+        .padding(.horizontal, ModelCatalogLayout.rowInset)
+        .frame(minHeight: ModelCatalogLayout.rowHeight)
+        .background(isHovered ? AppTheme.Surface.subtle : .clear)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onEdit)
+        .onHover { isHovered = $0 }
+        .opacity(isDragged ? 0.45 : 1)
+        .animation(.smooth(duration: 0.16), value: isDragged)
+        .contextMenu { actions }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text(verbatim: config.name))
+        .accessibilityAction(named: Text("Edit"), onEdit)
+    }
+
+    private var subtitle: some View {
+        HStack(spacing: 10) {
+            if isModelUnavailable {
+                Label("Model unavailable", systemImage: "exclamationmark.triangle.fill")
+                    .labelStyle(.titleAndIcon)
+                    .foregroundStyle(AppTheme.Status.warningStrong)
+                    .fixedSize()
+            }
+            ForEach(Array(subtitleParts.enumerated()), id: \.offset) { _, part in
+                HStack(spacing: 3) {
+                    Image(systemName: part.icon)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(AppTheme.Text.muted)
+                    Text(verbatim: part.text)
+                }
+                .layoutPriority(part.priority)
+            }
         }
-        .overlay {
-            Capsule()
-                .strokeBorder(AppTheme.Border.control, lineWidth: 0.5)
+        .font(.subheadline)
+        .foregroundStyle(AppTheme.Text.secondary)
+        .lineLimit(1)
+    }
+
+    private var isModelUnavailable: Bool {
+        if case .available = ModeRuntimeResolver.transcriptionModelResolution(
+            mode: config,
+            transcriptionModelManager: transcriptionModelManager
+        ) {
+            return false
         }
-        .contentShape(Capsule())
-        .help("Default mode is used when no app or website matches")
+        return true
+    }
+
+    private struct SubtitlePart {
+        let icon: String
+        let text: String
+        // Lower truncates first.
+        var priority: Double = 1
+    }
+
+    // Matches the editor's order.
+    private var subtitleParts: [SubtitlePart] {
+        var parts: [SubtitlePart] = []
+
+        if case .available(_, let model) = ModeRuntimeResolver.transcriptionModelResolution(
+            mode: config,
+            transcriptionModelManager: transcriptionModelManager
+        ) {
+            parts.append(SubtitlePart(icon: "waveform", text: model.displayName, priority: 0))
+        }
+
+        if let language = languageName {
+            parts.append(SubtitlePart(icon: "globe", text: language))
+        }
+
+        if config.isAIEnhancementEnabled {
+            parts.append(SubtitlePart(icon: "sparkles", text: aiModelName ?? String(localized: "AI"), priority: 0.5))
+            if let prompt = selectedPrompt {
+                parts.append(SubtitlePart(icon: "text.quote", text: prompt.title))
+            }
+        }
+
+        if config.outputMode != .paste {
+            parts.append(SubtitlePart(icon: config.outputMode.iconName, text: config.outputMode.displayName))
+        } else if config.autoSendKey.isEnabled {
+            parts.append(SubtitlePart(icon: "return", text: config.autoSendKey.displayName))
+        }
+
+        return parts
+    }
+
+    private var aiProvider: AIProvider? {
+        config.selectedAIProvider.flatMap(AIProvider.init(rawValue:))
+    }
+
+    private var aiModelName: String? {
+        guard let provider = aiProvider else { return nil }
+        switch provider {
+        case .voiceInkRefine:
+            return VoiceInkRefineService.resolvedModelName(config.selectedAIModel)
+        case .localCLI:
+            return provider.rawValue
+        default:
+            guard let model = config.selectedAIModel, !model.isEmpty else { return provider.rawValue }
+            // Drop vendor prefix, e.g. "meta-llama/".
+            return model.split(separator: "/").last.map(String.init) ?? model
+        }
+    }
+
+    // Refine has no prompt.
+    private var selectedPrompt: CustomPrompt? {
+        guard aiProvider != .voiceInkRefine,
+            let promptId = config.selectedPrompt,
+            let uuid = UUID(uuidString: promptId)
+        else { return nil }
+        return enhancementService.allPrompts.first { $0.id == uuid }
+    }
+
+    private var languageName: String? {
+        guard let languageCode = config.selectedLanguage else { return nil }
+        var code = languageCode
+        var resolvedModel: (any TranscriptionModel)?
+        if let modelName = config.selectedTranscriptionModelName,
+            let model = TranscriptionModelRegistry.model(
+                forSelectionKey: modelName,
+                in: transcriptionModelManager.allAvailableModels
+            )
+        {
+            resolvedModel = model
+            code = TranscriptionLanguageSupport.validLanguageOrFallback(
+                languageCode, for: model, realtimeEnabled: config.isRealtimeTranscriptionEnabled)
+        }
+
+        // Auto is the default, so hide it.
+        if code == "auto" { return nil }
+        if code == "en" { return String(localized: "English") }
+        if let model = resolvedModel,
+            let name = TranscriptionLanguageSupport.languages(
+                for: model, realtimeEnabled: config.isRealtimeTranscriptionEnabled)[code]
+        {
+            return name
+        }
+        return code.uppercased()
+    }
+
+    private var triggers: some View {
+        HStack(spacing: 10) {
+            ModeShortcutIndicator(modeID: config.id)
+            triggerIcons
+        }
+        .opacity(config.isEnabled ? 1 : 0.5)
+    }
+
+    @ViewBuilder
+    private var triggerIcons: some View {
+        let apps = config.allAppConfigs
+        let websiteCount = config.allURLConfigs.count
+
+        if !apps.isEmpty || websiteCount > 0 {
+            let visibleApps = Array(apps.prefix(maxAppIcons))
+            // Extra websites share the globe tile.
+            let hiddenCount = (apps.count - visibleApps.count) + max(0, websiteCount - 1)
+
+            HStack(spacing: -6) {
+                ForEach(visibleApps) { app in
+                    ModeTriggerTile {
+                        ModeAppIcon(bundleId: app.bundleIdentifier, size: 17)
+                    }
+                }
+                if websiteCount > 0 {
+                    ModeTriggerTile {
+                        Image(systemName: "globe")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(AppTheme.Text.secondary)
+                    }
+                }
+                if hiddenCount > 0 {
+                    ModeTriggerTile {
+                        Text(verbatim: "+\(hiddenCount)")
+                            .font(.caption.weight(.semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(AppTheme.Text.secondary)
+                            .padding(.horizontal, 4)
+                    }
+                }
+            }
+            .help(triggerHelp)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: triggerHelp))
+        }
+    }
+
+    private var triggerHelp: String {
+        let names = config.allAppConfigs.map(\.appName) + config.allURLConfigs.map(\.url)
+        return names.joined(separator: ", ")
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        if config.isDefault {
+            HStack(spacing: 4) {
+                Image(systemName: "checkmark.circle.fill")
+                Text("Default")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(AppTheme.Text.secondary)
+            .help("Default mode is used when no app or website matches")
+        } else {
+            SettingsSwitch(
+                isOn: Binding(
+                    get: { config.isEnabled },
+                    set: { isOn in
+                        if isOn {
+                            modeManager.enableConfiguration(with: config.id)
+                        } else {
+                            modeManager.disableConfiguration(with: config.id)
+                        }
+                    }
+                )
+            )
+            .help(config.isEnabled ? String(localized: "Turn off this mode") : String(localized: "Turn on this mode"))
+        }
+    }
+
+    @ViewBuilder
+    private var actions: some View {
+        Button("Edit", action: onEdit)
+
+        Button("Duplicate") {
+            modeManager.duplicateConfiguration(with: config.id)
+        }
+
+        if !config.isDefault {
+            Button("Set as Default") {
+                withAnimation(.smooth(duration: 0.2)) {
+                    modeManager.setAsDefault(configId: config.id)
+                }
+            }
+        }
+
+        Divider()
+
+        Button("Delete", role: .destructive, action: onDelete)
+            .disabled(config.isDefault)
+    }
+}
+
+struct ModeIconTile: View {
+    let icon: ModeIcon
+    let size: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: max(7, size * 0.25), style: .continuous)
+
+        ModeIconView(icon: icon, size: icon.kind == .emoji ? size * 0.55 : size * 0.46)
+            .frame(width: size, height: size)
+            .background(shape.fill(AppTheme.Surface.control))
+            .overlay(shape.stroke(AppTheme.Border.control.opacity(0.35), lineWidth: 1))
+            .accessibilityHidden(true)
     }
 }
 
@@ -128,461 +416,81 @@ private struct ModeShortcutIndicator: View {
     }
 }
 
-struct ConfigurationRow: View {
-    private struct TranscriptionModelMetadata {
-        let label: String
-        let isWarning: Bool
-    }
-
-    @Binding var config: ModeConfig
-    let isEditing: Bool
-    let modeManager: ModeManager
-    let onEditConfig: (ModeConfig) -> Void
-    @EnvironmentObject var enhancementService: AIEnhancementService
-    @EnvironmentObject var transcriptionModelManager: TranscriptionModelManager
-    @State private var isHovering = false
-    @State private var isShowingDeleteConfirmation = false
-    @State private var deletionCandidate: ModeConfig?
-
-    private let maxAppIconsToShow = 5
-
-    private var selectedPrompt: CustomPrompt? {
-        guard let promptId = config.selectedPrompt,
-            let uuid = UUID(uuidString: promptId)
-        else { return nil }
-        return enhancementService.allPrompts.first { $0.id == uuid }
-    }
-
-    private var transcriptionModelMetadata: TranscriptionModelMetadata {
-        switch ModeRuntimeResolver.transcriptionModelResolution(
-            mode: config,
-            transcriptionModelManager: transcriptionModelManager
-        ) {
-        case .available(_, let model):
-            return TranscriptionModelMetadata(
-                label: model.displayName,
-                isWarning: false
-            )
-        case .noMode, .noSelection, .modelNotFound, .unavailable:
-            return TranscriptionModelMetadata(
-                label: String(localized: "Unavailable"),
-                isWarning: true
-            )
-        }
-    }
-
-    private var selectedLanguage: String? {
-        if let langCode = config.selectedLanguage {
-            var code = langCode
-            var resolvedModel: (any TranscriptionModel)?
-            if let modelName = config.selectedTranscriptionModelName,
-                let model = TranscriptionModelRegistry.model(
-                    forSelectionKey: modelName,
-                    in: transcriptionModelManager.allAvailableModels
-                )
-            {
-                resolvedModel = model
-                code = TranscriptionLanguageSupport.validLanguageOrFallback(
-                    langCode, for: model, realtimeEnabled: config.isRealtimeTranscriptionEnabled)
-            }
-
-            if code == "auto" { return String(localized: "Auto") }
-            if code == "en" { return String(localized: "English") }
-
-            if let model = resolvedModel,
-                let langName = TranscriptionLanguageSupport.languages(
-                    for: model, realtimeEnabled: config.isRealtimeTranscriptionEnabled)[code]
-            {
-                return langName
-            }
-            return code.uppercased()
-        }
-        return "Default"
-    }
-
-    private var appCount: Int { return config.allAppConfigs.count }
-    private var websiteCount: Int { return config.allURLConfigs.count }
-
-    private var websiteText: String {
-        if websiteCount == 0 { return "" }
-        return String(localized: "\(websiteCount) Websites")
-    }
-
-    private var appText: String {
-        if appCount == 0 { return "" }
-        return String(localized: "\(appCount) Apps")
-    }
-
-    private var extraAppsCount: Int {
-        return max(0, appCount - maxAppIconsToShow)
-    }
-
-    private var visibleAppConfigs: [AppConfig] {
-        return Array(config.allAppConfigs.prefix(maxAppIconsToShow))
-    }
-
-    @ViewBuilder private var modeActions: some View {
-        Button {
-            onEditConfig(config)
-        } label: {
-            Text("Edit")
-        }
-
-        Button {
-            modeManager.duplicateConfiguration(with: config.id)
-        } label: {
-            Text("Duplicate")
-        }
-
-        Divider()
-
-        Button(role: .destructive) {
-            deletionCandidate = config
-            isShowingDeleteConfirmation = true
-        } label: {
-            Text("Delete")
-        }
-        .disabled(config.isDefault)
-    }
-
-    private var editModeButton: some View {
-        Button {
-            onEditConfig(config)
-        } label: {
-            Text("Edit")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(
-                    Capsule()
-                        .fill(AppTheme.Surface.control)
-                )
-                .overlay(
-                    Capsule()
-                        .stroke(AppTheme.Border.control, lineWidth: 0.5)
-                )
-        }
-        .buttonStyle(.plain)
-        .help("Edit mode")
-        .accessibilityLabel("Edit mode")
-    }
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 12) {
-                HStack(spacing: 12) {
-                    ZStack {
-                        ModeIconView(icon: config.icon, size: config.icon.kind == .emoji ? 20 : 16)
-                    }
-                    .frame(width: 40, height: 40)
-                    .background(
-                        AppCardBackground(isSelected: false, cornerRadius: AppTheme.Radius.pill)
-                    )
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(config.name)
-                            .font(.system(size: 15, weight: .semibold))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-
-                        HStack(spacing: 12) {
-                            if appCount > 0 {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "app.fill")
-                                        .font(.system(size: 10))
-                                    Text(appText)
-                                        .font(.caption2)
-                                }
-                            }
-
-                            if websiteCount > 0 {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "globe")
-                                        .font(.system(size: 10))
-                                    Text(websiteText)
-                                        .font(.caption2)
-                                }
-                            }
-                        }
-                        .padding(.top, 2)
-                        .foregroundColor(.secondary)
-                    }
-
-                    Spacer()
-
-                    if config.isDefault {
-                        DefaultModeIndicator()
-                    }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    onEditConfig(config)
-                }
-
-                if !config.isDefault {
-                    Toggle(
-                        "",
-                        isOn: Binding(
-                            get: { config.isEnabled },
-                            set: { newValue in
-                                if newValue {
-                                    modeManager.enableConfiguration(with: config.id)
-                                } else {
-                                    modeManager.disableConfiguration(with: config.id)
-                                }
-                            }
-                        )
-                    )
-                    .toggleStyle(SwitchToggleStyle(tint: AppTheme.Accent.primary))
-                    .labelsHidden()
-                }
-            }
-            .padding(.vertical, 12)
-            .padding(.horizontal, 14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppMaterialCardBackground.fill)
-
-            Divider()
-
-            HStack(spacing: 8) {
-                let modelMetadata = transcriptionModelMetadata
-                HStack(spacing: 4) {
-                    Image(systemName: "waveform")
-                        .font(.system(size: 10))
-                    Text(modelMetadata.label)
-                        .font(.caption)
-                }
-                .foregroundStyle(modelMetadata.isWarning ? Color.white : Color.primary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(
-                    Capsule()
-                        .fill(
-                            modelMetadata.isWarning
-                                ? Color.red.opacity(0.80) : AppTheme.Surface.control)
-                )
-                .overlay(
-                    Capsule()
-                        .stroke(
-                            modelMetadata.isWarning
-                                ? Color.red.opacity(0.80) : AppTheme.Border.control,
-                            lineWidth: 0.5
-                        )
-                )
-
-                if let language = selectedLanguage, language != "Default" {
-                    HStack(spacing: 4) {
-                        Image(systemName: "globe")
-                            .font(.system(size: 10))
-                        Text(language)
-                            .font(.caption)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(
-                        Capsule()
-                            .fill(AppTheme.Surface.control)
-                    )
-                    .overlay(
-                        Capsule()
-                            .stroke(AppTheme.Border.control, lineWidth: 0.5)
-                    )
-                }
-
-                if config.isAIEnhancementEnabled,
-                    config.selectedAIProvider != AIProvider.localCLI.rawValue,
-                    let modelName = config.selectedAIModel,
-                    !modelName.isEmpty
-                {
-                    HStack(spacing: 4) {
-                        Image(systemName: "cpu")
-                            .font(.system(size: 10))
-                        Text(modelName.count > 20 ? String(modelName.prefix(18)) + "..." : modelName)
-                            .font(.caption)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(
-                        Capsule()
-                            .fill(AppTheme.Surface.control)
-                    )
-                    .overlay(
-                        Capsule()
-                            .stroke(AppTheme.Border.control, lineWidth: 0.5)
-                    )
-                }
-
-                if config.outputMode != .paste {
-                    HStack(spacing: 4) {
-                        Image(systemName: config.outputMode.iconName)
-                            .font(.system(size: 10))
-                        Text(config.outputMode.displayName)
-                            .font(.caption)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(
-                        Capsule()
-                            .fill(AppTheme.Surface.control)
-                    )
-                    .overlay(
-                        Capsule()
-                            .stroke(AppTheme.Border.control, lineWidth: 0.5)
-                    )
-                }
-
-                if config.outputMode == .paste && config.autoSendKey.isEnabled {
-                    HStack(spacing: 4) {
-                        Image(systemName: "keyboard")
-                            .font(.system(size: 10))
-                        Text(config.autoSendKey.displayName)
-                            .font(.caption)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(
-                        Capsule()
-                            .fill(AppTheme.Surface.control)
-                    )
-                    .overlay(
-                        Capsule()
-                            .stroke(AppTheme.Border.control, lineWidth: 0.5)
-                    )
-                }
-                if config.isAIEnhancementEnabled {
-                    HStack(spacing: 4) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 10))
-                        Text(
-                            config.selectedAIProvider == AIProvider.voiceInkRefine.rawValue
-                                ? VoiceInkRefineService.providerName
-                                : selectedPrompt?.title ?? "AI"
-                        )
-                            .font(.caption)
-                    }
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(
-                        Capsule()
-                            .fill(AppTheme.Surface.control)
-                    )
-                    .overlay(
-                        Capsule()
-                            .stroke(AppTheme.Border.control, lineWidth: 0.5)
-                    )
-                }
-
-                ModeShortcutIndicator(modeID: config.id)
-
-                Spacer()
-
-                if isHovering {
-                    editModeButton
-                        .transition(.opacity)
-                }
-            }
-            .contentShape(Rectangle())
-            .onTapGesture {
-                onEditConfig(config)
-            }
-            .padding(.vertical, 6)
-            .padding(.horizontal, 16)
-            .background(AppTheme.Surface.card)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .overlay {
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(
-                    AppMaterialCardBackground.border(for: isEditing),
-                    lineWidth: AppMaterialCardBackground.lineWidth(for: isEditing)
-                )
-        }
-        .opacity(config.isEnabled ? 1.0 : 0.70)
-        .onHover { hovering in
-            withAnimation(.easeInOut(duration: 0.12)) {
-                isHovering = hovering
-            }
-        }
-        .contextMenu {
-            modeActions
-        }
-        .confirmationDialog(
-            "Delete Mode?",
-            isPresented: $isShowingDeleteConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Delete", role: .destructive) {
-                if let deletionCandidate {
-                    _ = modeManager.removeConfiguration(with: deletionCandidate.id)
-                }
-                deletionCandidate = nil
-            }
-            Button("Cancel", role: .cancel) {
-                deletionCandidate = nil
-            }
-        } message: {
-            if let deletionCandidate {
-                Text(
-                    String(
-                        format: String(localized: "Are you sure you want to delete '%@'? This action cannot be undone."),
-                        deletionCandidate.name
-                    )
-                )
-            }
-        }
-    }
-
-}
-
 struct ModeAppIcon: View {
     let bundleId: String
+    var size: CGFloat = 20
 
     var body: some View {
         if let icon = TriggerAppIconCache.shared.icon(for: bundleId) {
             Image(nsImage: icon)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(width: 20, height: 20)
+                .frame(width: size, height: size)
         } else {
             Image(systemName: "app.fill")
-                .font(.system(size: 14))
-                .foregroundColor(.secondary)
-                .frame(width: 20, height: 20)
+                .font(.system(size: size * 0.7))
+                .foregroundColor(AppTheme.Text.secondary)
+                .frame(width: size, height: size)
         }
     }
 }
 
-struct AppGridItem: View {
-    let app: (url: URL, name: String, bundleId: String, icon: NSImage)
-    let isSelected: Bool
-    let action: () -> Void
+private struct ModeTriggerTile<Content: View>: View {
+    @ViewBuilder let content: Content
 
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(nsImage: app.icon)
-                    .resizable()
-                    .frame(width: 40, height: 40)
-                    .cornerRadius(8)
-                    .shadow(color: Color(NSColor.shadowColor).opacity(0.1), radius: 2, x: 0, y: 1)
-                Text(app.name)
-                    .font(.system(size: 10))
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                    .frame(height: 28)
-            }
-            .frame(width: 80, height: 80)
-            .padding(6)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(isSelected ? AppTheme.Accent.fillSubtle : Color.clear)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(isSelected ? AppTheme.Accent.primary : Color.clear, lineWidth: 1)
+        let shape = RoundedRectangle(cornerRadius: 7, style: .continuous)
+
+        content
+            .frame(minWidth: 24)
+            .frame(height: 24)
+            .background(shape.fill(AppTheme.Surface.control))
+            .overlay(shape.strokeBorder(AppTheme.Border.control.opacity(0.6), lineWidth: 0.5))
+            .shadow(color: AppTheme.Shadow.soft, radius: 1.5, x: -1, y: 0)
+    }
+}
+
+private struct ModeRowDropDelegate: DropDelegate {
+    let item: ModeConfig
+    let modeManager: ModeManager
+    @Binding var draggedModeID: UUID?
+
+    func dropEntered(info: DropInfo) {
+        guard let draggedModeID,
+            draggedModeID != item.id,
+            let fromIndex = modeManager.configurations.firstIndex(where: { $0.id == draggedModeID }),
+            let toIndex = modeManager.configurations.firstIndex(where: { $0.id == item.id })
+        else {
+            return
+        }
+
+        withAnimation(.smooth(duration: 0.18)) {
+            modeManager.moveConfigurations(
+                fromOffsets: IndexSet(integer: fromIndex),
+                toOffset: toIndex > fromIndex ? toIndex + 1 : toIndex
             )
         }
-        .buttonStyle(.plain)
+    }
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        DropProposal(operation: .move)
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        draggedModeID = nil
+        return true
+    }
+}
+
+private struct ModeDropResetDelegate: DropDelegate {
+    @Binding var draggedModeID: UUID?
+
+    func dropUpdated(info: DropInfo) -> DropProposal? {
+        DropProposal(operation: .move)
+    }
+
+    func performDrop(info: DropInfo) -> Bool {
+        draggedModeID = nil
+        return true
     }
 }

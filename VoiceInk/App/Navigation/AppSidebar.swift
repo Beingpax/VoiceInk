@@ -1,68 +1,196 @@
+import AppKit
 import SwiftUI
+
+enum SidebarLayout {
+    static let width: CGFloat = 220
+    static let horizontalInset: CGFloat = 10
+    /// Clears the traffic lights, which sit over the sidebar in a hidden-title-bar window.
+    static let topInset: CGFloat = 40
+    static let rowSpacing: CGFloat = 3
+    static let bottomInset: CGFloat = 14
+    static let rowHeight: CGFloat = 38
+    static let rowRadius: CGFloat = AppTheme.Radius.medium
+    static let trailingRadius: CGFloat = AppTheme.Radius.large
+}
 
 struct AppSidebar: View {
     @Binding var selectedView: ViewType
+    @Binding var searchText: String
+    let searchFocusRequest: Int
+    let isSearching: Bool
+    let onSearchSubmit: () -> Void
+    let onSearchMove: (Int) -> Void
+
+    @FocusState private var isNavigationFocused: Bool
+    @State private var typeSelectBuffer = ""
+    @State private var lastTypeSelectDate = Date.distantPast
+
+    private static let typeSelectTimeout: TimeInterval = 1
 
     var body: some View {
-        ZStack(alignment: .trailing) {
-            sidebarBackground
-            sidebarDivider
-            sidebarContent
+        VStack(spacing: 0) {
+            SidebarSearchField(
+                text: $searchText,
+                focusRequest: searchFocusRequest,
+                onSubmit: onSearchSubmit,
+                onMove: onSearchMove
+            )
+            .padding(.horizontal, SidebarLayout.horizontalInset)
+            .padding(.top, SidebarLayout.topInset)
+            .padding(.bottom, 12)
+
+            navigation
         }
-        .frame(width: 220)
+        .frame(width: SidebarLayout.width)
         .frame(maxHeight: .infinity)
+        .background(SidebarBackground())
+        .overlay(alignment: .top) {
+            titleBarStrip
+        }
+        .ignoresSafeArea(.container, edges: .top)
         .onAppear {
             ViewType.assertSidebarItemsCoverAllCases()
         }
     }
 
-    private var sidebarContent: some View {
+    private var navigation: some View {
         VStack(spacing: 0) {
-            sidebarSection(ViewType.primaryItems)
-                .padding(.top, 10)
+            rows(ViewType.primaryItems)
 
             Spacer(minLength: 16)
 
-            sidebarSection(ViewType.secondaryItems)
-                .padding(.bottom, 14)
+            rows(ViewType.secondaryItems)
+                .padding(.bottom, SidebarLayout.bottomInset)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .focusable()
+        .focused($isNavigationFocused)
+        .focusEffectDisabled()
+        .onKeyPress(.downArrow) {
+            moveSelection(by: 1)
+        }
+        .onKeyPress(.upArrow) {
+            moveSelection(by: -1)
+        }
+        .onKeyPress(characters: .alphanumerics, phases: .down) { press in
+            guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+            return typeSelect(press.characters)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Sidebar"))
     }
 
-    private var sidebarBackground: some View {
-        VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
-            .ignoresSafeArea(.container, edges: .top)
+    private var titleBarStrip: some View {
+        Color.clear
+            .frame(height: SidebarLayout.topInset)
+            .contentShape(Rectangle())
+            .gesture(WindowDragGesture())
+            .allowsWindowActivationEvents(true)
+            .simultaneousGesture(
+                TapGesture(count: 2).onEnded {
+                    Self.performTitleBarDoubleClick()
+                }
+            )
+            .accessibilityHidden(true)
     }
 
-    private var sidebarDivider: some View {
-        Rectangle()
-            .fill(AppTheme.Border.control.opacity(0.55))
-            .frame(width: 1)
-            .ignoresSafeArea(.container, edges: .top)
-    }
-
-    private func sidebarSection(_ items: [ViewType]) -> some View {
-        VStack(spacing: 3) {
+    private func rows(_ items: [ViewType]) -> some View {
+        VStack(spacing: SidebarLayout.rowSpacing) {
             ForEach(items) { viewType in
-                SidebarItemButton(
+                SidebarRow(
                     viewType: viewType,
-                    isSelected: selectedView == viewType
+                    isSelected: !isSearching && selectedView == viewType
                 ) {
-                    selectedView = viewType
+                    select(viewType)
+                    isNavigationFocused = true
                 }
             }
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, SidebarLayout.horizontalInset)
+    }
+
+    private func select(_ viewType: ViewType) {
+        searchText = ""
+        selectedView = viewType
+    }
+
+    private func moveSelection(by offset: Int) -> KeyPress.Result {
+        let items = ViewType.sidebarOrder
+        guard let current = items.firstIndex(of: selectedView) else { return .ignored }
+        let target = min(max(current + offset, 0), items.count - 1)
+        if target != current || isSearching {
+            select(items[target])
+        }
+        return .handled
+    }
+
+    private func typeSelect(_ characters: String) -> KeyPress.Result {
+        let now = Date()
+        if now.timeIntervalSince(lastTypeSelectDate) > Self.typeSelectTimeout {
+            typeSelectBuffer = ""
+        }
+        lastTypeSelectDate = now
+        typeSelectBuffer += characters.lowercased()
+
+        let prefix = typeSelectBuffer
+        guard let match = ViewType.sidebarOrder.first(where: {
+            $0.displayName.lowercased().hasPrefix(prefix)
+        }) else {
+            return .handled
+        }
+        select(match)
+        return .handled
+    }
+
+    /// Follows "Double-click a window's title bar to" in System Settings › Desktop & Dock.
+    private static func performTitleBarDoubleClick() {
+        guard let window = NSApp.keyWindow else { return }
+        switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
+        case "Minimize":
+            window.performMiniaturize(nil)
+        case "None":
+            break
+        default:
+            window.performZoom(nil)
+        }
     }
 }
 
-private extension ViewType {
+// MARK: - Background
+
+private struct SidebarBackground: View {
+    private var shape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            bottomTrailingRadius: SidebarLayout.trailingRadius,
+            topTrailingRadius: SidebarLayout.trailingRadius,
+            style: .continuous
+        )
+    }
+
+    var body: some View {
+        VisualEffectView(material: .sidebar, blendingMode: .behindWindow)
+            .overlay(AppTheme.Backdrop.chrome)
+            .clipShape(shape)
+            .overlay {
+                // Only along the trailing edge and corners; 2 pt clipped so 1 pt sits inside.
+                shape
+                    .stroke(AppTheme.Border.control.opacity(0.55), lineWidth: 2)
+                    .clipShape(shape)
+                    .mask(alignment: .trailing) {
+                        Rectangle()
+                            .frame(width: SidebarLayout.trailingRadius + 2)
+                    }
+            }
+            .ignoresSafeArea(.container, edges: .top)
+    }
+}
+
+// MARK: - Items
+
+extension ViewType {
     var title: LocalizedStringKey {
         switch self {
         case .transcribeAudio:
             return "Transcribe"
-        case .history:
-            return "History"
         default:
             return LocalizedStringKey(rawValue)
         }
@@ -83,11 +211,38 @@ private extension ViewType {
         .license,
     ]
 
+    static var sidebarOrder: [ViewType] {
+        primaryItems + secondaryItems
+    }
+
+    var displayName: String {
+        switch self {
+        case .transcribeAudio:
+            return NSLocalizedString("Transcribe", comment: "Sidebar item")
+        default:
+            return NSLocalizedString(rawValue, comment: "Sidebar item")
+        }
+    }
+
     static func assertSidebarItemsCoverAllCases() {
         #if DEBUG
             let sidebarItems = primaryItems + secondaryItems
             assert(Set(sidebarItems) == Set(allCases) && sidebarItems.count == allCases.count)
         #endif
+    }
+
+    var sidebarTint: Color {
+        switch self {
+        case .dashboard: return AppTheme.Sidebar.dashboard
+        case .modes: return AppTheme.Sidebar.modes
+        case .models: return AppTheme.Sidebar.models
+        case .audio: return AppTheme.Sidebar.fallback
+        case .dictionary: return AppTheme.Sidebar.dictionary
+        case .history: return AppTheme.Sidebar.history
+        case .transcribeAudio: return AppTheme.Sidebar.transcribeAudio
+        case .settings: return AppTheme.Sidebar.fallback
+        case .license: return AppTheme.Sidebar.license
+        }
     }
 
     var icon: String {
@@ -103,122 +258,205 @@ private extension ViewType {
         case .license: return "checkmark.seal.fill"
         }
     }
-
-    var sidebarIconStyle: SidebarIconStyle {
-        switch self {
-        case .dashboard:
-            return .init(background: AppTheme.Sidebar.dashboard)
-        case .modes:
-            return .init(background: AppTheme.Sidebar.modes)
-        case .models:
-            return .init(background: AppTheme.Sidebar.models)
-        case .audio:
-            return .init(background: AppTheme.Sidebar.fallback)
-        case .dictionary:
-            return .init(background: AppTheme.Sidebar.dictionary)
-        case .history:
-            return .init(background: AppTheme.Sidebar.audio)
-        case .transcribeAudio:
-            return .init(background: AppTheme.Sidebar.transcribeAudio)
-        case .settings:
-            return .init(background: AppTheme.Sidebar.fallback)
-        case .license:
-            return .init(background: AppTheme.Sidebar.license)
-        }
-    }
 }
 
-private struct SidebarIconStyle {
-    let background: Color
-    var foreground: Color = .white
-}
-
-private struct SidebarItemButton: View {
+private struct SidebarRow: View {
     let viewType: ViewType
     let isSelected: Bool
     let action: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: SidebarLayout.rowRadius, style: .continuous)
+    }
+
+    private var selectedForegroundColor: Color {
+        AppTheme.Text.onAccent
+    }
+
     var body: some View {
         Button(action: action) {
             HStack(spacing: 9) {
-                SidebarIconTile(
-                    systemName: viewType.icon,
-                    style: viewType.sidebarIconStyle
-                )
+                SidebarIconTile(systemName: viewType.icon, background: viewType.sidebarTint)
+                    .accessibilityHidden(true)
 
                 Text(viewType.title)
-                    .font(.system(size: 13.5, weight: isSelected ? .semibold : .medium))
+                    .font(.body.weight(isSelected ? .semibold : .medium))
                     .lineLimit(1)
 
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(isSelected ? selectedForegroundColor : Color.primary)
+            .foregroundStyle(isSelected ? selectedForegroundColor : AppTheme.Text.primary)
             .padding(.leading, 8)
             .padding(.trailing, 10)
-            .frame(height: 38)
+            .frame(height: SidebarLayout.rowHeight)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(rowBackground)
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background {
+                shape
+                    .fill(isSelected ? AppTheme.Accent.primary : .clear)
+                    .overlay {
+                        shape.strokeBorder(
+                            isSelected ? selectedForegroundColor.opacity(0.18) : .clear,
+                            lineWidth: 1
+                        )
+                    }
+            }
+            .contentShape(shape)
         }
         .buttonStyle(.plain)
         .help(viewType.title)
         .accessibilityLabel(viewType.title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .animation(.easeInOut(duration: 0.12), value: isSelected)
-    }
-
-    private var rowBackground: some View {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(rowBackgroundColor)
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(rowBorderColor, lineWidth: 1)
-            }
-    }
-
-    private var rowBackgroundColor: Color {
-        if isSelected {
-            return Color(nsColor: .selectedContentBackgroundColor)
-        }
-
-        return .clear
-    }
-
-    private var rowBorderColor: Color {
-        isSelected ? selectedForegroundColor.opacity(0.18) : .clear
-    }
-
-    private var selectedForegroundColor: Color {
-        Color(nsColor: .alternateSelectedControlTextColor)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.12), value: isSelected)
     }
 }
 
-private struct SidebarIconTile: View {
+struct SidebarIconTile: View {
     let systemName: String
-    let style: SidebarIconStyle
+    let background: Color
+    var size: CGFloat = 24
 
     var body: some View {
+        let scale = size / 24
         ZStack {
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
-                .fill(style.background)
+            RoundedRectangle(cornerRadius: 6 * scale, style: .continuous)
+                .fill(background)
                 .overlay(alignment: .top) {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(Color.white.opacity(0.18))
-                        .frame(height: 11)
+                    RoundedRectangle(cornerRadius: 6 * scale, style: .continuous)
+                        .fill(AppTheme.OnDark.fillStrong)
+                        .frame(height: 11 * scale)
                         .blendMode(.screen)
                 }
                 .overlay {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.24), lineWidth: 0.5)
+                    RoundedRectangle(cornerRadius: 6 * scale, style: .continuous)
+                        .strokeBorder(AppTheme.OnDark.fillStrong, lineWidth: 0.5 * max(1, scale * 0.8))
                 }
-                .shadow(color: Color.black.opacity(0.18), radius: 1.2, y: 1)
+                .shadow(color: AppTheme.Shadow.soft, radius: 1.2 * scale, y: scale)
 
             Image(systemName: systemName)
-                .font(.system(size: 14.5, weight: .semibold))
+                .font(.system(size: 14.5 * scale, weight: .semibold))
                 .symbolRenderingMode(.monochrome)
-                .foregroundStyle(style.foreground)
-                .shadow(color: Color.black.opacity(0.16), radius: 0.5, y: 0.5)
+                .foregroundStyle(AppTheme.OnDark.text)
+                .shadow(color: AppTheme.Shadow.soft, radius: 0.5 * scale, y: 0.5 * scale)
         }
-        .frame(width: 24, height: 24)
+        .frame(width: size, height: size)
+    }
+}
+
+// MARK: - Search field
+
+private struct SidebarSearchField: View {
+    @Binding var text: String
+    let focusRequest: Int
+    let onSubmit: () -> Void
+    let onMove: (Int) -> Void
+
+    @FocusState private var isFocused: Bool
+    @State private var isHovered = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let height: CGFloat = 34
+
+    private var shape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: SidebarLayout.rowRadius, style: .continuous)
+    }
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "magnifyingglass")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(isFocused ? AppTheme.Text.primary : AppTheme.Text.secondary)
+                .accessibilityHidden(true)
+
+            TextField("Search", text: $text)
+                .textFieldStyle(.plain)
+                .font(.body.weight(.medium))
+                .focused($isFocused)
+                .onSubmit(onSubmit)
+                .onKeyPress(.downArrow) {
+                    onMove(1)
+                    return .handled
+                }
+                .onKeyPress(.upArrow) {
+                    onMove(-1)
+                    return .handled
+                }
+                .onKeyPress(.escape) {
+                    text = ""
+                    isFocused = false
+                    return .handled
+                }
+
+            trailingAccessory
+        }
+        .padding(.leading, 10)
+        .padding(.trailing, 8)
+        .frame(height: Self.height)
+        .background {
+            shape.fill(fillColor)
+        }
+        .overlay {
+            shape.strokeBorder(borderColor, lineWidth: 1)
+        }
+        .overlay {
+            if isFocused {
+                RoundedRectangle(cornerRadius: SidebarLayout.rowRadius + 2.5, style: .continuous)
+                    .stroke(AppTheme.Accent.border, lineWidth: 3)
+                    .padding(-2.5)
+                    .allowsHitTesting(false)
+            }
+        }
+        .contentShape(shape)
+        .onTapGesture {
+            isFocused = true
+        }
+        .onHover { isHovered = $0 }
+        .onChange(of: focusRequest) { _, _ in
+            isFocused = true
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isFocused)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: text.isEmpty)
+    }
+
+    @ViewBuilder
+    private var trailingAccessory: some View {
+        if !text.isEmpty {
+            Button {
+                text = ""
+                isFocused = true
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.body)
+                    .foregroundStyle(.tertiary)
+            }
+            .buttonStyle(.plain)
+            .help("Clear")
+            .accessibilityLabel(Text("Clear search"))
+            .transition(.opacity)
+        } else if !isFocused {
+            Text(verbatim: "⌘F")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 5)
+                .frame(height: 18)
+                .background(
+                    AppTheme.Surface.subtle,
+                    in: RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
+                )
+                .accessibilityHidden(true)
+                .transition(.opacity)
+        }
+    }
+
+    private var fillColor: Color {
+        if isFocused {
+            return AppTheme.Surface.control
+        }
+        return isHovered ? AppTheme.Surface.card : AppTheme.Surface.subtle
+    }
+
+    private var borderColor: Color {
+        isFocused ? AppTheme.Accent.foreground : AppTheme.Surface.subtle
     }
 }

@@ -8,15 +8,15 @@ struct FillerWordChip: View {
     var body: some View {
         HStack(spacing: 4) {
             Text(word)
-                .font(.system(size: 12))
+                .font(.callout)
                 .lineLimit(1)
-                .foregroundColor(.primary)
+                .foregroundColor(AppTheme.Text.primary)
 
             Button(action: onDelete) {
                 Image(systemName: "xmark.circle.fill")
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(isHovered ? AppTheme.Status.error : .secondary)
-                    .font(.system(size: 10))
+                    .font(.caption)
             }
             .buttonStyle(.borderless)
             .onHover { hover in
@@ -28,11 +28,11 @@ struct FillerWordChip: View {
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
         .background(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                 .fill(AppTheme.Surface.window.opacity(0.4))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 6)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                 .stroke(AppTheme.Border.subtle, lineWidth: 1)
         )
     }
@@ -45,7 +45,7 @@ struct FillerWordsSettingsSection: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        Section {
+        SettingsSection {
             if !fillerWordManager.fillerWords.isEmpty {
                 FlowLayout(spacing: 6) {
                     ForEach(fillerWordManager.fillerWords, id: \.self) { word in
@@ -77,6 +77,7 @@ struct FillerWordsSettingsSection: View {
                     addWordPopover
                 }
             }
+            .searchAnchor(.fillerWords)
         }
     }
 
@@ -86,7 +87,7 @@ struct FillerWordsSettingsSection: View {
                 .font(.headline)
 
             TextField("Filler word", text: $newWord)
-                .textFieldStyle(.roundedBorder)
+                .appTextField()
                 .onSubmit { addWord() }
 
             if let errorMessage {
@@ -101,11 +102,12 @@ struct FillerWordsSettingsSection: View {
                 Button("Cancel") {
                     closeAddWordPopover()
                 }
+                .glassSecondaryButton()
 
                 Button("Add") {
                     addWord()
                 }
-                .buttonStyle(.borderedProminent)
+                .glassPrimaryButton()
                 .disabled(newWord.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
