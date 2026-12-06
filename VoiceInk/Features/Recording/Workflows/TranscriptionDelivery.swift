@@ -53,6 +53,12 @@ final class TranscriptionDelivery {
         if let text = request.text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let sendKey = request.sendAfterPaste ? FinishAndSendSettings.selectedKey : request.output.autoSendKey
             return await paste(text, sendKey: sendKey, actions: actions)
+        } else if request.text != nil {
+            // Blank transcript: finish like a paste (state, stop sound) but paste nothing.
+            actions.setState(.idle)
+            SoundManager.shared.playStopSound()
+            await actions.dismiss()
+            return nil
         } else {
             await actions.dismiss()
             return nil
