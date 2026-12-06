@@ -122,34 +122,34 @@ struct ModelManagementView: View {
         let sections = builder.sections(
             scope: selectedScope, query: searchText, showsAllLocalModels: showsAllLocalModels)
 
-        ScrollViewReader { proxy in
-            ScrollView {
-                // A plain stack: lazy stacks stutter when rows animate in and out.
-                VStack(alignment: .leading, spacing: 18) {
-                    if SystemArchitecture.isIntelMac && (selectedScope == nil || selectedScope == .local) {
-                        intelMacWarningBanner
-                    }
+        // Plain header above the list, as on the Settings pages.
+        VStack(spacing: 0) {
+            headerSection
+            scopeBar(builder)
 
-                    if sections.isEmpty {
-                        emptyState
-                    } else {
-                        ForEach(sections) { section in
-                            sectionView(section, scrollProxy: proxy)
-                                .id(section.id)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    // A plain stack: lazy stacks stutter when rows animate in and out.
+                    VStack(alignment: .leading, spacing: 18) {
+                        if SystemArchitecture.isIntelMac && (selectedScope == nil || selectedScope == .local) {
+                            intelMacWarningBanner
+                        }
+
+                        if sections.isEmpty {
+                            emptyState
+                        } else {
+                            ForEach(sections) { section in
+                                sectionView(section, scrollProxy: proxy)
+                                    .id(section.id)
+                            }
                         }
                     }
+                    .padding(.horizontal, ModelCatalogLayout.horizontalInset)
+                    .padding(.top, 6)
+                    .padding(.bottom, Self.footerHeight + QuickPanelMetrics.fadeLength + 12)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
-                .padding(.horizontal, ModelCatalogLayout.horizontalInset)
-                .padding(.bottom, Self.footerHeight + QuickPanelMetrics.fadeLength + 12)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            // History's frosted header instead of a divider; the band's fade spaces the first section.
-            .quickPanelHeader(leadingBleed: SidebarLayout.trailingRadius) {
-                VStack(spacing: 0) {
-                    headerSection
-                    scopeBar(builder)
-                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .overlay(alignment: .bottom) {

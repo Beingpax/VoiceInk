@@ -43,19 +43,19 @@ struct DictionarySettingsView: View {
     private static let footerHeight: CGFloat = 34
 
     var body: some View {
-        // Same frosted header and footer as History and AI Models; the content scrolls beneath both.
-        ScrollView(.vertical) {
-            selectedSectionContent
-                .padding(.horizontal, ModelCatalogLayout.horizontalInset)
-                .padding(.bottom, Self.footerHeight + QuickPanelMetrics.fadeLength + 12)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .quickPanelHeader(leadingBleed: SidebarLayout.trailingRadius) {
-            VStack(spacing: 0) {
-                headerSection
-                scopeBar
+        // Plain header above the list, as on the Settings pages; the list scrolls beneath the footer.
+        VStack(spacing: 0) {
+            headerSection
+            scopeBar
+
+            ScrollView(.vertical) {
+                selectedSectionContent
+                    .padding(.horizontal, ModelCatalogLayout.horizontalInset)
+                    .padding(.top, 6)
+                    .padding(.bottom, Self.footerHeight + QuickPanelMetrics.fadeLength + 12)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .overlay(alignment: .bottom) {
             QuickPanelScrollEdge(
