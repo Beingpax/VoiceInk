@@ -107,7 +107,8 @@ class Recorder: NSObject, ObservableObject {
         }
     }
 
-    func stopRecording() async {
+    @discardableResult
+    func stopRecording() async -> TimeInterval? {
         recordingDeviceNotificationTask?.cancel()
         recordingDeviceNotificationTask = nil
         let playbackSessionID = self.playbackSessionID
@@ -118,13 +119,12 @@ class Recorder: NSObject, ObservableObject {
         // Capture current recorder to stop it on the serial hardware queue.
         let currentRecorder = self.recorder
 
-        await withCheckedContinuation { continuation in
+        let duration: TimeInterval? = await withCheckedContinuation { continuation in
             audioSetupQueue.async {
-                currentRecorder?.stopRecording()
-                continuation.resume()
+                continuation.resume(returning: currentRecorder?.stopRecording())
             }
         }
-        guard self.playbackSessionID == playbackSessionID else { return }
+        guard self.playbackSessionID == playbackSessionID else { return duration }
         onAudioChunk = nil
 
         resetAudioMeter()
@@ -138,6 +138,7 @@ class Recorder: NSObject, ObservableObject {
         }
         ScreenSleepPreventer.shared.stopPreventingSleep()
         deviceManager.recordingDidStop()
+        return duration
     }
 
     private func muteSystemAudio(sessionID: UUID) {

@@ -160,10 +160,7 @@ class TranscriptionPipeline {
             }
             let cleanedText = text
 
-            let actualDuration = await AudioFileMetadata.duration(for: audioURL)
-
             transcription.text = cleanedText
-            transcription.duration = actualDuration
             transcription.transcriptionModelName = model.displayName
             transcription.transcriptionDuration = transcriptionDuration
             transcription.modeName = modeMetadata.name
@@ -345,6 +342,17 @@ class TranscriptionPipeline {
             )
         )
 
+        // Capture normally supplies the written frame count. An asset metadata load can stall
+        // even for a local WAV, so the fallback must run only after the output is sent to delivery.
+        if transcription.transcriptionStatus == TranscriptionStatus.completed.rawValue,
+            transcription.duration <= 0
+        {
+            let metadataStart = ContinuousClock.now
+            transcription.duration = await AudioFileMetadata.duration(for: audioURL)
+            logger.notice(
+                "Recording duration loaded after delivery elapsed=\(String(describing: metadataStart.duration(to: .now)), privacy: .public)"
+            )
+        }
         saveTranscriptionAndPostCompletion()
     }
 

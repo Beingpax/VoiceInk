@@ -209,7 +209,8 @@ class VoiceInkEngine: NSObject, ObservableObject {
             activeRecordingStartID = nil
             partialTranscript = ""
             recordingState = .transcribing
-            await recorder.stopRecording()
+            logger.notice("Dictation stop requested")
+            let recordedDuration = await recorder.stopRecording()
 
             guard recordedFile == audioURL else {
                 contextStore?.vocabularyPreparation.finish()
@@ -223,6 +224,9 @@ class VoiceInkEngine: NSObject, ObservableObject {
 
             if let audioURL, let transcription {
                 if !shouldCancelRecording {
+                    if let recordedDuration {
+                        transcription.duration = recordedDuration
+                    }
                     modelContext.insert(transcription)
                     try? modelContext.save()
                     NotificationCenter.default.post(name: .transcriptionCreated, object: transcription)
