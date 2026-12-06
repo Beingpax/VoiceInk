@@ -180,10 +180,11 @@ final class CoreAudioRecorder: @unchecked Sendable {
         }
     }
 
-    /// Stops the current recording
-    func stopRecording() {
+    /// Stops the current recording and returns the duration written to its file.
+    @discardableResult
+    func stopRecording() -> TimeInterval? {
         guard isRecording || audioFile != nil else {
-            return
+            return nil
         }
 
         let wasRecording = isRecording
@@ -207,12 +208,12 @@ final class CoreAudioRecorder: @unchecked Sendable {
         drainAudioProcessingQueue()
         logDroppedInputBufferCounters(context: "stop")
 
-        let shouldInvalidatePreparation = capturedTooLittleAudio()
+        let duration = capturedDuration()
         closeOutputFile()
         recordingURL = nil
 
         // Rebuild the input next time if too little audio was captured.
-        if shouldInvalidatePreparation {
+        if let duration, duration < 0.15 {
             logger.notice(
                 "Recording captured less than 150 ms of audio; discarding the prepared audio input"
             )
@@ -220,20 +221,21 @@ final class CoreAudioRecorder: @unchecked Sendable {
         }
 
         resetMeters()
+        return duration
     }
 
     /// Check after writes finish, before closing the file.
-    private func capturedTooLittleAudio() -> Bool {
-        guard let audioFile, outputFormat.mSampleRate > 0 else { return false }
+    private func capturedDuration() -> TimeInterval? {
+        guard let audioFile, outputFormat.mSampleRate > 0 else { return nil }
 
         var frameCount: Int64 = 0
         var size = UInt32(MemoryLayout<Int64>.size)
         guard ExtAudioFileGetProperty(
             audioFile, kExtAudioFileProperty_FileLengthFrames, &size, &frameCount
-        ) == noErr, frameCount >= 0 else { return false }
+        ) == noErr, frameCount >= 0 else { return nil }
 
         // Use audio duration, not file size.
-        return Double(frameCount) / outputFormat.mSampleRate < 0.15
+        return Double(frameCount) / outputFormat.mSampleRate
     }
 
     /// Releases the prepared AUHAL and buffers. Use for app shutdown or hard recovery.
