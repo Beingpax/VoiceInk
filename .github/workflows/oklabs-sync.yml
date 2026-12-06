@@ -2,8 +2,8 @@
 # Validates a candidate before promoting its exact SHA to main/upstream.
 # Published fork history is preserved. OKLABS_SYNC_TOKEN pushes start oklabs-release; GITHUB_TOKEN
 # pushes cannot start workflows. A merge conflict fails the run and pushes nothing.
-# Telegram: a conflict or any other failure sends one message (.oklabs/ci/notify.sh);
-# a no-op night or a clean sync sends nothing (the release run reports the new build).
+# A conflict or any other failure opens or comments on the oklabs-sync issue (notify.sh),
+# which an agent picks up; no Telegram. A night where upstream is in main closes that issue.
 name: oklabs-sync
 
 on:
@@ -22,6 +22,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: oklabs-sync
@@ -65,25 +66,38 @@ jobs:
           SYNC_CONTRACT_GUARD: ${{ runner.temp }}/check-fork-contracts.py
         run: bash "$RUNNER_TEMP/oklabs-sync.sh"
       # Never fails the job; also on a timeout or cancel. Without notify.sh the checkout
-      # itself failed (for example an expired OKLABS_SYNC_TOKEN): a plain fallback text.
-      - name: Telegram (conflict or failure)
+      # itself failed (for example an expired OKLABS_SYNC_TOKEN): a plain fallback issue.
+      - name: Report to the oklabs-sync issue (conflict or failure)
         if: failure() || cancelled()
         continue-on-error: true
         timeout-minutes: 3
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ github.token }}
           SYNC_RESULT: ${{ runner.temp }}/oklabs-sync.result
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
           JOB_STATUS: ${{ job.status }}
         run: |
           if [ -f "$RUNNER_TEMP/oklabs-notify.sh" ]; then exec bash "$RUNNER_TEMP/oklabs-notify.sh" sync-failed; fi
-          [ -n "$TELEGRAM_BOT_TOKEN" ] && [ -n "$TELEGRAM_CHAT_ID" ] || { echo "::warning::Telegram secrets not set"; exit 0; }
-          TEXT="$(printf 'VoiceInk sync упал на checkout/preparation\n%s' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID")"
-          curl -sS -m 20 --retry 3 --retry-delay 5 -o /dev/null -w 'Telegram: HTTP %{http_code}\n' \
-            --data-urlencode "chat_id=$TELEGRAM_CHAT_ID" --data-urlencode "text=$TEXT" \
-            "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" || true
+          printf 'result=error\nerror=checkout or preparation failed\n' > "$SYNC_RESULT"
+          curl -fsSL "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/.oklabs/ci/notify.sh" -o "$RUNNER_TEMP/n.sh" &&
+            bash "$RUNNER_TEMP/n.sh" sync-failed || true
 
+  close-issue:
+    name: Close the oklabs-sync issue once upstream is in main
+    needs: [prepare, promote]
+    if: >-
+      always() && needs.prepare.result == 'success' && inputs.dry_run != true &&
+      (needs.prepare.outputs.changed != 'true' || needs.promote.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Close
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list --repo "$GITHUB_REPOSITORY" --label oklabs-sync --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --repo "$GITHUB_REPOSITORY" --comment "Upstream is in \`main\` (run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
+          done
 
   contracts:
     name: Preserve fork-owned code and hooks
@@ -146,12 +160,11 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.main }}
           persist-credentials: false
-      - name: Report failure using the existing notification channel
+      - name: Report to the oklabs-sync issue
         continue-on-error: true
         timeout-minutes: 3
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ github.token }}
           CANDIDATE: ${{ needs.prepare.outputs.candidate }}
           CONTRACTS: ${{ needs.contracts.result }}
           VALIDATION: ${{ needs.validate.result }}

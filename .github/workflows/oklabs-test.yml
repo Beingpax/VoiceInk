@@ -47,6 +47,18 @@ jobs:
         run: bash .oklabs/ci/tests/sync.sh
       - name: Fork guard regression tests
         run: python3 -m unittest discover -s .oklabs/ci/tests -p 'test_*.py' -v
+      # The auto-resolver runs these tests from an export of only TRUSTED_PATHS of main.
+      # A test that reads a file outside that list fails there and stalls every conflict.
+      - name: Fork guard tests from the auto-resolver's trusted export
+        run: |
+          paths="$(sed -n 's/^TRUSTED_PATHS=(\(.*\))$/\1/p' .oklabs/baldr/voiceink-oklabs-autoresolve)"
+          [ -n "$paths" ] || { echo "::error::TRUSTED_PATHS not found in the resolver script"; exit 1; }
+          trust="$(mktemp -d)"
+          # shellcheck disable=SC2086
+          git archive HEAD $paths | tar -x -C "$trust"
+          cd "$trust"
+          env -u PYTHONPATH -u PYTHONHOME PYTHONSAFEPATH=1 \
+            python3 -I -m unittest discover -s .oklabs/ci/tests -p 'test_*.py'
 
   swift-test:
     name: swift test (ScribeCore, mock WebSocket, harness)

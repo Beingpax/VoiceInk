@@ -2,12 +2,14 @@
 # baldr (voiceink-oklabs-autoresolve, deploy key "baldr voiceink-autoresolve") pushes
 # oklabs/auto-resolve/<upstream sha10> with one merge commit whose body explains the
 # resolution. That push also starts oklabs-test (swift test + app compile) on the same SHA,
-# so its checks show on this PR. The PR is never merged automatically: Oleg reviews it and
-# merges with a merge commit (no squash/rebase). One Telegram message per new PR.
+# so its checks show on this PR. A new PR is noted in the oklabs-sync issue; the agent working
+# that issue checks it and merges with a merge commit (no squash/rebase). No Telegram.
+# repository_dispatch oklabs-autoresolve-failed (sent by the resolver with its App token):
+# the failure reason goes to the same issue, so an agent finishes the sync.
 # The resolver keeps one pending PR at a time: closing the PR without merging deletes its
 # branch here (a merge deletes it through delete_branch_on_merge), so the next attempt runs.
 # Every string from the commit (subject, body, trailer) is untrusted: it reaches shell only
-# through env variables and Telegram only HTML-escaped by notify.sh.
+# through env variables.
 name: oklabs-autoresolve-pr
 
 on:
@@ -15,10 +17,13 @@ on:
     branches: ['oklabs/auto-resolve/**']
   pull_request_target:
     types: [closed]
+  repository_dispatch:
+    types: [oklabs-autoresolve-failed]
 
 permissions:
   contents: read
   pull-requests: write
+  issues: write
 
 concurrency:
   group: oklabs-autoresolve-pr-${{ github.ref }}
@@ -74,19 +79,38 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "### auto-resolve PR" >> "$GITHUB_STEP_SUMMARY"
           echo "- $url" >> "$GITHUB_STEP_SUMMARY"
-      - name: Telegram
+      - name: Note the PR in the oklabs-sync issue
         if: steps.pr.outputs.state == 'new'
         continue-on-error: true
         timeout-minutes: 3
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GH_TOKEN: ${{ github.token }}
           PR_URL: ${{ steps.pr.outputs.url }}
           PR_STATE: ${{ steps.pr.outputs.state }}
           UPSTREAM_SHA: ${{ steps.pr.outputs.upstream }}
           UPSTREAM_SUBJECT: ${{ steps.pr.outputs.subject }}
           CONFLICTED: ${{ steps.pr.outputs.conflicted }}
         run: bash .oklabs/ci/notify.sh autoresolve-pr
+
+  resolver-failed:
+    name: Record a resolver failure in the oklabs-sync issue
+    if: github.event_name == 'repository_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_SHA: ${{ github.event.client_payload.upstream }}
+          UPSTREAM_SUBJECT: ${{ github.event.client_payload.subject }}
+          CONFLICTED: ${{ github.event.client_payload.files }}
+          REASON: ${{ github.event.client_payload.reason }}
+          RESOLVER_RUN: ${{ github.event.client_payload.run }}
+        run: bash .oklabs/ci/notify.sh autoresolve-failed
 
   cleanup:
     name: Delete the branch of a closed, unmerged auto-resolve PR

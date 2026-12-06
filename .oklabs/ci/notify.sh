@@ -1,5 +1,8 @@
 #!/bin/bash
-# OKLabs fork: Telegram messages from the oklabs-* workflows.
+# OKLabs fork: Telegram messages from the oklabs-* workflows, and the oklabs-sync issue.
+# Sync problems (sync-failed, autoresolve-pr, autoresolve-failed) never go to Telegram: they
+# open or comment on the one open issue labelled oklabs-sync. An agent picks that issue up
+# and brings the sync to main; a sync problem is never a page to a person.
 # A message never fails the calling job: problems become ::warning:: lines and the
 # script exits 0. Only `test` exits 1 when its message was not delivered.
 #
@@ -12,8 +15,9 @@
 #                the previous release (CI, docs, tests or bench only) nothing is sent.
 #   sync-failed  oklabs-sync failed or was cancelled: a merge conflict (read from
 #                $SYNC_RESULT, which sync.sh writes) or any other failure, with the run URL.
-#   autoresolve-pr  the auto-resolver on baldr pushed oklabs/auto-resolve/<sha10>: the PR
-#                (opened by oklabs-autoresolve-pr.yml), conflicted files; merge is Oleg's.
+#   autoresolve-pr  the auto-resolver pushed oklabs/auto-resolve/<sha10>: the PR (opened by
+#                oklabs-autoresolve-pr.yml), conflicted files.
+#   autoresolve-failed  the auto-resolver failed (repository_dispatch): reason, files, run id.
 #   test         the release-ok text for the current latest release, marked [TEST].
 #                The only kind that exits 1 when the message was not delivered.
 #
@@ -24,6 +28,8 @@
 #   sync-failed: SYNC_RESULT, DRY_RUN, JOB_STATUS.
 #   autoresolve-pr: PR_URL, PR_STATE (new|existing), UPSTREAM_SHA, UPSTREAM_SUBJECT,
 #   CONFLICTED (space-separated paths).
+#   autoresolve-failed: UPSTREAM_SHA, UPSTREAM_SUBJECT, CONFLICTED, REASON, RESOLVER_RUN.
+#   Issue kinds need GH_TOKEN with issues:write; NOTIFY_DRY_RUN=1 prints instead.
 # The token goes from the environment straight into the request URL. Nothing here
 # prints it, and GitHub masks secrets in logs.
 # Runs on the macOS (bash 3.2, BSD tools) and Ubuntu runners.
@@ -201,8 +207,39 @@ release_ok() {
     fi
 }
 
+ISSUE_LABEL=oklabs-sync
+ISSUE_TITLE='Upstream sync needs an agent'
+ISSUE_FOOTER='Agent: bring upstream into `main` per `.oklabs/README.md`, Sync (a PR with a merge commit, keep fork behaviour and the fork contracts), wait for green checks, merge, then close this issue. The nightly `oklabs-sync` also closes it once upstream is in `main`.'
+
+issue_post() { # markdown text -> comment on the open oklabs-sync issue, or open one
+    local text=$1 num
+    if [ "${NOTIFY_DRY_RUN:-}" = 1 ]; then printf '%s\n%s\n' "--- $ISSUE_LABEL issue (dry run) ---" "$text"; return 0; fi
+    if [ -z "${GH_TOKEN:-}" ]; then echo "::warning::GH_TOKEN not set; $ISSUE_LABEL issue not updated"; return 1; fi
+    gh label create "$ISSUE_LABEL" --repo "$REPO" --color D93F0B \
+        --description 'Upstream sync needs an agent' >/dev/null 2>&1 || true
+    num="$(gh issue list --repo "$REPO" --label "$ISSUE_LABEL" --state open --json number --jq '.[0].number // empty' 2>/dev/null)"
+    if [ -n "$num" ]; then
+        gh issue comment "$num" --repo "$REPO" --body "$text" >/dev/null && echo "issue #$num: commented" && return 0
+    else
+        num="$(gh issue create --repo "$REPO" --label "$ISSUE_LABEL" --title "$ISSUE_TITLE" --body "$text")" &&
+            echo "issue opened: $num" && return 0
+    fi
+    echo "::warning::could not update the $ISSUE_LABEL issue"
+    return 1
+}
+
+md_files() { # space-separated paths -> "`a`, `b`, +N"
+    local out="" n=0 f
+    for f in $1; do
+        n=$((n + 1))
+        if [ "$n" -le 10 ]; then out="${out:+$out, }\`$f\`"; fi
+    done
+    if [ "$n" -gt 10 ]; then out="$out, +$((n - 10))"; fi
+    printf '%s' "${out:-unknown}"
+}
+
 sync_failed() {
-    local f="${SYNC_RESULT:-}" k v result="" upstream="" subject="" error="" files="" n=0 dry="" text
+    local f="${SYNC_RESULT:-}" k v result="" upstream="" subject="" error="" files="" text
     if [ -n "$f" ] && [ -f "$f" ]; then
         while IFS='=' read -r k v; do
             case $k in
@@ -210,50 +247,48 @@ sync_failed() {
                 upstream) upstream=$v ;;
                 subject) subject=$v ;;
                 error) error=$v ;;
-                conflict)
-                    n=$((n + 1))
-                    if [ "$n" -le 10 ]; then files="${files:+$files, }<code>$(esc "$v")</code>"; fi
-                    ;;
+                conflict) files="${files:+$files }$v" ;;
             esac
         done <"$f"
     fi
-    if [ "$n" -gt 10 ]; then files="$files, +$((n - 10))"; fi
-    if [ "${DRY_RUN:-false}" = true ]; then dry=" (dry run)"; fi
+    if [ "${DRY_RUN:-false}" = true ]; then
+        echo "dry run: no issue"; return 0
+    fi
     if [ -z "$result" ] && [ "${JOB_STATUS:-}" = cancelled ]; then
-        error="job cancelled: timeout 15 min (зависли fetch или push?) или отмена вручную"
+        error="job cancelled: 15 min timeout (fetch or push hung?) or a manual cancel"
     fi
     if [ "$result" = conflict ]; then
-        text="<b>${LABEL:+[$LABEL] }VoiceInk sync$dry: конфликт с upstream</b>
-Merge Beingpax main <code>$(esc "${upstream:0:10}")</code> $(esc "$(cut_to "$subject" 90)") требует разрешения конфликта.
-Файлы: ${files:-не определены, см. run}
-Ничего не pushed, latest release прежний.
-Auto-resolver на baldr (voiceink-oklabs-autoresolve, 02:30 UTC и каждые 6 h) попробует разрешить сам и откроет PR; придёт отдельное сообщение. Если он не справится, тоже придёт сообщение.
-Fix вручную (.oklabs/README.md, раздел Sync):
-<pre>git fetch origin &amp;&amp; git fetch upstream
-git switch -c fix/upstream-sync origin/main
-git merge upstream/main</pre>
-После разрешения конфликта — PR с merge commit (без squash/rebase).
-Run: <a href=\"$RUN_URL\">$RUN_URL</a>"
+        text="**oklabs-sync: merge conflict with upstream.** Beingpax main \`${upstream:0:10}\` ($(cut_to "$subject" 120)).
+Files: $(md_files "$files")
+Nothing was pushed. The auto-resolver may open an \`oklabs/auto-resolve/*\` PR; use it if it is there.
+Manual merge: \`git fetch origin && git fetch upstream && git switch -c fix/upstream-sync origin/main && git merge upstream/main\`
+Run: $RUN_URL
+
+$ISSUE_FOOTER"
     else
-        text="<b>${LABEL:+[$LABEL] }VoiceInk sync$dry упал</b>
-${error:+$(esc "$(cut_to "$error" 300)")
-}Run: <a href=\"$RUN_URL\">$RUN_URL</a>"
+        text="**oklabs-sync failed.** ${error:+$(cut_to "$error" 300)}
+Run: $RUN_URL
+
+$ISSUE_FOOTER"
     fi
-    send "$text" || true
+    issue_post "$text" || true
 }
 
 autoresolve_pr() {
-    local files="" n=0 f
-    for f in ${CONFLICTED:-}; do
-        n=$((n + 1))
-        if [ "$n" -le 10 ]; then files="${files:+$files, }<code>$(esc "$f")</code>"; fi
-    done
-    if [ "$n" -gt 10 ]; then files="$files, +$((n - 10))"; fi
-    send "<b>${LABEL:+[$LABEL] }VoiceInk sync: конфликт разрешён агентом</b>
-Merge Beingpax main <code>$(esc "${UPSTREAM_SHA:0:10}")</code> $(esc "$(cut_to "${UPSTREAM_SUBJECT:-}" 90)").
-Файлы: ${files:-см. PR}
-PR${PR_STATE:+ ($(esc "$PR_STATE"))}: <a href=\"$(esc "${PR_URL:-}")\">$(esc "${PR_URL:-}")</a>
-Checks (oklabs-test: swift test, compile app) идут на этом PR. Merge вручную после review resolution в PR, merge commit (без squash/rebase). После merge release соберётся сам." || true
+    issue_post "**Auto-resolver opened a PR** for Beingpax main \`${UPSTREAM_SHA:0:10}\` ($(cut_to "${UPSTREAM_SUBJECT:-}" 120)): ${PR_URL:-?}
+Files: $(md_files "${CONFLICTED:-}")
+Check the resolution and \`oklabs-test\` on the PR, fix on the PR branch if needed, merge with a merge commit.
+
+$ISSUE_FOOTER" || true
+}
+
+autoresolve_failed() {
+    issue_post "**Auto-resolver failed** on Beingpax main \`${UPSTREAM_SHA:0:10}\` ($(cut_to "${UPSTREAM_SUBJECT:-}" 120)), resolver run \`${RESOLVER_RUN:-?}\`. Nothing was pushed.
+Reason: $(cut_to "${REASON:-unknown}" 300)
+Files: $(md_files "${CONFLICTED:-}")
+Run: $RUN_URL
+
+$ISSUE_FOOTER" || true
 }
 
 test_msg() {
@@ -276,6 +311,7 @@ case $KIND in
     release-ok) release_ok ;;
     sync-failed) sync_failed ;;
     autoresolve-pr) autoresolve_pr ;;
+    autoresolve-failed) autoresolve_failed ;;
     test) test_msg || exit 1 ;;
     *) echo "usage: notify.sh prev-tag | release-ok | sync-failed | autoresolve-pr | test" >&2; exit 64 ;;
 esac

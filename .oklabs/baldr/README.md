@@ -14,5 +14,6 @@ maestro, key from Infisical `services:/forgejo/CLIPROXY_FORGEJO_CI_KEY`, shared 
 voxtype pipeline), `~/.local/bin/secret` (Infisical), and the GitHub App key
 `~/.config/voiceink-autoresolve/app.pem` (0600; restore from Infisical
 `services:/voiceink-autoresolve/GITHUB_APP_PRIVATE_KEY_B64` with `base64 -d`). `gh-app-token`
-mints the installation token, `gh-app-askpass` hands it to git. Fetches are anonymous HTTPS
+mints the installation token, `gh-app-askpass` hands it to git; the same token sends the
+failure `repository_dispatch` (no Telegram from baldr). Fetches are anonymous HTTPS
 (public repo). Behaviour: `.oklabs/README.md`, Sync, «Auto-resolve».

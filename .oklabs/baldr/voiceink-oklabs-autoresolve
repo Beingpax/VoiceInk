@@ -6,38 +6,42 @@
 # on a conflict. This script (baldr user timer, after the nightly sync) finds such a
 # conflict, lets ~/.local/bin/oklabs-agent resolve the conflicted files and then review the
 # merge, enforces guards, and pushes ONE merge commit to oklabs/auto-resolve/<upstream sha10>.
-# GitHub then runs oklabs-test on it, and oklabs-autoresolve-pr.yml opens the PR and sends
-# the Telegram message. Nothing is ever merged into main here: merge is Oleg's.
+# GitHub then runs oklabs-test on it, and oklabs-autoresolve-pr.yml opens the PR and notes it
+# in the open oklabs-sync issue. Nothing is ever merged into main here.
 #
 # Guards (script-enforced, the agent cannot relax them):
 #   - the final tree differs from `git merge-tree --write-tree main upstream` only in the
 #     conflicted paths; no conflict markers; no unmerged entries; nothing else changed
-#   - every check runs from a private export of origin/main's .oklabs/ (cwd there, python -I,
+#   - every check runs from a private export of origin/main's .oklabs/ and Package.swift
+#     (TRUSTED_PATHS; the repository manifest test reads Package.swift) (cwd there, python -I,
 #     PYTHONSAFEPATH), never from the incoming merge worktree: check-fork-contracts.py with its
 #     manifest (candidate passed by sha, repo by GIT_DIR), .oklabs/ci/tests/sync.sh and the
 #     fork guard unittests
 #   - one pending PR at a time: any oklabs/auto-resolve/* branch on origin = quiet exit
 #     (oklabs-autoresolve-pr.yml deletes it when its PR is closed; merge deletes it too)
-#   - one attempt per upstream commit (state marker)
+#   - one attempt per upstream commit per day, at most 3 (state marker holds the count)
 #   - the agent runs in oklabs-agent's bubblewrap sandbox (read-only fs, no ~/.ssh or
 #     Infisical identity, no project settings/MCP from the worktree); the push happens here
 #
-# Quiet exits (no message): upstream already in main, clean merge (the GitHub sync handles
-# it), an auto-resolve branch (pending PR) on origin, upstream commit already attempted.
-# Failure: no push, one Telegram message (bot MAESTRO_BOT_TOKEN from Infisical, chat 79510949).
+# Quiet exits: upstream already in main, clean merge (the GitHub sync handles it), an
+# auto-resolve branch (pending PR) on origin, upstream commit attempted in the last 24 h.
+# Failure: no push, no Telegram. A repository_dispatch (oklabs-autoresolve-failed, same App
+# token) makes oklabs-autoresolve-pr.yml record the reason in the open oklabs-sync issue,
+# where the project's agents pick it up. A failed sync is never a page to Oleg.
 #
 # usage: voiceink-oklabs-autoresolve [--dry-run] [--help]
-#   --dry-run   do everything except the push and the Telegram message
+#   --dry-run   do everything except the push and the failure report
 # Env (tests): VIAR_ORIGIN, VIAR_UPSTREAM (remote URLs), VIAR_STATE, VIAR_CACHE (dirs),
-#   VIAR_AGENT (agent command, same args as oklabs-agent), VIAR_TG_CHAT (empty = off; off by
-#   default when VIAR_ORIGIN or VIAR_STATE is set), VIAR_NO_PUSH=1, VIAR_UPSTREAM_REF.
+#   VIAR_AGENT (agent command, same args as oklabs-agent), VIAR_REPORT (0 = no failure
+#   report; off by default when VIAR_ORIGIN or VIAR_STATE is set), VIAR_NO_PUSH=1,
+#   VIAR_UPSTREAM_REF, VIAR_RETRY=1 (ignore the attempt marker).
 set -euo pipefail
 export LC_ALL=C.UTF-8 GIT_PAGER=cat GIT_TERMINAL_PROMPT=0
 
 DRY=0
 case "${1:-}" in
     --dry-run) DRY=1 ;;
-    -h | --help) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h | --help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     "") ;;
     *) echo "unknown argument: $1" >&2; exit 64 ;;
 esac
@@ -53,8 +57,10 @@ UPSTREAM_REF=${VIAR_UPSTREAM_REF:-main}
 STATE=${VIAR_STATE:-$HOME/.local/state/voiceink-oklabs}
 CACHE=${VIAR_CACHE:-$HOME/.cache/voiceink-oklabs}
 AGENT=${VIAR_AGENT:-$HOME/.local/bin/oklabs-agent}
-SECRET=$HOME/.local/bin/secret
-if [ -n "${VIAR_ORIGIN:-}${VIAR_STATE:-}" ]; then TG_CHAT=${VIAR_TG_CHAT:-}; else TG_CHAT=${VIAR_TG_CHAT-79510949}; fi
+if [ -n "${VIAR_ORIGIN:-}${VIAR_STATE:-}" ]; then REPORT=${VIAR_REPORT:-0}; else REPORT=${VIAR_REPORT:-1}; fi
+# Paths exported from origin/main for the checks; keep in step with oklabs-test.yml.
+TRUSTED_PATHS=(.oklabs Package.swift)
+MAX_ATTEMPTS=3
 NO_PUSH=${VIAR_NO_PUSH:-$DRY}
 PREFIX=oklabs/auto-resolve/
 REPO=$CACHE/repo
@@ -70,40 +76,27 @@ th() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g
 exec 9>"$STATE/autoresolve.lock"
 flock -n 9 || { echo "another run holds $STATE/autoresolve.lock" >&2; exit 0; }
 
-tg() { # html text
-    local text=$1 token code
-    if [ "$DRY" = 1 ] || [ -z "$TG_CHAT" ]; then
-        log "telegram off (dry run or test); message:"; printf '%s\n' "$text" >>"$LOGF"; return 0
-    fi
-    token=$(timeout 120 "$SECRET" get external /telegram MAESTRO_BOT_TOKEN 2>/dev/null) || token=""
-    token=${token//[$'\r\n']/}
-    [ -n "$token" ] || { log "WARN telegram: no bot token from Infisical"; return 0; }
-    for mode in HTML plain; do
-        local -a pm=()
-        local body=$text
-        if [ "$mode" = HTML ]; then pm=(--data-urlencode parse_mode=HTML); else body=$(printf '%s' "$text" | sed -e 's/<[^>]*>//g' -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&amp;/\&/g'); fi
-        code=$(printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$token" |
-            curl -sS -m 20 --retry 3 --retry-delay 10 -K - -o /dev/null -w '%{http_code}' \
-                --data-urlencode "chat_id=$TG_CHAT" --data-urlencode "text=$body" \
-                --data-urlencode disable_web_page_preview=true "${pm[@]}") || code=000
-        if [ "$code" = 200 ]; then log "telegram sent ($mode)"; return 0; fi
-        log "WARN telegram $mode failed: HTTP $code"
-        [ "$code" = 400 ] || return 0
-    done
+report() { # reason -> repository_dispatch; the workflow files it in the oklabs-sync issue
+    local reason=$1 payload token code
+    if [ "$DRY" = 1 ] || [ "$REPORT" != 1 ]; then log "failure report off (dry run or test)"; return 0; fi
+    payload=$(UPS=$U SUBJ=$SUBJ FILES="${CONFLICTED[*]}" REASON=$reason RUNID=$RUN python3 -I -c '
+import json, os
+print(json.dumps({"event_type": "oklabs-autoresolve-failed", "client_payload": {
+    "upstream": os.environ["UPS"], "subject": os.environ["SUBJ"][:200],
+    "files": os.environ["FILES"], "reason": os.environ["REASON"][:300], "run": os.environ["RUNID"]}}))')
+    token=$("$HOME/.local/bin/gh-app-token" "$APP_CLIENT_ID" "$APP_KEY" kossoy/VoiceInk 2>>"$RUNLOG") || token=""
+    [ -n "$token" ] || { log "WARN report: no GitHub App token"; return 0; }
+    code=$(printf 'header = "Authorization: Bearer %s"\n' "$token" |
+        curl -sS -m 20 --retry 3 --retry-delay 10 -K - -o /dev/null -w '%{http_code}' \
+            -H 'Accept: application/vnd.github+json' -X POST --data "$payload" \
+            "https://api.github.com/repos/kossoy/VoiceInk/dispatches") || code=000
+    if [ "$code" = 204 ]; then log "failure reported to GitHub (repository_dispatch)"; else log "WARN report failed: HTTP $code"; fi
 }
 
 U="" SUBJ="" CONFLICTED=()
 fail() { # reason
-    local reason=$1 files="" f
-    log "FAIL: $reason (log $RUNLOG)"
-    for f in "${CONFLICTED[@]}"; do files="${files:+$files, }<code>$(th "$f")</code>"; done
-    tg "<b>VoiceInk auto-resolve не справился</b>
-Merge Beingpax main <code>${U:0:10}</code> $(th "${SUBJ:0:90}")
-Файлы: ${files:-не определены}
-Причина: $(th "${reason:0:300}")
-Ничего не pushed. Fix вручную: .oklabs/README.md, раздел Sync (git merge upstream/main на ветке от origin/main, PR с merge commit).
-Log:
-<pre>ssh $BUILDER tail -n 80 $(th "$RUNLOG")</pre>"
+    log "FAIL: $1 (log $RUNLOG)"
+    report "$1"
     exit 1
 }
 
@@ -153,10 +146,22 @@ if [ -n "$PENDING" ]; then
     log "pending auto-resolve PR branch on origin ($(printf '%s' "$PENDING" | awk '{sub("refs/heads/","",$2); print $2}' | tr '\n' ' ')); close or merge its PR to let the next attempt run"
     rm -f "$RUNLOG"; exit 0
 fi
-if [ -e "$STATE/attempted/$U" ] && [ "${VIAR_RETRY:-0}" != 1 ]; then
-    log "upstream ${U:0:10} already attempted ($(cat "$STATE/attempted/$U")); rm that file to retry"; rm -f "$RUNLOG"; exit 0
+# Marker: "<run> main=<sha10> attempts=<n>". Retry once a day (a later fix on main, a
+# flaky agent), at most MAX_ATTEMPTS times per upstream commit.
+ATTEMPTS=0
+if [ -e "$STATE/attempted/$U" ]; then
+    ATTEMPTS=$(sed -n 's/.*attempts=\([0-9]*\).*/\1/p' "$STATE/attempted/$U"); ATTEMPTS=${ATTEMPTS:-1}
+    if [ "${VIAR_RETRY:-0}" != 1 ]; then
+        if [ "$ATTEMPTS" -ge "$MAX_ATTEMPTS" ]; then
+            log "upstream ${U:0:10} already attempted $ATTEMPTS times ($(cat "$STATE/attempted/$U")); rm that file to retry"; rm -f "$RUNLOG"; exit 0
+        fi
+        if [ -n "$(find "$STATE/attempted/$U" -mmin -1380 2>/dev/null)" ]; then
+            log "upstream ${U:0:10} attempted in the last day ($(cat "$STATE/attempted/$U")); next try after 24 h"; rm -f "$RUNLOG"; exit 0
+        fi
+    fi
 fi
-[ "$DRY" = 1 ] || printf '%s %s\n' "$RUN" "main=${M:0:10}" >"$STATE/attempted/$U"
+ATTEMPTS=$((ATTEMPTS + 1))
+[ "$DRY" = 1 ] || printf '%s %s attempts=%s\n' "$RUN" "main=${M:0:10}" "$ATTEMPTS" >"$STATE/attempted/$U"
 log "conflict: main ${M:0:10} + upstream ${U:0:10} \"$SUBJ\" in ${CONFLICTED[*]}; resolving (log $RUNLOG)"
 
 WT=$CACHE/work-$RUN
@@ -164,7 +169,7 @@ TRUST=$CACHE/trusted-$RUN
 cleanup() { git -C "$REPO" worktree remove --force "$WT" 2>/dev/null || true; rm -rf "$TRUST" "$WT"; }
 trap cleanup EXIT
 mkdir -p "$TRUST"
-git -C "$REPO" archive "$M" .oklabs | tar -x -C "$TRUST"
+git -C "$REPO" archive "$M" "${TRUSTED_PATHS[@]}" | tar -x -C "$TRUST"
 git -C "$REPO" worktree add -q --detach "$WT" "$M"
 cd "$WT"
 git -c merge.conflictstyle=diff3 merge --no-ff --no-commit "$U" >>"$RUNLOG" 2>&1 || true
@@ -309,4 +314,4 @@ GH_APP_TOKEN=$("$HOME/.local/bin/gh-app-token" "$APP_CLIENT_ID" "$APP_KEY" kosso
 GH_APP_TOKEN=$GH_APP_TOKEN GIT_ASKPASS=$HOME/.local/bin/gh-app-askpass GIT_TERMINAL_PROMPT=0 \
     git -c credential.helper= push -q --force-with-lease="refs/heads/$BRANCH:" origin "$C:refs/heads/$BRANCH" >>"$RUNLOG" 2>&1 ||
     fail "push of $BRANCH rejected"
-log "pushed $BRANCH = ${C:0:10}; oklabs-autoresolve-pr.yml opens the PR and sends Telegram"
+log "pushed $BRANCH = ${C:0:10}; oklabs-autoresolve-pr.yml opens the PR"
