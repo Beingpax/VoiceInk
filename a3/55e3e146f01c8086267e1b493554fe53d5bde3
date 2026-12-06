@@ -1,0 +1,21 @@
+VoiceInk/App/VoiceInk.swift
+  s_81e3fce477844f::t_b7cc20dea4a4d1 104-105
+VoiceInk/Features/Enhancement/State/AIService.swift
+  s_81e3fce477844f::t_f7bd0020e37a31 610-620
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "a355e3e146f01c8086267e1b493554fe53d5bde3",
+  "prompts": {},
+  "sessions": {
+    "s_81e3fce477844f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6bf7e6ec-1036-4912-a063-c616f94fcd3b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
