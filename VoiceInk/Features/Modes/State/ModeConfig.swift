@@ -55,8 +55,6 @@ struct ModeConfig: Codable, Identifiable, Equatable {
     var selectedLanguage: String?
     var zoomTextPolishingEnabled: Bool = false
     var isTextFormattingEnabled: Bool = false
-    /// Context switches from before context moved into prompts; read once by the prompt migration.
-    var legacyContext: Set<PromptVariable>?
     var selectedAIProvider: String?
     var selectedAIModel: String?
     var outputMode: ModeOutputMode = .paste
@@ -68,8 +66,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
     enum CodingKeys: String, CodingKey {
         case id, name, icon, appConfigs, urlConfigs, triggerGroups, triggerWords, isAIEnhancementEnabled,
             selectedPrompt, isRealtimeTranscriptionEnabled, selectedLanguage, zoomTextPolishingEnabled,
-            isTextFormattingEnabled,
-            useClipboardContext, useSelectedTextContext, useScreenCapture, selectedAIProvider, selectedAIModel,
+            isTextFormattingEnabled, selectedAIProvider, selectedAIModel,
             outputMode, autoSendKey, isAutoSendEnabled, customCommand, isEnabled, isDefault
         case legacyEmoji = "emoji"
         case selectedWhisperModel
@@ -146,7 +143,6 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         selectedLanguage = try container.decodeIfPresent(String.self, forKey: .selectedLanguage)
         zoomTextPolishingEnabled = try container.decodeIfPresent(Bool.self, forKey: .zoomTextPolishingEnabled) ?? false
         isTextFormattingEnabled = try container.decodeIfPresent(Bool.self, forKey: .isTextFormattingEnabled) ?? false
-        legacyContext = try Self.decodeLegacyContext(from: container)
         selectedAIProvider = try container.decodeIfPresent(String.self, forKey: .selectedAIProvider)
         selectedAIModel = try container.decodeIfPresent(String.self, forKey: .selectedAIModel)
         outputMode = try container.decodeIfPresent(ModeOutputMode.self, forKey: .outputMode) ?? .paste
@@ -188,12 +184,6 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         try container.encodeIfPresent(selectedLanguage, forKey: .selectedLanguage)
         try container.encode(zoomTextPolishingEnabled, forKey: .zoomTextPolishingEnabled)
         try container.encode(isTextFormattingEnabled, forKey: .isTextFormattingEnabled)
-        // Kept on disk until the prompt migration has used it.
-        if let legacyContext {
-            try container.encode(legacyContext.contains(.clipboard), forKey: .useClipboardContext)
-            try container.encode(legacyContext.contains(.selectedText), forKey: .useSelectedTextContext)
-            try container.encode(legacyContext.contains(.screen), forKey: .useScreenCapture)
-        }
         try container.encodeIfPresent(selectedAIProvider, forKey: .selectedAIProvider)
         try container.encodeIfPresent(selectedAIModel, forKey: .selectedAIModel)
         try container.encode(outputMode, forKey: .outputMode)
@@ -206,24 +196,6 @@ struct ModeConfig: Codable, Identifiable, Equatable {
 
     static func == (lhs: ModeConfig, rhs: ModeConfig) -> Bool {
         lhs.id == rhs.id
-    }
-
-    private static func decodeLegacyContext(
-        from container: KeyedDecodingContainer<CodingKeys>
-    ) throws -> Set<PromptVariable>? {
-        let clipboard = try container.decodeIfPresent(Bool.self, forKey: .useClipboardContext)
-        let selectedText = try container.decodeIfPresent(Bool.self, forKey: .useSelectedTextContext)
-        let screen = try container.decodeIfPresent(Bool.self, forKey: .useScreenCapture)
-        guard clipboard != nil || selectedText != nil || screen != nil else { return nil }
-
-        let defaults = UserDefaults.standard
-        var context = Set<PromptVariable>()
-        if clipboard ?? defaults.bool(forKey: "useClipboardContext") { context.insert(.clipboard) }
-        if selectedText ?? (defaults.object(forKey: "useSelectedTextContext") as? Bool ?? true) {
-            context.insert(.selectedText)
-        }
-        if screen ?? defaults.bool(forKey: "useScreenCaptureContext") { context.insert(.screen) }
-        return context
     }
 }
 

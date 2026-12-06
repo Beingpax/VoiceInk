@@ -102,11 +102,6 @@ enum PromptVariable: String, CaseIterable, Identifiable, Sendable {
             .replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;")
     }
-
-    /// One placeholder per line, in display order.
-    static func placeholderBlock(for variables: Set<PromptVariable>) -> String {
-        allCases.filter(variables.contains).map(\.placeholder).joined(separator: "\n")
-    }
 }
 
 extension CustomPrompt {
