@@ -1,0 +1,23 @@
+VoiceInk/Infrastructure/Audio/CoreAudioRecorder.swift
+  s_81e3fce477844f::t_1599f103971741 1327-1331
+VoiceInk/Features/Recording/Capture/Recorder.swift
+  s_81e3fce477844f::t_a7120a75ea0388 103
+VoiceInk/Features/Recording/Capture/Recorder+RecordingDeviceSetup.swift
+  s_81e3fce477844f::t_9a19b77ad1b1f9 99-108,113-114,116-118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "87222de4c1229309ade73bcb4a0107e8801ca4e7",
+  "prompts": {},
+  "sessions": {
+    "s_81e3fce477844f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6bf7e6ec-1036-4912-a063-c616f94fcd3b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
