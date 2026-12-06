@@ -1,0 +1,24 @@
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/OpenRouterProvider.swift
+  s_81e3fce477844f::t_0ba362fd9b63b4 97
+  s_81e3fce477844f::t_10c74ac95b2ad6 61
+VoiceInk.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+  s_81e3fce477844f::t_f0f82a40ea394d 25,27
+VoiceInk.xcodeproj/project.pbxproj
+  s_81e3fce477844f::t_f0f82a40ea394d 887,890
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "d5a3285fe5a34eb9b3183f5a81d7aa8f75fa3bcc",
+  "prompts": {},
+  "sessions": {
+    "s_81e3fce477844f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6bf7e6ec-1036-4912-a063-c616f94fcd3b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
