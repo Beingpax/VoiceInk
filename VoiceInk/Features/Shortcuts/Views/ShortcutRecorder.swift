@@ -105,22 +105,22 @@ struct ShortcutVisualization: View {
                 }
             } else {
                 Text(isRecording ? LocalizedStringKey("Press shortcut") : LocalizedStringKey("Record"))
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                     .foregroundStyle(isRecording ? .primary : .secondary)
             }
         }
-        .padding(isCompact ? 2 : 4)
-        .frame(minWidth: shortcut == nil ? 104 : nil, minHeight: isCompact ? 20 : 26)
+        .padding(isCompact ? 2 : 3)
+        .frame(minWidth: shortcut == nil ? 96 : nil, minHeight: isCompact ? 20 : 24)
         .fixedSize(horizontal: true, vertical: false)
         .background {
-            RoundedRectangle(cornerRadius: isCompact ? 5 : 6)
-                .fill(isRecording ? AppTheme.Accent.fill : AppTheme.Surface.control)
+            RoundedRectangle(cornerRadius: isCompact ? 5 : 7, style: .continuous)
+                .fill(isRecording ? AppTheme.Accent.fill : AppTheme.Surface.subtle)
         }
         .overlay {
-            RoundedRectangle(cornerRadius: isCompact ? 5 : 6)
-                .stroke(isRecording ? AppTheme.Accent.border : AppTheme.Border.subtle, lineWidth: 1)
+            RoundedRectangle(cornerRadius: isCompact ? 5 : 7, style: .continuous)
+                .strokeBorder(isRecording ? AppTheme.Accent.border : Color.clear, lineWidth: 1)
         }
     }
 }
@@ -132,7 +132,7 @@ private struct ShortcutKeyCap: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: isCompact ? 9 : 11, weight: .semibold, design: .rounded))
+            .font(.system(isCompact ? .caption : .subheadline, design: .rounded, weight: .semibold))
             .lineLimit(1)
             .minimumScaleFactor(0.75)
             .foregroundStyle(foregroundColor)
@@ -149,11 +149,11 @@ private struct ShortcutKeyCap: View {
     }
 
     private var foregroundColor: Color {
-        Color(NSColor.textBackgroundColor)
+        AppTheme.Surface.textBackground
     }
 
     private var backgroundColor: Color {
-        Color(NSColor.labelColor)
+        AppTheme.Text.primary
     }
 
     private var borderColor: Color {

@@ -39,7 +39,6 @@ enum AutoLearnSettings {
 
     static var usesAIReviewer: Bool { reviewerSelection != nil }
     static var reviewConfigurationID: String? { reviewerSelection?.configurationID }
-    static var legacyReviewConfigurationID: String? { reviewerSelection?.legacyConfigurationID }
 
     static var legacyApprovalConfigurationID: String? {
         let defaults = UserDefaults.standard

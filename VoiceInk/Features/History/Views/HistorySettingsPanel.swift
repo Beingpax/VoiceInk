@@ -22,12 +22,13 @@ struct HistorySettingsPanel: View {
         VStack(spacing: 0) {
             AppPanelHeader(title: "History Settings", onClose: onClose)
 
-            Form {
-                Section {
+            SettingsPanelContent {
+                SettingsSection {
                     LabeledContent("Open Quick History") {
                         ShortcutRecorder(action: .openQuickHistory)
                             .controlSize(.small)
                     }
+                    .searchAnchor(.quickHistoryShortcut)
                 } header: {
                     sectionHeader(
                         "Quick History",
@@ -36,16 +37,23 @@ struct HistorySettingsPanel: View {
                     )
                 }
 
-                Section {
+                SettingsSection {
                     Toggle("Auto-delete Transcript History", isOn: $isTranscriptionCleanupEnabled)
+                        .searchAnchor(.autoDeleteTranscripts)
 
                     if isTranscriptionCleanupEnabled {
-                        Picker("Delete After", selection: $transcriptionRetentionMinutes) {
-                            Text("Immediately").tag(0)
-                            Text("1 hour").tag(60)
-                            Text("1 day").tag(24 * 60)
-                            Text("3 days").tag(3 * 24 * 60)
-                            Text("7 days").tag(7 * 24 * 60)
+                        SettingsPicker(
+                            "Delete After",
+                            selection: $transcriptionRetentionMinutes,
+                            options: [0, 60, 24 * 60, 3 * 24 * 60, 7 * 24 * 60]
+                        ) { minutes in
+                            switch minutes {
+                            case 0: return String(localized: "Immediately")
+                            case 60: return String(localized: "1 hour")
+                            case 24 * 60: return String(localized: "1 day")
+                            case 3 * 24 * 60: return String(localized: "3 days")
+                            default: return String(localized: "7 days")
+                            }
                         }
 
                         Button("Run Cleanup Now") {
@@ -66,16 +74,23 @@ struct HistorySettingsPanel: View {
                 }
 
                 if !isTranscriptionCleanupEnabled {
-                    Section {
+                    SettingsSection {
                         Toggle("Auto-delete Audio Files", isOn: $isAudioCleanupEnabled)
+                            .searchAnchor(.autoDeleteAudio)
 
                         if isAudioCleanupEnabled {
-                            Picker("Keep Audio For", selection: $audioRetentionPeriod) {
-                                Text("1 day").tag(1)
-                                Text("3 days").tag(3)
-                                Text("7 days").tag(7)
-                                Text("14 days").tag(14)
-                                Text("30 days").tag(30)
+                            SettingsPicker(
+                                "Keep Audio For",
+                                selection: $audioRetentionPeriod,
+                                options: [1, 3, 7, 14, 30]
+                            ) { days in
+                                switch days {
+                                case 1: return String(localized: "1 day")
+                                case 3: return String(localized: "3 days")
+                                case 7: return String(localized: "7 days")
+                                case 14: return String(localized: "14 days")
+                                default: return String(localized: "30 days")
+                                }
                             }
 
                             Button {
@@ -93,8 +108,7 @@ struct HistorySettingsPanel: View {
                     }
                 }
             }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
+            .searchScrollTarget()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .alert("Transcript Cleanup", isPresented: $showTranscriptCleanupResult) {

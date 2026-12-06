@@ -168,7 +168,7 @@ enum OnboardingExperienceCatalog {
             ),
             systemImage: "sparkles",
             title: "Try Enhancement",
-            subtitle: String(localized: "Combines transcription with an LLM to create a polished version."),
+            subtitle: String(localized: "Combines transcription with an LLM to create an enhanced version."),
             sampleLabel: "Sample text",
             sampleText: "Um, tell the team we will meet on Thursday. Actually, no, Friday morning works better.",
             fieldPlaceholder: "Your enhanced message will appear here."

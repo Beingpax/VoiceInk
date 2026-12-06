@@ -9,6 +9,10 @@ final class SoundPlaybackEngine: @unchecked Sendable {
         case esc
     }
 
+    private static let builtInVolume: Float = 0.3
+    private static let customVolume: Float = 1.0
+    private static let escVolume: Float = 0.2
+
     private let queue = DispatchQueue(label: "com.prakashjoshipax.voiceink.soundPlayback", qos: .userInitiated)
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "SoundPlaybackEngine")
 
@@ -28,9 +32,9 @@ final class SoundPlaybackEngine: @unchecked Sendable {
         queue.async { [weak self] in
             guard let self else { return }
 
-            self.startSound = self.makePlayer(from: defaultStartURL, volume: 0.3)
-            self.stopSound = self.makePlayer(from: defaultStopURL, volume: 0.3)
-            self.escSound = self.makePlayer(from: defaultEscURL, volume: 0.2)
+            self.startSound = self.makePlayer(from: defaultStartURL, volume: Self.builtInVolume)
+            self.stopSound = self.makePlayer(from: defaultStopURL, volume: Self.builtInVolume)
+            self.escSound = self.makePlayer(from: defaultEscURL, volume: Self.escVolume)
             self.reloadCustomSoundsOnQueue(startURL: customStartURL, stopURL: customStopURL)
         }
     }
@@ -41,16 +45,16 @@ final class SoundPlaybackEngine: @unchecked Sendable {
         }
     }
 
-    func playStartSound() {
-        play(.start)
+    func playStartSound(level: Double) {
+        play(.start, level: level)
     }
 
-    func playStopSound() {
-        play(.stop)
+    func playStopSound(level: Double) {
+        play(.stop, level: level)
     }
 
-    func playEscSound() {
-        play(.esc)
+    func playEscSound(level: Double) {
+        play(.esc, level: level)
     }
 
     private func reloadCustomSoundsOnQueue(startURL: URL?, stopURL: URL?) {
@@ -61,25 +65,32 @@ final class SoundPlaybackEngine: @unchecked Sendable {
             customStopSound?.stop()
         }
 
-        customStartSound = makePlayer(from: startURL, volume: 1.0)
-        customStopSound = makePlayer(from: stopURL, volume: 1.0)
+        customStartSound = makePlayer(from: startURL, volume: Self.customVolume)
+        customStopSound = makePlayer(from: stopURL, volume: Self.customVolume)
     }
 
-    private func play(_ sound: Sound) {
+    private func play(_ sound: Sound, level: Double) {
         queue.async { [weak self] in
             guard let self else { return }
 
             let player: AVAudioPlayer?
+            let baseVolume: Float
             switch sound {
             case .start:
                 player = self.customStartSound ?? self.startSound
+                baseVolume = self.customStartSound != nil ? Self.customVolume : Self.builtInVolume
             case .stop:
                 player = self.customStopSound ?? self.stopSound
+                baseVolume = self.customStopSound != nil ? Self.customVolume : Self.builtInVolume
             case .esc:
                 player = self.escSound
+                baseVolume = Self.escVolume
             }
 
-            player?.play()
+            guard let player else { return }
+            // Squared so equal slider steps sound evenly spaced.
+            player.volume = baseVolume * Float(level * level)
+            player.play()
         }
     }
 

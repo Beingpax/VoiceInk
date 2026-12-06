@@ -1,50 +1,70 @@
 import SwiftUI
 
+/// Asks the Modes page to show the prompt editor over the whole window.
+@MainActor
+final class PromptEditorPresenter: ObservableObject {
+    struct Request: Identifiable {
+        let id = UUID()
+        let mode: PromptEditorView.Mode
+        let onSave: (CustomPrompt) -> Void
+        let onDelete: ((CustomPrompt) -> Void)?
+    }
+
+    @Published private(set) var request: Request?
+
+    func present(
+        _ mode: PromptEditorView.Mode,
+        onSave: @escaping (CustomPrompt) -> Void,
+        onDelete: ((CustomPrompt) -> Void)?
+    ) {
+        request = Request(mode: mode, onSave: onSave, onDelete: onDelete)
+    }
+
+    func dismiss() {
+        request = nil
+    }
+}
+
 struct PromptEditorView: View {
     enum Mode {
         case add
         case edit(CustomPrompt)
-
-        static func == (lhs: Mode, rhs: Mode) -> Bool {
-            switch (lhs, rhs) {
-            case (.add, .add):
-                return true
-            case (.edit(let prompt1), .edit(let prompt2)):
-                return prompt1.id == prompt2.id
-            default:
-                return false
-            }
-        }
     }
 
     let mode: Mode
-    @EnvironmentObject private var enhancementService: AIEnhancementService
     let onDismiss: () -> Void
     let onSave: (CustomPrompt) -> Void
     let onDelete: ((CustomPrompt) -> Void)?
+
+    @EnvironmentObject private var enhancementService: AIEnhancementService
     @State private var title: String
     @State private var promptText: String
-    @State private var useSystemInstructions: Bool
     @State private var showDeleteConfirmation = false
-
-    private var saveButtonTitle: LocalizedStringKey {
-        mode == .add ? "Create & Select" : "Save & Select"
-    }
+    @StateObject private var editorController = PromptTextEditorController()
+    @FocusState private var isTitleFocused: Bool
 
     private var editingPrompt: CustomPrompt? {
-        if case .edit(let prompt) = mode {
-            return prompt
-        }
+        if case .edit(let prompt) = mode { return prompt }
         return nil
     }
+
+    private var isAdding: Bool { editingPrompt == nil }
 
     private var canDeletePrompt: Bool {
         editingPrompt != nil && onDelete != nil
     }
 
     private var isSaveDisabled: Bool {
-        return title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             || promptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private var usedVariables: Set<PromptVariable> {
+        PromptVariable.variables(in: promptText)
+    }
+
+    private var showsTemplates: Bool {
+        isAdding && promptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     init(
@@ -61,46 +81,52 @@ struct PromptEditorView: View {
         case .add:
             _title = State(initialValue: "")
             _promptText = State(initialValue: "")
-            _useSystemInstructions = State(initialValue: true)
         case .edit(let prompt):
             _title = State(initialValue: prompt.title)
             _promptText = State(initialValue: prompt.promptText)
-            _useSystemInstructions = State(initialValue: prompt.useSystemInstructions)
         }
     }
 
-    private func dismissPanel() {
-        onDismiss()
-    }
-
     var body: some View {
-        QuickPanelScaffold {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    if case .add = mode {
-                        templateMenu
-                    }
-
-                    instructionsEditor
-                    systemTemplateToggle
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 76)
-                .padding(.bottom, 72)
-            }
-        } header: {
+        VStack(spacing: 0) {
             header
-        } footer: {
+            hairline
+
+            if showsTemplates {
+                templateRow
+                hairline
+            }
+
+            PromptTextEditor(
+                text: $promptText,
+                controller: editorController,
+                placeholder: String(localized: "Describe what the AI should do with {{transcript}}…")
+            )
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            hairline
+            addBar
+            hairline
             footer
+        }
+        // Focus once the sheet has settled; AppKit's field editor doesn't follow the scale-in.
+        .task {
+            try? await Task.sleep(for: .seconds(CenteredSheetMotion.duration))
+            guard !Task.isCancelled else { return }
+            if isAdding {
+                isTitleFocused = true
+            } else {
+                // Start in the instructions, not with the name selected.
+                editorController.focus()
+            }
         }
         .confirmationDialog(
             "Delete Prompt?",
             isPresented: $showDeleteConfirmation,
             titleVisibility: .visible
         ) {
-            Button("Delete", role: .destructive) {
-                deletePrompt()
-            }
+            Button("Delete", role: .destructive, action: deletePrompt)
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(
@@ -110,142 +136,152 @@ struct PromptEditorView: View {
         }
     }
 
+    // MARK: Header
+
     private var header: some View {
         HStack(spacing: 12) {
-            Button {
-                dismissPanel()
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.secondary)
-                    .frame(width: 28, height: 28)
-                    .background(AppTheme.Surface.card)
-                    .clipShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut(.escape, modifiers: [])
-            .help("Back")
-
             TextField("Prompt name", text: $title)
                 .textFieldStyle(.plain)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.title3.weight(.semibold))
+                .focused($isTitleFocused)
 
-            Spacer()
+            Spacer(minLength: 8)
+
+            GlassCloseButton(action: onDismiss)
+                .keyboardShortcut(.cancelAction)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)
     }
 
-    private var systemTemplateToggle: some View {
-        HStack(spacing: 12) {
-            Toggle(isOn: $useSystemInstructions) {
-                HStack(spacing: 4) {
-                    Text("Use System Template")
-                    InfoTip(
-                        "If enabled, your instructions are combined with a general-purpose template to improve transcription quality.\n\nDisable for full control over the AI's system prompt (for advanced users)."
-                    )
-                }
-            }
-            .toggleStyle(.switch)
+    private var templateRow: some View {
+        HStack(spacing: 6) {
+            Text("Start from")
+                .font(.callout)
+                .foregroundStyle(AppTheme.Text.secondary)
 
-            Spacer(minLength: 12)
-        }
-    }
-
-    private var templateMenu: some View {
-        Menu {
             ForEach(PromptTemplates.all) { template in
-                Button {
-                    title = template.title
+                Button(template.title) {
+                    if title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        title = template.title
+                    }
                     promptText = template.promptText
-                    useSystemInstructions = template.useSystemInstructions
-                } label: {
-                    Text(template.title)
                 }
-            }
-        } label: {
-            Label("Template", systemImage: "sparkles")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundColor(.secondary)
-        }
-        .menuStyle(.borderlessButton)
-        .buttonStyle(.plain)
-        .help("Start with a template")
-    }
-
-    private var instructionsEditor: some View {
-        ZStack(alignment: .topLeading) {
-            TextEditor(text: $promptText)
-                .font(.system(.body, design: .monospaced))
-                .frame(height: 440)
-                .scrollContentBackground(.hidden)
-                .padding(8)
-                .background(AppCardBackground(cornerRadius: 8))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-
-            if promptText.isEmpty {
-                Text("Write prompt instructions")
-                    .font(.system(.body, design: .monospaced))
-                    .foregroundStyle(.tertiary)
-                    .padding(.horizontal, 14)
-                    .padding(.top, 10)
-                    .allowsHitTesting(false)
-            }
-        }
-    }
-
-    private var footer: some View {
-        HStack {
-            if canDeletePrompt {
-                AppActionButton("Delete", kind: .destructive, minWidth: 90) {
-                    showDeleteConfirmation = true
-                }
-            } else {
-                AppActionButton("Cancel") {
-                    dismissPanel()
-                }
-                .keyboardShortcut(.escape, modifiers: [])
+                .glassSecondaryButton(.small)
             }
 
-            Spacer()
-
-            AppActionButton(saveButtonTitle, kind: .primary, minWidth: 108) {
-                if let savedPrompt = save() {
-                    onSave(savedPrompt)
-                }
-                dismissPanel()
-            }
-            .disabled(isSaveDisabled)
-            .keyboardShortcut(.return, modifiers: .command)
-            .help("Save this prompt and select it.")
+            Spacer(minLength: 0)
         }
         .padding(.horizontal, 20)
-        .frame(height: QuickPanelMetrics.footerHeight)
+        .padding(.vertical, 10)
+    }
+
+    // MARK: Add
+
+    private var addBar: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 4) {
+                Text("Add")
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(AppTheme.Text.secondary)
+                InfoTip(
+                    "Adds it to the prompt at the cursor, like {{screen_context}}; click again to remove it. VoiceInk sends your words and any added context along with the prompt.",
+                    learnMoreURL: DocsLink.promptVariables
+                )
+            }
+
+            ForEach(PromptVariable.allCases) { variable in
+                PromptAddButton(
+                    variable: variable,
+                    isAdded: usedVariables.contains(variable)
+                ) {
+                    editorController.toggle(variable)
+                }
+            }
+
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 18)
+        .frame(height: 48)
+    }
+
+    // MARK: Footer
+
+    // Same buttons as the mode panel's footer.
+    private var footer: some View {
+        HStack(spacing: 10) {
+            if canDeletePrompt {
+                Button {
+                    showDeleteConfirmation = true
+                } label: {
+                    Text("Delete")
+                        .fontWeight(.semibold)
+                        .padding(.horizontal, 4)
+                }
+                .glassPrimaryButton(.large)
+            }
+
+            Spacer(minLength: 8)
+
+            Button(action: save) {
+                Text("Save")
+                    .fontWeight(.semibold)
+                    .padding(.horizontal, 4)
+            }
+            .glassPrimaryButton(.large)
+            .disabled(isSaveDisabled)
+            .keyboardShortcut(.return, modifiers: .command)
+            .help("Save this prompt (⌘↵)")
+        }
+        .padding(.horizontal, 18)
+        .frame(height: 54)
+    }
+
+    private var hairline: some View {
+        Rectangle()
+            .fill(AppTheme.Border.subtle)
+            .frame(height: 1)
+    }
+
+    // MARK: Actions
+
+    private func save() {
+        let prompt: CustomPrompt
+        switch mode {
+        case .add:
+            prompt = enhancementService.addPrompt(title: title, promptText: promptText)
+        case .edit(let existing):
+            prompt = CustomPrompt(id: existing.id, title: title, promptText: promptText)
+            enhancementService.updatePrompt(prompt)
+        }
+        onSave(prompt)
+        onDismiss()
     }
 
     private func deletePrompt() {
         guard let prompt = editingPrompt, canDeletePrompt else { return }
         onDelete?(prompt)
-        dismissPanel()
+        onDismiss()
     }
+}
 
-    private func save() -> CustomPrompt? {
-        switch mode {
-        case .add:
-            return enhancementService.addPrompt(
-                title: title,
-                promptText: promptText,
-                useSystemInstructions: useSystemInstructions
-            )
-        case .edit(let prompt):
-            let updatedPrompt = CustomPrompt(
-                id: prompt.id,
-                title: title,
-                promptText: promptText,
-                useSystemInstructions: useSystemInstructions
-            )
-            enhancementService.updatePrompt(updatedPrompt)
-            return updatedPrompt
+/// Adds a variable to the prompt, or removes it once added.
+private struct PromptAddButton: View {
+    let variable: PromptVariable
+    let isAdded: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(variable.title, systemImage: isAdded ? "checkmark" : "plus")
+                .fontWeight(.medium)
         }
+        .glassSecondaryButton(.small)
+        .help(isAdded ? String(localized: "Remove from prompt") : variable.helpText)
+        .accessibilityLabel(
+            Text(
+                String(
+                    format: isAdded ? String(localized: "Remove %@") : String(localized: "Add %@"),
+                    variable.title)))
     }
 }

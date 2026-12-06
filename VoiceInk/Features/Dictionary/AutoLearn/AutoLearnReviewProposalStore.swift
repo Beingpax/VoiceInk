@@ -69,12 +69,7 @@ actor AutoLearnReviewProposalStore {
 
     init(fileManager: FileManager = .default, fileURL: URL? = nil, dismissedPairsFileURL: URL? = nil) {
         self.fileManager = fileManager
-        let applicationSupport = fileManager.urls(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask
-        )[0]
-        let proposalsURL = fileURL ?? applicationSupport
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk", isDirectory: true)
+        let proposalsURL = fileURL ?? AppDirectories.data
             .appendingPathComponent("auto-learn-suggestions.json")
         self.fileURL = proposalsURL
         let dismissedURL = dismissedPairsFileURL ?? proposalsURL.deletingLastPathComponent()

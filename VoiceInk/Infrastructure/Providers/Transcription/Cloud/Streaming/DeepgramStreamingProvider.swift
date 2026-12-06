@@ -30,9 +30,7 @@ final class DeepgramStreamingProvider: StreamingTranscriptionProvider {
         }
 
         let vocabulary = Array(customVocabulary.prefix(100))
-        let deepgramLanguage = model.name == "nova-3" && (language == nil || language == "auto")
-            ? "multi"
-            : language
+        let deepgramLanguage = DeepgramProvider.apiLanguage(model: model.name, language: language)
 
         // Cancel any existing forwarding task before starting a new one
         forwardingTask?.cancel()

@@ -18,7 +18,7 @@ struct ModeTriggerSection: View {
     }
 
     var body: some View {
-        Section {
+        SettingsSection {
             if hasSelectedTriggers {
                 ModeTriggerSelectionView(
                     appConfigs: $appConfigs,
@@ -53,7 +53,8 @@ struct ModeTriggerSection: View {
             HStack(spacing: 4) {
                 Text("Triggers")
                 InfoTip(
-                    "VoiceInk automatically switches to this mode based on the app or website you're using, or when you say a trigger word during recording."
+                    "VoiceInk automatically switches to this mode based on the app or website you're using, or when you say a trigger word during recording.",
+                    learnMoreURL: DocsLink.modeTriggers
                 )
             }
 
@@ -84,11 +85,11 @@ struct ModeTriggerSection: View {
     private var emptyTriggerState: some View {
         HStack(spacing: 8) {
             Image(systemName: "circle.dashed")
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .foregroundStyle(.secondary)
 
             Text("No automatic triggers")
-                .font(.system(size: 13))
+                .font(.body)
                 .foregroundStyle(.secondary)
 
             Spacer()

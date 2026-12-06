@@ -43,30 +43,43 @@ struct OnboardingMicrophoneScreen: View {
             } else {
                 listHeader
 
-                ScrollView {
-                    LazyVStack(spacing: 10) {
-                        ForEach(devices, id: \.uid) { device in
-                            microphoneRow(for: device)
-                        }
+                // Shows every microphone when there's room, and scrolls only when there isn't.
+                ViewThatFits(in: .vertical) {
+                    deviceRows
+
+                    ScrollView {
+                        deviceRows
                     }
+                    .scrollIndicators(.automatic)
                 }
-                .frame(maxHeight: 280)
-                .scrollIndicators(.automatic)
             }
         }
+    }
+
+    private var deviceRows: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(devices.enumerated()), id: \.element.uid) { index, device in
+                if index > 0 {
+                    Divider()
+                        .padding(.leading, 60)
+                }
+                microphoneRow(for: device)
+            }
+        }
+        .appGroupedCard()
     }
 
     private var listHeader: some View {
         HStack {
             Text("Available Microphones")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundColor(AppTheme.Text.secondary)
 
             Spacer()
 
             refreshButton
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, 6)
     }
 
     private func microphoneRow(for device: MicrophoneDevice) -> some View {
@@ -76,48 +89,48 @@ struct OnboardingMicrophoneScreen: View {
             selectedDeviceUID = device.uid
         } label: {
             HStack(spacing: 14) {
-                Image(systemName: isSelected ? "checkmark" : "mic")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(isSelected ? AppTheme.Text.primary : AppTheme.Text.muted)
+                Image(systemName: "mic.fill")
+                    .font(.body.weight(.semibold))
+                    .foregroundColor(isSelected ? AppTheme.Text.primary : AppTheme.Text.secondary)
                     .frame(width: 30, height: 30)
-                    .background(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(isSelected ? AppTheme.Selection.fill : AppTheme.Surface.controlActive)
-                    )
+                    .background(Circle().fill(AppTheme.Surface.controlActive))
 
                 Text(device.name)
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.body.weight(isSelected ? .semibold : .medium))
                     .foregroundColor(AppTheme.Text.primary)
                     .lineLimit(1)
 
                 Spacer(minLength: 12)
+
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.headline)
+                        .foregroundColor(AppTheme.Text.primary)
+                        .transition(.scale.combined(with: .opacity))
+                }
             }
-            .padding(14)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                AppMaterialCardBackground(
-                    isSelected: isSelected,
-                    cornerRadius: 10
-                )
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.15), value: isSelected)
     }
 
     private var emptyState: some View {
         VStack(spacing: 14) {
             Image(systemName: "mic.slash")
-                .font(.system(size: 22, weight: .semibold))
+                .font(.title.weight(.semibold))
                 .foregroundColor(AppTheme.Text.secondary)
 
             VStack(spacing: 4) {
                 Text("No microphones found")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundColor(AppTheme.Text.primary)
 
                 Text("Connect a microphone or allow microphone access, then refresh.")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundColor(AppTheme.Text.secondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
@@ -127,7 +140,7 @@ struct OnboardingMicrophoneScreen: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity)
-        .background(AppMaterialCardBackground(cornerRadius: 10))
+        .background(AppGroupedCardBackground())
     }
 
     private var refreshButton: some View {
@@ -136,10 +149,10 @@ struct OnboardingMicrophoneScreen: View {
         } label: {
             Label {
                 Text("Refresh")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
             } icon: {
                 Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .rotationEffect(.degrees(refreshIconRotation))
             }
             .foregroundColor(AppTheme.Text.secondary)

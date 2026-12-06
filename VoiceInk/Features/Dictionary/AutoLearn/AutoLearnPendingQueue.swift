@@ -109,12 +109,7 @@ actor AutoLearnPendingQueue {
 
     init(fileManager: FileManager = .default, fileURL: URL? = nil, archiveFileURL: URL? = nil) {
         self.fileManager = fileManager
-        let applicationSupport = fileManager.urls(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask
-        )[0]
-        let resolvedQueueURL = fileURL ?? applicationSupport
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk", isDirectory: true)
+        let resolvedQueueURL = fileURL ?? AppDirectories.data
             .appendingPathComponent("auto-learn-pending-corrections.json")
         queueFileURL = resolvedQueueURL
         self.archiveFileURL = archiveFileURL ?? resolvedQueueURL.deletingLastPathComponent()

@@ -2,34 +2,34 @@ import AppKit
 import Foundation
 import SwiftData
 import SwiftUI
-import os
 
 struct DashboardContent: View {
-    private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "DashboardContent")
     private static let fallbackDisplayName = String(localized: "there")
-    private static let displayNameFontSize: CGFloat = 28
+    // Large Title's size, used to measure the name field.
+    private static let displayNameFontSize: CGFloat = 26
     private static let displayNameFontWeight: NSFont.Weight = .bold
     private static let displayNameMinWidth: CGFloat = 72
     private static let displayNameMaxWidth: CGFloat = 280
     private static let displayNameHorizontalPadding: CGFloat = 8
-    private static let insightsUnlockDuration: TimeInterval = 30 * 60
-    private static let peakHoursUnlockDuration: TimeInterval = 30 * 60
-    // Above this count, skip live auto-refresh (full reload is expensive); tab reopen still refreshes.
-    private static let automaticStatsRefreshMetricLimit = 2_000
+    // Bigger histories wait longer to batch back-to-back sessions.
+    private static let largeStatsHistoryMetricCount = 2_000
     private static let statsRefreshDebounceNanoseconds: UInt64 = 750_000_000
+    private static let largeStatsRefreshDebounceNanoseconds: UInt64 = 2_500_000_000
+    /// Insights stays locked until this much has been recorded.
+    private static let insightsUnlockDuration: TimeInterval = 30 * 60
     let modelContext: ModelContext
     let licenseState: LicenseViewModel.LicenseState
     let onAddLicenseKey: () -> Void
 
     @State private var statsSummary: DashboardStatsSummary = .empty
     @State private var hasLoadedStatsSnapshot: Bool = false
-    @State private var statsSnapshotGeneratedAt: Date?
-    @State private var isDashboardStatsRefreshing = false
-    @State private var dashboardStatsTask: Task<Void, Never>?
-    @State private var dashboardStatsLoadGeneration = 0
+    /// Loads stats in the background. Not observed, so its bookkeeping never redraws this view.
+    @State private var statsRefresher = DashboardStatsRefresher()
     @State private var isModelPerformancePanelPresented = false
     @State private var isModelUsagePanelPresented = false
     @State private var isInsightsViewPresented = false
+    /// Home and Insights share one scroll view, so switching between them starts back at the top.
+    @State private var scrollPosition = ScrollPosition(edge: .top)
     @State private var selectedInsightPeriod: DashboardInsightPeriod = .allTime
     @State private var controlPermissionStatus = ControlPermission.status
     @ObservedObject private var modeManager = ModeManager.shared
@@ -41,8 +41,10 @@ struct DashboardContent: View {
     @AppStorage(AutoLearnSettings.isEnabledKey) private var isAutoLearnEnabled = true
     @AppStorage(AutoLearnSettings.hasFailureKey) private var hasAutoLearnFailure = false
     @FocusState private var isNameFieldFocused: Bool
-    @Query(Self.recentTranscriptionsDescriptor()) private var recentTranscriptionCandidates: [Transcription]
     @State private var isWindowVisible = false
+    @Query(Self.recentTranscriptionsDescriptor()) private var recentTranscriptionCandidates: [Transcription]
+    /// A recording opened from Recent Transcripts, shown in the History detail sheet.
+    @State private var detailTranscription: Transcription?
 
     private static func recentTranscriptionsDescriptor() -> FetchDescriptor<Transcription> {
         var descriptor = FetchDescriptor<Transcription>(
@@ -62,45 +64,48 @@ struct DashboardContent: View {
         self.onAddLicenseKey = onAddLicenseKey
 
         let cachedSummary = DashboardStatsCache.shared.currentSummary()
-        let cachedMetadata = DashboardStatsCache.shared.currentMetadata()
         _statsSummary = State(initialValue: cachedSummary ?? .empty)
         _hasLoadedStatsSnapshot = State(initialValue: cachedSummary != nil)
-        _statsSnapshotGeneratedAt = State(initialValue: cachedMetadata?.generatedAt)
     }
 
     var body: some View {
         GeometryReader { geometry in
             let contentWidth = DashboardLayout.contentWidth(for: geometry.size.width)
 
-            ZStack(alignment: .top) {
-                if isInsightsViewPresented && canViewInsights {
-                    AppTheme.Insights.page
-                        .ignoresSafeArea()
-                        .allowsHitTesting(false)
-                } else {
-                    DashboardAmbientBackground()
-                }
-
-                ScrollView {
-                    Group {
-                        if isInsightsViewPresented && canViewInsights {
-                            dashboardInsightsView
-                        } else {
-                            dashboardMainContent(availableWidth: contentWidth)
-                        }
+            ScrollView {
+                Group {
+                    if isInsightsViewPresented && canViewInsights {
+                        dashboardInsightsView(width: contentWidth)
+                    } else {
+                        dashboardMainContent(availableWidth: contentWidth)
                     }
-                    .frame(width: contentWidth, alignment: .top)
-                    .frame(
-                        minHeight: max(0, geometry.size.height - DashboardLayout.contentBottomOffset),
-                        alignment: .top
-                    )
-                    .padding(.vertical, DashboardLayout.pageVerticalPadding)
-                    .padding(.horizontal, DashboardLayout.pageHorizontalPadding)
                 }
+                .frame(width: contentWidth, alignment: .top)
+                .frame(
+                    minHeight: max(0, geometry.size.height - DashboardLayout.contentBottomOffset),
+                    alignment: .top
+                )
+                .padding(.vertical, DashboardLayout.pageVerticalPadding)
+                .padding(.horizontal, DashboardLayout.pageHorizontalPadding)
+                // Centred once the page reaches its widest; the scroll area still spans the window.
+                .frame(maxWidth: .infinity)
             }
+            .scrollPosition($scrollPosition)
+        }
+        .centeredSheet(item: detailTranscription, onDismiss: { detailTranscription = nil }) { transcription in
+            HistoryJournalDetailView(
+                transcription: transcription,
+                onClose: { detailTranscription = nil },
+                onNewer: adjacentRecentTranscript(to: transcription, offset: -1),
+                onOlder: adjacentRecentTranscript(to: transcription, offset: 1),
+                onTranscriptionUpdated: { updated in
+                    guard detailTranscription?.id == transcription.id else { return }
+                    detailTranscription = updated
+                }
+            )
         }
         .task {
-            scheduleDashboardStatsRefresh(allowSkipWhenFresh: hasLoadedStatsSnapshot)
+            refreshStats()
         }
         .onAppear {
             refreshAccessibilityStatus()
@@ -108,30 +113,36 @@ struct DashboardContent: View {
         .background(DashboardWindowVisibilityReader(isVisible: $isWindowVisible))
         .onReceive(LifecycleObserver.shared.publisher(for: .applicationDidBecomeActive)) { _ in
             refreshAccessibilityStatus()
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .sessionMetricsDidChange)) { _ in
-            DashboardStatsCache.shared.markStale()
-
-            if shouldRefreshStatsAfterMetricChange {
-                scheduleDashboardStatsRefresh(debounce: true, allowSkipWhenFresh: false)
+            if isWindowVisible {
+                refreshStats()
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .sessionMetricsDidChange)) { _ in
+            // Reload only when visible; a hidden window reloads once shown.
+            if isWindowVisible {
+                refreshStats(debounce: statsRefreshDebounce)
+            }
+        }
+        .onChange(of: isWindowVisible) { _, isVisible in
+            guard isVisible else { return }
+            refreshStats()
+        }
         .onDisappear {
-            dashboardStatsTask?.cancel()
-            dashboardStatsTask = nil
-            dashboardStatsLoadGeneration += 1
-            isDashboardStatsRefreshing = false
+            statsRefresher.stop()
         }
         .sidePanel(isPresented: $isModelPerformancePanelPresented) {
-            ModelPerformancePanel(
-                summaries: selectedModelPerformance
+            SpeedExplorerPanel(
+                performance: selectedModelPerformance,
+                usage: selectedModelUsage,
+                colors: selectedModelColors
             ) {
                 isModelPerformancePanelPresented = false
             }
         }
         .sidePanel(isPresented: $isModelUsagePanelPresented) {
-            ModelUsagePanel(
-                summary: selectedModelUsage
+            RingExplorerPanel(
+                usage: selectedModelUsage,
+                colors: selectedModelColors
             ) {
                 isModelUsagePanelPresented = false
             }
@@ -139,14 +150,15 @@ struct DashboardContent: View {
     }
 
     private func dashboardMainContent(availableWidth: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: DashboardLayout.sectionSpacing) {
-            licenseStatusMessage
+        let home = DashboardHomeModel(summary: statsSummary)
+        let details = DashboardHomeDetails(summary: statsSummary)
 
-            greetingHeader
-
-            nameEditorDismissArea {
-                heroSection
+        return VStack(alignment: .leading, spacing: DashboardLayout.sectionSpacing) {
+            if licenseState != .licensed {
+                DashboardTrialStrip(licenseState: licenseState, onEnterKey: onAddLicenseKey)
             }
+
+            greetingHeader(subtitle: headerSubtitle(home: home, details: details))
 
             if hasAutoLearnFailure, isAutoLearnEnabled {
                 Button {
@@ -169,10 +181,32 @@ struct DashboardContent: View {
                 }
             }
 
-            if !recentDashboardTranscriptions.isEmpty {
+            // The hero and the tiles form one bento, so they share the tiles' gap.
+            VStack(alignment: .leading, spacing: DashboardHomeGrid.gap) {
                 nameEditorDismissArea {
-                    DashboardTranscriptCards(transcriptions: recentDashboardTranscriptions)
+                    heroSection
                 }
+
+                // Faded outlines while stats load, and until enough has been recorded.
+                if hasLoadedStatsSnapshot, !isStatsLocked {
+                    DashboardHomeGrid(
+                        model: home,
+                        details: details,
+                        width: availableWidth
+                    )
+                } else {
+                    DashboardHomeSkeleton(width: availableWidth)
+                }
+            }
+
+            let recent = recentDashboardTranscriptions
+            if !recent.isEmpty {
+                DashboardRecentTranscripts(
+                    transcriptions: recent,
+                    onOpen: { detailTranscription = $0 },
+                    onViewAll: { MainWindowNavigation.shared.navigate(to: .history) }
+                )
+                .padding(.top, 6)
             }
 
             Spacer(minLength: DashboardLayout.footerTopSpacing)
@@ -188,37 +222,30 @@ struct DashboardContent: View {
         .frame(width: availableWidth, alignment: .topLeading)
     }
 
+    // MARK: - Recent Transcripts
+
     private var recentDashboardTranscriptions: [Transcription] {
-        // In menu bar mode the main window stays alive while hidden, and this query re-runs after
-        // every save. Without a timestamp index each run reads every transcription row, so only
-        // read it while some part of the window is actually visible.
+        // In menu bar mode the window stays alive while hidden and this query re-runs after every save,
+        // so it's only read while the window is visible.
         guard isWindowVisible else { return [] }
-        return Array(
-            recentTranscriptionCandidates
-                .filter { transcription in
-                    isRecentDashboardTranscription(transcription)
-                }
-                .prefix(5)
-        )
+        return Array(recentTranscriptionCandidates.filter(Self.isShownInRecent).prefix(5))
     }
 
-    private func isRecentDashboardTranscription(_ transcription: Transcription) -> Bool {
-        let text = transcription.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else {
-            return false
-        }
-
-        if transcription.transcriptionStatus == TranscriptionStatus.failed.rawValue
-            || transcription.transcriptionStatus == TranscriptionStatus.canceled.rawValue
-        {
-            return false
-        }
-
-        return text.range(of: "Transcription Failed:", options: [.caseInsensitive, .anchored]) == nil
+    /// Failed, canceled and empty recordings stay in History only.
+    private static func isShownInRecent(_ transcription: Transcription) -> Bool {
+        let state = transcription.historyEntryState
+        guard state != .failed, state != .canceled else { return false }
+        return !transcription.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    private var selectedDailyActivityPoints: [DashboardProductivityPoint] {
-        statsSummary.dailyActivity(for: selectedInsightPeriod)
+    /// Moves the open sheet to the newer (-1) or older (+1) recent recording, or nil at the ends.
+    private func adjacentRecentTranscript(to transcription: Transcription, offset: Int) -> (() -> Void)? {
+        let recent = recentDashboardTranscriptions
+        guard let index = recent.firstIndex(where: { $0.id == transcription.id }),
+              recent.indices.contains(index + offset)
+        else { return nil }
+        let target = recent[index + offset]
+        return { detailTranscription = target }
     }
 
     private var selectedModelPerformance: [ModelPerformanceSummary] {
@@ -229,40 +256,38 @@ struct DashboardContent: View {
         statsSummary.modelUsage(for: selectedInsightPeriod)
     }
 
-    private var selectedPeakHours: DashboardPeakHoursSummary {
-        statsSummary.peakHours(for: selectedInsightPeriod)
+    /// Same colors as the cards, so a model keeps its color in the panels.
+    private var selectedModelColors: InsightModelColors {
+        InsightModelColors(usage: selectedModelUsage, performance: selectedModelPerformance)
     }
 
-    private var selectedTotals: DashboardMetricTotals {
-        statsSummary.totals(for: selectedInsightPeriod)
-    }
-
-    private var selectedTimeSavedSummary: DashboardTimeSavedSummary {
-        return DashboardTimeSavedSummary(
-            timeSaved: DashboardTimeSaving.timeSaved(words: selectedTotals.words, duration: selectedTotals.duration),
-            wordCount: selectedTotals.words,
-            sessionCount: selectedTotals.count
-        )
+    /// The tiles, the hero and Insights stay locked until enough has been recorded.
+    private var isStatsLocked: Bool {
+        hasLoadedStatsSnapshot && statsSummary.totalDuration < Self.insightsUnlockDuration
     }
 
     private var canViewInsights: Bool {
-        hasLoadedStatsSnapshot && statsSummary.totalDuration >= Self.insightsUnlockDuration
+        hasLoadedStatsSnapshot && !isStatsLocked
+    }
+
+    // MARK: - Hero
+
+    private var heroSection: some View {
+        DashboardHeroCard(
+            isLocked: shouldShowLockedInsightsState,
+            headline: momentumHeadline,
+            subtext: momentumSubtext,
+            actionTitle: insightsActionTitle,
+            actionIcon: insightsActionIcon,
+            canViewInsights: canViewInsights,
+            actionHelp: insightsActionHelp,
+            actionAccessibilityLabel: insightsActionAccessibilityLabel,
+            onViewInsights: openInsightsIfAvailable
+        )
     }
 
     private var shouldShowLockedInsightsState: Bool {
         hasLoadedStatsSnapshot && !canViewInsights
-    }
-
-    private var canViewPeakHours: Bool {
-        hasLoadedStatsSnapshot && selectedTotals.duration >= Self.peakHoursUnlockDuration && selectedPeakHours.hasData
-    }
-
-    private var shouldLockPeakHours: Bool {
-        hasLoadedStatsSnapshot && !canViewPeakHours
-    }
-
-    private var shouldRefreshStatsAfterMetricChange: Bool {
-        !hasLoadedStatsSnapshot || statsSummary.totalCount < Self.automaticStatsRefreshMetricLimit
     }
 
     private var insightsActionTitle: LocalizedStringKey {
@@ -282,7 +307,39 @@ struct DashboardContent: View {
     }
 
     private var insightsActionAccessibilityLabel: String {
-        canViewInsights ? "View insights" : "Insights locked"
+        canViewInsights ? String(localized: "View Insights") : String(localized: "Insights Locked")
+    }
+
+    private var momentumHeadline: DashboardHeroHeadline {
+        guard hasLoadedStatsSnapshot else {
+            return .calculatingProgress
+        }
+
+        guard statsSummary.totalCount > 0 else {
+            return .startRecordingProgress
+        }
+
+        return .savedTime(Formatters.formattedSavedTime(
+            DashboardTimeSaving.timeSaved(words: statsSummary.totalWords, duration: statsSummary.totalDuration)
+        ))
+    }
+
+    private var momentumSubtext: String {
+        guard hasLoadedStatsSnapshot else {
+            return String(localized: "Your word count and benchmark will appear here.")
+        }
+
+        guard statsSummary.totalCount > 0 else {
+            return String(localized: "Your first milestone appears after one session.")
+        }
+
+        return DashboardProgressBenchmark.text(for: statsSummary.totalWords)
+    }
+
+    private var statsRefreshDebounce: UInt64 {
+        statsSummary.totalCount < Self.largeStatsHistoryMetricCount
+            ? Self.statsRefreshDebounceNanoseconds
+            : Self.largeStatsRefreshDebounceNanoseconds
     }
 
     private var accessibilityReminder: some View {
@@ -292,38 +349,75 @@ struct DashboardContent: View {
         )
     }
 
-    private var greetingHeader: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(greetingEmoji)
-                    .font(.system(size: 25))
-                    .accessibilityHidden(true)
+    // Main's header: the greeting with an editable name, then a line about this week's momentum.
+    private func greetingHeader(subtitle: String) -> some View {
+        let parts = greetingParts
 
-                Text("\(greetingText),")
-                    .font(displayNameFont)
-                    .foregroundStyle(AppTheme.Text.primary)
-                    .onTapGesture(perform: dismissDisplayNameEditorIfNeeded)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Group {
+                    Text(verbatim: greetingEmoji)
+                        .padding(.trailing, 8)
+                        .accessibilityHidden(true)
 
-                displayNameView
+                    greetingFragment(parts.before)
+
+                    displayNameView
+
+                    greetingFragment(parts.after)
+                }
+                .font(displayNameFont)
+                .tracking(-0.6)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
 
                 dismissingSpacer
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .lineLimit(1)
-            .minimumScaleFactor(0.72)
+            .accessibilityAddTraits(.isHeader)
 
-            HStack(alignment: .top, spacing: 0) {
-                Text(headerSubtitle)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(AppTheme.Text.secondary)
-                    .lineLimit(2)
-
-                Spacer(minLength: 0)
-            }
-            .contentShape(Rectangle())
-            .onTapGesture(perform: dismissDisplayNameEditorIfNeeded)
+            Text(subtitle)
+                .font(.body.weight(.medium))
+                .foregroundStyle(AppTheme.Text.secondary)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: dismissDisplayNameEditorIfNeeded)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private static let nameMarker = "\u{FFFC}"
+    private static let greetingGap: CGFloat = 6
+
+    /// The text before and after the name, from one template so translators control order and punctuation.
+    private var greetingParts: (before: String, after: String) {
+        let line = String(
+            localized: "\(greetingText), \(Self.nameMarker).",
+            comment: "Dashboard greeting, such as “Good evening, Anna.” The first %@ is the greeting, the second is the person's name, which they can click to edit."
+        )
+        let parts = line.components(separatedBy: Self.nameMarker)
+        guard parts.count == 2 else { return (line, "") }
+        return (parts[0], parts[1])
+    }
+
+    /// Spaces at either end become fixed gaps, so the name editor keeps the same spacing.
+    @ViewBuilder
+    private func greetingFragment(_ text: String) -> some View {
+        let trimmed = text.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty {
+            Text(verbatim: trimmed)
+                .foregroundStyle(AppTheme.Text.primary)
+                .padding(.leading, text.first?.isWhitespace == true ? Self.greetingGap : 0)
+                .padding(.trailing, text.last?.isWhitespace == true ? Self.greetingGap : 0)
+                .onTapGesture(perform: dismissDisplayNameEditorIfNeeded)
+        }
+    }
+
+    private func headerSubtitle(home: DashboardHomeModel, details: DashboardHomeDetails) -> String {
+        guard hasLoadedStatsSnapshot else {
+            return String(localized: "Pulling together your VoiceInk activity.")
+        }
+        return DashboardMomentum.line(home: home, details: details)
     }
 
     @ViewBuilder
@@ -338,9 +432,9 @@ struct DashboardContent: View {
                 .padding(.horizontal, Self.displayNameHorizontalPadding)
                 .padding(.vertical, 3)
                 .background(AppTheme.Accent.fill)
-                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
                 .overlay(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .stroke(AppTheme.Accent.border, lineWidth: 1)
                 )
                 .onSubmit(finishEditingDisplayName)
@@ -350,11 +444,11 @@ struct DashboardContent: View {
                     }
                 }
         } else {
-            Text(defaultedDisplayName)
+            Text(verbatim: defaultedDisplayName)
                 .font(displayNameFont)
                 .foregroundStyle(AppTheme.Text.primary)
                 .lineLimit(1)
-                .frame(width: displayNameFieldWidth, alignment: .leading)
+                .fixedSize()
                 .help("Click to edit dashboard name")
                 .contentShape(Rectangle())
                 .onTapGesture(perform: beginEditingDisplayName)
@@ -362,7 +456,7 @@ struct DashboardContent: View {
     }
 
     private var displayNameFont: Font {
-        .system(size: Self.displayNameFontSize, weight: .bold, design: .rounded)
+        .largeTitle.weight(.bold)
     }
 
     private var dismissingSpacer: some View {
@@ -385,7 +479,12 @@ struct DashboardContent: View {
             return
         }
 
-        isInsightsViewPresented = true
+        setInsightsPresented(true)
+    }
+
+    private func setInsightsPresented(_ isPresented: Bool) {
+        scrollPosition.scrollTo(edge: .top)
+        isInsightsViewPresented = isPresented
     }
 
     private func openModelPerformancePanel() {
@@ -396,167 +495,32 @@ struct DashboardContent: View {
         isModelUsagePanelPresented = true
     }
 
-    @MainActor
-    private func scheduleDashboardStatsRefresh(
-        debounce: Bool = false,
-        allowSkipWhenFresh: Bool = false
-    ) {
-        dashboardStatsTask?.cancel()
-        dashboardStatsLoadGeneration += 1
-
-        let generation = dashboardStatsLoadGeneration
-        let modelContainer = modelContext.container
-
-        dashboardStatsTask = Task {
-            if debounce {
-                try? await Task.sleep(nanoseconds: Self.statsRefreshDebounceNanoseconds)
-                guard !Task.isCancelled else {
-                    return
-                }
+    private func refreshStats(debounce: UInt64 = 0) {
+        statsRefresher.request(container: modelContext.container, debounce: debounce) { summary in
+            hasLoadedStatsSnapshot = true
+            if statsSummary != summary {
+                statsSummary = summary
             }
-
-            await loadDashboardStatsEfficiently(
-                from: modelContainer,
-                generation: generation,
-                allowSkipWhenFresh: allowSkipWhenFresh
-            )
-        }
-    }
-
-    private func loadDashboardStatsEfficiently(
-        from modelContainer: ModelContainer,
-        generation: Int,
-        allowSkipWhenFresh: Bool
-    ) async {
-        do {
-            if allowSkipWhenFresh {
-                let shouldRefreshAutomatically =
-                    SessionMetricMigrationService.shared.isRunning
-                    || DashboardStatsCache.shared.shouldRefreshSnapshotAutomatically()
-
-                guard shouldRefreshAutomatically else {
-                    return
-                }
-            }
-
-            let shouldStartRefresh = await MainActor.run {
-                guard generation == dashboardStatsLoadGeneration else {
-                    return false
-                }
-
-                self.isDashboardStatsRefreshing = true
-                return true
-            }
-
-            guard shouldStartRefresh else {
-                return
-            }
-
-            let summary = try await DashboardStatsLoader.load(from: modelContainer)
-
-            guard !Task.isCancelled else {
-                await finishDashboardStatsRefresh(generation: generation)
-                return
-            }
-
-            let shouldAcceptSummary = summary.totalCount > 0 || !SessionMetricMigrationService.shared.isRunning
-
-            await MainActor.run {
-                guard generation == dashboardStatsLoadGeneration else {
-                    return
-                }
-
-                self.isDashboardStatsRefreshing = false
-
-                guard shouldAcceptSummary else {
-                    return
-                }
-
-                self.statsSummary = summary
-                let metadata = DashboardStatsCache.shared.update(summary)
-                self.statsSnapshotGeneratedAt = metadata.generatedAt
-                self.hasLoadedStatsSnapshot = true
-            }
-        } catch is CancellationError {
-            await finishDashboardStatsRefresh(generation: generation)
-        } catch {
-            await finishDashboardStatsRefresh(generation: generation)
-            logger.error("Error loading dashboard stats: \(error, privacy: .public)")
-        }
-    }
-
-    private func finishDashboardStatsRefresh(generation: Int) async {
-        await MainActor.run {
-            guard generation == dashboardStatsLoadGeneration else {
-                return
-            }
-
-            self.isDashboardStatsRefreshing = false
         }
     }
 
     // MARK: - Sections
 
-    @ViewBuilder
-    private var licenseStatusMessage: some View {
-        switch licenseState {
-        case .unlicensed:
-            TrialMessageView(
-                message: Text("Activate a license to continue using VoiceInk."),
-                type: .licenseRequired,
-                onAddLicenseKey: onAddLicenseKey
-            )
-        case .trial(let daysRemaining):
-            TrialMessageView(
-                message: Text(String(localized: "You have \(daysRemaining) days left in your trial")),
-                type: daysRemaining <= 2 ? .warning : .info,
-                onAddLicenseKey: onAddLicenseKey
-            )
-        case .trialExpired:
-            TrialMessageView(
-                message: nil,
-                type: .expired,
-                onAddLicenseKey: onAddLicenseKey
-            )
-        case .licensed:
-            EmptyView()
-        }
-    }
-
-    private var dashboardInsightsView: some View {
+    private func dashboardInsightsView(width: CGFloat) -> some View {
         DashboardInsightsView(
             selectedPeriod: $selectedInsightPeriod,
-            dailyActivityPoints: selectedDailyActivityPoints,
-            allTimeDailyActivityPoints: statsSummary.allTimeDailyActivity,
-            peakHoursSummary: selectedPeakHours,
-            isPeakHoursLocked: shouldLockPeakHours,
-            timeSavedSummary: selectedTimeSavedSummary,
-            modelUsage: selectedModelUsage,
-            modelPerformanceSummaries: selectedModelPerformance,
-            onBack: { isInsightsViewPresented = false },
+            summary: statsSummary,
+            width: width,
+            onBack: { setInsightsPresented(false) },
             onViewModelUsage: openModelUsagePanel,
             onViewModelPerformance: openModelPerformancePanel
-        )
-    }
-
-    private var heroSection: some View {
-        DashboardHeroCard(
-            isLocked: shouldShowLockedInsightsState,
-            headline: momentumHeadline,
-            subtext: momentumSubtext,
-            actionTitle: insightsActionTitle,
-            actionIcon: insightsActionIcon,
-            canViewInsights: canViewInsights,
-            actionHelp: insightsActionHelp,
-            actionAccessibilityLabel: insightsActionAccessibilityLabel,
-            onViewInsights: openInsightsIfAvailable
         )
     }
 
     @ViewBuilder
     private var footerStarButtonLabel: some View {
         if starPrompt.openFailed {
-            footerActionLabel(icon: "exclamationmark.triangle.fill", title: "Couldn't open — try again", color: .orange)
+            footerActionLabel(icon: "exclamationmark.triangle.fill", title: "Couldn't open — try again", color: AppTheme.Status.warningStrong)
         } else {
             switch starPrompt.completionState {
             case .starred:
@@ -600,27 +564,19 @@ struct DashboardContent: View {
             DashboardIconGlyph(systemName: icon, color: color, size: 13, frameSize: 16)
 
             Text(title)
-                .font(.system(size: 13, weight: .medium))
+                .font(.body.weight(.medium))
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, 14)
         .frame(height: DashboardLayout.footerButtonHeight)
-        .background(AppCardBackground(cornerRadius: 18))
+        .background(AppGroupedCardBackground(cornerRadius: AppTheme.Radius.large))
     }
 
     private func copySystemInfo() {
         SystemInfoService.shared.copySystemInfoToClipboard()
-
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-            isSystemInfoCopied = true
-        }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                isSystemInfoCopied = false
-            }
-        }
+        let spring = Animation.spring(response: 0.3, dampingFraction: 0.7)
+        CopyFeedback.flash($isSystemInfoCopied, showing: spring, hiding: spring)
     }
 
     private var displayNameBinding: Binding<String> {
@@ -716,6 +672,14 @@ struct DashboardContent: View {
         return trimmed.isEmpty ? nil : trimmed
     }
 
+    private var greetingEmoji: String {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case 5..<12: return "☀️"
+        case 17..<24: return "🌙"
+        default: return "👋"
+        }
+    }
+
     private var greetingText: String {
         let hour = Calendar.current.component(.hour, from: Date())
 
@@ -729,107 +693,6 @@ struct DashboardContent: View {
         default:
             return String(localized: "Hi")
         }
-    }
-
-    private var greetingEmoji: String {
-        let hour = Calendar.current.component(.hour, from: Date())
-
-        switch hour {
-        case 5..<12:
-            return "☀️"
-        case 12..<17:
-            return "👋"
-        case 17..<24:
-            return "🌙"
-        default:
-            return "👋"
-        }
-    }
-
-    private var headerSubtitle: String {
-        guard hasLoadedStatsSnapshot else {
-            return String(localized: "Pulling together your VoiceInk activity.")
-        }
-
-        guard statsSummary.totalCount > 0 else {
-            return String(localized: "Record your first session to start building momentum.")
-        }
-
-        if statsSummary.recentSevenDayCount >= 5 {
-            return String(localized: "You’re on a roll this week. Keep the momentum going.")
-        }
-
-        if statsSummary.recentSevenDayCount > 0 {
-            return String(localized: "You’re building momentum this week. Keep it going.")
-        }
-
-        return String(localized: "Your data is not ready yet. Keep the momentum going.")
-    }
-
-    private var momentumHeadline: DashboardHeroHeadline {
-        guard hasLoadedStatsSnapshot else {
-            return .calculatingProgress
-        }
-
-        guard statsSummary.totalCount > 0 else {
-            return .startRecordingProgress
-        }
-
-        return .savedTime(formattedAllTimeSaved)
-    }
-
-    private var momentumSubtext: String {
-        guard hasLoadedStatsSnapshot else {
-            return String(localized: "Your word count and benchmark will appear here.")
-        }
-
-        guard statsSummary.totalCount > 0 else {
-            return String(localized: "Your first milestone appears after one session.")
-        }
-
-        return formattedProgressBenchmarkText
-    }
-
-    // MARK: - Computed Metrics
-
-    private var allTimeSaved: TimeInterval {
-        DashboardTimeSaving.timeSaved(words: statsSummary.totalWords, duration: statsSummary.totalDuration)
-    }
-
-    private var formattedAllTimeSaved: String {
-        Formatters.formattedSavedTime(allTimeSaved)
-    }
-
-    private var formattedAllTimeWords: String {
-        let words = Formatters.formattedCompactNumber(statsSummary.totalWords)
-        let wordUnit = statsSummary.totalWords == 1 ? String(localized: "word") : String(localized: "words")
-        return String(localized: "\(words) \(wordUnit)")
-    }
-
-    private var formattedProgressBenchmarkText: String {
-        switch DashboardProgressBenchmark.equivalence(for: statsSummary.totalWords) {
-        case .matched(let title):
-            return String(localized: "Dictated \(formattedAllTimeWords), equivalent to \(title).")
-        case .repeated(let title, let count):
-            return String(
-                localized:
-                    "Dictated \(formattedAllTimeWords), equivalent to \(title) \(formattedBenchmarkMultiple(count)).")
-        case .remaining(let words, let title):
-            guard words > 0, !title.isEmpty else {
-                return String(localized: "Dictated \(formattedAllTimeWords).")
-            }
-
-            let remainingWords = Formatters.formattedNumber(words)
-            return String(localized: "Dictated \(formattedAllTimeWords), \(remainingWords) words from \(title).")
-        }
-    }
-
-    private func formattedBenchmarkMultiple(_ count: Int) -> String {
-        if count == 2 {
-            return String(localized: "twice")
-        }
-
-        return String(localized: "\(Formatters.formattedNumber(count)) times")
     }
 }
 
@@ -849,11 +712,11 @@ private struct DashboardAccessibilityReminder: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(AppTheme.Accent.fill)
 
                 Image(systemName: "hand.raised")
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.title3.weight(.medium))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(AppTheme.Accent.primary)
             }
@@ -861,12 +724,12 @@ private struct DashboardAccessibilityReminder: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
                 Text(message)
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
@@ -874,12 +737,12 @@ private struct DashboardAccessibilityReminder: View {
             Spacer(minLength: 12)
 
             Button("Open Settings", action: onOpenSettings)
-                .controlSize(.small)
+                .glassSecondaryButton()
                 .help("Open Settings")
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppCardBackground(cornerRadius: 16))
+        .background(AppGroupedCardBackground())
     }
 }
 
@@ -889,11 +752,11 @@ private struct DashboardNoModesReminder: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(AppTheme.Accent.fill)
 
-                Image(systemName: "square.grid.2x2")
-                    .font(.system(size: 15, weight: .medium))
+                Image(systemName: ViewType.modes.icon)
+                    .font(.title3.weight(.medium))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(AppTheme.Accent.primary)
             }
@@ -901,12 +764,12 @@ private struct DashboardNoModesReminder: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("Set Up a Mode")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
                 Text("VoiceInk needs at least one mode to record. Create one to start dictating.")
-                    .font(.system(size: 11))
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
@@ -914,12 +777,12 @@ private struct DashboardNoModesReminder: View {
             Spacer(minLength: 12)
 
             Button("Manage Modes", action: onOpenModes)
-                .controlSize(.small)
+                .glassSecondaryButton()
                 .help("Open Modes settings")
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppCardBackground(cornerRadius: 16))
+        .background(AppGroupedCardBackground())
     }
 }
 
@@ -965,13 +828,5 @@ private struct DashboardWindowVisibilityReader: NSViewRepresentable {
                 visibility.wrappedValue = isVisible
             }
         }
-    }
-}
-
-private struct DashboardAmbientBackground: View {
-    var body: some View {
-        Color.clear
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
     }
 }

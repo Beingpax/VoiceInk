@@ -10,17 +10,26 @@ struct ModeTriggerSelectionView: View {
     let loadInstalledAppsIfNeeded: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ForEach($triggerGroups) { $group in
-                TriggerGroupRow(
-                    group: $group,
-                    installedApps: installedApps,
-                    reservedAppBundleIds: reservedAppBundleIds(excluding: group.id),
-                    reservedWebsites: reservedWebsites(excluding: group.id),
-                    cleanURL: cleanURL,
-                    loadInstalledAppsIfNeeded: loadInstalledAppsIfNeeded
-                ) {
-                    triggerGroups.removeAll { $0.id == group.id }
+        VStack(alignment: .leading, spacing: 10) {
+            if !triggerGroups.isEmpty {
+                VStack(spacing: 0) {
+                    ForEach($triggerGroups) { $group in
+                        TriggerGroupRow(
+                            group: $group,
+                            installedApps: installedApps,
+                            reservedAppBundleIds: reservedAppBundleIds(excluding: group.id),
+                            reservedWebsites: reservedWebsites(excluding: group.id),
+                            cleanURL: cleanURL,
+                            loadInstalledAppsIfNeeded: loadInstalledAppsIfNeeded
+                        ) {
+                            triggerGroups.removeAll { $0.id == group.id }
+                        }
+                        .overlay(alignment: .top) {
+                            if group.id != triggerGroups.first?.id {
+                                Divider().opacity(0.55)
+                            }
+                        }
+                    }
                 }
             }
 
@@ -38,18 +47,13 @@ struct ModeTriggerSelectionView: View {
                 }
             }
 
-            if !websiteConfigs.isEmpty {
+            if !websiteConfigs.isEmpty || !triggerWords.isEmpty {
                 FlowLayout(spacing: 6) {
                     ForEach(websiteConfigs) { urlConfig in
                         TriggerWebsiteChip(urlConfig: urlConfig) {
                             websiteConfigs.removeAll { $0.id == urlConfig.id }
                         }
                     }
-                }
-            }
-
-            if !triggerWords.isEmpty {
-                FlowLayout(spacing: 6) {
                     ForEach(triggerWords, id: \.self) { word in
                         TriggerWordChip(word: word) {
                             triggerWords.removeAll { $0 == word }

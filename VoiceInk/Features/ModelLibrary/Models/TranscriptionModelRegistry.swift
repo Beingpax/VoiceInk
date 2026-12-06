@@ -12,8 +12,10 @@ enum TranscriptionModelRegistry {
             return model
         }
 
-        // Removed AssemblyAI models use their replacement.
-        if let replacement = AssemblyAIProvider.retiredModelReplacements[key] {
+        // Removed AssemblyAI and Zoom models use their replacement.
+        if let replacement = AssemblyAIProvider.retiredModelReplacements[key]
+            ?? ZoomScribeProvider.retiredModelReplacements[key]
+        {
             return models.first { $0.selectionKey == replacement }
         }
 

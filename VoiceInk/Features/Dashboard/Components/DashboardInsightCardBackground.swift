@@ -1,20 +1,10 @@
 import SwiftUI
 
 struct DashboardInsightCardBackground: View {
-    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
-    var cornerRadius: CGFloat = DashboardLayout.cardCornerRadius
+    var cornerRadius: CGFloat = AppTheme.Radius.xlarge
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-
-        shape
-            .fill(AppTheme.Insights.card)
-            .overlay {
-                if colorSchemeContrast == .increased {
-                    shape
-                        .strokeBorder(AppTheme.Insights.border, lineWidth: 1)
-                }
-            }
+        AppGroupedCardBackground(cornerRadius: cornerRadius)
     }
 }
 
@@ -29,24 +19,9 @@ extension View {
     }
 }
 
-struct DashboardInsightRowBackground: View {
-    var body: some View {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
-            .fill(AppTheme.Insights.elevated)
-    }
-}
-
 struct DashboardInsightButtonStyle: ButtonStyle {
-    var isSelected = false
-    var isQuiet = false
-
     func makeBody(configuration: Configuration) -> some View {
-        DashboardInsightButtonBody(
-            label: configuration.label,
-            isPressed: configuration.isPressed,
-            isSelected: isSelected,
-            isQuiet: isQuiet
-        )
+        DashboardInsightButtonBody(label: configuration.label, isPressed: configuration.isPressed)
     }
 }
 
@@ -57,40 +32,23 @@ private struct DashboardInsightButtonBody<Label: View>: View {
 
     let label: Label
     let isPressed: Bool
-    let isSelected: Bool
-    let isQuiet: Bool
-
-    private var backgroundColor: Color {
-        if isSelected {
-            return AppTheme.Insights.selection
-        }
-        return isQuiet ? .clear : AppTheme.Insights.elevated
-    }
-
-    private var opacity: Double {
-        guard isEnabled else { return 0.45 }
-        return isPressed ? 0.8 : 1
-    }
 
     var body: some View {
         label
-            .foregroundStyle(isSelected ? AppTheme.Insights.selectionText : AppTheme.Text.primary)
+            .foregroundStyle(AppTheme.Text.primary)
             .background {
                 Capsule()
-                    .fill(backgroundColor)
+                    .fill(AppTheme.GroupedCard.fill)
+                    .overlay(Capsule().strokeBorder(AppTheme.GroupedCard.border, lineWidth: 1))
                     .overlay {
                         if isHovered || isPressed {
-                            Capsule().fill(AppTheme.Insights.hover)
+                            Capsule().fill(AppTheme.Surface.subtle)
                         }
                     }
-            }
-            .overlay {
-                if isSelected {
-                    Capsule().strokeBorder(AppTheme.Insights.productivity.opacity(0.4), lineWidth: 1)
-                }
+                    .shadow(color: AppTheme.GroupedCard.shadow, radius: 2, y: 1)
             }
             .contentShape(Capsule())
-            .opacity(opacity)
+            .opacity(isEnabled ? (isPressed ? 0.8 : 1) : 0.45)
             .onHover { isHovered = $0 }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: isHovered)
     }

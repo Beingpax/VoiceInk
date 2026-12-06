@@ -131,10 +131,10 @@ struct DictionaryQuickAddView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(VisualEffectView(material: .popover, blendingMode: .behindWindow))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(AppTheme.Border.tint, lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
+                .strokeBorder(AppTheme.Surface.controlActive, lineWidth: 0.5)
         )
         .onKeyPress(.escape) {
             onDismiss()
@@ -169,16 +169,16 @@ struct DictionaryQuickAddView: View {
                 } label: {
                     HStack(spacing: 5) {
                         Image(systemName: m.icon)
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.caption.weight(.medium))
                         Text(m.label)
-                            .font(.system(size: 12, weight: .medium))
+                            .font(.callout.weight(.medium))
                     }
                     .foregroundStyle(mode == m ? .primary : .secondary)
                     .padding(.horizontal, 10)
                     .padding(.vertical, 5)
                     .background(
                         Capsule()
-                            .fill(mode == m ? AppTheme.Selection.fill : Color.clear)
+                            .fill(mode == m ? AppTheme.Surface.card : Color.clear)
                     )
                 }
                 .buttonStyle(.plain)
@@ -208,11 +208,11 @@ struct DictionaryQuickAddView: View {
     private var vocabularyInput: some View {
         HStack(spacing: 11) {
             Image(systemName: "character.book.closed.fill")
-                .font(.system(size: 14))
+                .font(.body)
                 .foregroundStyle(.secondary)
-            TextField("", text: $wordInput, prompt: Text("e.g. Prakash, VoiceInk").foregroundColor(.secondary))
-                .textFieldStyle(.roundedBorder)
-                .font(.system(size: 14))
+            TextField("", text: $wordInput, prompt: Text("e.g. Prakash, VoiceInk").foregroundColor(AppTheme.Text.secondary))
+                .appTextField()
+                .font(.body)
                 .focused($focusedField, equals: .word)
                 .onSubmit { submitVocabulary() }
         }
@@ -224,27 +224,27 @@ struct DictionaryQuickAddView: View {
         VStack(spacing: 8) {
             HStack(spacing: 10) {
                 Text("Replace")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(.secondary)
                     .frame(width: 56, alignment: .trailing)
-                TextField("", text: $originalInput, prompt: Text("e.g. my email, my mail").foregroundColor(.secondary))
-                    .textFieldStyle(.roundedBorder)
-                    .font(.system(size: 14))
+                TextField("", text: $originalInput, prompt: Text("e.g. my email, my mail").foregroundColor(AppTheme.Text.secondary))
+                    .appTextField()
+                    .font(.body)
                     .focused($focusedField, equals: .original)
                     .onSubmit { focusedField = .replacement }
             }
 
             HStack(spacing: 10) {
                 Text("With")
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .foregroundStyle(.secondary)
                     .frame(width: 56, alignment: .trailing)
                 TextField(
                     "", text: $replacementInput,
-                    prompt: Text("e.g. support@tryvoiceink.com").foregroundColor(.secondary)
+                    prompt: Text("e.g. support@tryvoiceink.com").foregroundColor(AppTheme.Text.secondary)
                 )
-                .textFieldStyle(.roundedBorder)
-                .font(.system(size: 14))
+                .appTextField()
+                .font(.body)
                 .focused($focusedField, equals: .replacement)
                 .onSubmit { submitReplacement() }
             }
@@ -259,25 +259,8 @@ struct DictionaryQuickAddView: View {
         HStack {
             Spacer()
 
-            Button(action: submitCurrentInput) {
-                HStack(spacing: 7) {
-                    Text("Add Now")
-                    Text("↵")
-                        .font(.system(size: 10, weight: .medium, design: .rounded))
-                        .foregroundStyle(AppTheme.Text.muted)
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 3)
-                        .background(AppTheme.Surface.controlActive, in: RoundedRectangle(cornerRadius: 5))
-                }
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(AppTheme.Text.secondary)
-                .padding(.horizontal, 10)
-                .frame(height: 32)
-                .fixedSize(horizontal: true, vertical: false)
-                .background(QuickPanelButtonBackground())
-            }
-            .buttonStyle(.plain)
-            .disabled(!canSubmitCurrentInput)
+            GlassCommandButton("Add Now", shortcut: "↵", action: submitCurrentInput)
+                .disabled(!canSubmitCurrentInput)
             .help("Add Now")
         }
         .padding(.horizontal, 10)

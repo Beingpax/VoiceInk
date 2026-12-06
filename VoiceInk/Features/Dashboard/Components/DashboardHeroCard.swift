@@ -1,4 +1,3 @@
-import Foundation
 import SwiftUI
 
 enum DashboardHeroHeadline {
@@ -7,10 +6,8 @@ enum DashboardHeroHeadline {
     case savedTime(String)
 }
 
+/// The Home hero: time saved, the book comparison and Insights, as a bento tile like the ones below it.
 struct DashboardHeroCard: View {
-    private static let headlineFont: Font = .system(size: 23, weight: .bold, design: .rounded)
-    private static let highlightedHeadlineFont: Font = .system(size: 30, weight: .black, design: .rounded)
-
     let isLocked: Bool
     let headline: DashboardHeroHeadline
     let subtext: String
@@ -21,186 +18,142 @@ struct DashboardHeroCard: View {
     let actionAccessibilityLabel: String
     let onViewInsights: () -> Void
 
+    /// The blue of "Dictation" in the Modes tile.
+    private static let accent = AppTheme.Dashboard.accentText
+    private static let marker = "\u{FFFC}"
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if isLocked {
-                lockedInsightsPrompt
-            } else {
-                heroCopy
-            }
+        HStack(alignment: .center, spacing: 24) {
+            VStack(alignment: .leading, spacing: 10) {
+                if isLocked {
+                    lockedPrompt
+                } else {
+                    headlineView
 
-            HStack(spacing: 12) {
-                Button(action: onViewInsights) {
-                    DashboardMomentumActionLabel(
-                        title: actionTitle,
-                        icon: actionIcon,
-                        isPrimary: canViewInsights,
-                        isLocked: !canViewInsights
-                    )
+                    Text(subtext)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(AppTheme.Text.secondary)
+                        .frame(maxWidth: 620, alignment: .leading)
                 }
-                .buttonStyle(.plain)
-                .disabled(!canViewInsights)
-                .help(actionHelp)
-                .accessibilityLabel(Text(actionAccessibilityLabel))
             }
-            .padding(.top, 8)
+
+            Spacer(minLength: 0)
+
+            actionButton
         }
-        .padding(.horizontal, 28)
-        .padding(.vertical, 18)
-        .frame(maxWidth: .infinity, minHeight: 160, alignment: .leading)
-        .background(DashboardImpactBackground(isLocked: isLocked))
-        .clipShape(RoundedRectangle(cornerRadius: DashboardLayout.cardCornerRadius, style: .continuous))
+        // The tiles' inset, so the text lines up with theirs.
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppGroupedCardBackground(cornerRadius: AppTheme.Radius.xlarge))
     }
 
-    private var heroCopy: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            headlineText
-                .frame(maxWidth: 720, alignment: .leading)
+    // MARK: - Headline
 
-            Text(subtext)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(DashboardMomentumBackground.subtext)
-                .frame(maxWidth: 620, alignment: .leading)
-        }
-    }
-
-    private var headlineText: Text {
-        Text(styledHeadline)
-    }
-
-    private var styledHeadline: AttributedString {
-        let highlightedValue: String
-        var text: AttributedString
-
+    @ViewBuilder
+    private var headlineView: some View {
         switch headline {
-        case .calculatingProgress:
-            highlightedValue = String(localized: "VoiceInk progress")
-            text = AttributedString(localized: "Calculating \(highlightedValue).")
-        case .startRecordingProgress:
-            highlightedValue = String(localized: "VoiceInk progress")
-            text = AttributedString(localized: "Start recording to build \(highlightedValue).")
         case .savedTime(let value):
-            highlightedValue = value
-            text = AttributedString(localized: "You have saved \(highlightedValue) with VoiceInk")
+            // "You have saved" over a big "2h 7m with VoiceInk", like the tiles' label over their figure.
+            let parts = savedParts(value)
+            VStack(alignment: .leading, spacing: 0) {
+                if !parts.lead.isEmpty {
+                    Text(verbatim: parts.lead)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(AppTheme.Text.secondary)
+                }
+                DashboardHomeFigure(
+                    value: value,
+                    unit: parts.trail.isEmpty ? nil : parts.trail,
+                    size: DisplayFontSize.large,
+                    color: Self.accent,
+                    unitColor: AppTheme.Text.primary
+                )
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("You have saved \(value) with VoiceInk"))
+            .accessibilityAddTraits(.isHeader)
+        case .calculatingProgress, .startRecordingProgress:
+            Text(progressSentence)
+        }
+    }
+
+    /// The words before and after the saved time, from the one translated sentence.
+    private func savedParts(_ value: String) -> (lead: String, trail: String) {
+        let line = String(localized: "You have saved \(Self.marker) with VoiceInk")
+        let parts = line.components(separatedBy: Self.marker)
+        guard parts.count == 2 else { return ("", line) }
+        return (
+            parts[0].trimmingCharacters(in: .whitespaces),
+            parts[1].trimmingCharacters(in: .whitespaces)
+        )
+    }
+
+    private var progressSentence: AttributedString {
+        let highlightedValue = String(localized: "VoiceInk progress")
+        var text: AttributedString
+        if case .calculatingProgress = headline {
+            text = AttributedString(localized: "Calculating \(highlightedValue).")
+        } else {
+            text = AttributedString(localized: "Start recording to build \(highlightedValue).")
         }
 
-        text.font = Self.headlineFont
-        text.foregroundColor = DashboardMomentumBackground.headline
+        text.font = .system(size: 23, weight: .bold, design: .rounded)
+        text.foregroundColor = AppTheme.Text.primary
 
-        if let highlightedRange = text.range(of: highlightedValue) {
-            text[highlightedRange].font = Self.highlightedHeadlineFont
-            text[highlightedRange].foregroundColor = DashboardMomentumBackground.accent
+        if let range = text.range(of: highlightedValue) {
+            text[range].font = .system(size: 30, weight: .black, design: .rounded)
+            text[range].foregroundColor = Self.accent
         }
 
         return text
     }
 
-    private var lockedInsightsPrompt: some View {
+    private var lockedPrompt: some View {
         HStack(alignment: .center, spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.white.opacity(0.78))
-
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(DashboardMomentumBackground.accent)
-            }
-            .frame(width: 42, height: 42)
+            Image(systemName: "lock.fill")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(Self.accent)
+                .frame(width: 42, height: 42)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Self.accent.opacity(0.12))
+                )
 
             Text("Continue using VoiceInk to unlock stats and insights.")
                 .font(.system(size: 26, weight: .black, design: .rounded))
-                .foregroundStyle(DashboardMomentumBackground.headline)
+                .foregroundStyle(AppTheme.Text.primary)
                 .frame(maxWidth: 540, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-private struct DashboardMomentumActionLabel: View {
-    private static let cornerRadius: CGFloat = 12
-
-    let title: LocalizedStringKey
-    let icon: String
-    let isPrimary: Bool
-    var isLocked = false
-
-    var body: some View {
-        HStack(spacing: 9) {
-            Text(title)
-                .lineLimit(2)
-
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
-        }
-        .font(.system(size: 13, weight: .semibold))
-        .foregroundStyle(foregroundColor)
-        .padding(.horizontal, 18)
-        .frame(minHeight: 40)
-        .background(backgroundColor)
-        .clipShape(RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Self.cornerRadius, style: .continuous)
-                .stroke(borderColor, lineWidth: 1)
-        )
-        .shadow(color: shadowColor, radius: 5, y: 2)
     }
 
-    private var foregroundColor: Color {
-        if isPrimary {
-            return Color.white
-        }
+    // MARK: - Insights button
 
-        return isLocked
-            ? DashboardMomentumBackground.subtext
-            : DashboardMomentumBackground.headline
-    }
+    private static let buttonCornerRadius: CGFloat = 12
+    /// The blue of the tiles' bars.
+    private static let buttonFill = AppTheme.Dashboard.blue
 
-    private var backgroundColor: Color {
-        if isPrimary {
-            return DashboardMomentumBackground.accent
-        }
-
-        return isLocked ? Color.white.opacity(0.64) : Color.white.opacity(0.82)
-    }
-
-    private var borderColor: Color {
-        if isPrimary {
-            return Color.clear
-        }
-
-        return isLocked ? DashboardMomentumBackground.accent.opacity(0.22) : Color.black.opacity(0.08)
-    }
-
-    private var shadowColor: Color {
-        isPrimary ? DashboardMomentumBackground.accent.opacity(0.18) : Color.black.opacity(0.06)
-    }
-}
-
-private struct DashboardImpactBackground: View {
-    var isLocked = false
-
-    var body: some View {
-        ZStack {
-            Image("momentum-hero-bg")
-                .resizable()
-                .scaledToFill()
-                .blur(radius: isLocked ? 2.5 : 0)
-                .saturation(isLocked ? 0.78 : 1)
-
-            if isLocked {
-                Color.white.opacity(0.32)
+    private var actionButton: some View {
+        Button(action: onViewInsights) {
+            HStack(spacing: 9) {
+                Text(actionTitle)
+                    .lineLimit(1)
+                Image(systemName: actionIcon)
             }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(canViewInsights ? Color.white : AppTheme.Text.secondary)
+            .padding(.horizontal, 18)
+            .frame(minHeight: 40)
+            .background(
+                RoundedRectangle(cornerRadius: Self.buttonCornerRadius, style: .continuous)
+                    .fill(canViewInsights ? Self.buttonFill : AppTheme.Text.secondary.opacity(0.1))
+            )
+            .shadow(color: canViewInsights ? Self.buttonFill.opacity(0.18) : .clear, radius: 5, y: 2)
+            .contentShape(RoundedRectangle(cornerRadius: Self.buttonCornerRadius, style: .continuous))
         }
-        .clipShape(RoundedRectangle(cornerRadius: DashboardLayout.cardCornerRadius, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: DashboardLayout.cardCornerRadius, style: .continuous)
-                .stroke(AppTheme.Border.card, lineWidth: 1)
-        )
+        .buttonStyle(.plain)
+        .disabled(!canViewInsights)
+        .help(actionHelp)
+        .accessibilityLabel(Text(actionAccessibilityLabel))
+        .fixedSize()
     }
-}
-
-private struct DashboardMomentumBackground {
-    static let accent = Color(red: 0.76, green: 0.31, blue: 0.08)
-    static let headline = Color(red: 0.10, green: 0.08, blue: 0.06)
-    static let subtext = Color(red: 0.40, green: 0.34, blue: 0.28)
 }

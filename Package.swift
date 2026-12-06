@@ -49,6 +49,7 @@ let package = Package(
                 "Infrastructure/Persistence/Models/VocabularyWord.swift",
                 "Features/Dictionary/Workflows/CustomVocabularyService.swift",
                 "Features/Dictionary/Workflows/RecordingVocabulary.swift",
+                "Features/Dictionary/Workflows/EnglishLexicon.swift",
                 "Features/Dictionary/Workflows/PhoneticVocabularyMatcher.swift",
                 "Features/Dictionary/Workflows/VocabularyPhonetics.swift",
             ],

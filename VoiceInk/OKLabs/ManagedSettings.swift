@@ -51,9 +51,6 @@ enum ManagedSettings {
         mode.selectedLanguage = "auto"
         mode.isAIEnhancementEnabled = false
         mode.isTextFormattingEnabled = false
-        mode.useScreenCapture = false
-        mode.useSelectedTextContext = false
-        mode.useClipboardContext = false
         mode.outputMode = .paste
         mode.customCommand = nil
         // Per-app and per-URL modes win over the default; the managed mode claims none

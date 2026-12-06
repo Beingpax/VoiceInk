@@ -1,5 +1,4 @@
 import Foundation
-import SwiftData
 import SwiftUI
 
 enum DashboardInsightPeriod: String, CaseIterable, Identifiable, Sendable {
@@ -11,7 +10,7 @@ enum DashboardInsightPeriod: String, CaseIterable, Identifiable, Sendable {
 
     var id: Self { self }
 
-    var pickerTitle: LocalizedStringKey {
+    var title: LocalizedStringKey {
         switch self {
         case .today: return "Today"
         case .lastSevenDays: return "Last 7 Days"
@@ -21,67 +20,13 @@ enum DashboardInsightPeriod: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var chartTitle: LocalizedStringKey {
+    var shortTitle: LocalizedStringKey {
         switch self {
-        case .today: return "Today's Productivity"
-        case .lastSevenDays: return "Weekly Productivity"
-        case .lastThirtyDays: return "Monthly Productivity"
-        case .thisYear: return "Yearly Productivity"
-        case .allTime: return "All-Time Productivity"
-        }
-    }
-
-    var timeSavedContext: LocalizedStringKey {
-        switch self {
-        case .today: return "with VoiceInk today"
-        case .lastSevenDays: return "with VoiceInk this week"
-        case .lastThirtyDays: return "with VoiceInk over the last 30 days"
-        case .thisYear: return "with VoiceInk this year"
-        case .allTime: return "with VoiceInk"
-        }
-    }
-
-    func startDate(now: Date, calendar: Calendar) -> Date? {
-        let todayStart = calendar.startOfDay(for: now)
-
-        switch self {
-        case .today:
-            return todayStart
-        case .lastSevenDays:
-            return calendar.date(byAdding: .day, value: -6, to: todayStart) ?? todayStart
-        case .lastThirtyDays:
-            return calendar.date(byAdding: .day, value: -29, to: todayStart) ?? todayStart
-        case .thisYear:
-            return calendar.dateInterval(of: .year, for: now)?.start
-        case .allTime:
-            return nil
-        }
-    }
-
-    func endDate(now: Date, calendar: Calendar) -> Date? {
-        switch self {
-        case .today:
-            return calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
-        case .lastSevenDays, .lastThirtyDays, .thisYear, .allTime:
-            return nil
-        }
-    }
-
-    var sessionMetricPredicate: Predicate<SessionMetric>? {
-        let now = Date()
-        let calendar = DashboardPeriodWindows.dashboardCalendar()
-        guard let start = startDate(now: now, calendar: calendar) else {
-            return nil
-        }
-
-        if let end = endDate(now: now, calendar: calendar) {
-            return #Predicate<SessionMetric> { metric in
-                metric.timestamp >= start && metric.timestamp < end
-            }
-        }
-
-        return #Predicate<SessionMetric> { metric in
-            metric.timestamp >= start
+        case .today: return "Today"
+        case .lastSevenDays: return "7 Days"
+        case .lastThirtyDays: return "30 Days"
+        case .thisYear: return "This Year"
+        case .allTime: return "All Time"
         }
     }
 }
@@ -93,8 +38,6 @@ struct DashboardPeriodWindows {
     let recentSevenDayInterval: DateInterval
     let recentThirtyDayInterval: DateInterval
     let thisYearInterval: DateInterval
-    let previousSevenDayInterval: DateInterval
-    let thisYearStart: Date
 
     init(now: Date = Date(), calendar: Calendar = Self.dashboardCalendar()) {
         self.now = now
@@ -104,15 +47,11 @@ struct DashboardPeriodWindows {
         let recentSevenDayStart = calendar.date(byAdding: .day, value: -6, to: todayStart) ?? todayStart
         let recentThirtyDayStart = calendar.date(byAdding: .day, value: -29, to: todayStart) ?? todayStart
         let thisYearStart = calendar.dateInterval(of: .year, for: now)?.start ?? now
-        let previousSevenDayStart =
-            calendar.date(byAdding: .day, value: -7, to: recentSevenDayStart) ?? recentSevenDayStart
 
-        self.thisYearStart = thisYearStart
         self.todayInterval = DateInterval(start: todayStart, end: now)
         self.recentSevenDayInterval = DateInterval(start: recentSevenDayStart, end: now)
         self.recentThirtyDayInterval = DateInterval(start: recentThirtyDayStart, end: now)
         self.thisYearInterval = DateInterval(start: thisYearStart, end: now)
-        self.previousSevenDayInterval = DateInterval(start: previousSevenDayStart, end: recentSevenDayStart)
     }
 
     static func dashboardCalendar() -> Calendar {
@@ -132,8 +71,6 @@ struct DashboardMetricTotals: Codable, Equatable, Sendable {
 struct DashboardProductivityPoint: Codable, Equatable, Identifiable, Sendable {
     var id: Date { date }
     let date: Date
-    let label: String
-    let accessibilityLabel: String
     var words: Int = 0
 }
 
@@ -149,6 +86,54 @@ struct ModelPerformanceSummary: Codable, Equatable, Identifiable, Sendable {
     let sessionCount: Int
     let averageProcessingDuration: TimeInterval?
     var averageSpeedFactor: Double? = nil
+    /// Processing-time percentiles. Optional for older snapshots.
+    var fastProcessingDuration: TimeInterval? = nil
+    var typicalProcessingDuration: TimeInterval? = nil
+    var slowProcessingDuration: TimeInterval? = nil
+
+    /// Median processing time, falling back to the average for older snapshots.
+    var typicalDuration: TimeInterval? {
+        typicalProcessingDuration ?? averageProcessingDuration
+    }
+}
+
+/// Fixed log scale for processing times, shared by every model.
+enum ModelTimeHistogram {
+    static let lowerBound: TimeInterval = 0.02
+    static let upperBound: TimeInterval = 3_600
+    // About 13% per bin, so long waits are measured without losing detail on short ones.
+    static let binCount = 96
+
+    static func bin(for duration: TimeInterval) -> Int {
+        let fraction = (log(max(duration, lowerBound)) - log(lowerBound)) / (log(upperBound) - log(lowerBound))
+        return min(binCount - 1, max(0, Int(fraction * Double(binCount))))
+    }
+
+    static func center(of bin: Int) -> TimeInterval {
+        seconds(atBin: Double(bin) + 0.5)
+    }
+
+    static func seconds(atBin position: Double) -> TimeInterval {
+        exp(log(lowerBound) + position / Double(binCount) * (log(upperBound) - log(lowerBound)))
+    }
+
+    static func position(of duration: TimeInterval) -> Double {
+        (log(max(duration, lowerBound)) - log(lowerBound)) / (log(upperBound) - log(lowerBound)) * Double(binCount)
+    }
+
+    static func median(of histogram: [Int]) -> TimeInterval? {
+        let total = histogram.reduce(0, +)
+        guard total > 0 else { return nil }
+        let half = Double(total) / 2
+        var running = 0.0
+        for (bin, count) in histogram.enumerated() where count > 0 {
+            if running + Double(count) >= half {
+                return seconds(atBin: Double(bin) + (half - running) / Double(count))
+            }
+            running += Double(count)
+        }
+        return nil
+    }
 }
 
 struct ModelUsageSummary: Codable, Equatable, Sendable {
@@ -167,6 +152,10 @@ struct TranscriptionModelUsage: Codable, Equatable, Identifiable, Sendable {
     let name: String
     let sessionCount: Int
     let totalAudioDuration: TimeInterval
+    // Optional for older snapshots.
+    var wordCount: Int? = nil
+    var modeSessionCounts: [String: Int]? = nil
+    var pairedEnhancementCounts: [String: Int]? = nil
 }
 
 struct EnhancementTokenUsage: Codable, Equatable, Identifiable, Sendable {
@@ -174,6 +163,57 @@ struct EnhancementTokenUsage: Codable, Equatable, Identifiable, Sendable {
     let name: String
     let sessionCount: Int
     let estimatedTokens: Int
+    var modeSessionCounts: [String: Int]? = nil
+}
+
+struct DashboardAppUsage: Codable, Equatable, Identifiable, Sendable {
+    var id: String { bundleID }
+    let bundleID: String
+    var name: String
+    var words: Int = 0
+    var sessions: Int = 0
+}
+
+struct DashboardPeriodActivity: Codable, Equatable, Sendable {
+    static let empty = DashboardPeriodActivity()
+
+    /// Usage per app bundle ID. Optional for older snapshots.
+    var appUsage: [String: DashboardAppUsage]? = nil
+
+    var sessionCount = 0
+    var modeSessionCounts: [String: Int] = [:]
+    /// Words per mode name. Optional for older snapshots.
+    var modeWordCounts: [String: Int]? = nil
+    var enhancedSessionCount = 0
+    /// Sessions whose AI enhancement ran and failed, leaving the transcript as it was.
+    var failedEnhancementCount = 0
+    /// Wait per `ModelTimeHistogram` bin for dictations without AI. Optional for older snapshots.
+    var plainWaitHistogram: [Int]? = nil
+    /// The same for dictations AI enhanced (transcription plus AI time). Failed AI runs are in neither.
+    var enhancedWaitHistogram: [Int]? = nil
+
+    var allWaitHistogram: [Int] {
+        let plain = plainWaitHistogram ?? []
+        let enhanced = enhancedWaitHistogram ?? []
+        return (0..<ModelTimeHistogram.binCount).map { bin in
+            (plain.indices.contains(bin) ? plain[bin] : 0) + (enhanced.indices.contains(bin) ? enhanced[bin] : 0)
+        }
+    }
+}
+
+struct DashboardHighlightData: Codable, Equatable, Sendable {
+    /// 53 weeks, so the activity grid can show up to a year of history.
+    static let dayCount = 371
+
+    var lastDay: Date = .distantPast
+    /// Oldest first. The last element is today.
+    var dailyWords: [Int] = []
+    var dailySessions: [Int] = []
+    var currentStreak = 0
+
+    var hasData: Bool {
+        dailySessions.contains { $0 > 0 }
+    }
 }
 
 extension Sequence where Element == ModelPerformanceSummary {
@@ -192,24 +232,6 @@ struct DashboardHourlyActivityPoint: Codable, Equatable, Identifiable, Sendable 
     var id: Int { hour }
     let hour: Int
     let wordCount: Int
-    let sessionCount: Int
-    let audioDuration: TimeInterval
-    let activeDayCount: Int
-
-    init(
-        hour: Int,
-        wordCount: Int,
-        sessionCount: Int,
-        audioDuration: TimeInterval = 0,
-        activeDayCount: Int = 0
-    ) {
-        self.hour = hour
-        self.wordCount = wordCount
-        self.sessionCount = sessionCount
-        self.audioDuration = audioDuration
-        self.activeDayCount = activeDayCount
-    }
-
 }
 
 struct DashboardPeakHoursSummary: Codable, Equatable, Sendable {
@@ -219,7 +241,7 @@ struct DashboardPeakHoursSummary: Codable, Equatable, Sendable {
         wordCount: 0,
         sessionCount: 0,
         hourlyActivity: (0..<24).map { hour in
-            DashboardHourlyActivityPoint(hour: hour, wordCount: 0, sessionCount: 0)
+            DashboardHourlyActivityPoint(hour: hour, wordCount: 0)
         }
     )
 
@@ -246,21 +268,12 @@ struct DashboardStatsSummary: Codable, Equatable, Sendable {
     var recentSevenDayCount: Int = 0
     var recentSevenDayWords: Int = 0
     var recentSevenDayDuration: TimeInterval = 0
-    var previousSevenDayCount: Int = 0
-    var previousSevenDayWords: Int = 0
-    var previousSevenDayDuration: TimeInterval = 0
     var lastThirtyDayCount: Int = 0
     var lastThirtyDayWords: Int = 0
     var lastThirtyDayDuration: TimeInterval = 0
     var thisYearCount: Int = 0
     var thisYearWords: Int = 0
     var thisYearDuration: TimeInterval = 0
-    var todayProductivity: [DashboardProductivityPoint] = []
-    var lastSevenDayProductivity: [DashboardProductivityPoint] = []
-    var lastThirtyDayProductivity: [DashboardProductivityPoint] = []
-    var thisYearProductivity: [DashboardProductivityPoint] = []
-    var allTimeProductivity: [DashboardProductivityPoint] = []
-    var thisYearDailyActivity: [DashboardProductivityPoint] = []
     var allTimeDailyActivity: [DashboardProductivityPoint] = []
     var todayModelPerformance: [ModelPerformanceSummary] = []
     var lastSevenDayModelPerformance: [ModelPerformanceSummary] = []
@@ -277,6 +290,29 @@ struct DashboardStatsSummary: Codable, Equatable, Sendable {
     var lastThirtyDayPeakHours: DashboardPeakHoursSummary = .empty
     var thisYearPeakHours: DashboardPeakHoursSummary = .empty
     var allTimePeakHours: DashboardPeakHoursSummary = .empty
+    /// Keyed by `DashboardInsightPeriod.rawValue`. Optional for older snapshots.
+    var periodActivity: [String: DashboardPeriodActivity]? = nil
+    var highlights: DashboardHighlightData? = nil
+    /// Dictations from the last seven days, oldest first, capped. Optional for older snapshots.
+    var recentSessions: [DashboardSessionSample]? = nil
+    /// Recordings in the last seven days that failed or were cancelled. Optional for older snapshots.
+    var recentFailedCount: Int? = nil
+    var recentCanceledCount: Int? = nil
+    /// When those failures happened, oldest first. Optional for older snapshots.
+    var recentFailureDates: [Date]? = nil
+    var periodRecordingOutcomes: [String: DashboardRecordingOutcomes]? = nil
+}
+
+struct DashboardRecordingOutcomes: Codable, Equatable, Sendable {
+    let failed: Int
+    let canceled: Int
+}
+
+struct DashboardSessionSample: Codable, Equatable, Sendable {
+    static let limit = 2_000
+
+    let timestamp: Date
+    let enhancementFailed: Bool
 }
 
 extension DashboardStatsSummary {
@@ -289,14 +325,6 @@ extension DashboardStatsSummary {
             count: recentSevenDayCount,
             words: recentSevenDayWords,
             duration: recentSevenDayDuration
-        )
-    }
-
-    var previousSevenDays: DashboardMetricTotals {
-        DashboardMetricTotals(
-            count: previousSevenDayCount,
-            words: previousSevenDayWords,
-            duration: previousSevenDayDuration
         )
     }
 
@@ -324,37 +352,6 @@ extension DashboardStatsSummary {
             )
         case .allTime:
             return total
-        }
-    }
-
-    func productivity(for period: DashboardInsightPeriod) -> [DashboardProductivityPoint] {
-        switch period {
-        case .today:
-            return todayProductivity
-        case .lastSevenDays:
-            return lastSevenDayProductivity
-        case .lastThirtyDays:
-            return lastThirtyDayProductivity
-        case .thisYear:
-            return thisYearProductivity
-        case .allTime:
-            return allTimeProductivity
-        }
-    }
-
-    func dailyActivity(for period: DashboardInsightPeriod) -> [DashboardProductivityPoint] {
-        switch period {
-        case .today:
-            let calendar = DashboardPeriodWindows.dashboardCalendar()
-            return lastSevenDayProductivity.filter { calendar.isDateInToday($0.date) }
-        case .lastSevenDays:
-            return lastSevenDayProductivity
-        case .lastThirtyDays:
-            return lastThirtyDayProductivity
-        case .thisYear:
-            return thisYearDailyActivity
-        case .allTime:
-            return allTimeDailyActivity
         }
     }
 
@@ -388,6 +385,10 @@ extension DashboardStatsSummary {
         }
     }
 
+    func activity(for period: DashboardInsightPeriod) -> DashboardPeriodActivity {
+        periodActivity?[period.rawValue] ?? .empty
+    }
+
     func peakHours(for period: DashboardInsightPeriod) -> DashboardPeakHoursSummary {
         switch period {
         case .today:
@@ -405,7 +406,7 @@ extension DashboardStatsSummary {
 }
 
 enum DashboardTimeSaving {
-    private static let averageTypingSpeedWordsPerMinute: Double = 40
+    static let averageTypingSpeedWordsPerMinute: Double = 40
 
     static func estimatedTypingTime(words: Int) -> TimeInterval {
         let estimatedTypingTimeInMinutes = Double(words) / averageTypingSpeedWordsPerMinute
@@ -417,57 +418,65 @@ enum DashboardTimeSaving {
     }
 }
 
+/// Compares the words dictated so far with well-known books.
 enum DashboardProgressBenchmark {
-    enum Equivalence {
+    enum Equivalence: Equatable {
+        case none
         case matched(title: String)
         case repeated(title: String, count: Int)
-        case remaining(words: Int, title: String)
     }
 
     private struct Milestone {
         let title: LocalizedStringResource
         let wordCount: Int
-
-        var localizedTitle: String {
-            String(localized: title)
-        }
+        /// Big works count up in multiples ("twice", "3 times") until the next milestone.
+        var repeats = false
     }
 
-    private static let repeatBenchmark = Milestone(
-        title: "Tolstoy's War and Peace",
-        wordCount: 700_000
-    )
-
-    private static let oneTimeMilestones = [
-        Milestone(title: "The Metamorphosis", wordCount: 21_180),
+    // Commonly cited counts; editions differ by a few percent.
+    private static let milestones: [Milestone] = [
+        Milestone(title: "The Little Prince", wordCount: 17_000),
+        Milestone(title: "The Metamorphosis", wordCount: 21_935),
         Milestone(title: "Animal Farm", wordCount: 29_966),
         Milestone(title: "The Great Gatsby", wordCount: 47_094),
-        Milestone(title: "Homer's Iliad", wordCount: 114_715),
-        Milestone(title: "Homer's Odyssey", wordCount: 121_365),
-        Milestone(title: "Homer's Iliad and Odyssey", wordCount: 236_080),
+        Milestone(title: "Harry Potter and the Philosopher's Stone", wordCount: 76_944),
+        Milestone(title: "The Hobbit", wordCount: 95_356),
+        Milestone(title: "Pride and Prejudice", wordCount: 122_000),
+        Milestone(title: "Moby-Dick", wordCount: 208_458),
+        Milestone(title: "The Lord of the Rings", wordCount: 481_103),
+        Milestone(title: "War and Peace", wordCount: 587_287),
+        Milestone(title: "Shakespeare's complete works", wordCount: 884_647),
+        Milestone(title: "the whole Harry Potter series", wordCount: 1_084_170),
+        Milestone(title: "In Search of Lost Time", wordCount: 1_200_000),
+        Milestone(title: "the Game of Thrones books", wordCount: 1_770_000, repeats: true),
+        Milestone(title: "the Encyclopaedia Britannica", wordCount: 44_000_000),
+        Milestone(title: "the Oxford English Dictionary", wordCount: 59_000_000, repeats: true),
     ]
 
     static func equivalence(for words: Int) -> Equivalence {
-        if words >= repeatBenchmark.wordCount {
-            let wholeMultiple = words / repeatBenchmark.wordCount
+        guard let milestone = milestones.last(where: { words >= $0.wordCount }) else { return .none }
+        let title = String(localized: milestone.title)
+        let count = words / milestone.wordCount
+        return milestone.repeats && count >= 2 ? .repeated(title: title, count: count) : .matched(title: title)
+    }
 
-            if wholeMultiple >= 2 {
-                return .repeated(title: repeatBenchmark.localizedTitle, count: wholeMultiple)
-            }
+    /// The line under the hero headline, such as "Dictated 120K words, equivalent to The Hobbit."
+    static func text(for totalWords: Int) -> String {
+        let count = Formatters.formattedCompactNumber(totalWords)
+        let unit = totalWords == 1 ? String(localized: "word") : String(localized: "words")
+        let words = String(localized: "\(count) \(unit)")
 
-            return .matched(title: repeatBenchmark.localizedTitle)
+        switch equivalence(for: totalWords) {
+        case .none:
+            return String(localized: "Dictated \(words).")
+        case .matched(let title):
+            return String(localized: "Dictated \(words), equivalent to \(title).")
+        case .repeated(let title, let count):
+            let multiple = count == 2
+                ? String(localized: "twice")
+                : String(localized: "\(Formatters.formattedNumber(count)) times")
+            return String(localized: "Dictated \(words), equivalent to \(title) \(multiple).")
         }
-
-        if let milestone = oneTimeMilestones.last(where: { words >= $0.wordCount }) {
-            return .matched(title: milestone.localizedTitle)
-        }
-
-        guard let firstMilestone = oneTimeMilestones.first else {
-            return .remaining(words: 0, title: "")
-        }
-
-        let remainingWords = firstMilestone.wordCount - words
-        return .remaining(words: remainingWords, title: firstMilestone.localizedTitle)
     }
 }
 
@@ -479,6 +488,12 @@ final class DashboardStatsCache: @unchecked Sendable {
     private var summary: DashboardStatsSummary?
     private var snapshotMetadata: DashboardStatsSnapshotStore.Metadata?
     private var isStale = false
+    /// Counts `markStale` calls, so a load can tell whether sessions arrived while it ran.
+    private var changeCount = 0
+    /// Totals from the last load, so the next one only reads newer sessions. In memory only.
+    private var accumulator: DashboardStatsLoader.Accumulator?
+    /// Bumped when existing sessions are edited, so totals from an older load are never kept.
+    private var totalsGeneration = 0
 
     private init() {}
 
@@ -505,23 +520,57 @@ final class DashboardStatsCache: @unchecked Sendable {
         return current
     }
 
-    func currentMetadata() -> DashboardStatsSnapshotStore.Metadata? {
+    /// Read before a load and pass to `update`, so sessions recorded meanwhile keep the stats stale.
+    func currentChangeCount() -> Int {
         lock.lock()
         defer { lock.unlock() }
-        return snapshotMetadata
+        return changeCount
+    }
+
+    func currentAccumulator() -> (accumulator: DashboardStatsLoader.Accumulator?, generation: Int) {
+        lock.lock()
+        defer { lock.unlock() }
+        return (accumulator, totalsGeneration)
     }
 
     @discardableResult
-    func update(_ summary: DashboardStatsSummary) -> DashboardStatsSnapshotStore.Metadata {
-        let metadata = snapshotStore.saveSummary(summary)
+    func update(
+        _ summary: DashboardStatsSummary,
+        accumulator: DashboardStatsLoader.Accumulator?,
+        changeCountAtLoadStart: Int,
+        generationAtLoadStart: Int
+    ) -> DashboardStatsSnapshotStore.Metadata {
+        lock.lock()
+        let changedDuringLoad = changeCount != changeCountAtLoadStart
+        lock.unlock()
+
+        let metadata = snapshotStore.saveSummary(summary, clearsStaleMark: !changedDuringLoad)
 
         lock.lock()
         self.summary = summary
         self.snapshotMetadata = metadata
-        self.isStale = false
+        self.accumulator = totalsGeneration == generationAtLoadStart ? accumulator : nil
+        self.isStale = changedDuringLoad
         lock.unlock()
 
         return metadata
+    }
+
+    /// Call after any save that changes the stats, even when no dashboard is open.
+    /// Pass `discardingTotals` when existing sessions were edited, so the next load rebuilds.
+    static func statsDidChange(discardingTotals: Bool = false) {
+        if discardingTotals {
+            shared.discardTotals()
+        }
+        shared.markStale()
+        NotificationCenter.default.post(name: .sessionMetricsDidChange, object: nil)
+    }
+
+    private func discardTotals() {
+        lock.lock()
+        accumulator = nil
+        totalsGeneration += 1
+        lock.unlock()
     }
 
     func markStale() {
@@ -529,12 +578,15 @@ final class DashboardStatsCache: @unchecked Sendable {
 
         lock.lock()
         isStale = true
+        changeCount += 1
         lock.unlock()
     }
 
+    /// True when stats are missing, stale, or from another version, locale or day.
     func shouldRefreshSnapshotAutomatically() -> Bool {
         lock.lock()
         let metadata = snapshotMetadata
+        let isStale = isStale
         lock.unlock()
 
         guard let metadata else {
@@ -542,6 +594,10 @@ final class DashboardStatsCache: @unchecked Sendable {
         }
 
         guard metadata.matchesCurrentEnvironment else {
+            return true
+        }
+
+        if isStale || snapshotStore.isMarkedStale() {
             return true
         }
 
