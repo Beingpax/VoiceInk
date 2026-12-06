@@ -1,0 +1,35 @@
+VoiceInk/Features/Recording/Workflows/VoiceInkEngine+Assistant.swift
+  s_803a9aa1caef06::t_0de7998c092309 26
+  s_803a9aa1caef06::t_3d696e2ba9bbd0 79-80,82
+VoiceInk/Features/Recording/Workflows/TranscriptionDelivery.swift
+  s_803a9aa1caef06::t_52a3b305812e40 23
+  s_803a9aa1caef06::t_cd4e883d4e054f 81-82
+VoiceInk/Features/Recording/Workflows/VoiceInkEngine.swift
+  s_803a9aa1caef06::t_26bc956ad7550f 684,686-687
+VoiceInk/Features/History/Views/HistoryJournalDetailView.swift
+  s_803a9aa1caef06::t_210f35c9cbd893 104,109-111
+VoiceInk/Features/Recording/Workflows/TranscriptionPipeline.swift
+  s_803a9aa1caef06::t_b70c97c4b03c72 13-14,21
+VoiceInk/Features/Enhancement/Templates/PromptTemplates.swift
+  s_803a9aa1caef06::t_46db0f72d8919c 97,101
+VoiceInk/Features/Assistant/State/AssistantSession.swift
+  s_803a9aa1caef06::t_f1d41484994daf 35-50
+  s_803a9aa1caef06::t_96268afcf1d044 78-79,83-87,89-90,96,98-100
+  s_803a9aa1caef06::t_a659c69b1abd8b 159-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "3a50c72e1d99a40a1da2bbb821bf5a660028b751",
+  "prompts": {},
+  "sessions": {
+    "s_803a9aa1caef06": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3ee7008d-db52-4edd-9606-ad5113428853",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
