@@ -147,7 +147,7 @@ preserved. macOS may request permission once when switching from an ad-hoc build
   Unchanged upstream = no-op. Rewritten upstream
   history is rejected for manual review. **A merge conflict aborts, pushes nothing and fails
   the run**. Failed contracts, tests or build leave `main` and the mirror untouched; the rejected
-  candidate, if already pushed, remains available for investigation. The run summary and Telegram report failures;
+  candidate, if already pushed, remains available for investigation. The run summary and the `oklabs-sync` issue report failures;
   the last good release stays `latest`. Manual runs take `dry_run` (merge preview without
   pushing or running candidate validation) and a test-only `upstream_ref` (`owner/repo:ref`).
 
@@ -162,8 +162,8 @@ preserved. macOS may request permission once when switching from an ad-hoc build
   as the GitHub App `kossoy-voiceink-autoresolve` (installed on this repo only, contents
   write; 1 h installation token per push via `GIT_ASKPASS`). That push starts
   `oklabs-test` (swift test, app compile), and `oklabs-autoresolve-pr.yml` opens the PR to `main`
-  with the agent's explanation and sends Telegram. **Nothing merges automatically**: review the
-  resolution and merge with a merge commit. One attempt per upstream commit and **one pending
+  with the agent's explanation and notes it in the `oklabs-sync` issue; the agent working that
+  issue checks it and merges with a merge commit. Up to 3 attempts per upstream commit, one a day, and **one pending
   PR at a time**: while any `oklabs/auto-resolve/*` branch exists, runs exit quietly. Merging
   deletes the branch (`delete_branch_on_merge`); **close the PR without merging to let the next
   attempt run** (the workflow deletes the closed PR's branch). A clean merge or an upstream
@@ -173,7 +173,8 @@ preserved. macOS may request permission once when switching from an ad-hoc build
   (no SSH keys or Infisical identity), only the worktree and its git admin dir writable, user
   settings only (no `.claude/` settings, hooks or `.mcp.json` from the upstream-controlled
   worktree), read-only git tools plus `git add`. Every check runs from a private export of the
-  old `main`'s `.oklabs/` with `python -I`, never from the merge worktree, so incoming top-level
+  old `main`'s `TRUSTED_PATHS` (`.oklabs/` and `Package.swift`, which the manifest test reads;
+  `oklabs-test` runs the guard tests from the same export) with `python -I`, never from the merge worktree, so incoming top-level
   files cannot shadow modules. The `Conflicted:` trailer is written by the script as the last
   paragraph and read by the workflow from there; commit text reaches the workflow shell only
   through env variables. Repository ruleset `autoresolve-app-only-own-branches` blocks creating,
@@ -181,12 +182,19 @@ preserved. macOS may request permission once when switching from an ad-hoc build
   role only, so the App cannot touch `main` or `upstream` while Oleg and `OKLABS_SYNC_TOKEN`
   (admin) keep working. The App key lives on baldr (`~/.config/voiceink-autoresolve/app.pem`,
   0600, outside the agent sandbox); canon in Infisical `services:/voiceink-autoresolve`
-  (`GITHUB_APP_CLIENT_ID`, `GITHUB_APP_PRIVATE_KEY_B64`). On failure nothing is pushed
-  and Telegram gets «VoiceInk auto-resolve не справился» with the log path on baldr
-  (`~/.local/state/voiceink-oklabs/runs/<run>.log`). Retry an upstream commit:
+  (`GITHUB_APP_CLIENT_ID`, `GITHUB_APP_PRIVATE_KEY_B64`). On failure nothing is pushed; the
+  script sends `repository_dispatch` `oklabs-autoresolve-failed` (same App token), and
+  `oklabs-autoresolve-pr.yml` records the reason in the `oklabs-sync` issue. Run log on baldr:
+  `~/.local/state/voiceink-oklabs/runs/<run>.log`. Retry an upstream commit now:
   `rm ~/.local/state/voiceink-oklabs/attempted/<sha>` on baldr, then
-  `systemctl --user start voiceink-oklabs-autoresolve.service`. Preview without push or message:
+  `systemctl --user start voiceink-oklabs-autoresolve.service`. Preview without push or report:
   `voiceink-oklabs-autoresolve --dry-run`.
+
+  **Agent hand-off.** Every sync problem (nightly conflict or failure, rejected candidate,
+  resolver failure, resolver PR) opens or comments on the one open issue labelled
+  `oklabs-sync`. A scheduled dispatcher outside GitHub starts a coding agent for that issue; the
+  agent merges upstream per this section, waits for green checks, merges and closes the issue.
+  A night where upstream is already in `main` closes it too. Sync problems never page a person.
 
   Recover a real conflict manually on a branch from current `origin/main`: fetch both remotes, merge
   `upstream/main`, resolve and validate, then open a PR. **Merge that PR with a merge commit**
@@ -226,10 +234,10 @@ message that cannot be delivered is a warning in the log and never fails a job.
 | `oklabs-release` published a build | «Новая сборка VoiceInk `<version>`», one line on what changed since the previous release on another commit (upstream +N commits with their subjects, new fork commits, changed build inputs), the update command below, the release link. Sent even if the download check after publish failed, with a line saying so |
 | any `oklabs-release` job failed or was cancelled | «VoiceInk release упал», the job results, the run URL |
 | `oklabs-release-heal` decided on a failed run | «VoiceInk release: автопочинка …»: re-run started, no-build verify started, or why it did not act (code fix needed, unknown cause, 3 attempts used, newer push), the failed step, the deciding log line, run and heal URLs |
-| `oklabs-sync` merge conflict | «VoiceInk sync: конфликт с upstream», the incoming upstream commit, conflicting files, a note that the auto-resolver on baldr will try, manual merge recovery commands and the run URL |
-| auto-resolver pushed `oklabs/auto-resolve/<sha10>` | «VoiceInk sync: конфликт разрешён агентом» from `oklabs-autoresolve-pr`: upstream commit, files, the PR link; checks run on the PR, merge is manual |
-| auto-resolver failed (baldr) | «VoiceInk auto-resolve не справился»: reason, nothing pushed, the `ssh baldr tail` command for the run log |
-| any other `oklabs-sync` failure, timeout or cancel | «VoiceInk sync упал», the failing command or the cancel, the run URL (a fallback text if even the checkout failed) |
+| `oklabs-sync` merge conflict, failure, timeout, cancel or rejected candidate | no Telegram: opens or comments on the `oklabs-sync` issue (upstream commit, files, error, run URL); an agent takes it |
+| auto-resolver pushed `oklabs/auto-resolve/<sha10>` | no Telegram: the PR link in the `oklabs-sync` issue |
+| auto-resolver failed | no Telegram: reason, files and resolver run id in the `oklabs-sync` issue |
+| upstream is in `main` after a sync run | the `oklabs-sync` issue is closed |
 | no-op night, clean sync, dry run without a conflict | nothing |
 
 A push whose diff since the previous release touches only CI, docs, tests or the bench
