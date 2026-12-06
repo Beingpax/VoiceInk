@@ -47,10 +47,14 @@ struct VoiceInkApp: App {
         URLCache.shared = URLCache(memoryCapacity: 0, diskCapacity: 0)
 
         AppDefaults.registerDefaults()
-        StreamingKeysMigration.migrateSonioxV6()
+        if !Self.isRunningTests {
+            StreamingKeysMigration.migrateSonioxV6()
+        }
         AppLanguagePreference.applyStored()
         AppAppearancePreference.applyStored()
-        OnboardingV2Migration.prepareIfNeeded()
+        if !Self.isRunningTests {
+            OnboardingV2Migration.prepareIfNeeded()
+        }
 
         let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "Initialization")
         // Keep existing model order stable; append new models after synced entities.
@@ -62,9 +66,12 @@ struct VoiceInkApp: App {
         ])
         let resolvedContainer: ModelContainer
 
-        // Attempt 1: Try persistent storage
+        // Attempt 1: Try persistent storage. Hosted unit tests never open the user's stores.
         do {
-            resolvedContainer = try Self.createPersistentContainer(schema: schema, logger: logger)
+            resolvedContainer =
+                Self.isRunningTests
+                ? try Self.createInMemoryContainer(schema: schema, logger: logger)
+                : try Self.createPersistentContainer(schema: schema, logger: logger)
         } catch let persistentError {
             // Attempt 2: Try in-memory storage
             do {
@@ -110,9 +117,11 @@ struct VoiceInkApp: App {
 
         let enhancementService = AIEnhancementService(aiService: aiService, modelContext: resolvedContainer.mainContext)
         _enhancementService = StateObject(wrappedValue: enhancementService)
-        Task {
-            await AutoLearnService.shared.configure(modelContainer: resolvedContainer) { suggestions in
-                AutoLearnSuggestionController.shared.update(suggestions)
+        if !Self.isRunningTests {
+            Task {
+                await AutoLearnService.shared.configure(modelContainer: resolvedContainer) { suggestions in
+                    AutoLearnSuggestionController.shared.update(suggestions)
+                }
             }
         }
 
@@ -146,7 +155,9 @@ struct VoiceInkApp: App {
 
         // 6. Initialize model state
         // Migration and refreshAllAvailableModels must run before loadCurrentTranscriptionModel so renamed keys are remapped and imported models are present when restoring the saved selection.
-        StreamingKeysMigration.run()
+        if !Self.isRunningTests {
+            StreamingKeysMigration.run()
+        }
         whisperModelManager.createModelsDirectoryIfNeeded()
         whisperModelManager.loadAvailableModels()
         transcriptionModelManager.refreshAllAvailableModels()
@@ -184,6 +195,9 @@ struct VoiceInkApp: App {
 
         AppShortcuts.updateAppShortcutParameters()
 
+        // Migrating the empty test store would mark the user's stats migration as done.
+        guard !Self.isRunningTests else { return }
+
         let statsMigrationTask = SessionMetricMigrationService.shared.runStatsMigrationIfNeeded(
             modelContainer: resolvedContainer)
         let mainContext = resolvedContainer.mainContext
@@ -198,6 +212,11 @@ struct VoiceInkApp: App {
     }
 
     // MARK: - Container Creation Helpers
+
+    /// Unit tests run inside the app, which shares the user's stores and UserDefaults.
+    static var isRunningTests: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
 
     private static func fullErrorDescription(_ error: Error, depth: Int = 0) -> String {
         let ns = error as NSError
@@ -295,7 +314,10 @@ struct VoiceInkApp: App {
     var body: some Scene {
         Window("VoiceInk", id: AppWindowID.main) {
             Group {
-                if hasCompletedOnboardingV2 {
+                if Self.isRunningTests {
+                    // No onboarding, cleanup or prompts in the test host.
+                    Color.clear.frame(width: AppWindowLayout.width, height: AppWindowLayout.minimumHeight)
+                } else if hasCompletedOnboardingV2 {
                     ContentView()
                         .environmentObject(engine)
                         .environmentObject(whisperModelManager)
