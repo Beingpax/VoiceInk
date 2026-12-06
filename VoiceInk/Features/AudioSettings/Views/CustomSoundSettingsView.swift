@@ -6,6 +6,7 @@ struct CustomSoundSettingsView: View {
     @State private var showingAlert = false
     @State private var alertTitle = ""
     @State private var alertMessage = ""
+    @State private var volumePopoverType: CustomSoundManager.SoundType?
 
     private enum SoundMenuSelection: Hashable {
         case none
@@ -56,11 +57,7 @@ struct CustomSoundSettingsView: View {
             .help("Select sound")
 
             Button {
-                if type == .start {
-                    SoundManager.shared.playStartSound()
-                } else {
-                    SoundManager.shared.playStopSound()
-                }
+                playSound(for: type)
             } label: {
                 Image(systemName: "play.fill")
                     .font(.subheadline.weight(.semibold))
@@ -70,6 +67,8 @@ struct CustomSoundSettingsView: View {
             .buttonStyle(.borderless)
             .disabled(!isEnabled)
             .help("Test")
+
+            volumeButton(for: type, isEnabled: isEnabled)
 
             Button {
                 selectSound(for: type)
@@ -98,6 +97,70 @@ struct CustomSoundSettingsView: View {
                 .buttonStyle(.borderless)
                 .help("Reset")
             }
+        }
+    }
+
+    private func volumeButton(for type: CustomSoundManager.SoundType, isEnabled: Bool) -> some View {
+        let volume = customSoundManager.volume(for: type)
+
+        return Button {
+            volumePopoverType = type
+        } label: {
+            VolumeSlider.speakerImage(for: volume)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.Text.secondary)
+                .frame(width: 22, height: 22)
+        }
+        .buttonStyle(.borderless)
+        .disabled(!isEnabled)
+        .help("Volume")
+        .accessibilityLabel("Volume")
+        .accessibilityValue(Text(volume, format: .percent.precision(.fractionLength(0))))
+        .popover(
+            isPresented: Binding(
+                get: { volumePopoverType == type },
+                set: { if !$0, volumePopoverType == type { volumePopoverType = nil } }
+            ),
+            arrowEdge: .bottom
+        ) {
+            volumePopover(for: type)
+        }
+    }
+
+    private func volumePopover(for type: CustomSoundManager.SoundType) -> some View {
+        let volume = customSoundManager.volume(for: type)
+
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(type == .start ? String(localized: "Start Sound") : String(localized: "Stop Sound"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.Text.primary)
+                Spacer(minLength: 12)
+                Text(volume, format: .percent.precision(.fractionLength(0)))
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(AppTheme.Text.secondary)
+                    .contentTransition(.numericText(value: volume))
+                    .animation(.snappy(duration: 0.2), value: volume)
+            }
+
+            VolumeSlider(
+                volume: Binding(
+                    get: { customSoundManager.volume(for: type) },
+                    set: { customSoundManager.setVolume($0, for: type) }
+                ),
+                onEditingChanged: { if !$0 { playSound(for: type) } }
+            )
+            .accessibilityLabel("Volume")
+        }
+        .frame(width: 220)
+        .padding(14)
+    }
+
+    private func playSound(for type: CustomSoundManager.SoundType) {
+        if type == .start {
+            SoundManager.shared.playStartSound()
+        } else {
+            SoundManager.shared.playStopSound()
         }
     }
 

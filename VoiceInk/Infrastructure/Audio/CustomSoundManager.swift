@@ -46,6 +46,7 @@ class CustomSoundManager: ObservableObject {
         var selectionKey: String { "selected\(rawValue.capitalized)SoundSelection" }
         var filenameKey: String { "custom\(rawValue.capitalized)SoundFilename" }
         var builtInSoundKey: String { "selected\(rawValue.capitalized)BuiltInSound" }
+        var volumeKey: String { "\(rawValue)SoundVolume" }
         var standardName: String { "Custom\(rawValue.capitalized)Sound" }
         var defaultBuiltInSound: BuiltInSound {
             switch self {
@@ -99,6 +100,15 @@ class CustomSoundManager: ObservableObject {
         }
     }
 
+    // 0...1, where 1 is the sound's normal loudness.
+    @Published private var startSoundVolume: Double {
+        didSet { UserDefaults.standard.set(startSoundVolume, forKey: SoundType.start.volumeKey) }
+    }
+
+    @Published private var stopSoundVolume: Double {
+        didSet { UserDefaults.standard.set(stopSoundVolume, forKey: SoundType.stop.volumeKey) }
+    }
+
     private var startBuiltInSound: BuiltInSound {
         didSet { UserDefaults.standard.set(startBuiltInSound.rawValue, forKey: SoundType.start.builtInSoundKey) }
     }
@@ -131,6 +141,8 @@ class CustomSoundManager: ObservableObject {
         let legacySoundFeedbackEnabled = UserDefaults.standard.object(forKey: "isSoundFeedbackEnabled")
             .map { _ in UserDefaults.standard.bool(forKey: "isSoundFeedbackEnabled") }
 
+        self.startSoundVolume = Self.savedVolume(for: .start)
+        self.stopSoundVolume = Self.savedVolume(for: .stop)
         self.startBuiltInSound = savedStartBuiltInSound
         self.stopBuiltInSound = savedStopBuiltInSound
         self.customStartSoundFilename = savedStartFilename
@@ -172,6 +184,14 @@ class CustomSoundManager: ObservableObject {
         default:
             return .builtIn(builtInSound)
         }
+    }
+
+    private static func savedVolume(for type: SoundType) -> Double {
+        clampedVolume(UserDefaults.standard.object(forKey: type.volumeKey) as? Double ?? 1)
+    }
+
+    private static func clampedVolume(_ volume: Double) -> Double {
+        volume.isFinite ? min(max(volume, 0), 1) : 1
     }
 
     private static func savedBuiltInSound(for type: SoundType) -> BuiltInSound {
@@ -234,6 +254,24 @@ class CustomSoundManager: ObservableObject {
             return startSoundSelection
         case .stop:
             return stopSoundSelection
+        }
+    }
+
+    func volume(for type: SoundType) -> Double {
+        switch type {
+        case .start:
+            return startSoundVolume
+        case .stop:
+            return stopSoundVolume
+        }
+    }
+
+    func setVolume(_ volume: Double, for type: SoundType) {
+        switch type {
+        case .start:
+            startSoundVolume = Self.clampedVolume(volume)
+        case .stop:
+            stopSoundVolume = Self.clampedVolume(volume)
         }
     }
 

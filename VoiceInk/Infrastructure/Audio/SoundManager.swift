@@ -34,17 +34,22 @@ class SoundManager: ObservableObject {
     }
 
     func playStartSound() {
-        guard CustomSoundManager.shared.isSoundEnabled(for: .start) else { return }
-        playbackEngine.playStartSound()
+        let sounds = CustomSoundManager.shared
+        guard sounds.isSoundEnabled(for: .start) else { return }
+        playbackEngine.playStartSound(level: sounds.volume(for: .start))
     }
 
     func playStopSound() {
-        guard CustomSoundManager.shared.isSoundEnabled(for: .stop) else { return }
-        playbackEngine.playStopSound()
+        let sounds = CustomSoundManager.shared
+        guard sounds.isSoundEnabled(for: .stop) else { return }
+        playbackEngine.playStopSound(level: sounds.volume(for: .stop))
     }
 
     func playEscSound() {
-        guard CustomSoundManager.shared.hasAnyRecordingSoundEnabled else { return }
-        playbackEngine.playEscSound()
+        let sounds = CustomSoundManager.shared
+        guard sounds.hasAnyRecordingSoundEnabled else { return }
+        // Cancel follows the Stop volume, or Start's when Stop is off.
+        let type: CustomSoundManager.SoundType = sounds.isSoundEnabled(for: .stop) ? .stop : .start
+        playbackEngine.playEscSound(level: sounds.volume(for: type))
     }
 }
