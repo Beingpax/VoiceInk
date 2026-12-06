@@ -40,23 +40,31 @@ struct DictionarySettingsView: View {
         }
     }
 
+    private static let footerHeight: CGFloat = 34
+
     var body: some View {
-        VStack(spacing: 0) {
-            headerSection
-            scopeBar
-            Divider()
-                .opacity(0.6)
-
-            ScrollView(.vertical) {
-                selectedSectionContent
-                    .padding(.horizontal, ModelCatalogLayout.horizontalInset)
-                    .padding(.top, 14)
-                    .padding(.bottom, 24)
-                    .frame(maxWidth: .infinity, alignment: .topLeading)
+        // Same frosted header and footer as History and AI Models; the content scrolls beneath both.
+        ScrollView(.vertical) {
+            selectedSectionContent
+                .padding(.horizontal, ModelCatalogLayout.horizontalInset)
+                .padding(.bottom, Self.footerHeight + QuickPanelMetrics.fadeLength + 12)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .quickPanelHeader(leadingBleed: SidebarLayout.trailingRadius) {
+            VStack(spacing: 0) {
+                headerSection
+                scopeBar
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            footer
+        }
+        .overlay(alignment: .bottom) {
+            QuickPanelScrollEdge(
+                edge: .bottom,
+                contentHeight: Self.footerHeight,
+                leadingBleed: SidebarLayout.trailingRadius
+            ) {
+                footer
+            }
         }
         .frame(minWidth: 600, minHeight: 500)
         .sidePanel(isPresented: $isSettingsPresented) {
@@ -162,10 +170,6 @@ struct DictionarySettingsView: View {
         .foregroundStyle(AppTheme.Text.secondary)
         .lineLimit(1)
         .padding(.horizontal, ModelCatalogLayout.horizontalInset)
-        .frame(height: 34)
-        .overlay(alignment: .top) {
-            Divider()
-                .opacity(0.6)
-        }
+        .frame(height: Self.footerHeight)
     }
 }

@@ -4,68 +4,59 @@ struct DashboardHomeGrid: View {
     let model: DashboardHomeModel
     let details: DashboardHomeDetails
     let width: CGFloat
-    let canViewInsights: Bool
-    let onViewInsights: () -> Void
 
     static let gap: CGFloat = 12
+    static let topRowHeight: CGFloat = 196
+    static let bottomRowHeight: CGFloat = 184
 
-    private var column: CGFloat { max((width - Self.gap * 3) / 4, 0) }
-    private var double: CGFloat { column * 2 + Self.gap }
-    private var triple: CGFloat { column * 3 + Self.gap * 2 }
+    /// Tile widths for a grid of a given width, shared with the skeleton.
+    struct Metrics {
+        let column: CGFloat
+        let double: CGFloat
+        let third: CGFloat
 
+        init(width: CGFloat) {
+            let gap = DashboardHomeGrid.gap
+            column = max((width - gap * 3) / 4, 0)
+            double = column * 2 + gap
+            third = max((width - gap * 2) / 3, 0)
+        }
+    }
+
+    // Two rows in Insights' order: Streak, Today, Modes, then Typical wait, On this Mac, Dayparts.
     var body: some View {
+        let metrics = Metrics(width: width)
+
         VStack(spacing: Self.gap) {
-            HStack(alignment: .top, spacing: Self.gap) {
-                DashboardWeekChartTile(days: model.days)
-                    .frame(width: triple)
-                    .frame(minHeight: 340)
-
-                VStack(spacing: Self.gap) {
-                    DashboardStreakTile(days: model.streakDays, week: model.streakWeek)
-                        .frame(minHeight: 168)
-                    DashboardTodayTile(words: model.todayWords, typicalDay: details.typicalDay)
-                        .frame(minHeight: 168)
-                }
-                .frame(width: column)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-
-            row(minHeight: 196) {
+            Self.row(minHeight: Self.topRowHeight) {
+                DashboardStreakTile(days: model.streakDays, week: model.streakWeek)
+                    .frame(width: metrics.column)
+                DashboardTodayTile(words: model.todayWords, typicalDay: details.typicalDay)
+                    .frame(width: metrics.column)
                 DashboardModesTile(modes: details.modes)
-                    .frame(width: double)
-                DashboardAppsTile(apps: model.apps)
-                    .frame(width: double)
+                    .frame(width: metrics.double)
             }
 
-            row(minHeight: 196) {
-                DashboardPagesTile(words: details.words)
-                    .frame(width: double)
-                DashboardEnhancementTile(enhanced: details.enhancedSessions, sessions: details.sessions)
-                    .frame(width: column)
-                DashboardDaypartsTile(dayparts: details.dayparts)
-                    .frame(width: column)
-            }
-
-            row(minHeight: 196) {
+            Self.row(minHeight: Self.bottomRowHeight) {
                 DashboardWaitTile(wait: model.wait)
-                    .frame(width: column)
-                DashboardReliabilityTile(reliability: details.reliability)
-                    .frame(width: column)
-                DashboardSavedTile(
-                    allTimeSaved: model.allTimeSaved,
-                    weekSaved: model.weekSaved,
-                    totalWords: model.totalWords,
-                    canViewInsights: canViewInsights,
-                    onViewInsights: onViewInsights
-                )
-                .frame(width: double)
+                    .frame(width: metrics.third)
+                // Same rule as Insights: Reliability stands in when "On this Mac" isn't worth showing.
+                if let share = details.localShare, share.isWorthShowing {
+                    InsightsOnDeviceTile(share: share)
+                        .frame(width: metrics.third)
+                } else {
+                    DashboardReliabilityTile(reliability: details.reliability)
+                        .frame(width: metrics.third)
+                }
+                DashboardDaypartsTile(dayparts: details.dayparts)
+                    .frame(width: metrics.third)
             }
         }
         .frame(width: width, alignment: .topLeading)
     }
 
-    private func row<Content: View>(minHeight: CGFloat, @ViewBuilder content: () -> Content) -> some View {
-        HStack(alignment: .top, spacing: Self.gap) {
+    static func row<Content: View>(minHeight: CGFloat, @ViewBuilder content: () -> Content) -> some View {
+        HStack(alignment: .top, spacing: gap) {
             content()
         }
         .environment(\.dashboardTileMinHeight, minHeight)

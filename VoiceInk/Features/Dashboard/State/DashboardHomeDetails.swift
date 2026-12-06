@@ -78,26 +78,18 @@ struct DashboardHomeDetails {
     ]
     static let milestoneStep = 5_000_000
 
-    /// Words in the last 7 days, shown as pages of `wordsPerPage`.
-    let words: Int
-
-    var pages: Double { Double(words) / Double(Self.wordsPerPage) }
-    let sessions: Int
-    let enhancedSessions: Int
     let reliability: Reliability?
     let modes: [InsightModeWords]
     let typicalDay: TypicalDay?
     let dayparts: [Daypart]
+    /// How much of the week's audio was transcribed on this Mac.
+    let localShare: InsightsLocalShare?
 
     private static let minimumTypicalDays = 3
 
     init(summary: DashboardStatsSummary) {
         let week = summary.activity(for: .lastSevenDays)
         let dailyWords = summary.highlights?.dailyWords ?? []
-
-        words = summary.recentSevenDayWords
-        sessions = week.sessionCount
-        enhancedSessions = week.enhancedSessionCount
 
         modes = week.modesByWords
 
@@ -111,10 +103,7 @@ struct DashboardHomeDetails {
 
         typicalDay = Self.typicalDay(history: dailyWords)
         dayparts = Self.dayparts(summary.lastSevenDayPeakHours)
-    }
-
-    var enhancedFraction: Double? {
-        sessions > 0 ? Double(enhancedSessions) / Double(sessions) : nil
+        localShare = InsightsLocalShare(usage: summary.modelUsage(for: .lastSevenDays))
     }
 
     // MARK: Rules

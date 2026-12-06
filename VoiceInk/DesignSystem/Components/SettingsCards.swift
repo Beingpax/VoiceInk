@@ -1,8 +1,11 @@
 import SwiftUI
 
 enum SettingsLayout {
-    static let maxContentWidth: CGFloat = 860
+    /// Same as the Dashboard's column, so page titles line up when switching pages.
+    static let maxContentWidth: CGFloat = 1100
     static let pageInset: CGFloat = 24
+    /// The title and cards share this column, centred once the window is wider.
+    static let pageWidth: CGFloat = maxContentWidth + pageInset * 2
     static let sectionSpacing: CGFloat = 22
     static let rowLeading: CGFloat = 14
     static let rowTrailing: CGFloat = 10
@@ -24,7 +27,9 @@ struct SettingsPage<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             if let title {
+                // The header's own 24pt inset matches `pageInset`, so the title lines up with the cards.
                 AppScreenHeader(title: title)
+                    .frame(maxWidth: SettingsLayout.pageWidth)
             }
 
             ScrollView {
@@ -35,7 +40,7 @@ struct SettingsPage<Content: View>: View {
                 .padding(.horizontal, SettingsLayout.pageInset)
                 .padding(.top, title == nil ? 24 : 6)
                 .padding(.bottom, 32)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+                .frame(maxWidth: .infinity, alignment: .top)
             }
         }
     }

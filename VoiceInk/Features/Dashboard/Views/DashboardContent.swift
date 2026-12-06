@@ -5,8 +5,8 @@ import SwiftUI
 
 struct DashboardContent: View {
     private static let fallbackDisplayName = String(localized: "there")
-    // Title 1's size, used to measure the name field.
-    private static let displayNameFontSize: CGFloat = 22
+    // Large Title's size, used to measure the name field.
+    private static let displayNameFontSize: CGFloat = 26
     private static let displayNameFontWeight: NSFont.Weight = .bold
     private static let displayNameMinWidth: CGFloat = 72
     private static let displayNameMaxWidth: CGFloat = 280
@@ -15,6 +15,8 @@ struct DashboardContent: View {
     private static let largeStatsHistoryMetricCount = 2_000
     private static let statsRefreshDebounceNanoseconds: UInt64 = 750_000_000
     private static let largeStatsRefreshDebounceNanoseconds: UInt64 = 2_500_000_000
+    /// Insights stays locked until this much has been recorded.
+    private static let insightsUnlockDuration: TimeInterval = 30 * 60
     let modelContext: ModelContext
     let licenseState: LicenseViewModel.LicenseState
     let onAddLicenseKey: () -> Void
@@ -40,6 +42,17 @@ struct DashboardContent: View {
     @AppStorage(AutoLearnSettings.hasFailureKey) private var hasAutoLearnFailure = false
     @FocusState private var isNameFieldFocused: Bool
     @State private var isWindowVisible = false
+    @Query(Self.recentTranscriptionsDescriptor()) private var recentTranscriptionCandidates: [Transcription]
+    /// A recording opened from Recent Transcripts, shown in the History detail sheet.
+    @State private var detailTranscription: Transcription?
+
+    private static func recentTranscriptionsDescriptor() -> FetchDescriptor<Transcription> {
+        var descriptor = FetchDescriptor<Transcription>(
+            sortBy: [SortDescriptor(\Transcription.timestamp, order: .reverse)]
+        )
+        descriptor.fetchLimit = 25
+        return descriptor
+    }
 
     init(
         modelContext: ModelContext,
@@ -78,6 +91,18 @@ struct DashboardContent: View {
                 .frame(maxWidth: .infinity)
             }
             .scrollPosition($scrollPosition)
+        }
+        .centeredSheet(item: detailTranscription, onDismiss: { detailTranscription = nil }) { transcription in
+            HistoryJournalDetailView(
+                transcription: transcription,
+                onClose: { detailTranscription = nil },
+                onNewer: adjacentRecentTranscript(to: transcription, offset: -1),
+                onOlder: adjacentRecentTranscript(to: transcription, offset: 1),
+                onTranscriptionUpdated: { updated in
+                    guard detailTranscription?.id == transcription.id else { return }
+                    detailTranscription = updated
+                }
+            )
         }
         .task {
             refreshStats()
@@ -133,6 +158,8 @@ struct DashboardContent: View {
                 DashboardTrialStrip(licenseState: licenseState, onEnterKey: onAddLicenseKey)
             }
 
+            greetingHeader(subtitle: headerSubtitle(home: home, details: details))
+
             if hasAutoLearnFailure, isAutoLearnEnabled {
                 Button {
                     MainWindowNavigation.shared.openDictionarySettings()
@@ -154,33 +181,32 @@ struct DashboardContent: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 18) {
-                greetingHeader
-
+            // The hero and the tiles form one bento, so they share the tiles' gap.
+            VStack(alignment: .leading, spacing: DashboardHomeGrid.gap) {
                 nameEditorDismissArea {
-                    let pieces = storyPieces(home)
-                    DashboardHomeStory(
-                        pieces: pieces,
-                        accessibilityText: DashboardHomeModel.plainText(pieces),
-                        fontSize: DisplayFontSize.small
-                    )
+                    heroSection
                 }
-            }
 
-            nameEditorDismissArea {
-                if isStatsLocked {
-                    DashboardLockedState()
-                } else {
+                // Faded outlines while stats load, and until enough has been recorded.
+                if hasLoadedStatsSnapshot, !isStatsLocked {
                     DashboardHomeGrid(
                         model: home,
                         details: details,
-                        width: availableWidth,
-                        canViewInsights: canViewInsights,
-                        onViewInsights: openInsightsIfAvailable
+                        width: availableWidth
                     )
-                    .redacted(reason: hasLoadedStatsSnapshot ? [] : .placeholder)
-                    .allowsHitTesting(hasLoadedStatsSnapshot)
+                } else {
+                    DashboardHomeSkeleton(width: availableWidth)
                 }
+            }
+
+            let recent = recentDashboardTranscriptions
+            if !recent.isEmpty {
+                DashboardRecentTranscripts(
+                    transcriptions: recent,
+                    onOpen: { detailTranscription = $0 },
+                    onViewAll: { MainWindowNavigation.shared.navigate(to: .history) }
+                )
+                .padding(.top, 6)
             }
 
             Spacer(minLength: DashboardLayout.footerTopSpacing)
@@ -196,6 +222,32 @@ struct DashboardContent: View {
         .frame(width: availableWidth, alignment: .topLeading)
     }
 
+    // MARK: - Recent Transcripts
+
+    private var recentDashboardTranscriptions: [Transcription] {
+        // In menu bar mode the window stays alive while hidden and this query re-runs after every save,
+        // so it's only read while the window is visible.
+        guard isWindowVisible else { return [] }
+        return Array(recentTranscriptionCandidates.filter(Self.isShownInRecent).prefix(5))
+    }
+
+    /// Failed, canceled and empty recordings stay in History only.
+    private static func isShownInRecent(_ transcription: Transcription) -> Bool {
+        let state = transcription.historyEntryState
+        guard state != .failed, state != .canceled else { return false }
+        return !transcription.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Moves the open sheet to the newer (-1) or older (+1) recent recording, or nil at the ends.
+    private func adjacentRecentTranscript(to transcription: Transcription, offset: Int) -> (() -> Void)? {
+        let recent = recentDashboardTranscriptions
+        guard let index = recent.firstIndex(where: { $0.id == transcription.id }),
+              recent.indices.contains(index + offset)
+        else { return nil }
+        let target = recent[index + offset]
+        return { detailTranscription = target }
+    }
+
     private var selectedModelPerformance: [ModelPerformanceSummary] {
         statsSummary.modelPerformance(for: selectedInsightPeriod)
     }
@@ -209,13 +261,79 @@ struct DashboardContent: View {
         InsightModelColors(usage: selectedModelUsage, performance: selectedModelPerformance)
     }
 
-    /// Home and Insights both stay locked until enough has been recorded.
+    /// The tiles, the hero and Insights stay locked until enough has been recorded.
     private var isStatsLocked: Bool {
-        hasLoadedStatsSnapshot && statsSummary.totalDuration < DashboardLockedState.unlockDuration
+        hasLoadedStatsSnapshot && statsSummary.totalDuration < Self.insightsUnlockDuration
     }
 
     private var canViewInsights: Bool {
         hasLoadedStatsSnapshot && !isStatsLocked
+    }
+
+    // MARK: - Hero
+
+    private var heroSection: some View {
+        DashboardHeroCard(
+            isLocked: shouldShowLockedInsightsState,
+            headline: momentumHeadline,
+            subtext: momentumSubtext,
+            actionTitle: insightsActionTitle,
+            actionIcon: insightsActionIcon,
+            canViewInsights: canViewInsights,
+            actionHelp: insightsActionHelp,
+            actionAccessibilityLabel: insightsActionAccessibilityLabel,
+            onViewInsights: openInsightsIfAvailable
+        )
+    }
+
+    private var shouldShowLockedInsightsState: Bool {
+        hasLoadedStatsSnapshot && !canViewInsights
+    }
+
+    private var insightsActionTitle: LocalizedStringKey {
+        canViewInsights ? "View Insights" : "Insights Locked"
+    }
+
+    private var insightsActionIcon: String {
+        canViewInsights ? "chart.line.uptrend.xyaxis" : "lock.fill"
+    }
+
+    private var insightsActionHelp: String {
+        if canViewInsights {
+            return String(localized: "View dashboard insights")
+        }
+
+        return String(localized: "Continue using VoiceInk to unlock these stats.")
+    }
+
+    private var insightsActionAccessibilityLabel: String {
+        canViewInsights ? String(localized: "View Insights") : String(localized: "Insights Locked")
+    }
+
+    private var momentumHeadline: DashboardHeroHeadline {
+        guard hasLoadedStatsSnapshot else {
+            return .calculatingProgress
+        }
+
+        guard statsSummary.totalCount > 0 else {
+            return .startRecordingProgress
+        }
+
+        return .savedTime(Formatters.formattedSavedTime(
+            DashboardTimeSaving.timeSaved(words: statsSummary.totalWords, duration: statsSummary.totalDuration)
+        ))
+    }
+
+    private var momentumSubtext: String {
+        guard hasLoadedStatsSnapshot else {
+            return String(localized: "Your word count and benchmark will appear here.")
+        }
+
+        guard statsSummary.totalCount > 0 else {
+            return String(localized: "Your first milestone appears after one session.")
+        }
+
+        return DashboardProgressBenchmark.text(for: statsSummary.totalWords)
     }
 
     private var statsRefreshDebounce: UInt64 {
@@ -231,38 +349,39 @@ struct DashboardContent: View {
         )
     }
 
-    private static let loadingStory = String(localized: "Pulling together your VoiceInk activity.")
-
-    private func storyPieces(_ home: DashboardHomeModel) -> [DashboardHomeModel.StoryPiece] {
-        guard hasLoadedStatsSnapshot else { return [.text(Self.loadingStory)] }
-        return isStatsLocked ? DashboardLockedState.story(recordedDuration: statsSummary.totalDuration) : home.story
-    }
-
-    private var greetingHeader: some View {
+    // Main's header: the greeting with an editable name, then a line about this week's momentum.
+    private func greetingHeader(subtitle: String) -> some View {
         let parts = greetingParts
 
-        return HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Group {
-                greetingFragment(parts.before)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                Group {
+                    Text(verbatim: greetingEmoji)
+                        .padding(.trailing, 8)
+                        .accessibilityHidden(true)
 
-                displayNameView
+                    greetingFragment(parts.before)
 
-                greetingFragment(parts.after)
+                    displayNameView
 
-                if let headerSubtitle {
-                    Text(headerSubtitle)
-                        .fontWeight(.medium)
-                        .foregroundStyle(AppTheme.Text.secondary)
-                        .padding(.leading, subtitleGap(after: parts.after))
-                        .onTapGesture(perform: dismissDisplayNameEditorIfNeeded)
+                    greetingFragment(parts.after)
                 }
-            }
-            .font(displayNameFont)
-            .tracking(-0.6)
-            .lineLimit(1)
-            .minimumScaleFactor(0.72)
+                .font(displayNameFont)
+                .tracking(-0.6)
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
 
-            dismissingSpacer
+                dismissingSpacer
+            }
+            .accessibilityAddTraits(.isHeader)
+
+            Text(subtitle)
+                .font(.body.weight(.medium))
+                .foregroundStyle(AppTheme.Text.secondary)
+                .lineLimit(2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: dismissDisplayNameEditorIfNeeded)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -294,22 +413,11 @@ struct DashboardContent: View {
         }
     }
 
-    /// No gap after a Chinese or Japanese full stop, which already carries its own space.
-    private func subtitleGap(after text: String) -> CGFloat {
-        guard let last = text.last(where: { !$0.isWhitespace }) else { return Self.greetingGap }
-        switch DashboardLineBreak.Kind(last) {
-        case .closing(isWide: true), .ideographic:
-            return 0
-        default:
-            return Self.greetingGap
+    private func headerSubtitle(home: DashboardHomeModel, details: DashboardHomeDetails) -> String {
+        guard hasLoadedStatsSnapshot else {
+            return String(localized: "Pulling together your VoiceInk activity.")
         }
-    }
-
-    private var headerSubtitle: String? {
-        guard hasLoadedStatsSnapshot else { return nil }
-        return statsSummary.totalCount > 0
-            ? String(localized: "Here’s your story so far.")
-            : String(localized: "Welcome to VoiceInk.")
+        return DashboardMomentum.line(home: home, details: details)
     }
 
     @ViewBuilder
@@ -348,7 +456,7 @@ struct DashboardContent: View {
     }
 
     private var displayNameFont: Font {
-        .title.weight(.bold)
+        .largeTitle.weight(.bold)
     }
 
     private var dismissingSpacer: some View {
@@ -562,6 +670,14 @@ struct DashboardContent: View {
     private static func sanitizedSystemName(_ name: String) -> String? {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed
+    }
+
+    private var greetingEmoji: String {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case 5..<12: return "☀️"
+        case 17..<24: return "🌙"
+        default: return "👋"
+        }
     }
 
     private var greetingText: String {

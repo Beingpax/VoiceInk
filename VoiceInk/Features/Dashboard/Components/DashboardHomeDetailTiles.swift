@@ -547,7 +547,7 @@ struct DashboardModesTile: View {
 
     private func headline(_ lead: Row, fraction: Double) -> some View {
         let name = Text(lead.name).foregroundStyle(AppTheme.Dashboard.accentText)
-        let share = Text(InsightsFormat.percent(fraction))
+        let share = Text(Self.sharePercent(fraction))
 
         return Text(
             "\(name) carries \(share) of what you say",
@@ -587,7 +587,7 @@ struct DashboardModesTile: View {
             .frame(width: width)
             .overlay(alignment: .leading) {
                 if width >= Self.minimumLabelWidth {
-                    Text(InsightsFormat.percent(fraction))
+                    Text(Self.sharePercent(fraction))
                         .font(.system(.subheadline, design: .rounded, weight: .heavy))
                         .monospacedDigit()
                         .foregroundStyle(row.isLight ? AppTheme.Dashboard.ink : AppTheme.OnDark.text)
@@ -595,7 +595,12 @@ struct DashboardModesTile: View {
                         .padding(.leading, 9)
                 }
             }
-            .help(Text("\(row.name): \(InsightsFormat.percent(fraction)) of your words"))
+            .help(Text("\(row.name): \(Self.sharePercent(fraction)) of your words"))
+    }
+
+    /// 99.6% reads as 99%, so a mode never shows as everything while other modes exist.
+    private static func sharePercent(_ fraction: Double) -> String {
+        InsightsFormat.percent(fraction < 1 ? min(fraction, 0.99) : fraction)
     }
 
     private static func widths(_ rows: [Row], total: Int, available: CGFloat) -> [CGFloat] {

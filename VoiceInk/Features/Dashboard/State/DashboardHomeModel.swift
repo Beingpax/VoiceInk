@@ -15,17 +15,6 @@ struct DashboardHomeModel {
         case token(StoryToken)
     }
 
-    struct Day: Identifiable {
-        let date: Date
-        let label: String
-        let words: Int
-        /// The same weekday one week earlier.
-        let previousWords: Int
-        let isToday: Bool
-
-        var id: Date { date }
-    }
-
     struct App: Identifiable {
         let bundleID: String
         let name: String
@@ -74,19 +63,12 @@ struct DashboardHomeModel {
     static let maximumApps = 4
 
     let hasData: Bool
-    let weekWords: Int
     let weekSessions: Int
     let change: Double?
-    let days: [Day]
-    let apps: [App]
-    let peak: Peak?
     let streakDays: Int
     let streakWeek: [StreakDay]
     let todayWords: Int
     let wait: Wait?
-    let allTimeSaved: TimeInterval
-    let weekSaved: TimeInterval
-    let totalWords: Int
 
     init(summary: DashboardStatsSummary, now: Date = Date()) {
         let calendar = DashboardPeriodWindows.dashboardCalendar()
@@ -94,46 +76,16 @@ struct DashboardHomeModel {
         let todayStart = calendar.startOfDay(for: highlights?.lastDay ?? now)
 
         hasData = summary.totalCount > 0
-        weekWords = summary.recentSevenDayWords
         weekSessions = summary.recentSevenDayCount
-        totalWords = summary.totalWords
         // The same comparison Insights makes for its 7-day period.
         change = InsightsPeriodModel.change(highlights?.dailyWords ?? [], days: 7)
 
-        allTimeSaved = DashboardTimeSaving.timeSaved(words: summary.totalWords, duration: summary.totalDuration)
-        weekSaved = DashboardTimeSaving.timeSaved(
-            words: summary.recentSevenDayWords,
-            duration: summary.recentSevenDayDuration
-        )
-
-        let dailyWords = highlights?.dailyWords ?? []
         let dailySessions = highlights?.dailySessions ?? []
-
-        func words(daysAgo: Int) -> Int {
-            let index = dailyWords.count - 1 - daysAgo
-            return dailyWords.indices.contains(index) ? dailyWords[index] : 0
-        }
 
         func sessions(daysAgo: Int) -> Int {
             let index = dailySessions.count - 1 - daysAgo
             return dailySessions.indices.contains(index) ? dailySessions[index] : 0
         }
-
-        days = (0..<7).reversed().map { daysAgo in
-            let date = calendar.date(byAdding: .day, value: -daysAgo, to: todayStart) ?? todayStart
-            return Day(
-                date: date,
-                label: daysAgo == 0
-                    ? String(localized: "Today")
-                    : date.formatted(.dateTime.weekday(.abbreviated)),
-                words: words(daysAgo: daysAgo),
-                previousWords: words(daysAgo: daysAgo + 7),
-                isToday: daysAgo == 0
-            )
-        }
-
-        apps = Self.topApps(summary.activity(for: .lastSevenDays), totalWords: summary.recentSevenDayWords)
-        peak = Self.peak(summary.lastSevenDayPeakHours, weekWords: summary.recentSevenDayWords)
 
         streakDays = highlights?.currentStreak ?? 0
         streakWeek = Self.lastSevenDays(endingOn: todayStart, calendar: calendar) { daysAgo in
@@ -148,42 +100,7 @@ struct DashboardHomeModel {
 
     // MARK: Story
 
-    /// The story at the top of Home, built from localized templates so translators can reorder them.
-    var story: [StoryPiece] {
-        guard hasData else {
-            return [.text(String(localized: "Your story starts with your first dictation."))]
-        }
-
-        guard weekWords > 0 else {
-            return Self.pieces(
-                String(localized: "You've saved %@ with VoiceInk so far. Dictate something to start this week's story.", comment: "Dashboard story when nothing was dictated in the last 7 days. %@ is a duration such as '3h 20m'."),
-                [.words(Formatters.formattedSavedTime(allTimeSaved))]
-            )
-        }
-
-        let words = StoryToken.words(String(localized: "\(Formatters.formattedNumber(weekWords)) words"))
-        var result: [StoryPiece]
-
-        if let change, abs(change) >= InsightsFormat.flatChangeThreshold {
-            result = Self.pieces(
-                String(localized: "In the last 7 days you spoke %1$@, %2$@ than the week before.", comment: "Dashboard story. %1$@ is a word count such as '1,234 words', %2$@ is a change such as '27% more' or '12% less'."),
-                [words, Self.changeToken(change)]
-            )
-        } else if change != nil {
-            result = Self.pieces(
-                String(localized: "In the last 7 days you spoke %@, about as much as the week before.", comment: "Dashboard story. %@ is a word count such as '1,234 words'."),
-                [words]
-            )
-        } else {
-            result = Self.pieces(
-                String(localized: "In the last 7 days you spoke %@.", comment: "Dashboard story. %@ is a word count such as '1,234 words'."),
-                [words]
-            )
-        }
-
-        result += Self.appsAndTimeStory(apps: apps, peak: peak)
-        return result
-    }
+    // Pieces Insights builds its summary sentence from.
 
     static func changeToken(_ change: Double) -> StoryToken {
         let amount = InsightsFormat.percent(abs(change))
@@ -247,10 +164,6 @@ struct DashboardHomeModel {
             String(localized: " You talked most between %@.", comment: "Dashboard story. %@ is a time range such as '10 AM and 12 PM'. Keep the leading space unless your language has no spaces between sentences."),
             [time]
         )
-    }
-
-    var storyText: String {
-        Self.plainText(story)
     }
 
     static func plainText(_ pieces: [StoryPiece]) -> String {

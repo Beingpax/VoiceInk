@@ -6,7 +6,7 @@ enum InsightsFormat {
     static func latency(_ interval: TimeInterval?) -> String {
         guard let interval, interval > 0 else { return "–" }
         if interval < 10 {
-            return String(format: String(localized: "%.2f sec"), interval)
+            return String(format: String(localized: "%.2f sec"), locale: .current, interval)
         }
         return Formatters.formattedPreciseDuration(interval)
     }

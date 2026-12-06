@@ -418,6 +418,68 @@ enum DashboardTimeSaving {
     }
 }
 
+/// Compares the words dictated so far with well-known books.
+enum DashboardProgressBenchmark {
+    enum Equivalence: Equatable {
+        case none
+        case matched(title: String)
+        case repeated(title: String, count: Int)
+    }
+
+    private struct Milestone {
+        let title: LocalizedStringResource
+        let wordCount: Int
+        /// Big works count up in multiples ("twice", "3 times") until the next milestone.
+        var repeats = false
+    }
+
+    // Commonly cited counts; editions differ by a few percent.
+    private static let milestones: [Milestone] = [
+        Milestone(title: "The Little Prince", wordCount: 17_000),
+        Milestone(title: "The Metamorphosis", wordCount: 21_935),
+        Milestone(title: "Animal Farm", wordCount: 29_966),
+        Milestone(title: "The Great Gatsby", wordCount: 47_094),
+        Milestone(title: "Harry Potter and the Philosopher's Stone", wordCount: 76_944),
+        Milestone(title: "The Hobbit", wordCount: 95_356),
+        Milestone(title: "Pride and Prejudice", wordCount: 122_000),
+        Milestone(title: "Moby-Dick", wordCount: 208_458),
+        Milestone(title: "The Lord of the Rings", wordCount: 481_103),
+        Milestone(title: "War and Peace", wordCount: 587_287),
+        Milestone(title: "Shakespeare's complete works", wordCount: 884_647),
+        Milestone(title: "the whole Harry Potter series", wordCount: 1_084_170),
+        Milestone(title: "In Search of Lost Time", wordCount: 1_200_000),
+        Milestone(title: "the Game of Thrones books", wordCount: 1_770_000, repeats: true),
+        Milestone(title: "the Encyclopaedia Britannica", wordCount: 44_000_000),
+        Milestone(title: "the Oxford English Dictionary", wordCount: 59_000_000, repeats: true),
+    ]
+
+    static func equivalence(for words: Int) -> Equivalence {
+        guard let milestone = milestones.last(where: { words >= $0.wordCount }) else { return .none }
+        let title = String(localized: milestone.title)
+        let count = words / milestone.wordCount
+        return milestone.repeats && count >= 2 ? .repeated(title: title, count: count) : .matched(title: title)
+    }
+
+    /// The line under the hero headline, such as "Dictated 120K words, equivalent to The Hobbit."
+    static func text(for totalWords: Int) -> String {
+        let count = Formatters.formattedCompactNumber(totalWords)
+        let unit = totalWords == 1 ? String(localized: "word") : String(localized: "words")
+        let words = String(localized: "\(count) \(unit)")
+
+        switch equivalence(for: totalWords) {
+        case .none:
+            return String(localized: "Dictated \(words).")
+        case .matched(let title):
+            return String(localized: "Dictated \(words), equivalent to \(title).")
+        case .repeated(let title, let count):
+            let multiple = count == 2
+                ? String(localized: "twice")
+                : String(localized: "\(Formatters.formattedNumber(count)) times")
+            return String(localized: "Dictated \(words), equivalent to \(title) \(multiple).")
+        }
+    }
+}
+
 final class DashboardStatsCache: @unchecked Sendable {
     static let shared = DashboardStatsCache()
 
