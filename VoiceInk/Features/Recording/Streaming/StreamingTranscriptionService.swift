@@ -117,6 +117,7 @@ class StreamingTranscriptionService {
 
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "StreamingTranscriptionService")
     private var provider: StreamingTranscriptionProvider?
+    private var disconnectTask: Task<Void, Never>?
     private var sendTask: Task<Void, Never>?
     private var eventConsumerTask: Task<Void, Never>?
     private let chunkSource = AudioChunkSource()
@@ -294,17 +295,25 @@ class StreamingTranscriptionService {
         let providerToDisconnect = provider
         provider = nil
 
-        Task {
-            await providerToDisconnect?.disconnect()
+        if let providerToDisconnect {
+            disconnectTask = Task {
+                await providerToDisconnect.disconnect()
+            }
         }
 
         committedSegments = []
         logger.notice("Streaming cancelled")
     }
 
+    /// Stops streaming and waits for any disconnect already started by cancellation.
+    func cancelAndWait() async {
+        cancel()
+        await disconnectTask?.value
+    }
+
     // MARK: - Private
 
-    private func createProvider(
+    func createProvider(
         for model: any TranscriptionModel, vocabulary: RecordingVocabulary
     ) -> StreamingTranscriptionProvider {
         if model.provider == .fluidAudio {
