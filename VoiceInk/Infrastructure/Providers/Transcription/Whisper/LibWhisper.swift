@@ -39,8 +39,9 @@ actor WhisperContext {
             prompt = previousPrompt
         }
         language = request.language
-        // whisper.cpp tokenizes the prompt and retains its trailing tokens within its own context limit.
-        prompt = [request.prompt ?? "", request.vocabulary?.terms.joined(separator: ", ") ?? ""]
+        // whisper.cpp tokenizes the prompt and retains its trailing tokens within its own context limit,
+        // so the highest-priority terms go last.
+        prompt = [request.prompt ?? "", request.vocabulary?.terms.reversed().joined(separator: ", ") ?? ""]
             .filter { !$0.isEmpty }.joined(separator: "\n")
         guard fullTranscribe(samples: samples) else { throw VoiceInkEngineError.whisperCoreFailed }
         try Task.checkCancellation()

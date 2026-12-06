@@ -8,7 +8,11 @@ final class CustomVocabularyService {
     private init() {}
 
     func loadSavedVocabulary(from context: ModelContext) -> RecordingVocabulary {
-        let descriptor = FetchDescriptor<VocabularyWord>(sortBy: [SortDescriptor(\VocabularyWord.word)])
+        // Newest first: providers that cap the term list keep the words the user added last.
+        let descriptor = FetchDescriptor<VocabularyWord>(sortBy: [
+            SortDescriptor(\VocabularyWord.dateAdded, order: .reverse),
+            SortDescriptor(\VocabularyWord.word),
+        ])
         let words = (try? context.fetch(descriptor)) ?? []
         return RecordingVocabulary(savedTerms: words.map(\.word))
     }
