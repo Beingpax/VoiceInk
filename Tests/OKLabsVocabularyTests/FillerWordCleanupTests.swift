@@ -6,10 +6,10 @@ final class FillerWordCleanupTests: XCTestCase {
     private let fillers = ["э-э", "э-э-э", "м-м", "м-м-м"]
 
     func testRemovesOnlyWholeRussianFillers() {
-        let original = "Э-э-э, открой T3. М-м, это, блядь, три файла."
+        let original = "Э-э-э, открой T3 и проверь. М-м, это, блядь, три файла."
         XCTAssertEqual(
             FillerWordCleanup.remove(from: original, fillers: fillers, language: "ru"),
-            "Открой T3. Это, блядь, три файла."
+            "Открой T3 и проверь. Это, блядь, три файла."
         )
     }
 

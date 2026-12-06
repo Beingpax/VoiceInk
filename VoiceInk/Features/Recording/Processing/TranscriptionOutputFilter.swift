@@ -70,20 +70,21 @@ enum FillerWordCleanup {
             let words = filler.split(whereSeparator: { $0.isWhitespace })
             guard !words.isEmpty else { continue }
             let phrase = words.map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: "[ \\t]+")
-            var pattern = "\\b\(phrase)\\b"
-            if filler.contains(where: hyphens.contains) {
-                // Treat hyphenated fillers as a whole word, including when a shorter filler
-                // is also configured. This keeps compounds and quoted literal fillers intact.
-                let joiner = #"[-\u2010\u2011]"#
-                let wordCharacter = #"[\p{L}\p{M}\p{N}_]"#
-                pattern = "(?<!\(wordCharacter)\(joiner))\(pattern)(?!\(joiner)\(wordCharacter))"
-            }
-            guard let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { continue }
+            guard let regex = try? NSRegularExpression(pattern: "\\b\(phrase)\\b", options: .caseInsensitive) else { continue }
+            let isHyphenated = filler.contains(where: hyphens.contains)
             regex.enumerateMatches(in: text, range: NSRange(location: 0, length: offset)) { match, _, _ in
                 guard let range = match?.range else { return }
                 let start = offsets[range.location]
                 let end = offsets[NSMaxRange(range)]
                 guard start >= 0, end > start, !protected[start..<end].contains(true) else { return }
+                if isHyphenated {
+                    // A shorter spelling can match inside a compound or a longer quoted filler.
+                    let joinsPreviousWord = start >= 2 && hyphens.contains(characters[start - 1])
+                        && isWordCharacter(characters[start - 2])
+                    let joinsNextWord = end + 1 < characters.count && hyphens.contains(characters[end])
+                        && isWordCharacter(characters[end + 1])
+                    guard !joinsPreviousWord, !joinsNextWord else { return }
+                }
                 // Preserve a literal quoted word, such as: The word is "um".
                 if start > 0, end < characters.count,
                     openingQuotes.contains(characters[start - 1]), closingQuotes.contains(characters[end]) { return }
@@ -177,6 +178,10 @@ enum FillerWordCleanup {
             index = end
         }
         return String(output)
+    }
+
+    private static func isWordCharacter(_ character: Character) -> Bool {
+        character.isLetter || character.isNumber || character == "_"
     }
 
     private static func canCapitalize(at index: Int, in characters: [Character], protected: [Bool]) -> Bool {
