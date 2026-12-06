@@ -1,0 +1,26 @@
+VoiceInk/Features/Enhancement/Workflows/PromptMigration.swift
+  s_803a9aa1caef06::t_62e67ccb06a1ba 3
+  s_803a9aa1caef06::t_3ff303ec4aad6e 14,18
+  s_803a9aa1caef06::t_f17e672c58b145 9,12,16-17,19-20,23,26,29,31,33-38,40-46,49
+  s_803a9aa1caef06::t_0333a8b071f966 30,32
+VoiceInk/Features/Modes/State/ModeConfig.swift
+  s_803a9aa1caef06::t_b6ec0eb3c89454 69
+VoiceInk/Features/Settings/Backup/BackupImporter.swift
+  s_803a9aa1caef06::t_8172c0626e7bab 33-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "59ddd456b0b448845929cbe97b144b13eefac898",
+  "prompts": {},
+  "sessions": {
+    "s_803a9aa1caef06": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3ee7008d-db52-4edd-9606-ad5113428853",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
