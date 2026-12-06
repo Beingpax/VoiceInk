@@ -48,7 +48,9 @@ final class TranscriptionDelivery {
             return await deliverCustomCommand(request, actions: actions)
         }
 
-        if let text = request.text {
+        // A blank transcript (e.g. the shortcut pressed without speaking) must not paste anything,
+        // otherwise AppendTrailingSpace inserts a lone space on every empty recording.
+        if let text = request.text, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let sendKey = request.sendAfterPaste ? FinishAndSendSettings.selectedKey : request.output.autoSendKey
             return await paste(text, sendKey: sendKey, actions: actions)
         } else {
