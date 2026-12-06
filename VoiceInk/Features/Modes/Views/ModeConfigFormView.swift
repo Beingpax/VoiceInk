@@ -184,7 +184,9 @@ struct ModeConfigFormView: View {
                 .foregroundColor(AppTheme.Text.secondary)
             } else {
                 let models = warmupSnapshot.usableTranscriptionModels
-                let options = models.filter { $0.provider != .openRouter } + models.filter { $0.provider == .openRouter }
+                let options = (0...3).flatMap { rank in
+                    models.filter { Self.pickerGroupRank($0.provider) == rank }
+                }
                 let model = { (key: String) in options.first { $0.selectionKey == key } }
 
                 SettingsPicker(
@@ -195,7 +197,7 @@ struct ModeConfigFormView: View {
                     ),
                     options: options.map { $0.selectionKey },
                     title: { model($0)?.displayName ?? $0 },
-                    section: { model($0)?.provider == .openRouter ? "OpenRouter" : nil }
+                    section: { model($0).map { Self.pickerSection($0.provider) } }
                 )
                 .onChange(of: draft.selectedTranscriptionModelName) { _, newModelName in
                     if let modelName = newModelName,
@@ -230,7 +232,7 @@ struct ModeConfigFormView: View {
     @ViewBuilder
     private var zoomTextPolishingRow: some View {
         if let model = selectedTranscriptionModel,
-            ["zoom-scribe-en", "zoom-scribe-en-pro"].contains(model.name)
+            model.name == ZoomScribeProvider.proModelName
         {
             let isEnglish = effectiveLanguage(for: model) == "en"
             let polishingBinding = Binding<Bool>(
@@ -687,6 +689,24 @@ struct ModeConfigFormView: View {
             for: model,
             realtimeEnabled: draft.isRealtimeTranscriptionEnabled
         )
+    }
+
+    // Model picker order: local, cloud providers, custom, then OpenRouter.
+    private static func pickerGroupRank(_ provider: ModelProvider) -> Int {
+        switch provider {
+        case .whisper, .fluidAudio, .transcribeCpp, .nativeApple: return 0
+        case .custom: return 2
+        case .openRouter: return 3
+        default: return 1
+        }
+    }
+
+    private static func pickerSection(_ provider: ModelProvider) -> String {
+        switch provider {
+        case .whisper, .fluidAudio, .transcribeCpp, .nativeApple: return String(localized: "Local")
+        case .custom: return String(localized: "Custom")
+        default: return provider.rawValue
+        }
     }
 
 }
