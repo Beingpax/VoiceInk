@@ -239,7 +239,7 @@ md_files() { # space-separated paths -> "`a`, `b`, +N"
 }
 
 sync_failed() {
-    local f="${SYNC_RESULT:-}" k v result="" upstream="" subject="" error="" files="" dry="" text
+    local f="${SYNC_RESULT:-}" k v result="" upstream="" subject="" error="" files="" text
     if [ -n "$f" ] && [ -f "$f" ]; then
         while IFS='=' read -r k v; do
             case $k in
