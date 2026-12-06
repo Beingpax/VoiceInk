@@ -1,0 +1,42 @@
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/CartesiaProvider.swift
+  s_81e3fce477844f::t_e89b2844da3464 8-10,17,19,21
+  s_81e3fce477844f::t_952413437773c5 16
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/SpeechmaticsProvider.swift
+  s_81e3fce477844f::t_33c92e02857c32 17-18,23,30-39,47,52-56
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/MistralProvider.swift
+  s_81e3fce477844f::t_2e9bd8c4d6088a 65-66,68-73
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/Streaming/DeepgramStreamingProvider.swift
+  s_81e3fce477844f::t_703c3416ed6a4e 33
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/DeepgramProvider.swift
+  s_81e3fce477844f::t_703c3416ed6a4e 12,38-52,67,69,71,80
+  s_81e3fce477844f::t_c5cca1d3885d41 14,17,19-25
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/SonioxProvider.swift
+  s_81e3fce477844f::t_e89b2844da3464 10-14
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/XAIProvider.swift
+  s_81e3fce477844f::t_e89b2844da3464 7,9-12
+VoiceInk/Features/Modes/Views/ModeConfigFormView.swift
+  s_81e3fce477844f::t_37df3d6a3489de 200
+  s_81e3fce477844f::t_1709cf9ece66fd 235
+  s_81e3fce477844f::t_acbd5605048824 187-189
+  s_81e3fce477844f::t_e33ec8121e43a4 694-711
+VoiceInk/Features/ModelLibrary/Models/TranscriptionModelRegistry.swift
+  s_81e3fce477844f::t_1709cf9ece66fd 15-18
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/ZoomScribeProvider.swift
+  s_81e3fce477844f::t_1709cf9ece66fd 15-24,26,47-49,56-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "f02c9d45139af95ed372b976f2c22ea21db5912a",
+  "prompts": {},
+  "sessions": {
+    "s_81e3fce477844f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6bf7e6ec-1036-4912-a063-c616f94fcd3b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
