@@ -32,8 +32,10 @@ struct TranscriptionOutputFilter {
         }
 
         let fillers = FillerWordManager.shared.fillerWords
-        let recognizesRussianWord: ((String) -> Bool)? =
-            fillers.contains(where: RussianDisfluencies.configuredFillers.contains) ? isSpelledInRussian : nil
+        var recognizesRussianWord: ((String) -> Bool)?
+        if fillers.contains(where: { RussianDisfluencies.configuredFillers.contains($0.lowercased()) }) {
+            recognizesRussianWord = { word in Self.isSpelledInRussian(word) }
+        }
         filteredText = FillerWordCleanup.remove(
             from: filteredText, fillers: fillers, language: language, recognizesRussianWord: recognizesRussianWord)
 
