@@ -10,43 +10,41 @@ struct AudioSetupView: View {
     @State private var refreshIconRotation = 0.0
 
     var body: some View {
-        Form {
-            Section {
+        SettingsPage(title: "Audio") {
+            SettingsSection("Audio Input") {
                 inputSettingsRows
-            } header: {
-                Text("Audio Input")
+            } accessory: {
+                refreshMicrophonesButton
             }
 
             if usesPriorityOrder {
-                Section {
+                SettingsSection("Priority Order") {
                     priorityOrderRows
-                } header: {
-                    Text("Priority Order")
                 }
             }
 
-            Section {
+            SettingsSection("Recording Sounds") {
                 CustomSoundSettingsView()
-            } header: {
-                Text("Recording Sounds")
             }
 
-            Section {
+            SettingsSection("Recording Behavior") {
                 Toggle("Mute Audio While Recording", isOn: $mediaController.isSystemMuteEnabled)
+                    .searchAnchor(.muteAudioWhileRecording)
 
                 Toggle("Pause Media While Recording", isOn: $playbackController.isPauseMediaEnabled)
+                    .searchAnchor(.pauseMediaWhileRecording)
 
-                LabeledContent("Resume Delay") {
-                    resumeDelayMenu
-                        .disabled(!canEditResumeDelay)
-                }
-                .foregroundStyle(canEditResumeDelay ? .primary : .secondary)
-            } header: {
-                Text("Recording Behavior")
+                SettingsPicker(
+                    "Resume Delay",
+                    selection: $mediaController.audioResumptionDelay,
+                    options: [0, 1, 2, 3, 4, 5],
+                    title: { Self.resumeDelayTitle($0) }
+                )
+                .disabled(!canEditResumeDelay)
+                .searchAnchor(.resumeDelay)
             }
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
+        .searchScrollTarget()
         .onAppear {
             if !usesPriorityOrder {
                 microphoneSourceBeforePriorityOrder = currentMicrophoneSource
@@ -56,39 +54,44 @@ struct AudioSetupView: View {
 
     @ViewBuilder
     private var inputSettingsRows: some View {
-        Picker("Microphone Mode", selection: inputRouteSelection) {
-            Text("Selected Microphone").tag(InputRoute.singleMicrophone)
-            Text("Priority Order").tag(InputRoute.priorityOrder)
-        }
-        .pickerStyle(.menu)
-
-        if !usesPriorityOrder {
-            Picker("Microphone", selection: microphoneSourceSelection) {
-                Text(systemDefaultSourceTitle).tag(MicrophoneSourceSelection.systemDefault)
-
-                ForEach(audioDeviceManager.availableDevices, id: \.uid) { device in
-                    Text(device.name).tag(MicrophoneSourceSelection.device(device.uid))
+        SettingsPicker(
+            "Microphone Mode",
+            selection: inputRouteSelection,
+            options: [.singleMicrophone, .priorityOrder],
+            title: { route in
+                switch route {
+                case .singleMicrophone: String(localized: "Selected Microphone")
+                case .priorityOrder: String(localized: "Priority Order")
                 }
             }
-            .pickerStyle(.menu)
+        )
+        .searchAnchor(.microphoneMode)
+
+        if !usesPriorityOrder {
+            SettingsPicker(
+                "Microphone",
+                selection: microphoneSourceSelection,
+                options: [.systemDefault] + audioDeviceManager.availableDevices.map { .device($0.uid) },
+                title: { microphoneSourceTitle($0) }
+            )
+            .searchAnchor(.microphone)
 
             if let deviceID = audioDeviceManager.resolveCurrentRecordingDevice().deviceID {
                 AudioInputChannelsView(deviceID: deviceID)
             }
         }
+    }
 
-        Button {
+    private var refreshMicrophonesButton: some View {
+        // Smaller to fit the section header.
+        GlassIconButton(
+            systemImage: "arrow.clockwise",
+            help: "Refresh Microphones",
+            rotation: .degrees(refreshIconRotation),
+            size: 24
+        ) {
             refreshMicrophones()
-        } label: {
-            Label {
-                Text("Refresh Microphones")
-            } icon: {
-                Image(systemName: "arrow.clockwise")
-                    .rotationEffect(.degrees(refreshIconRotation))
-            }
         }
-        .buttonStyle(.borderless)
-        .help("Refresh Microphones")
     }
 
     @ViewBuilder
@@ -261,6 +264,15 @@ struct AudioSetupView: View {
         return audioDeviceManager.availableDevices.first { $0.id == selectedDeviceID }?.uid
     }
 
+    private func microphoneSourceTitle(_ source: MicrophoneSourceSelection) -> String {
+        switch source {
+        case .systemDefault:
+            return systemDefaultSourceTitle
+        case .device(let uid):
+            return audioDeviceManager.availableDevices.first { $0.uid == uid }?.name ?? String(localized: "Unavailable")
+        }
+    }
+
     private var systemDefaultSourceTitle: String {
         guard let name = audioDeviceManager.getSystemDefaultDeviceName() else {
             return String(localized: "System Default")
@@ -289,17 +301,16 @@ struct AudioSetupView: View {
         }
     }
 
-    private var resumeDelayMenu: some View {
-        Picker("Resume Delay", selection: $mediaController.audioResumptionDelay) {
-            Text("0s").tag(0.0)
-            Text("1s").tag(1.0)
-            Text("2s").tag(2.0)
-            Text("3s").tag(3.0)
-            Text("4s").tag(4.0)
-            Text("5s").tag(5.0)
+    private static func resumeDelayTitle(_ delay: Double) -> String {
+        switch delay {
+        case 0: String(localized: "0s")
+        case 1: String(localized: "1s")
+        case 2: String(localized: "2s")
+        case 3: String(localized: "3s")
+        case 4: String(localized: "4s")
+        case 5: String(localized: "5s")
+        default: String(format: "%gs", delay)
         }
-        .pickerStyle(.menu)
-        .labelsHidden()
     }
 
     private var canEditResumeDelay: Bool {

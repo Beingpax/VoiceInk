@@ -2,8 +2,11 @@ import AppKit
 import SwiftUI
 
 enum AppWindowLayout {
-    static let width: CGFloat = 950
-    static let minimumHeight: CGFloat = 750
+    static let minimumWidth: CGFloat = 1040
+    static let minimumHeight: CGFloat = 640
+    /// First-launch size, shrunk to fit small screens; after that the window keeps its last size.
+    static let defaultWidth: CGFloat = 1180
+    static let defaultHeight: CGFloat = 800
 }
 
 enum AppWindowID {
@@ -88,8 +91,8 @@ class WindowManager: NSObject {
         window.level = .normal
         window.isOpaque = false
         window.isMovableByWindowBackground = false
-        window.minSize = NSSize(width: AppWindowLayout.width, height: AppWindowLayout.minimumHeight)
-        window.maxSize = NSSize(width: AppWindowLayout.width, height: CGFloat.greatestFiniteMagnitude)
+        window.minSize = NSSize(width: AppWindowLayout.minimumWidth, height: AppWindowLayout.minimumHeight)
+        window.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
         window.setFrameAutosaveName(Self.mainWindowAutosaveName)
         applyInitialPlacementIfNeeded(to: window)
         registerMainWindowIfNeeded(window)
@@ -144,28 +147,37 @@ class WindowManager: NSObject {
         guard !didApplyInitialPlacement else { return }
         // Attempt to restore previous frame if one exists; otherwise fall back to a centered placement
         if window.setFrameUsingName(Self.mainWindowAutosaveName) {
-            enforceMainWindowFrameIfNeeded(on: window, preserveRestoredOrigin: true)
+            fitMainWindowFrame(window, useDefaultSize: false)
         } else {
-            enforceMainWindowFrameIfNeeded(on: window, preserveRestoredOrigin: false)
+            fitMainWindowFrame(window, useDefaultSize: true)
             window.center()
         }
         didApplyInitialPlacement = true
     }
 
-    private func enforceMainWindowFrameIfNeeded(on window: NSWindow, preserveRestoredOrigin: Bool) {
-        let currentFrame = window.frame
-        guard currentFrame.width != AppWindowLayout.width || currentFrame.height < AppWindowLayout.minimumHeight else {
-            return
+    private func fitMainWindowFrame(_ window: NSWindow, useDefaultSize: Bool) {
+        let current = window.frame
+        var width = current.width
+        var height = current.height
+
+        if useDefaultSize || width < AppWindowLayout.minimumWidth {
+            width = AppWindowLayout.defaultWidth
+        }
+        if useDefaultSize {
+            height = AppWindowLayout.defaultHeight
+        }
+        height = max(height, AppWindowLayout.minimumHeight)
+
+        var frame = NSRect(x: current.midX - width / 2, y: current.maxY - height, width: width, height: height)
+
+        if let visible = (window.screen ?? NSScreen.main)?.visibleFrame {
+            frame.size.width = min(frame.width, max(visible.width, AppWindowLayout.minimumWidth))
+            frame.size.height = min(frame.height, max(visible.height, AppWindowLayout.minimumHeight))
+            frame.origin.x = min(max(frame.minX, visible.minX), max(visible.maxX - frame.width, visible.minX))
+            frame.origin.y = min(max(frame.minY, visible.minY), max(visible.maxY - frame.height, visible.minY))
         }
 
-        let height = max(currentFrame.height, AppWindowLayout.minimumHeight)
-        let x = preserveRestoredOrigin ? currentFrame.origin.x : currentFrame.midX - (AppWindowLayout.width / 2)
-        let frame = NSRect(
-            x: x,
-            y: currentFrame.maxY - height,
-            width: AppWindowLayout.width,
-            height: height
-        )
+        guard frame != current else { return }
         window.setFrame(frame, display: true)
     }
 

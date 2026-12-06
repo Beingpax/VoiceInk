@@ -16,8 +16,8 @@ struct TriggerGroupRow: View {
             TriggerSymbol(systemName: groupSystemImage)
 
             Text(group.name)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.primary)
+                .font(.body)
+                .foregroundStyle(AppTheme.Text.primary)
                 .lineLimit(1)
                 .layoutPriority(1)
 
@@ -47,16 +47,7 @@ struct TriggerGroupRow: View {
             }
             .fixedSize()
         }
-        .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .background {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(AppTheme.Surface.control)
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(AppTheme.Border.control, lineWidth: 0.5)
-        }
         .help(group.summaryText)
     }
 
@@ -77,11 +68,10 @@ struct TriggerAppChip: View {
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
-            TriggerAppIcon(bundleId: appConfig.bundleIdentifier, size: 30)
-                .padding(3)
-                .background(AppCardBackground(cornerRadius: 8))
+            TriggerAppIcon(bundleId: appConfig.bundleIdentifier, size: 34)
 
             TriggerRemoveButton(action: onRemove)
+                .background(Circle().fill(AppTheme.Surface.window))
                 .offset(x: 5, y: -5)
         }
         .frame(width: 38, height: 38)
@@ -127,29 +117,18 @@ private struct TriggerTextChip: View {
     let onRemove: () -> Void
 
     var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: systemName)
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(.secondary)
+        AppPill(onRemove: onRemove, removeHelp: removeHelp) {
+            HStack(spacing: 5) {
+                Image(systemName: systemName)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.Text.secondary)
 
-            Text(title)
-                .font(.system(size: 12))
-                .lineLimit(1)
-                .truncationMode(truncationMode)
-                .frame(maxWidth: 100, alignment: .leading)
-
-            Button(action: onRemove) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 14, height: 14)
+                Text(title)
+                    .lineLimit(1)
+                    .truncationMode(truncationMode)
+                    .frame(maxWidth: 160, alignment: .leading)
             }
-            .buttonStyle(.plain)
-            .help(removeHelp)
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .background(AppCardBackground(cornerRadius: 7))
     }
 }
 
@@ -195,11 +174,11 @@ struct TriggerGroupPreviewStack: View {
                     .padding(.horizontal, 5)
                     .frame(height: tileSize - 2)
                     .background {
-                        RoundedRectangle(cornerRadius: tileSize * 0.32)
+                        RoundedRectangle(cornerRadius: tileSize * 0.32, style: .continuous)
                             .fill(AppTheme.Surface.control)
                     }
                     .overlay {
-                        RoundedRectangle(cornerRadius: tileSize * 0.32)
+                        RoundedRectangle(cornerRadius: tileSize * 0.32, style: .continuous)
                             .strokeBorder(AppTheme.Border.control, lineWidth: 0.5)
                     }
             }
@@ -210,7 +189,7 @@ struct TriggerGroupPreviewStack: View {
     @ViewBuilder
     private func previewTile(for item: TriggerGroupPreviewItem) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: tileSize * 0.24)
+            RoundedRectangle(cornerRadius: tileSize * 0.24, style: .continuous)
                 .fill(tileBackground(for: item))
 
             switch item {
@@ -233,10 +212,10 @@ struct TriggerGroupPreviewStack: View {
         }
         .frame(width: tileSize, height: tileSize)
         .overlay {
-            RoundedRectangle(cornerRadius: tileSize * 0.24)
+            RoundedRectangle(cornerRadius: tileSize * 0.24, style: .continuous)
                 .strokeBorder(AppTheme.Border.control, lineWidth: 0.5)
         }
-        .shadow(color: Color.black.opacity(0.12), radius: 2.5, x: 0, y: 1)
+        .shadow(color: AppTheme.Shadow.soft, radius: 2.5, x: 0, y: 1)
     }
 
     private func tileBackground(for item: TriggerGroupPreviewItem) -> Color {
@@ -281,14 +260,14 @@ struct TriggerAppIcon: View {
                 .resizable()
                 .aspectRatio(contentMode: .fit)
                 .frame(width: size, height: size)
-                .clipShape(RoundedRectangle(cornerRadius: size * 0.22))
+                .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
         } else {
             Image(systemName: "app.fill")
                 .font(.system(size: size * 0.58, weight: .medium))
                 .foregroundStyle(.primary)
                 .frame(width: size, height: size)
                 .background {
-                    RoundedRectangle(cornerRadius: size * 0.22)
+                    RoundedRectangle(cornerRadius: size * 0.22, style: .continuous)
                         .fill(AppTheme.Surface.control)
                 }
         }
@@ -301,9 +280,9 @@ struct TriggerRemoveButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 12, weight: .medium))
+                .font(.body.weight(.medium))
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.Text.secondary)
         }
         .buttonStyle(.plain)
         .help("Remove trigger")
@@ -316,9 +295,9 @@ struct TriggerEditButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: "pencil.circle.fill")
-                .font(.system(size: 12, weight: .medium))
+                .font(.body.weight(.medium))
                 .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.Text.secondary)
         }
         .buttonStyle(.plain)
         .help("Edit trigger group")

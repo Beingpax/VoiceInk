@@ -149,11 +149,7 @@ class AudioTranscriptionManager: ObservableObject {
             let accessing = item.url.startAccessingSecurityScopedResource()
             defer { if accessing { item.url.stopAccessingSecurityScopedResource() } }
 
-            let recordingsDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[
-                0
-            ]
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk")
-            .appendingPathComponent("Recordings")
+            let recordingsDirectory = AppDirectories.recordings
 
             let fileName = "transcribed_\(UUID().uuidString).wav"
             let permanentURL = recordingsDirectory.appendingPathComponent(fileName)
@@ -182,6 +178,7 @@ class AudioTranscriptionManager: ObservableObject {
                 context: transcriptionConfiguration.requestContext.withVocabulary(vocabulary)
             )
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
+            let modelOutput = text
             text = TranscriptionOutputFilter.filter(text, language: transcriptionConfiguration.language)
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
             text = try await vocabulary.correctTranscription(text)
@@ -225,6 +222,7 @@ class AudioTranscriptionManager: ObservableObject {
                     )
                     transcription = Transcription(
                         text: cleanedText,
+                        rawText: modelOutput,
                         duration: duration,
                         enhancedText: enhancementResult.text,
                         audioFileURL: permanentURL.absoluteString,
@@ -238,12 +236,14 @@ class AudioTranscriptionManager: ObservableObject {
                         aiRequestSystemMessage: enhancementResult.systemMessage,
                         aiRequestUserMessage: enhancementResult.userMessage,
                         modeName: modeMetadata.name,
-                        modeEmoji: modeMetadata.emoji
+                        modeEmoji: modeMetadata.emoji,
+                        transcriptionStatus: .completed
                     )
                 } catch {
                     let failureMessage = EnhancementFailureFormatter.message(for: error)
                     transcription = Transcription(
                         text: cleanedText,
+                        rawText: modelOutput,
                         duration: duration,
                         enhancedText: failureMessage,
                         audioFileURL: permanentURL.absoluteString,
@@ -253,19 +253,22 @@ class AudioTranscriptionManager: ObservableObject {
                         promptName: enhancementConfiguration.prompt?.title,
                         transcriptionDuration: transcriptionDuration,
                         modeName: modeMetadata.name,
-                        modeEmoji: modeMetadata.emoji
+                        modeEmoji: modeMetadata.emoji,
+                        transcriptionStatus: .completed
                     )
                 }
             } else {
                 transcription = Transcription(
                     text: cleanedText,
+                    rawText: modelOutput,
                     duration: duration,
                     audioFileURL: permanentURL.absoluteString,
                     transcriptionModelName: currentModel.displayName,
                     promptName: nil,
                     transcriptionDuration: transcriptionDuration,
                     modeName: modeMetadata.name,
-                    modeEmoji: modeMetadata.emoji
+                    modeEmoji: modeMetadata.emoji,
+                    transcriptionStatus: .completed
                 )
             }
 

@@ -74,6 +74,7 @@ class AudioTranscriptionService: ObservableObject {
             let transcriptionStart = Date()
             var text = try await serviceRegistry.transcribe(audioURL: url, model: model, context: requestContext)
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
+            let modelOutput = text
             text = TranscriptionOutputFilter.filter(text, language: language)
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
             text = try await vocabulary.correctTranscription(text)
@@ -88,11 +89,7 @@ class AudioTranscriptionService: ObservableObject {
 
             let audioAsset = AVURLAsset(url: url)
             let duration = CMTimeGetSeconds(try await audioAsset.load(.duration))
-            let recordingsDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[
-                0
-            ]
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk")
-            .appendingPathComponent("Recordings")
+            let recordingsDirectory = AppDirectories.recordings
 
             let fileName = "retranscribed_\(UUID().uuidString).wav"
             let permanentURL = recordingsDirectory.appendingPathComponent(fileName)
@@ -134,6 +131,7 @@ class AudioTranscriptionService: ObservableObject {
                     )
                     let newTranscription = Transcription(
                         text: originalText,
+                        rawText: modelOutput,
                         duration: duration,
                         enhancedText: enhancementResult.text,
                         audioFileURL: permanentURLString,
@@ -147,7 +145,8 @@ class AudioTranscriptionService: ObservableObject {
                         aiRequestSystemMessage: enhancementResult.systemMessage,
                         aiRequestUserMessage: enhancementResult.userMessage,
                         modeName: modeName,
-                        modeEmoji: modeEmoji
+                        modeEmoji: modeEmoji,
+                        transcriptionStatus: .completed
                     )
                     modelContext.insert(newTranscription)
                     do {
@@ -170,6 +169,7 @@ class AudioTranscriptionService: ObservableObject {
                     let failureMessage = EnhancementFailureFormatter.message(description: failureDescription)
                     let newTranscription = Transcription(
                         text: originalText,
+                        rawText: modelOutput,
                         duration: duration,
                         enhancedText: failureMessage,
                         audioFileURL: permanentURLString,
@@ -179,7 +179,8 @@ class AudioTranscriptionService: ObservableObject {
                         promptName: enhancementConfiguration.prompt?.title,
                         transcriptionDuration: transcriptionDuration,
                         modeName: modeName,
-                        modeEmoji: modeEmoji
+                        modeEmoji: modeEmoji,
+                        transcriptionStatus: .completed
                     )
                     modelContext.insert(newTranscription)
                     do {
@@ -202,13 +203,15 @@ class AudioTranscriptionService: ObservableObject {
             } else {
                 let newTranscription = Transcription(
                     text: originalText,
+                    rawText: modelOutput,
                     duration: duration,
                     audioFileURL: permanentURLString,
                     transcriptionModelName: model.displayName,
                     promptName: nil,
                     transcriptionDuration: transcriptionDuration,
                     modeName: modeName,
-                    modeEmoji: modeEmoji
+                    modeEmoji: modeEmoji,
+                    transcriptionStatus: .completed
                 )
                 modelContext.insert(newTranscription)
                 do {

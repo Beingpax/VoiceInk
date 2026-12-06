@@ -23,12 +23,12 @@ struct RecorderToggleButton: View {
         Button(action: action) {
             Group {
                 if isEmoji {
-                    Text(icon).font(.system(size: 14))
+                    Text(icon).font(.title3)
                 } else {
-                    Image(systemName: icon).font(.system(size: 13))
+                    Image(systemName: icon).font(.body)
                 }
             }
-            .foregroundColor(disabled ? .white.opacity(0.3) : (isEnabled ? .white : .white.opacity(0.6)))
+            .foregroundColor(disabled ? AppTheme.OnDark.textDisabled : (isEnabled ? AppTheme.OnDark.text : AppTheme.OnDark.textTertiary))
         }
         .buttonStyle(PlainButtonStyle())
         .disabled(disabled)
@@ -91,22 +91,22 @@ struct RecorderRecordButton: View {
         switch visualState {
         case .ready:
             return StateColors(
-                surface: Color(red: 0.30, green: 0.30, blue: 0.32),
-                border: Color(red: 0.42, green: 0.42, blue: 0.44),
-                mark: Color(red: 0.78, green: 0.78, blue: 0.80)
+                surface: AppTheme.HUD.inactiveSurface,
+                border: AppTheme.HUD.inactiveBorder,
+                mark: AppTheme.HUD.inactiveMark
             )
         case .recording:
             let red = AppTheme.Status.error
             return StateColors(
                 surface: red.opacity(0.92),
                 border: red.opacity(0.98),
-                mark: .white
+                mark: AppTheme.OnDark.text
             )
         case .processing:
             return StateColors(
-                surface: Color.white.opacity(0.13),
-                border: Color.white.opacity(0.18),
-                mark: Color.white.opacity(0.86)
+                surface: AppTheme.OnDark.fill,
+                border: AppTheme.OnDark.fillStrong,
+                mark: AppTheme.OnDark.textSecondary
             )
         }
     }
@@ -162,15 +162,15 @@ struct RecorderCloseButton: View {
         Button(action: action) {
             ZStack {
                 Circle()
-                    .fill(Color.white.opacity(0.13))
+                    .fill(AppTheme.OnDark.fill)
                     .overlay(
                         Circle()
-                            .strokeBorder(Color.white.opacity(0.18), lineWidth: 0.6)
+                            .strokeBorder(AppTheme.OnDark.fillStrong, lineWidth: 0.6)
                     )
 
                 Image(systemName: "xmark")
-                    .font(.system(size: 9, weight: .semibold))
-                    .foregroundColor(.white.opacity(0.86))
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(AppTheme.OnDark.textSecondary)
             }
             .frame(width: 21, height: 21)
             .contentShape(Circle())
@@ -309,8 +309,8 @@ struct LiveTranscriptView: View {
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
                 Text(text)
-                    .font(.system(size: 12))
-                    .foregroundColor(.white.opacity(0.8))
+                    .font(.callout)
+                    .foregroundColor(AppTheme.OnDark.textSecondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
@@ -356,19 +356,19 @@ struct RecorderStatusDisplay: View {
     var body: some View {
         Group {
             if currentState == .enhancing {
-                ProcessingStatusDisplay(mode: .enhancing, color: .white).transition(.opacity)
+                ProcessingStatusDisplay(mode: .enhancing, color: AppTheme.OnDark.text).transition(.opacity)
             } else if currentState == .transcribing {
-                ProcessingStatusDisplay(mode: .transcribing, color: .white).transition(.opacity)
+                ProcessingStatusDisplay(mode: .transcribing, color: AppTheme.OnDark.text).transition(.opacity)
             } else if currentState == .recording {
                 AudioVisualizer(
                     audioMeterProvider: audioMeterProvider,
-                    color: .white,
+                    color: AppTheme.OnDark.text,
                     isActive: true
                 )
                     .scaleEffect(y: menuBarHeight != nil ? min(1.0, (menuBarHeight! - 8) / 25) : 1.0, anchor: .center)
                     .transition(.opacity)
             } else {
-                StaticVisualizer(color: .white)
+                StaticVisualizer(color: AppTheme.OnDark.text)
                     .scaleEffect(y: menuBarHeight != nil ? min(1.0, (menuBarHeight! - 8) / 25) : 1.0, anchor: .center)
                     .transition(.opacity)
             }
@@ -388,7 +388,7 @@ struct AssistantPanelView: View {
     @FocusState private var isFollowUpFieldFocused: Bool
 
     private let horizontalPadding: CGFloat = 20
-    private let followUpTextColor = Color.white.opacity(0.9)
+    private let followUpTextColor = AppTheme.OnDark.textSecondary
 
     private var statusText: String? {
         switch session.phase {
@@ -417,7 +417,7 @@ struct AssistantPanelView: View {
 
     private var fullConversationText: String {
         session.messages.map { msg in
-            let prefix = msg.role == .user ? "You" : "Assistant"
+            let prefix = msg.role == .user ? String(localized: "You") : String(localized: "Assistant")
             return "\(prefix): \(msg.content)"
         }.joined(separator: "\n\n")
     }
@@ -433,8 +433,8 @@ struct AssistantPanelView: View {
 
                     if let statusText {
                         Text(statusText)
-                            .font(.system(size: 11))
-                            .foregroundColor(.white.opacity(0.62))
+                            .font(.subheadline)
+                            .foregroundColor(AppTheme.OnDark.textTertiary)
                             .padding(.horizontal, 10)
                             .padding(.vertical, 4)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -463,7 +463,7 @@ struct AssistantPanelView: View {
             ZStack(alignment: .leading) {
                 if shouldShowLiveFollowUpText {
                     Text(liveFollowUpText)
-                        .font(.system(size: 12))
+                        .font(.callout)
                         .foregroundStyle(followUpTextColor)
                         .lineLimit(1)
                         .truncationMode(.head)
@@ -472,7 +472,7 @@ struct AssistantPanelView: View {
 
                 TextField("", text: $draftMessage)
                     .textFieldStyle(.plain)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .foregroundStyle(followUpTextColor)
                     .tint(followUpTextColor)
                     .disabled(!session.canSendFollowUp)
@@ -482,15 +482,15 @@ struct AssistantPanelView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .background(Color.white.opacity(0.10))
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(AppTheme.OnDark.fillSubtle)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
 
             Button(action: sendDraftMessage) {
                 Image(systemName: "paperplane.fill")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(canSendDraft ? .black : .white.opacity(0.35))
+                    .font(.caption.weight(.semibold))
+                    .foregroundColor(canSendDraft ? AppTheme.HUD.background : AppTheme.OnDark.textDisabled)
                     .frame(width: 24, height: 24)
-                    .background(canSendDraft ? Color.white.opacity(0.88) : Color.white.opacity(0.10))
+                    .background(canSendDraft ? AppTheme.OnDark.textSecondary : AppTheme.OnDark.fillSubtle)
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
@@ -551,13 +551,13 @@ private struct AssistantMessageBubble: View {
             MarkdownContentView(
                 message.content,
                 fontSize: 12,
-                foregroundColor: .white.opacity(isUser ? 0.92 : 0.86),
+                foregroundColor: isUser ? AppTheme.OnDark.text : AppTheme.OnDark.textSecondary,
                 alignment: .leading
             )
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
-            .background(isUser ? Color.white.opacity(0.16) : Color.white.opacity(0.08))
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(isUser ? AppTheme.OnDark.fill : AppTheme.OnDark.fillSubtle)
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
             .overlay(alignment: .bottomTrailing) {
                 if !isUser {
                     CopyIconButton(textToCopy: message.content)

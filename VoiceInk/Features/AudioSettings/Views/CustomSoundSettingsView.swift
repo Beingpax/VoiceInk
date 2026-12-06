@@ -18,10 +18,12 @@ struct CustomSoundSettingsView: View {
             LabeledContent("Start Sound") {
                 soundControls(for: .start)
             }
+            .searchAnchor(.startSound)
 
             LabeledContent("Stop Sound") {
                 soundControls(for: .stop)
             }
+            .searchAnchor(.stopSound)
         }
         .alert(alertTitle, isPresented: $showingAlert) {
             Button("OK", role: .cancel) {}
@@ -37,23 +39,20 @@ struct CustomSoundSettingsView: View {
         let fileName = customSoundManager.getSoundDisplayName(for: type)
         let isEnabled = selection.isEnabled
 
-        HStack(spacing: 8) {
-            Picker("Sound", selection: soundSelectionBinding(for: type)) {
-                Text("None").tag(SoundMenuSelection.none)
-
-                ForEach(CustomSoundManager.BuiltInSound.allCases) { sound in
-                    Text(sound.displayName).tag(SoundMenuSelection.builtIn(sound))
-                }
-
-                if isCustom || fileName != nil {
-                    Text(String(format: String(localized: "Custom: %@"), fileName ?? String(localized: "Custom"))).tag(
-                        SoundMenuSelection.custom)
+        HStack(spacing: 6) {
+            SettingsMenuPicker(
+                selection: soundSelectionBinding(for: type),
+                options: soundOptions(includingCustom: isCustom || fileName != nil)
+            ) { option in
+                switch option {
+                case .none:
+                    String(localized: "None")
+                case .builtIn(let sound):
+                    sound.displayName
+                case .custom:
+                    String(format: String(localized: "Custom: %@"), fileName ?? String(localized: "Custom"))
                 }
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .frame(width: 116, alignment: .trailing)
-            .fixedSize()
             .help("Select sound")
 
             Button {
@@ -64,6 +63,9 @@ struct CustomSoundSettingsView: View {
                 }
             } label: {
                 Image(systemName: "play.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.Text.secondary)
+                    .frame(width: 22, height: 22)
             }
             .buttonStyle(.borderless)
             .disabled(!isEnabled)
@@ -73,6 +75,9 @@ struct CustomSoundSettingsView: View {
                 selectSound(for: type)
             } label: {
                 Image(systemName: "folder")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.Text.secondary)
+                    .frame(width: 22, height: 22)
             }
             .buttonStyle(.borderless)
             .help("Choose")
@@ -86,11 +91,23 @@ struct CustomSoundSettingsView: View {
                     }
                 } label: {
                     Image(systemName: "arrow.uturn.backward")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.Text.secondary)
+                        .frame(width: 22, height: 22)
                 }
                 .buttonStyle(.borderless)
                 .help("Reset")
             }
         }
+    }
+
+    private func soundOptions(includingCustom: Bool) -> [SoundMenuSelection] {
+        var options: [SoundMenuSelection] = [.none]
+        options += CustomSoundManager.BuiltInSound.allCases.map { SoundMenuSelection.builtIn($0) }
+        if includingCustom {
+            options.append(.custom)
+        }
+        return options
     }
 
     private func soundSelectionBinding(for type: CustomSoundManager.SoundType) -> Binding<SoundMenuSelection> {
@@ -148,6 +165,7 @@ struct CustomSoundSettingsView: View {
 
 #Preview {
     CustomSoundSettingsView()
+        .environmentObject(MainWindowNavigation.shared)
         .frame(width: 400)
         .padding()
 }

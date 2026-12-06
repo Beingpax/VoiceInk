@@ -8,9 +8,9 @@ enum DashboardLayout {
     static let contentBottomOffset: CGFloat = 56
     static let footerTopSpacing: CGFloat = 20
     static let footerButtonHeight: CGFloat = 36
-    static let cardCornerRadius: CGFloat = 16
+    static let maximumContentWidth: CGFloat = 1100
 
     static func contentWidth(for availableWidth: CGFloat) -> CGFloat {
-        max(0, availableWidth - (pageHorizontalPadding * 2))
+        min(max(0, availableWidth - (pageHorizontalPadding * 2)), maximumContentWidth)
     }
 }

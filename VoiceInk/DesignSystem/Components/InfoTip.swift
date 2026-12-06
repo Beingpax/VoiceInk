@@ -26,7 +26,7 @@ struct InfoTip: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if learnMoreLink != nil {
                         (Text(message)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(AppTheme.Text.secondary)
                             + Text(" ")
                             + Text("Learn more")
                             .foregroundColor(AppTheme.Accent.primary))
@@ -34,7 +34,7 @@ struct InfoTip: View {
                     } else {
                         Text(message)
                             .font(.callout)
-                            .foregroundColor(.secondary)
+                            .foregroundColor(AppTheme.Text.secondary)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)

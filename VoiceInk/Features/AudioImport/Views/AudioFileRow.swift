@@ -7,44 +7,39 @@ struct AudioFileRow: View {
     let onRemove: () -> Void
     let onRetry: () -> Void
 
-    @State private var selectedTab: TranscriptionTab = .original
+    @State private var showsOriginal = false
+    @State private var showsChanges = false
+    @State private var changes: [HistoryDiffLine]?
 
-    private var displayText: String {
-        switch selectedTab {
-        case .original:
-            return item.transcription?.text ?? ""
-        case .enhanced:
-            return item.transcription?.enhancedText ?? ""
-        }
+    /// The result to read and copy: the enhanced text if enhancement worked, else the original.
+    private var finalText: String {
+        item.transcription?.preferredHistoryText ?? ""
     }
 
-    /// Text for copy/save — matches visible content regardless of expansion state.
-    private var actionText: String {
-        if isExpanded {
-            return displayText
-        }
-        return item.transcription?.enhancedText ?? item.transcription?.text ?? ""
-    }
-
+    // One stack so the list treats an expanded transcript as a single row.
     var body: some View {
-        switch item.status {
-        case .pending:
-            pendingRow
-        case .processing(let phase):
-            processingRow(phase: phase)
-        case .completed:
-            completedRows
-        case .failed(let message):
-            failedRow(message: message)
+        VStack(alignment: .leading, spacing: 10) {
+            switch item.status {
+            case .pending:
+                pendingRow
+            case .processing(let phase):
+                processingRow(phase: phase)
+            case .completed:
+                completedRows
+            case .failed(let message):
+                failedRow(message: message)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Pending
 
     private var pendingRow: some View {
-        HStack {
+        HStack(spacing: 10) {
             Image(systemName: "clock")
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
+                .frame(width: 18)
 
             Text(item.filename)
                 .lineLimit(1)
@@ -54,14 +49,14 @@ struct AudioFileRow: View {
 
             Text("Waiting")
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
 
             Button {
                 onRemove()
             } label: {
                 Image(systemName: "xmark.circle.fill")
                     .symbolRenderingMode(.hierarchical)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(AppTheme.Text.secondary)
             }
             .buttonStyle(.plain)
         }
@@ -70,10 +65,10 @@ struct AudioFileRow: View {
     // MARK: - Processing
 
     private func processingRow(phase: QueueItemStatus.ProcessingPhase) -> some View {
-        HStack {
+        HStack(spacing: 10) {
             ProgressView()
-                .scaleEffect(0.5)
-                .frame(width: 16, height: 16)
+                .controlSize(.small)
+                .frame(width: 18)
 
             Text(item.filename)
                 .lineLimit(1)
@@ -91,18 +86,19 @@ struct AudioFileRow: View {
 
     @ViewBuilder
     private var completedRows: some View {
-        HStack {
+        HStack(spacing: 10) {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundColor(AppTheme.Status.positive)
+                .frame(width: 18)
 
             Text(item.filename)
-                .foregroundColor(.primary)
+                .foregroundColor(AppTheme.Text.primary)
                 .lineLimit(1)
                 .truncationMode(.middle)
 
-            if !isExpanded, let transcription = item.transcription {
-                Text(transcription.enhancedText ?? transcription.text)
-                    .foregroundColor(.secondary)
+            if !isExpanded, item.transcription != nil {
+                Text(finalText)
+                    .foregroundColor(AppTheme.Text.secondary)
                     .lineLimit(1)
             }
 
@@ -110,9 +106,9 @@ struct AudioFileRow: View {
 
             if let transcription = item.transcription {
                 HStack(spacing: 2) {
-                    CopyIconButton(textToCopy: actionText)
+                    CopyIconButton(textToCopy: finalText)
                     SaveIconButton(
-                        textToSave: actionText,
+                        textToSave: finalText,
                         suggestedBaseName: item.url.deletingPathExtension().lastPathComponent
                     )
                 }
@@ -120,13 +116,13 @@ struct AudioFileRow: View {
                 if transcription.duration > 0 {
                     Text(formatDuration(transcription.duration))
                         .font(.caption.weight(.medium))
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.Text.secondary)
                 }
             }
 
             Image(systemName: "chevron.right")
                 .font(.caption2.weight(.semibold))
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
                 .rotationEffect(.degrees(isExpanded ? 90 : 0))
                 .animation(.easeInOut(duration: 0.2), value: isExpanded)
         }
@@ -134,62 +130,100 @@ struct AudioFileRow: View {
         .onTapGesture { onToggleExpand() }
 
         if isExpanded, let transcription = item.transcription {
-            if transcription.enhancedText != nil {
-                HStack(spacing: 4) {
-                    tabButton(tab: .original)
-                    tabButton(tab: .enhanced)
-                    Spacer()
+            transcriptDetail(transcription)
+        }
+    }
+
+    @ViewBuilder
+    private func transcriptDetail(_ transcription: Transcription) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if let enhanced = transcription.enhancedHistoryText {
+                if showsOriginal {
+                    originalBlock(transcription.text)
+                        .transition(.opacity)
+                }
+
+                if showsChanges, let changes {
+                    TranscriptChangesView(changes: changes)
+                } else {
+                    MarkdownContentView(enhanced, fontSize: 15, foregroundColor: AppTheme.Text.primary)
+                }
+
+                HStack(spacing: 14) {
+                    JournalLink(
+                        showsOriginal ? "Hide" : "What you said",
+                        systemImage: "text.quote",
+                        isActive: showsOriginal
+                    ) {
+                        withAnimation(.easeOut(duration: 0.16)) { showsOriginal.toggle() }
+                    }
+                    .help("Show the transcript before enhancement")
+
+                    JournalLink(
+                        showsChanges ? "Hide changes" : "Show changes",
+                        systemImage: "plus.forwardslash.minus",
+                        isActive: showsChanges
+                    ) {
+                        if changes == nil {
+                            changes = HistoryTextDiff.lines(from: transcription.text, to: enhanced)
+                        }
+                        withAnimation(.easeOut(duration: 0.16)) { showsChanges.toggle() }
+                    }
+                    .help("Show what enhancement changed")
+                }
+            } else {
+                MarkdownContentView(transcription.text, fontSize: 15, foregroundColor: AppTheme.Text.primary)
+
+                // Enhancement ran but failed; its message explains why only the original is shown.
+                if let failure = transcription.historyEnhancementDetailText {
+                    Label(failure, systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.Status.error)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-
-            ScrollView {
-                MarkdownContentView(
-                    displayText,
-                    fontSize: 14,
-                    foregroundColor: AppTheme.Text.primary
-                )
-            }
-            .frame(maxHeight: 350)
 
             HStack(spacing: 12) {
                 if let model = transcription.transcriptionModelName {
                     Label(model, systemImage: "cpu")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
                 }
                 if let prompt = transcription.promptName {
                     Label(prompt, systemImage: "sparkles")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
                 }
-                Spacer()
             }
+            .font(.caption)
+            .foregroundColor(AppTheme.Text.secondary)
         }
+        .padding(.leading, 28)
     }
 
-    private func tabButton(tab: TranscriptionTab) -> some View {
-        Button {
-            selectedTab = tab
-        } label: {
-            Text(LocalizedStringKey(tab.rawValue))
-                .font(.subheadline.weight(selectedTab == tab ? .semibold : .regular))
-                .foregroundColor(selectedTab == tab ? AppTheme.Accent.primary : .secondary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 4)
-                .background(
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(selectedTab == tab ? AppTheme.Accent.fill : Color.clear)
-                )
+    private func originalBlock(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Original")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.Text.muted)
+            Text(text)
+                .font(.body)
+                .lineSpacing(3)
+                .foregroundStyle(AppTheme.Text.secondary)
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .buttonStyle(.plain)
+        .padding(10)
+        .background(
+            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
+                .fill(AppTheme.Surface.subtle)
+        )
     }
 
     // MARK: - Failed
 
     private func failedRow(message: String) -> some View {
-        HStack {
+        HStack(spacing: 10) {
             Image(systemName: "exclamationmark.circle.fill")
                 .foregroundColor(AppTheme.Status.error)
+                .frame(width: 18)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.filename)
@@ -207,10 +241,9 @@ struct AudioFileRow: View {
             Button {
                 onRetry()
             } label: {
-                Image(systemName: "arrow.counterclockwise")
+                Label("Retry", systemImage: "arrow.counterclockwise")
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+            .glassSecondaryButton()
         }
     }
 

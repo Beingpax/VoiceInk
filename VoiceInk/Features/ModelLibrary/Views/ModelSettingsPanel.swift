@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ModelSettingsPanel: View {
+    @EnvironmentObject private var navigation: MainWindowNavigation
     @State private var selectedTab: ModelSettingsTab = .transcription
 
     var body: some View {
@@ -15,6 +16,11 @@ struct ModelSettingsPanel: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onChange(of: navigation.modelSettingsRequest, initial: true) { _, request in
+            guard let request else { return }
+            navigation.modelSettingsRequest = nil
+            selectedTab = request == .enhancement ? .enhancement : .transcription
+        }
     }
 }
 
@@ -26,10 +32,8 @@ private enum ModelSettingsTab: String, CaseIterable, Identifiable {
 
     var systemImage: String {
         switch self {
-        case .transcription:
-            return "captions.bubble.fill"
-        case .enhancement:
-            return "sparkles"
+        case .transcription: return "captions.bubble.fill"
+        case .enhancement: return "sparkles"
         }
     }
 }
@@ -38,35 +42,65 @@ private struct ModelSettingsTabBar: View {
     @Binding var selection: ModelSettingsTab
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             ForEach(ModelSettingsTab.allCases) { tab in
-                Button {
+                ModelSettingsTabButton(tab: tab, isSelected: selection == tab) {
                     withAnimation(.easeInOut(duration: 0.16)) {
                         selection = tab
                     }
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: tab.systemImage)
-                            .font(.system(size: 13, weight: .semibold))
-                            .symbolRenderingMode(.hierarchical)
-
-                        Text(LocalizedStringKey(tab.rawValue))
-                            .font(.system(size: 14, weight: selection == tab ? .semibold : .medium))
-                    }
-                    .foregroundStyle(selection == tab ? Color.primary : Color.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background(
-                        AppMaterialCardBackground(isSelected: selection == tab, cornerRadius: 22)
-                    )
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 2)
+    }
+}
+
+private struct ModelSettingsTabButton: View {
+    let tab: ModelSettingsTab
+    let isSelected: Bool
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                Image(systemName: tab.systemImage)
+                    .font(.body.weight(.semibold))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(isSelected ? AppTheme.Accent.primary : AppTheme.Text.secondary)
+
+                Text(LocalizedStringKey(tab.rawValue))
+                    .font(.body.weight(isSelected ? .semibold : .medium))
+                    .foregroundStyle(isSelected ? AppTheme.Text.primary : AppTheme.Text.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 9)
+            .background { tabBackground }
+            .contentShape(Capsule(style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
+        .animation(.easeOut(duration: 0.12), value: isHovered)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    @ViewBuilder
+    private var tabBackground: some View {
+        if isSelected {
+            Capsule(style: .continuous)
+                .fill(AppTheme.GroupedCard.fill)
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(AppTheme.GroupedCard.border, lineWidth: 1)
+                )
+                .shadow(color: AppTheme.GroupedCard.shadow, radius: 2, y: 1)
+        } else {
+            Capsule(style: .continuous)
+                .fill(isHovered ? AppTheme.Surface.controlActive : AppTheme.Surface.subtle)
+        }
     }
 }
 
@@ -74,15 +108,14 @@ private struct TranscriptionModelSettingsView: View {
     @EnvironmentObject private var whisperModelManager: WhisperModelManager
 
     var body: some View {
-        Form {
+        SettingsPanelContent {
             WhisperPromptSettingsSection(whisperPrompt: whisperModelManager.whisperPrompt)
 
             FillerWordsSettingsSection()
 
             AdvancedModelSettingsSection()
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
+        .searchScrollTarget()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -102,15 +135,12 @@ private struct WhisperPromptSettingsSection: View {
     }
 
     var body: some View {
-        Section {
+        SettingsSection {
             VStack(alignment: .leading, spacing: 10) {
-                Picker("Language", selection: $promptLanguage) {
-                    ForEach(sortedLanguages, id: \.key) { code, name in
-                        Text(name).tag(code)
-                    }
+                let languages = sortedLanguages
+                SettingsMenuPicker(selection: $promptLanguage, options: languages.map { $0.key }) { code in
+                    languages.first { $0.key == code }?.value ?? code
                 }
-                .pickerStyle(.menu)
-                .labelsHidden()
                 .accessibilityLabel("Language")
                 .disabled(isEditing)
 
@@ -121,10 +151,10 @@ private struct WhisperPromptSettingsSection: View {
                         .frame(height: 72)
                         .scrollContentBackground(.hidden)
                         .background(AppTheme.Surface.control)
-                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
                         .overlay {
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .stroke(Color.secondary.opacity(0.18))
+                            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
+                                .stroke(AppTheme.Surface.controlActive)
                         }
                         .accessibilityLabel("Whisper Prompt")
 
@@ -140,6 +170,7 @@ private struct WhisperPromptSettingsSection: View {
                             whisperPrompt.setCustomPrompt(draftPrompt, for: promptLanguage)
                             isEditing = false
                         }
+                        .glassPrimaryButton()
                         .keyboardShortcut(.defaultAction)
                     }
                     .controlSize(.small)
@@ -158,6 +189,7 @@ private struct WhisperPromptSettingsSection: View {
                 }
             }
             .padding(.vertical, 2)
+            .searchAnchor(.whisperPrompt)
         } header: {
             HStack(spacing: 4) {
                 Text("Whisper Prompt")
@@ -203,42 +235,48 @@ private struct EnhancementModelSettingsView: View {
         EnhancementRequestSettings.defaultTimeoutSeconds
     @AppStorage(EnhancementRequestSettings.retryOnTimeoutKey) private var retryOnTimeout =
         EnhancementRequestSettings.defaultRetryOnTimeout
-    @State private var isShortEnhancementExpanded = false
 
     var body: some View {
-        Form {
-            Section {
-                ExpandableSettingsRow(
-                    isExpanded: $isShortEnhancementExpanded,
-                    isEnabled: $isSkipShortEnhancementEnabled,
-                    label: "Skip short transcriptions",
-                    infoMessage:
-                        "Automatically skip AI enhancement when the transcription has very few words. Short phrases like \"yes\", \"thank you\", or quick commands don't benefit from enhancement."
-                ) {
-                    Picker("Minimum words", selection: $shortEnhancementWordThreshold) {
-                        ForEach(1...15, id: \.self) { count in
-                            Text(String(localized: "\(count) words")).tag(count)
-                        }
+        SettingsPanelContent {
+            SettingsSection {
+                Toggle(isOn: $isSkipShortEnhancementEnabled.animation(.easeInOut(duration: 0.2))) {
+                    HStack(spacing: 4) {
+                        Text("Skip short transcriptions")
+                        InfoTip(
+                            LocalizedStringKey(
+                                "Automatically skip AI enhancement when the transcription has very few words. Short phrases like \"yes\", \"thank you\", or quick commands don't benefit from enhancement."
+                            )
+                        )
                     }
                 }
-                .toggleStyle(.switch)
+                .searchAnchor(.skipShortEnhancement)
+
+                if isSkipShortEnhancementEnabled {
+                    SettingsPicker(
+                        "Minimum words",
+                        selection: $shortEnhancementWordThreshold,
+                        options: Array(1...15)
+                    ) { count in
+                        String(localized: "\(count) words")
+                    }
+                }
             } header: {
                 Text("Enhancement Settings")
             }
 
-            Section {
-                Picker("Timeout duration", selection: $enhancementTimeoutSeconds) {
-                    ForEach([3, 5, 7, 10, 15, 20, 30, 40, 50, 60], id: \.self) { seconds in
-                        Text(String(format: String(localized: "%d seconds"), seconds)).tag(seconds)
-                    }
+            SettingsSection {
+                SettingsPicker(
+                    "Timeout duration",
+                    selection: $enhancementTimeoutSeconds,
+                    options: [3, 5, 7, 10, 15, 20, 30, 40, 50, 60]
+                ) { seconds in
+                    String(format: String(localized: "%d seconds"), seconds)
                 }
-                .pickerStyle(.menu)
+                .searchAnchor(.requestTimeout)
 
-                Picker("On timeout", selection: $retryOnTimeout) {
-                    Text("Fail immediately").tag(false)
-                    Text("Retry").tag(true)
+                SettingsPicker("On timeout", selection: $retryOnTimeout, options: [false, true]) { retry in
+                    retry ? String(localized: "Retry") : String(localized: "Fail immediately")
                 }
-                .pickerStyle(.menu)
             } header: {
                 HStack(spacing: 4) {
                     Text("Request Timeout")
@@ -248,8 +286,7 @@ private struct EnhancementModelSettingsView: View {
                 }
             }
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
+        .searchScrollTarget()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -262,14 +299,14 @@ private struct AdvancedModelSettingsSection: View {
         CloudTranscriptionSettings.defaultTimeout
 
     var body: some View {
-        Section {
+        SettingsSection {
             Toggle(isOn: $appendTrailingSpace) {
                 HStack(spacing: 4) {
                     Text("Add Space After Paste")
                     InfoTip("Add a trailing space after pasted transcription output.")
                 }
             }
-            .toggleStyle(.switch)
+            .searchAnchor(.addSpaceAfterPaste)
 
             Toggle(isOn: $isVADEnabled) {
                 HStack(spacing: 4) {
@@ -277,7 +314,7 @@ private struct AdvancedModelSettingsSection: View {
                     InfoTip("Detect speech segments and filter out silence to improve accuracy of local models.")
                 }
             }
-            .toggleStyle(.switch)
+            .searchAnchor(.voiceActivityDetection)
 
             Toggle(isOn: $prewarmModelOnWake) {
                 HStack(spacing: 4) {
@@ -287,18 +324,24 @@ private struct AdvancedModelSettingsSection: View {
                     )
                 }
             }
-            .toggleStyle(.switch)
+            .searchAnchor(.prewarmModel)
 
-            Picker(selection: $cloudTimeout) {
-                Text("10 seconds").tag(10)
-                Text("30 seconds").tag(30)
-                Text("1 minute").tag(60)
-                Text("2 minutes").tag(120)
-                Text("5 minutes").tag(300)
-                Text("10 minutes").tag(600)
-                Text("20 minutes").tag(1_200)
-                Text("30 minutes").tag(1_800)
-            } label: {
+            SettingsPicker(
+                selection: $cloudTimeout,
+                options: [10, 30, 60, 120, 300, 600, 1_200, 1_800],
+                title: { seconds in
+                    switch seconds {
+                    case 10: return String(localized: "10 seconds")
+                    case 30: return String(localized: "30 seconds")
+                    case 60: return String(localized: "1 minute")
+                    case 120: return String(localized: "2 minutes")
+                    case 300: return String(localized: "5 minutes")
+                    case 600: return String(localized: "10 minutes")
+                    case 1_200: return String(localized: "20 minutes")
+                    default: return String(localized: "30 minutes")
+                    }
+                }
+            ) {
                 HStack(spacing: 4) {
                     Text("Timeout")
                     InfoTip(
@@ -306,7 +349,7 @@ private struct AdvancedModelSettingsSection: View {
                     )
                 }
             }
-            .pickerStyle(.menu)
+            .searchAnchor(.cloudTimeout)
         } header: {
             Text("Advanced")
         }

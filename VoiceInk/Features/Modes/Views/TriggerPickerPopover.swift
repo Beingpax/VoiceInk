@@ -101,22 +101,22 @@ struct TriggerPickerPopover: View {
             Divider()
 
             ScrollView {
-                LazyVStack(spacing: 6) {
+                LazyVStack(alignment: .leading, spacing: 14) {
                     if query.isEmpty {
                         suggestedGroups
                     }
 
                     if canOfferWebsite {
                         websiteCandidateRow
-                    }
-
-                    if canOfferTriggerWord {
+                            .appGroupedCard()
+                    } else if canOfferTriggerWord {
                         triggerWordCandidateRow
+                            .appGroupedCard()
                     }
 
                     appList
                 }
-                .padding(6)
+                .padding(10)
             }
         }
         .frame(width: 340, height: 440)
@@ -130,20 +130,20 @@ struct TriggerPickerPopover: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
-                .foregroundColor(.secondary)
-                .font(.system(size: 12))
+                .foregroundColor(AppTheme.Text.secondary)
+                .font(.callout)
 
             TextField("Search apps, website, or trigger word...", text: $searchText)
                 .textFieldStyle(.plain)
-                .font(.system(size: 13))
+                .font(.body)
                 .focused($isSearchFieldFocused)
                 .onSubmit(submitSearch)
 
             if !searchText.isEmpty {
                 Button(action: { searchText = "" }) {
                     Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(.secondary)
-                        .font(.system(size: 12))
+                        .foregroundColor(AppTheme.Text.secondary)
+                        .font(.callout)
                 }
                 .buttonStyle(.plain)
             }
@@ -154,29 +154,26 @@ struct TriggerPickerPopover: View {
 
     private var suggestedGroups: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("Suggested")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(.secondary)
-                .padding(.horizontal, 6)
-                .padding(.top, 2)
+            TriggerListHeading(title: "Suggested")
 
-            ForEach(TriggerTemplateCatalog.templates) { template in
-                let isAdded = snapshot.templateIds.contains(template.id)
-                let group = templateGroup(for: template, isAdded: isAdded)
+            VStack(spacing: 0) {
+                ForEach(Array(TriggerTemplateCatalog.templates.enumerated()), id: \.element.id) { index, template in
+                    let isAdded = snapshot.templateIds.contains(template.id)
+                    let group = templateGroup(for: template, isAdded: isAdded)
 
-                TriggerTemplateRow(
-                    template: template,
-                    group: group,
-                    isAdded: isAdded,
-                    isLoadingApps: isLoadingApps,
-                    onToggle: { group in
-                        toggleTemplateGroup(group, templateId: template.id)
-                    }
-                )
+                    TriggerTemplateRow(
+                        template: template,
+                        group: group,
+                        isAdded: isAdded,
+                        isLoadingApps: isLoadingApps,
+                        onToggle: { group in
+                            toggleTemplateGroup(group, templateId: template.id)
+                        }
+                    )
+                    .listDivider(index > 0)
+                }
             }
-
-            Divider()
-                .padding(.vertical, 4)
+            .appGroupedCard()
         }
     }
 
@@ -205,11 +202,21 @@ struct TriggerPickerPopover: View {
     private var appList: some View {
         if isLoadingApps && installedApps.isEmpty {
             loadingState
-        } else if filteredApps.isEmpty && !canOfferWebsite {
-            emptyState
+        } else if filteredApps.isEmpty {
+            if !canOfferWebsite {
+                emptyState
+            }
         } else {
-            ForEach(filteredApps, id: \.bundleId) { app in
-                appRow(app)
+            VStack(alignment: .leading, spacing: 6) {
+                TriggerListHeading(title: "Apps")
+
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(filteredApps.enumerated()), id: \.element.bundleId) { index, app in
+                        appRow(app)
+                            .listDivider(index > 0)
+                    }
+                }
+                .appGroupedCard()
             }
         }
     }
@@ -240,100 +247,38 @@ struct TriggerPickerPopover: View {
         action: @escaping () -> Void
     ) -> some View {
         let isUnavailable = claimedBy != nil && !isSelected
-        let symbolName = isSelected ? "checkmark" : (isUnavailable ? "exclamationmark.triangle" : systemName)
 
-        return Button(action: action) {
-            HStack(spacing: 10) {
-                TriggerSymbol(systemName: symbolName)
-
-                VStack(alignment: .leading, spacing: 1) {
-                    if isUnavailable, let claimedBy {
-                        Text("Already used by \"\(claimedBy.name)\"")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.secondary)
-                        Text(unavailableMessage)
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                    } else {
-                        Text(isSelected ? removeTitle : addTitle)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.primary)
-                        Text(detail)
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                Spacer()
-
-                if !isSelected && !isUnavailable {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.system(size: 14, weight: .medium))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 7)
-            .contentShape(Rectangle())
-            .background(RoundedRectangle(cornerRadius: 8).fill(AppTheme.Surface.card))
+        return TriggerListRow(
+            title: isUnavailable
+                ? Text("Already used by \"\(claimedBy?.name ?? "")\"")
+                : Text(isSelected ? removeTitle : addTitle),
+            subtitle: isUnavailable ? Text(unavailableMessage) : Text(detail),
+            state: isSelected ? .added : (isUnavailable ? .unavailable : .addable),
+            action: action
+        ) {
+            TriggerSymbol(systemName: systemName)
         }
-        .buttonStyle(.plain)
-        .disabled(isUnavailable)
     }
 
     private func appRow(_ app: InstalledAppInfo) -> some View {
         let isSelected = snapshot.appBundleIds.contains(app.bundleId)
         let claimedBy = isSelected ? nil : appClaimedByOtherMode(app.bundleId)
 
-        return Button {
-            toggleApp(app)
-        } label: {
-            HStack(spacing: 10) {
-                Image(nsImage: app.icon)
-                    .resizable()
-                    .frame(width: 28, height: 28)
-                    .cornerRadius(6)
-
-                if let claimedBy {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(app.name)
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(.secondary)
-                            .lineLimit(1)
-                        Text("Used by \"\(claimedBy.name)\"")
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                    }
-                } else {
-                    Text(app.name)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(.primary)
-                        .lineLimit(1)
-                }
-
-                Spacer()
-
-                if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(Color.accentColor)
-                }
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .contentShape(Rectangle())
-            .background(
-                RoundedRectangle(cornerRadius: 8).fill(
-                    isSelected ? Color(nsColor: .unemphasizedSelectedContentBackgroundColor) : Color.clear))
+        return TriggerListRow(
+            title: Text(app.name),
+            subtitle: claimedBy.map { Text("Used by \"\($0.name)\"") },
+            state: isSelected ? .added : (claimedBy == nil ? .addable : .unavailable),
+            action: { toggleApp(app) }
+        ) {
+            Image(nsImage: app.icon)
+                .resizable()
+                .frame(width: 28, height: 28)
         }
-        .buttonStyle(.plain)
-        .disabled(claimedBy != nil)
     }
 
     private var emptyState: some View {
         Text(query.isEmpty ? LocalizedStringKey("No apps found") : LocalizedStringKey("No matching apps"))
-            .font(.system(size: 12, weight: .medium))
+            .font(.callout.weight(.medium))
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 32)
@@ -344,7 +289,7 @@ struct TriggerPickerPopover: View {
             ProgressView()
                 .controlSize(.small)
             Text("Loading apps")
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
@@ -383,7 +328,7 @@ struct TriggerPickerPopover: View {
             unavailableMessage: "Each trigger word can only belong to one mode",
             addTitle: "Add trigger word",
             removeTitle: "Remove trigger word",
-            detail: "Say \"\(query)\" to activate this mode",
+            detail: String(localized: "Say \"\(query)\" to activate this mode"),
             action: toggleTriggerWordCandidate
         )
     }

@@ -1,0 +1,192 @@
+import SwiftUI
+
+struct HistoryInboxList: View {
+    let transcriptions: [Transcription]
+    let selectedTranscriptions: Set<Transcription>
+    let hasMoreContent: Bool
+    let isLoading: Bool
+    let modeOptions: [HistoryModeOption]
+    let isLoadingModes: Bool
+    @Binding var selectedMode: String?
+    let hasSearchQuery: Bool
+    let onOpen: (Transcription) -> Void
+    let onToggleCheck: (Transcription) -> Void
+    let onDelete: (Transcription) -> Void
+    let onLoadMore: () -> Void
+
+    var body: some View {
+        let sections = HistoryDaySection.sections(for: transcriptions)
+        let isSelecting = !selectedTranscriptions.isEmpty
+
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                // Shown while modes load too, so the list doesn't jump when they arrive.
+                if !modeOptions.isEmpty || (isLoadingModes && !transcriptions.isEmpty) {
+                    HistoryModeFilterBar(options: modeOptions, selection: $selectedMode)
+                        .padding(.bottom, 14)
+                }
+
+                if transcriptions.isEmpty && !isLoading {
+                    if hasSearchQuery || selectedMode != nil {
+                        emptyMessage
+                    } else {
+                        HistoryFirstRunState()
+                    }
+                }
+
+                ForEach(sections) { section in
+                    HistoryDayHeading(section: section)
+
+                    HistoryDayGroup {
+                        ForEach(Array(section.items.enumerated()), id: \.element.id) { index, transcription in
+                            HistoryTranscriptRow(
+                                transcription: transcription,
+                                showsSeparator: index > 0,
+                                isSelected: selectedTranscriptions.contains(transcription),
+                                isSelecting: isSelecting,
+                                onToggleCheck: { onToggleCheck(transcription) },
+                                onDelete: { onDelete(transcription) },
+                                onTap: { onOpen(transcription) },
+                                onOpen: { onOpen(transcription) }
+                            )
+                            .id(transcription.id)
+                        }
+                    }
+                    .padding(.bottom, 20)
+                }
+
+                if hasMoreContent && !transcriptions.isEmpty {
+                    HistoryLoadMoreButton(
+                        shownCount: transcriptions.count,
+                        isLoading: isLoading,
+                        action: onLoadMore
+                    )
+                    .padding(.top, 8)
+                }
+            }
+            .padding(.horizontal, HistoryLayout.headerInset)
+            .padding(.top, HistoryLayout.listTopInset + 2)
+            .padding(.bottom, HistoryLayout.listBottomInset)
+        }
+        .scrollIndicators(.never)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var emptyMessage: some View {
+        AppEmptyState(
+            systemImage: hasSearchQuery ? "magnifyingglass" : "text.bubble",
+            title: emptyTitle,
+            message: emptyDetail
+        )
+        .padding(.vertical, 90)
+    }
+
+    private var emptyTitle: LocalizedStringKey {
+        hasSearchQuery ? "No matching transcriptions" : "Nothing recorded in this mode"
+    }
+
+    private var emptyDetail: LocalizedStringKey {
+        hasSearchQuery ? "Try another search term." : "Pick another mode, or All."
+    }
+}
+
+// MARK: - Mode Filter
+
+private struct HistoryModeFilterBar: View {
+    let options: [HistoryModeOption]
+    @Binding var selection: String?
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                pill(isSelected: selection == nil) {
+                    selection = nil
+                } label: {
+                    Text("All")
+                }
+
+                ForEach(options) { option in
+                    pill(isSelected: selection == option.name) {
+                        selection = selection == option.name ? nil : option.name
+                    } label: {
+                        if let icon = option.icon {
+                            ModeIconView(
+                                icon: icon,
+                                size: icon.kind == .emoji ? 12 : 10.5,
+                                color: selection == option.name ? AppTheme.Text.onAccent : AppTheme.Text.secondary
+                            )
+                        }
+                        Text(option.name)
+                            .lineLimit(1)
+                    }
+                }
+            }
+            .padding(.horizontal, 4)
+            .padding(.vertical, 2)
+        }
+        .scrollIndicators(.never)
+        // Fade the right edge so pills that don't fit trail off instead of being cut.
+        .mask {
+            LinearGradient(
+                stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+        }
+    }
+
+    private func pill<Label: View>(
+        isSelected: Bool,
+        action: @escaping () -> Void,
+        @ViewBuilder label: () -> Label
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                label()
+            }
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(isSelected ? AppTheme.Text.onAccent : AppTheme.Text.secondary)
+            .padding(.horizontal, 11)
+            .frame(height: 28)
+            .background(Capsule().fill(isSelected ? AppTheme.Accent.primary : Color.clear))
+            .overlay(Capsule().strokeBorder(isSelected ? Color.clear : AppTheme.Border.control, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+// MARK: - Load More
+
+private struct HistoryLoadMoreButton: View {
+    let shownCount: Int
+    let isLoading: Bool
+    let action: () -> Void
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Button(action: action) {
+                HStack(spacing: 7) {
+                    if isLoading {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Image(systemName: "arrow.down")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    Text(isLoading ? "Loading…" : "Load more")
+                }
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(AppTheme.Text.primary)
+            }
+            .glassSecondaryButton(.large)
+            .disabled(isLoading)
+
+            Text(String(format: String(localized: "Showing the latest %lld"), Int64(shownCount)))
+                .font(.subheadline)
+                .foregroundStyle(AppTheme.Text.muted)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}

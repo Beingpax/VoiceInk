@@ -4,7 +4,7 @@ struct NotchShape: Shape {
     var topCornerRadius: CGFloat
     var bottomCornerRadius: CGFloat
 
-    init(topCornerRadius: CGFloat = 6, bottomCornerRadius: CGFloat = 20) {
+    init(topCornerRadius: CGFloat = AppTheme.Radius.small, bottomCornerRadius: CGFloat = AppTheme.Radius.xlarge) {
         self.topCornerRadius = topCornerRadius
         self.bottomCornerRadius = bottomCornerRadius
     }

@@ -15,15 +15,32 @@ struct AudioTranscribeView: View {
         modeManager.currentEffectiveConfiguration
     }
 
+    private var completedCount: Int {
+        transcriptionManager.queue.filter { $0.status == .completed }.count
+    }
+
+    private var failedCount: Int {
+        transcriptionManager.queue.filter {
+            if case .failed = $0.status { return true }
+            return false
+        }.count
+    }
+
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            AppScreenHeader(title: "Transcribe Audio") {
+                if !transcriptionManager.queue.isEmpty {
+                    headerControls
+                }
+            }
+
             if transcriptionManager.queue.isEmpty {
                 emptyStateView
             } else {
-                queueFormView
+                queueView
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onDrop(of: [.fileURL, .data, .audio, .movie], isTargeted: $isDropTargeted) { providers in
             handleDroppedFiles(providers)
             return true
@@ -54,32 +71,29 @@ struct AudioTranscribeView: View {
             Spacer()
 
             ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(AppTheme.Surface.window.opacity(0.4))
+                AppGroupedCardBackground()
                     .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .strokeBorder(
-                                style: StrokeStyle(lineWidth: 2, dash: [8])
-                            )
-                            .foregroundColor(isDropTargeted ? AppTheme.Accent.primary : .gray.opacity(0.5))
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.xlarge, style: .continuous)
+                            .strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [8]))
+                            .foregroundColor(isDropTargeted ? AppTheme.Accent.primary : AppTheme.Border.control)
                     )
                     .animation(.easeInOut(duration: 0.15), value: isDropTargeted)
 
                 VStack(spacing: 14) {
                     Image(systemName: "arrow.down.doc")
-                        .font(.system(size: 32))
-                        .foregroundColor(isDropTargeted ? AppTheme.Accent.primary : .gray)
+                        .font(.largeTitle)
+                        .foregroundColor(isDropTargeted ? AppTheme.Accent.primary : AppTheme.Text.muted)
 
                     Text("Drop audio or video files here")
                         .font(.headline)
 
                     Text("or")
-                        .foregroundColor(.secondary)
+                        .foregroundColor(AppTheme.Text.secondary)
 
                     Button("Choose Files") {
                         selectFiles()
                     }
-                    .buttonStyle(.bordered)
+                    .glassSecondaryButton(.regular)
                 }
                 .padding(32)
             }
@@ -87,7 +101,7 @@ struct AudioTranscribeView: View {
 
             Text("Supports WAV, MP3, M4A, AIFF, MP4, MOV, AAC, FLAC, CAF, AMR, OGG, OPUS, 3GP")
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
                 .padding(.top, 12)
 
             Spacer()
@@ -95,16 +109,15 @@ struct AudioTranscribeView: View {
         .padding()
     }
 
-    // MARK: - Queue Form View
+    // MARK: - Queue
 
-    private var queueFormView: some View {
-        VStack(spacing: 0) {
-            topBar
-            Divider()
+    private var queueView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 7) {
+                queueSectionHeader
 
-            Form {
-                ForEach(transcriptionManager.queue) { item in
-                    Section {
+                VStack(spacing: 0) {
+                    ForEach(Array(transcriptionManager.queue.enumerated()), id: \.element.id) { index, item in
                         AudioFileRow(
                             item: item,
                             isExpanded: expandedItemId == item.id,
@@ -124,98 +137,65 @@ struct AudioTranscribeView: View {
                                 startProcessing()
                             }
                         )
+                        .padding(.horizontal, ModelCatalogLayout.rowInset)
+                        .padding(.vertical, 10)
+                        .frame(minHeight: 46)
+                        // Each row owns its divider so removals don't shift lines.
+                        .overlay(alignment: .top) {
+                            if index > 0 {
+                                Divider()
+                                    .opacity(0.6)
+                                    .padding(.leading, ModelCatalogLayout.rowInset)
+                            }
+                        }
                     }
                 }
-            }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .safeAreaInset(edge: .bottom) {
+                .appGroupedCard()
+
                 Text("Drop files anywhere to add more")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 8)
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.Text.secondary)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 2)
             }
+            .padding(.horizontal, ModelCatalogLayout.horizontalInset)
+            .padding(.top, 6)
+            .padding(.bottom, 24)
         }
     }
 
-    // MARK: - Top Bar
+    private var queueSectionHeader: some View {
+        HStack(spacing: 7) {
+            Text("Files")
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(AppTheme.Text.secondary)
 
-    private var topBar: some View {
-        HStack(spacing: 10) {
-            let count = transcriptionManager.queue.count
-            Text(String(localized: "\(count) files"))
-                .font(.subheadline)
-                .foregroundColor(.secondary)
+            Text(verbatim: "\(transcriptionManager.queue.count)")
+                .font(.callout)
+                .monospacedDigit()
+                .foregroundStyle(AppTheme.Text.muted)
+
+            if completedCount > 0 {
+                Text(String(localized: "· \(completedCount) done"))
+                    .font(.callout)
+                    .foregroundStyle(AppTheme.Text.muted)
+            }
+
+            if failedCount > 0 {
+                Text(String(localized: "· \(failedCount) failed"))
+                    .font(.callout)
+                    .foregroundStyle(AppTheme.Status.error)
+            }
+
+            Spacer(minLength: 8)
 
             Button {
                 selectFiles()
             } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 12, weight: .medium))
-                    Text("Add")
-                        .font(.system(size: 12, weight: .medium))
-                }
-                .foregroundColor(.secondary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(
-                    Capsule()
-                        .fill(AppTheme.Surface.controlActive)
-                )
+                Label("Add Files", systemImage: "plus")
             }
-            .buttonStyle(.plain)
+            .glassSecondaryButton()
             .help("Add files")
-
-            Spacer()
-
-            modePicker
-
-            if transcriptionManager.isProcessingQueue {
-                Button {
-                    transcriptionManager.cancelProcessing()
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "stop.fill")
-                            .font(.system(size: 10, weight: .medium))
-                        Text("Cancel")
-                            .font(.system(size: 12, weight: .medium))
-                    }
-                    .foregroundColor(AppTheme.Status.error)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(
-                        Capsule()
-                            .fill(AppTheme.Status.error.opacity(0.12))
-                    )
-                }
-                .buttonStyle(.plain)
-                .help("Cancel transcription")
-            } else if transcriptionManager.hasPendingItems {
-                Button {
-                    startProcessing()
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: 10, weight: .medium))
-                        Text("Start")
-                            .font(.system(size: 12, weight: .semibold))
-                    }
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(
-                        Capsule()
-                            .fill(AppTheme.Accent.primary)
-                            .shadow(color: AppTheme.Accent.shadow, radius: 2, x: 0, y: 1)
-                    )
-                }
-                .buttonStyle(.plain)
-                .disabled(selectedMode == nil)
-                .opacity(selectedMode == nil ? 0.5 : 1.0)
-                .help(selectedMode == nil ? "Select an enabled mode to start" : "Start transcription")
-            }
 
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) {
@@ -223,78 +203,74 @@ struct AudioTranscribeView: View {
                     expandedItemId = nil
                 }
             } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "xmark.bin")
-                        .font(.system(size: 12, weight: .medium))
-                    Text("Clear")
-                        .font(.system(size: 12, weight: .medium))
-                }
-                .foregroundColor(.secondary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(
-                    Capsule()
-                        .fill(AppTheme.Surface.controlActive)
-                )
+                Label("Clear", systemImage: "xmark.bin")
             }
-            .buttonStyle(.plain)
+            .glassSecondaryButton()
             .help("Clear all items")
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 4)
+        .frame(minHeight: 24)
     }
 
-    private var modePicker: some View {
-        HStack(spacing: 6) {
-            Text("Mode")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(.secondary)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
+    // MARK: - Header Controls
 
-            if modeManager.enabledConfigurations.isEmpty {
-                Text("None")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-            } else if let selectedMode {
+    private var headerControls: some View {
+        HStack(spacing: 8) {
+            modePicker
+
+            if transcriptionManager.isProcessingQueue {
                 Button {
-                    showModePopover.toggle()
+                    transcriptionManager.cancelProcessing()
                 } label: {
-                    HStack(spacing: 6) {
-                        ModeIconView(icon: selectedMode.icon, size: selectedMode.icon.kind == .emoji ? 13 : 11)
-                            .frame(width: 16)
-                        Text(selectedMode.name)
-                            .font(.system(size: 12, weight: .medium))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundColor(.secondary)
-                    }
-                    .foregroundColor(.primary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .frame(maxWidth: 160, alignment: .leading)
-                    .background(
-                        Capsule()
-                            .fill(AppTheme.Surface.subtle)
-                    )
-                    .overlay(
-                        Capsule()
-                            .stroke(AppTheme.Accent.fillSubtle, lineWidth: 1)
-                    )
+                    Label("Cancel", systemImage: "stop.fill")
+                        .foregroundStyle(AppTheme.Status.error)
                 }
-                .buttonStyle(.plain)
-                .popover(isPresented: $showModePopover, arrowEdge: .bottom) {
-                    ModePopover(selectedModeId: selectedMode.id) { mode in
-                        selectMode(mode)
-                    }
+                .glassSecondaryButton(.regular)
+                .help("Cancel transcription")
+            } else if transcriptionManager.hasPendingItems {
+                Button {
+                    startProcessing()
+                } label: {
+                    Label("Start", systemImage: "play.fill")
+                        .fontWeight(.semibold)
+                }
+                .glassPrimaryButton(.regular)
+                .disabled(selectedMode == nil)
+                .help(selectedMode == nil ? Text("Select an enabled mode to start") : Text("Start transcription"))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var modePicker: some View {
+        if modeManager.enabledConfigurations.isEmpty {
+            Text("No mode")
+                .font(.callout.weight(.medium))
+                .foregroundColor(AppTheme.Text.secondary)
+                .fixedSize()
+        } else if let selectedMode {
+            Button {
+                showModePopover.toggle()
+            } label: {
+                HStack(spacing: 6) {
+                    ModeIconView(icon: selectedMode.icon, size: selectedMode.icon.kind == .emoji ? 13 : 11)
+                        .frame(width: 16)
+                    Text(selectedMode.name)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(AppTheme.Text.secondary)
+                }
+            }
+            .glassSecondaryButton(.regular)
+            .help("Mode used for these files")
+            .popover(isPresented: $showModePopover, arrowEdge: .bottom) {
+                ModePopover(selectedModeId: selectedMode.id) { mode in
+                    selectMode(mode)
                 }
             }
         }
-        .fixedSize(horizontal: true, vertical: false)
     }
 
     private func selectMode(_ mode: ModeConfig) {
@@ -310,11 +286,11 @@ struct AudioTranscribeView: View {
     // MARK: - Drop Overlay
 
     private var dropOverlay: some View {
-        RoundedRectangle(cornerRadius: 12)
-            .strokeBorder(AppTheme.Accent.primary, style: StrokeStyle(lineWidth: 2, dash: [8]))
+        RoundedRectangle(cornerRadius: AppTheme.Radius.xlarge, style: .continuous)
+            .strokeBorder(AppTheme.Accent.primary, style: StrokeStyle(lineWidth: 1.5, dash: [8]))
             .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(AppTheme.Accent.fillSubtle)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.xlarge, style: .continuous)
+                    .fill(AppTheme.Accent.fill)
             )
             .overlay {
                 Text("Drop to add files")
