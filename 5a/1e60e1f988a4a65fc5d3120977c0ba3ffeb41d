@@ -1,0 +1,52 @@
+VoiceInk/Features/AudioSettings/Views/CustomSoundSettingsView.swift
+  s_803a9aa1caef06::t_fb6a3536c14647 105,127-129,131-132,144-145,148-150,152,154,157-163
+  s_803a9aa1caef06::t_ac7ad4b3c9e8cd 109
+  s_803a9aa1caef06::t_1b41eafa51692d 117
+  s_803a9aa1caef06::t_66f10fd2ebd0b2 60
+  s_803a9aa1caef06::t_c6de1cc4a97b6b 9
+  s_803a9aa1caef06::t_bb69539e626494 71-72
+  s_803a9aa1caef06::t_d09a727c0951ea 103-104,106-108,110-116,118-126,130,133-134,136-143,155-156
+  s_803a9aa1caef06::t_0e7bf3d65e64cb 135
+  s_803a9aa1caef06::t_24c053b01f3204 146-147
+  s_803a9aa1caef06::t_75791476355a20 151,153
+VoiceInk/Infrastructure/Audio/SoundPlaybackEngine.swift
+  s_803a9aa1caef06::t_f6765c108dfe9d 48-49,52-53,56-57
+  s_803a9aa1caef06::t_29c3ca12badeeb 35-37
+  s_803a9aa1caef06::t_e38dbcf642247b 91-92
+  s_803a9aa1caef06::t_11465073f2dae5 68-69,72,77,81,84,87,90,93
+  s_803a9aa1caef06::t_81b1018b20da8c 12-15
+VoiceInk/Infrastructure/Audio/CustomSoundManager.swift
+  s_803a9aa1caef06::t_c27ad2acee11ae 49
+  s_803a9aa1caef06::t_239a093b8ab9c9 144-145
+  s_803a9aa1caef06::t_e3e917c4259f1b 103
+  s_803a9aa1caef06::t_f306fc419903a6 272,274
+  s_803a9aa1caef06::t_69d335d69fb4f3 104-111
+  s_803a9aa1caef06::t_19d9f4f955a913 190-194
+  s_803a9aa1caef06::t_5a3f9a4427296e 189,195-196
+  s_803a9aa1caef06::t_4573aab46e57bb 260-271,273,275-277
+VoiceInk/App/Navigation/Search/AppSearch.swift
+  s_803a9aa1caef06::t_ff90b5b6752416 220-221
+VoiceInk/Infrastructure/Audio/SoundManager.swift
+  s_803a9aa1caef06::t_f982bd58d5e117 37-39,43-45,49-50,52-53
+  s_803a9aa1caef06::t_fe4e0200a72202 51
+VoiceInk/Features/AudioSettings/Components/VolumeSlider.swift
+  s_803a9aa1caef06::t_404645c2cc36ba 1-100
+VoiceInk/Localizable.xcstrings
+  s_803a9aa1caef06::t_0495bc7179d6ab 42535-42563
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "5a1e60e1f988a4a65fc5d3120977c0ba3ffeb41d",
+  "prompts": {},
+  "sessions": {
+    "s_803a9aa1caef06": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3ee7008d-db52-4edd-9606-ad5113428853",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
