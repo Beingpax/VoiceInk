@@ -101,7 +101,8 @@ struct VoiceInkApp: App {
         // Initialize services with proper sharing of instances
         let aiService = AIService()
         _aiService = StateObject(wrappedValue: aiService)
-        aiService.refreshOllamaAvailabilityInBackground()
+        // Ollama can still be starting at login, so retry a failed check 3 times.
+        aiService.refreshOllamaAvailabilityInBackground(retries: 3)
         Task { @MainActor in
             await aiService.fetchOpenRouterModelsIfNeededForMigration()
         }
