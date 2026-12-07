@@ -1,0 +1,1258 @@
+import SwiftData
+import SwiftUI
+
+struct HistoryJournalDetailView: View {
+    let transcription: Transcription
+    let onClose: () -> Void
+    let onNewer: (() -> Void)?
+    let onOlder: (() -> Void)?
+    let onTranscriptionUpdated: (Transcription) -> Void
+
+    // Shown with `.centeredSheet`, which adds the card, backdrop and animation.
+    var body: some View {
+        HistoryTranscriptDetail(
+            transcription: transcription,
+            chrome: .sheet(onNewer: onNewer, onOlder: onOlder, onClose: onClose),
+            onTranscriptionUpdated: onTranscriptionUpdated
+        )
+        .id(transcription.id)
+    }
+}
+
+enum HistoryDetailChrome {
+    case sheet(onNewer: (() -> Void)?, onOlder: (() -> Void)?, onClose: () -> Void)
+    case panel(onBack: () -> Void)
+}
+
+/// `onPaste` makes Paste the main button.
+struct HistoryTranscriptDetail: View {
+    let transcription: Transcription
+    let chrome: HistoryDetailChrome
+    var onPaste: (() -> Void)? = nil
+    let onTranscriptionUpdated: (Transcription) -> Void
+
+    @EnvironmentObject private var engine: VoiceInkEngine
+    @EnvironmentObject private var enhancementService: AIEnhancementService
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @StateObject private var actions = HistoryDetailActions()
+    @ObservedObject private var modeManager = ModeManager.shared
+
+    @State private var showsOriginal = false
+    @State private var showsChanges = false
+    @State private var changes: [HistoryDiffLine]?
+    @State private var showsProcessing = false
+    @State private var showsProcessedChanges = false
+    @State private var processedChanges: [HistoryDiffLine]?
+    @State private var words: Int?
+    @State private var didCopy = false
+    @State private var didCopyOriginal = false
+    @State private var isShowingModes = false
+    @State private var isShowingPrompts = false
+
+    private var state: HistoryEntryState { transcription.historyEntryState }
+    private var audioURL: URL? { transcription.availableHistoryAudioURL }
+    private var enhancedText: String? { transcription.historyEnhancementDetailText }
+    /// Transcription itself failed or was canceled (enhancement failures have their own step).
+    private var transcriptionFailed: Bool { state == .failed || state == .canceled }
+    /// Processing changed the model's words, so there's a Processed step.
+    private var hasProcessing: Bool { !transcriptionFailed && transcription.rawText != nil }
+    /// What the transcription model itself produced, before processing.
+    private var modelText: String { transcription.rawText ?? transcription.text }
+    /// Processed can fold away only when Enhanced follows; otherwise it holds the final text.
+    private var canCollapseProcessing: Bool { enhancedText != nil }
+    private var showsProcessedStep: Bool { hasProcessing && (showsProcessing || !canCollapseProcessing) }
+
+    private var animation: Animation? {
+        reduceMotion ? nil : .easeOut(duration: 0.16)
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+
+            hairline
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    recordedStep
+                    transcribedStep
+                    if hasProcessing && !showsProcessedStep {
+                        JournalCollapsedStep(
+                            tint: AppTheme.Data.purple,
+                            title: "Processed",
+                            help: "Show processing",
+                            continuesLine: enhancedText != nil,
+                            action: toggleProcessing
+                        )
+                    }
+                    processedStep
+                    if enhancedText != nil {
+                        enhancedStep
+                    }
+                }
+                .padding(.horizontal, 28)
+                .padding(.top, 24)
+                .padding(.bottom, 28)
+            }
+            .scrollIndicators(.never)
+
+            hairline
+
+            footer
+        }
+        .task {
+            // The language tokenizer can take a moment on long text, so count off the main thread.
+            let text = transcription.preferredHistoryText
+            words = await Task.detached(priority: .utility) { WordCounter.count(in: text) }.value
+        }
+    }
+
+    @ViewBuilder
+    private var header: some View {
+        switch chrome {
+        case .sheet(let onNewer, let onOlder, let onClose):
+            HistorySheetHeader(
+                transcription: transcription,
+                onNewer: onNewer,
+                onOlder: onOlder,
+                onClose: onClose
+            )
+            .padding(.horizontal, 20)
+            .padding(.top, 18)
+            .padding(.bottom, 16)
+        case .panel(let onBack):
+            HStack(spacing: 10) {
+                GlassIconButton(systemImage: "chevron.left", help: "Back to history", action: onBack)
+                    .keyboardShortcut("[", modifiers: .command)
+
+                HistoryModeBadge(transcription: transcription, size: 32)
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: HistoryFormat.detailTitle(for: transcription))
+                        .font(.title3.weight(.semibold))
+                        .lineLimit(1)
+                    Text(verbatim: HistoryFormat.detailSubtitle(for: transcription))
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(AppTheme.Text.secondary)
+                        .lineLimit(1)
+                }
+
+                // Lets the floating panel be dragged by its header.
+                HistoryWindowDragArea()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if transcription.historyEntryState.isProblem {
+                    HistoryStatePill(state: transcription.historyEntryState)
+                }
+
+                HistoryInfoButton(transcription: transcription)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 58)
+        }
+    }
+
+    private var hairline: some View {
+        Rectangle()
+            .fill(AppTheme.Border.subtle)
+            .frame(height: 1)
+    }
+
+    // MARK: - Timeline
+
+    private var recordedStep: some View {
+        JournalStep(
+            tint: AppTheme.Data.audio,
+            title: "Recorded",
+            detail: transcription.duration > 0 ? HistoryFormat.clock(transcription.duration) : "",
+            isLast: false
+        ) {
+            if let audioURL {
+                JournalLink("Show in Finder", systemImage: "folder") {
+                    HistoryDetailActions.revealInFinder(audioURL)
+                }
+            }
+        } content: {
+            if let audioURL {
+                JournalAudioPlayer(url: audioURL)
+            } else {
+                Text("The audio for this recording wasn't kept.")
+                    .font(.callout)
+                    .foregroundStyle(AppTheme.Text.muted)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var transcribedStep: some View {
+        // The transcript is the final text unless an enhancement succeeded.
+        let isFinal = !transcription.hasEnhancedHistoryText
+        let detail = [transcription.transcriptionModelName, transcription.transcriptionDuration?.formatTiming()]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+
+        if transcriptionFailed {
+            JournalStep(
+                tint: state.tint,
+                title: state == .failed ? "Couldn’t transcribe" : "Canceled",
+                detail: detail,
+                isLast: true
+            ) {
+                EmptyView()
+            } content: {
+                Text(transcription.text)
+                    .font(.callout)
+                    .foregroundStyle(AppTheme.Text.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if audioURL != nil {
+                    transcribeChip(title: "Try again")
+                }
+            }
+        } else if !hasProcessing && isFinal {
+            JournalStep(
+                tint: AppTheme.Data.transcript,
+                title: "Transcribed",
+                detail: detail,
+                isLast: enhancedText == nil && !hasProcessing,
+                isFinal: true
+            ) {
+                EmptyView()
+            } content: {
+                finalText(Text(transcription.text))
+                HStack(spacing: 6) {
+                    transcribeChip(title: "Transcribe again")
+                    if enhancedText == nil {
+                        enhanceChip(title: "Enhance")
+                    }
+                }
+            }
+        } else {
+            // Always the model's own words, so the step matches its model and timing.
+            let heard = modelText
+            JournalStep(
+                tint: AppTheme.Data.transcript,
+                title: "Transcribed",
+                detail: detail,
+                isLast: false
+            ) {
+                JournalLink(showsOriginal ? "Hide" : "What you said", systemImage: "text.quote", isActive: showsOriginal) {
+                    withAnimation(animation) { showsOriginal.toggle() }
+                }
+            } content: {
+                earlierText(Text(heard), expanded: showsOriginal)
+                HStack(spacing: 8) {
+                    transcribeChip(title: "Transcribe again")
+                    if showsOriginal {
+                        JournalPillButton(
+                            didCopyOriginal ? "Copied" : "Copy",
+                            systemImage: didCopyOriginal ? "checkmark" : "doc.on.doc"
+                        ) {
+                            _ = ClipboardManager.copyToClipboard(heard)
+                            CopyFeedback.flash($didCopyOriginal)
+                        }
+                        .help(
+                            hasProcessing
+                                ? "Copy what you said, before processing"
+                                : "Copy what you said, before enhancement"
+                        )
+                        .transition(.opacity)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var processedStep: some View {
+        if !transcriptionFailed, showsProcessedStep, let rawText = transcription.rawText {
+            let isFinal = !transcription.hasEnhancedHistoryText
+            JournalStep(
+                tint: AppTheme.Data.purple,
+                title: "Processed",
+                detail: "",
+                isLast: enhancedText == nil,
+                isFinal: isFinal,
+                titleAction: canCollapseProcessing
+                    ? JournalTitleAction(help: "Hide processing", perform: toggleProcessing) : nil
+            ) {
+                JournalLink(
+                    showsProcessedChanges ? "Hide changes" : "Show changes",
+                    systemImage: "plus.forwardslash.minus",
+                    isActive: showsProcessedChanges
+                ) {
+                    if processedChanges == nil {
+                        processedChanges = HistoryTextDiff.lines(from: rawText, to: transcription.text)
+                    }
+                    withAnimation(animation) { showsProcessedChanges.toggle() }
+                }
+            } content: {
+                if showsProcessedChanges, let processedChanges {
+                    TranscriptChangesView(changes: processedChanges, isFinal: isFinal)
+                } else if isFinal {
+                    finalText(Text(transcription.text))
+                } else {
+                    earlierText(Text(transcription.text), expanded: false)
+                }
+                if enhancedText == nil {
+                    enhanceChip(title: "Enhance")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var enhancedStep: some View {
+        if let enhancedText {
+            let detail = [
+                transcription.promptName,
+                transcription.aiEnhancementModelName,
+                transcription.enhancementDuration?.formatTiming(),
+            ]
+            .compactMap { $0 }
+            .filter { !$0.isEmpty }
+            .joined(separator: " · ")
+
+            if state == .enhancementFailed {
+                JournalStep(
+                    tint: state.tint,
+                    title: "Enhancement failed",
+                    detail: detail,
+                    isLast: true
+                ) {
+                    EmptyView()
+                } content: {
+                    Text(enhancedText)
+                        .font(.callout)
+                        .foregroundStyle(AppTheme.Text.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    enhanceChip(title: "Try again")
+                }
+            } else {
+                JournalStep(
+                    tint: AppTheme.Data.enhancement,
+                    title: "Enhanced",
+                    detail: detail,
+                    isLast: true,
+                    isFinal: true
+                ) {
+                    JournalLink(
+                        showsChanges ? "Hide changes" : "Show changes",
+                        systemImage: "plus.forwardslash.minus",
+                        isActive: showsChanges
+                    ) {
+                        if changes == nil {
+                            changes = enhancedChanges()
+                        }
+                        withAnimation(animation) { showsChanges.toggle() }
+                    }
+                } content: {
+                    if showsChanges, let changes {
+                        TranscriptChangesView(changes: changes, isFinal: true)
+                    } else {
+                        finalText(Text(enhancedText))
+                    }
+                    enhanceChip(title: "Enhance again")
+                }
+            }
+        }
+    }
+
+    private func toggleProcessing() {
+        withAnimation(animation) {
+            showsProcessing.toggle()
+            showsProcessedChanges = false
+            changes = showsChanges ? enhancedChanges() : nil
+        }
+    }
+
+    private func enhancedChanges() -> [HistoryDiffLine]? {
+        guard let enhancedText else { return nil }
+        // Compare with the step right above Enhanced.
+        return HistoryTextDiff.lines(from: showsProcessedStep ? transcription.text : modelText, to: enhancedText)
+    }
+
+    private func earlierText(_ text: Text, expanded: Bool) -> some View {
+        text
+            .font(.body)
+            .lineSpacing(3)
+            .foregroundStyle(AppTheme.Text.secondary)
+            .lineLimit(expanded ? nil : 1)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func finalText(_ text: Text) -> some View {
+        text
+            .font(.title3)
+            .lineSpacing(4)
+            .foregroundStyle(AppTheme.Text.primary)
+            .textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 2)
+    }
+
+    // MARK: - Footer
+
+    private var footer: some View {
+        HStack(spacing: 10) {
+            if let work = actions.work {
+                ProgressView()
+                    .controlSize(.small)
+                Text(work == .retranscribing ? "Transcribing again…" : "Enhancing…")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.Text.secondary)
+            } else if let words {
+                Text("^[\(words) word](inflect: true)")
+                    .font(.subheadline)
+                    .monospacedDigit()
+                    .foregroundStyle(AppTheme.Text.muted)
+            }
+
+            Spacer(minLength: 8)
+
+            if let onPaste {
+                Button(action: copy) {
+                    Label(didCopy ? "Copied" : "Copy", systemImage: didCopy ? "checkmark" : "doc.on.doc")
+                        .fontWeight(.semibold)
+                }
+                .glassSecondaryButton(.large)
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+                .help("Copy the final text (⇧⌘C)")
+
+                primaryButton(title: "Paste", systemImage: "arrow.down.doc", shortcut: "↵", action: onPaste)
+                    .help("Paste the final text where you were typing (↵)")
+            } else {
+                primaryButton(
+                    title: didCopy ? "Copied" : "Copy",
+                    systemImage: didCopy ? "checkmark" : "doc.on.doc",
+                    action: copy
+                )
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+                .help("Copy the final text (⇧⌘C)")
+            }
+        }
+        .padding(.horizontal, 18)
+        .frame(height: 54)
+    }
+
+    private func primaryButton(
+        title: LocalizedStringKey,
+        systemImage: String,
+        shortcut: String? = nil,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                Text(title)
+                if let shortcut {
+                    Text(verbatim: shortcut)
+                        .font(.system(.subheadline, design: .rounded, weight: .bold))
+                        .opacity(0.7)
+                }
+            }
+            .fontWeight(.semibold)
+        }
+        .glassPrimaryButton(.large)
+    }
+
+    private func copy() {
+        _ = ClipboardManager.copyToClipboard(transcription.preferredHistoryText)
+        CopyFeedback.flash($didCopy)
+    }
+
+    // MARK: - Step Actions
+
+    private func transcribeChip(title: LocalizedStringKey) -> some View {
+        JournalChip(
+            actions.work == .retranscribing ? "Transcribing…" : title,
+            systemImage: "arrow.clockwise",
+            isLoading: actions.work == .retranscribing,
+            isOpen: isShowingModes
+        ) {
+            isShowingModes.toggle()
+        }
+        .disabled(actions.isWorking || audioURL == nil)
+        .help(audioURL == nil ? "The audio wasn't kept, so it can't be transcribed again." : "Pick a mode and transcribe again")
+        .popover(isPresented: $isShowingModes, arrowEdge: .bottom) {
+            ModePopover(selectedModeId: modeManager.currentEffectiveConfiguration?.id) { mode in
+                modeManager.setActiveConfiguration(mode)
+                isShowingModes = false
+                actions.retranscribe(
+                    transcription,
+                    using: mode,
+                    engine: engine,
+                    modelContext: modelContext,
+                    onUpdated: onTranscriptionUpdated
+                )
+            }
+        }
+    }
+
+    private func enhanceChip(title: LocalizedStringKey) -> some View {
+        JournalChip(
+            actions.work == .enhancing ? "Enhancing…" : title,
+            systemImage: "wand.and.stars",
+            isLoading: actions.work == .enhancing,
+            isOpen: isShowingPrompts
+        ) {
+            isShowingPrompts.toggle()
+        }
+        .disabled(actions.isWorking)
+        .help("Pick a prompt and enhance")
+        .popover(isPresented: $isShowingPrompts, arrowEdge: .bottom) {
+            JournalPromptPopover(enhancementService: enhancementService) { prompt in
+                isShowingPrompts = false
+                actions.enhance(
+                    transcription,
+                    using: prompt,
+                    enhancementService: enhancementService,
+                    modelContext: modelContext
+                )
+            }
+        }
+    }
+}
+
+// MARK: - Step
+
+private struct JournalTitleAction {
+    let help: LocalizedStringKey
+    let perform: () -> Void
+}
+
+private struct JournalCollapsedStep: View {
+    let tint: Color
+    let title: LocalizedStringKey
+    let help: LocalizedStringKey
+    let continuesLine: Bool
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    private static var nodeColumn: CGFloat { 12 }
+    private static var headerHeight: CGFloat { 20 }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: action) {
+                HStack(spacing: 14) {
+                    Circle()
+                        .strokeBorder(tint.opacity(isHovered ? 0.9 : 0.55), lineWidth: 1.5)
+                        .frame(width: 8, height: 8)
+                        .frame(width: Self.nodeColumn, height: Self.headerHeight)
+
+                    HStack(spacing: 4) {
+                        Text(title)
+                            .font(.callout.weight(.semibold))
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .foregroundStyle(isHovered ? AppTheme.Text.secondary : AppTheme.Text.muted)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { isHovered = $0 }
+            .help(help)
+            .accessibilityHint(help)
+
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, continuesLine ? 18 : 0)
+        .background(alignment: .topLeading) {
+            if continuesLine {
+                Rectangle()
+                    .fill(AppTheme.Surface.controlActive)
+                    .frame(width: 1)
+                    .frame(maxHeight: .infinity)
+                    .padding(.top, Self.headerHeight - 2)
+                    .padding(.leading, Self.nodeColumn / 2 - 0.5)
+            }
+        }
+    }
+}
+
+private struct JournalStep<Trailing: View, Content: View>: View {
+    let tint: Color
+    let title: LocalizedStringKey
+    let detail: String
+    let isLast: Bool
+    var isFinal = false
+    var titleAction: JournalTitleAction? = nil
+    @ViewBuilder let trailing: () -> Trailing
+    @ViewBuilder let content: () -> Content
+
+    @State private var isTitleHovered = false
+
+    private static var nodeColumn: CGFloat { 12 }
+    private static var headerHeight: CGFloat { 20 }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            node
+                .frame(width: Self.nodeColumn, height: Self.headerHeight)
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    titleView
+
+                    if !detail.isEmpty {
+                        Text(verbatim: detail)
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.Text.muted)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+
+                    Spacer(minLength: 8)
+
+                    trailing()
+                }
+                .frame(minHeight: Self.headerHeight)
+
+                content()
+            }
+            .padding(.bottom, isLast ? 0 : 18)
+        }
+        .background(alignment: .topLeading) {
+            if !isLast {
+                Rectangle()
+                    .fill(AppTheme.Surface.controlActive)
+                    .frame(width: 1)
+                    .frame(maxHeight: .infinity)
+                    .padding(.top, Self.headerHeight - 2)
+                    .padding(.leading, Self.nodeColumn / 2 - 0.5)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var titleView: some View {
+        if let titleAction {
+            Button(action: titleAction.perform) {
+                HStack(spacing: 4) {
+                    Text(title)
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(AppTheme.Text.primary)
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(isTitleHovered ? AppTheme.Text.secondary : AppTheme.Text.muted)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .onHover { isTitleHovered = $0 }
+            .help(titleAction.help)
+            .accessibilityHint(titleAction.help)
+        } else {
+            Text(title)
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(AppTheme.Text.primary)
+        }
+    }
+
+    private var node: some View {
+        ZStack {
+            if isFinal {
+                Circle()
+                    .fill(tint.opacity(0.22))
+                    .frame(width: 12, height: 12)
+            }
+            Circle()
+                .fill(tint)
+                .frame(width: isFinal ? 6 : 7, height: isFinal ? 6 : 7)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Chip
+
+private struct JournalChip: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let isLoading: Bool
+    let isOpen: Bool
+    let action: () -> Void
+
+    init(
+        _ title: LocalizedStringKey,
+        systemImage: String,
+        isLoading: Bool = false,
+        isOpen: Bool = false,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.systemImage = systemImage
+        self.isLoading = isLoading
+        self.isOpen = isOpen
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Group {
+                    if isLoading {
+                        ProgressView()
+                            .controlSize(.mini)
+                    } else {
+                        Image(systemName: systemImage)
+                            .font(.subheadline.weight(.semibold))
+                    }
+                }
+                .frame(width: 13)
+
+                Text(title)
+                    .font(.callout.weight(.semibold))
+                    .lineLimit(1)
+
+                Image(systemName: "chevron.down")
+                    .font(.caption.weight(.bold))
+                    .opacity(0.6)
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 30)
+            .fixedSize()
+        }
+        .buttonStyle(JournalChipButtonStyle(isOpen: isOpen))
+    }
+}
+
+private struct JournalPillButton: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let action: () -> Void
+
+    init(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) {
+        self.title = title
+        self.systemImage = systemImage
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.subheadline.weight(.semibold))
+                    .frame(width: 13)
+                Text(title)
+                    .font(.callout.weight(.semibold))
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 30)
+            .fixedSize()
+        }
+        .buttonStyle(JournalChipButtonStyle(isOpen: false))
+    }
+}
+
+// MARK: - Audio
+
+private struct JournalAudioPlayer: View {
+    let url: URL
+    @StateObject private var player = AudioPlayerManager()
+
+    private var rateLabel: String {
+        player.playbackRate == 1.0 ? "1×" : player.playbackRate == 1.5 ? "1.5×" : "2×"
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button {
+                player.isPlaying ? player.pause() : player.play()
+            } label: {
+                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(AppTheme.Text.onAccent)
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(AppTheme.Accent.primary))
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .help(player.isPlaying ? "Pause" : "Play")
+            .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+
+            time(player.currentTime)
+
+            WaveformView(
+                samples: player.waveformSamples,
+                currentTime: player.currentTime,
+                duration: player.duration,
+                isLoading: player.isLoadingWaveform,
+                onSeek: { player.seek(to: $0) }
+            )
+            .frame(height: 24)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Playback position")
+
+            time(player.duration)
+
+            Button {
+                player.cyclePlaybackRate()
+            } label: {
+                Text(verbatim: rateLabel)
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .padding(.horizontal, 10)
+                    .frame(height: 26)
+            }
+            .buttonStyle(JournalChipButtonStyle(tone: .accent, isOpen: player.playbackRate != 1.0))
+            .help("Playback speed")
+            .accessibilityLabel("Playback speed")
+        }
+        .padding(.leading, 5)
+        .padding(.trailing, 6)
+        .frame(height: 40)
+        .background(Capsule().fill(AppTheme.Surface.subtle))
+        .onAppear { player.loadAudio(from: url) }
+        .onDisappear { player.cleanup() }
+    }
+
+    private func time(_ value: TimeInterval) -> some View {
+        Text(verbatim: String(format: "%d:%02d", Int(value) / 60, Int(value) % 60))
+            .font(.subheadline.weight(.medium))
+            .monospacedDigit()
+            .foregroundStyle(AppTheme.Text.secondary)
+    }
+}
+
+private enum JournalPillTone {
+    case accent
+    case neutral
+
+    var foreground: Color {
+        self == .accent ? AppTheme.Accent.primary : AppTheme.Text.primary
+    }
+
+    func fill(isPressed: Bool, isHovered: Bool) -> Color {
+        switch self {
+        case .accent:
+            if isPressed { return AppTheme.Accent.primary.opacity(0.26) }
+            if isHovered { return AppTheme.Accent.primary.opacity(0.20) }
+            return AppTheme.Accent.primary.opacity(0.14)
+        case .neutral:
+            if isPressed { return Self.neutralPressed }
+            if isHovered { return Self.neutralHover }
+            return Self.neutralRest
+        }
+    }
+
+    private static let neutralRest = AppTheme.History.neutralRest
+    private static let neutralHover = AppTheme.History.neutralHover
+    private static let neutralPressed = AppTheme.History.neutralPressed
+}
+
+private struct JournalChipButtonStyle: ButtonStyle {
+    var tone: JournalPillTone = .neutral
+    let isOpen: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        JournalChipButtonBody(
+            label: configuration.label,
+            tone: tone,
+            isPressed: configuration.isPressed,
+            isOpen: isOpen
+        )
+    }
+}
+
+private struct JournalChipButtonBody<Label: View>: View {
+    let label: Label
+    let tone: JournalPillTone
+    let isPressed: Bool
+    let isOpen: Bool
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovered = false
+
+    var body: some View {
+        label
+            .foregroundStyle(tone.foreground)
+            .modifier(JournalChipBackground(tone: tone, isPressed: isPressed || isOpen, isHovered: isHovered && isEnabled))
+            .contentShape(Capsule())
+            .opacity(isEnabled ? 1 : 0.45)
+            .onHover { isHovered = $0 }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovered)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: isPressed)
+    }
+}
+
+/// Liquid Glass on macOS 26 and later, matching the shared glass buttons; a soft fill before that.
+private struct JournalChipBackground: ViewModifier {
+    let tone: JournalPillTone
+    let isPressed: Bool
+    let isHovered: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.glassEffect(
+                tone == .accent || isPressed
+                    ? .regular.tint(AppTheme.Accent.primary.opacity(isPressed ? 0.3 : 0.18)).interactive()
+                    : .regular.interactive(),
+                in: Capsule()
+            )
+        } else {
+            content.background(Capsule().fill(tone.fill(isPressed: isPressed, isHovered: isHovered)))
+        }
+    }
+}
+
+private struct JournalPromptPopover: View {
+    @ObservedObject var enhancementService: AIEnhancementService
+    let onSelect: (CustomPrompt) -> Void
+
+    var body: some View {
+        let configuration = HistoryDetailActions.enhancementConfiguration(enhancementService: enhancementService)
+        let prompts = enhancementService.allPrompts
+        let promptsUnavailable = configuration?.provider == .voiceInkRefine
+
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Select Prompt")
+                .font(.headline)
+                .padding(.horizontal)
+                .padding(.top, 8)
+
+            Divider()
+
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    if promptsUnavailable {
+                        Text("Custom prompts aren't available with VoiceInk Refine. Select another mode first.")
+                            .font(.callout)
+                            .foregroundStyle(AppTheme.Text.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 8)
+                            .padding(.bottom, 6)
+                    }
+
+                    if prompts.isEmpty {
+                        Text("No Prompts Available")
+                            .font(.body)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                    } else {
+                        ForEach(prompts) { prompt in
+                            EnhancementPromptRow(
+                                prompt: prompt,
+                                isSelected: configuration?.prompt?.id == prompt.id,
+                                isDisabled: promptsUnavailable,
+                                action: { onSelect(prompt) }
+                            )
+                            .disabled(promptsUnavailable)
+                        }
+                    }
+                }
+                .padding(.horizontal)
+            }
+            .scrollIndicators(.never)
+        }
+        .frame(width: 230)
+        .frame(maxHeight: 340)
+        .padding(.vertical, 8)
+        .background(AppTheme.Surface.window)
+        .popoverAppAppearance()
+    }
+}
+
+// MARK: - Diff
+
+struct HistoryDiffLine: Identifiable {
+    enum Kind {
+        case same
+        case changed
+        case removed
+        case added
+    }
+
+    let id: Int
+    let kind: Kind
+    let text: AttributedString
+}
+
+enum HistoryTextDiff {
+    /// Share of a run's words that must survive for a word-by-word diff. Short runs always get one.
+    private static let editedSimilarity = 0.4
+    private static let alwaysEditedWordCount = 3
+    /// Past these sizes the comparison gives up and shows rows whole, to stay responsive.
+    private static let maximumLineComparisons = 1_000_000
+    private static let maximumWordComparisons = 250_000
+
+    private static let lineBreak = "\n"
+    private static let removedBreakMark = "¶"
+
+    private struct Row {
+        let kind: HistoryDiffLine.Kind
+        let text: AttributedString
+
+        init(_ kind: HistoryDiffLine.Kind, _ text: AttributedString) {
+            self.kind = kind
+            self.text = text
+        }
+    }
+
+    static func lines(from original: String, to revised: String) -> [HistoryDiffLine] {
+        let oldLines = lines(in: original)
+        let newLines = lines(in: revised)
+        guard oldLines.count * newLines.count <= maximumLineComparisons else {
+            return numbered(newLines.map { Row(.same, AttributedString($0)) })
+        }
+
+        var rows: [Row] = []
+        var removed: [String] = []
+        var added: [String] = []
+        func flushHunk() {
+            rows += hunk(removed: removed, added: added)
+            removed = []
+            added = []
+        }
+
+        for operation in operations(from: oldLines, to: newLines) {
+            switch operation {
+            case .same(let line):
+                flushHunk()
+                rows.append(Row(.same, AttributedString(line)))
+            case .removed(let line):
+                removed.append(line)
+            case .added(let line):
+                added.append(line)
+            }
+        }
+        flushHunk()
+        return numbered(rows)
+    }
+
+    // MARK: Hunks
+
+    private static func hunk(removed: [String], added: [String]) -> [Row] {
+        guard !removed.isEmpty || !added.isEmpty else { return [] }
+        let wholeRows = removed.map { Row(.removed, AttributedString($0)) }
+            + added.map { Row(.added, AttributedString($0)) }
+        guard !removed.isEmpty, !added.isEmpty else { return wholeRows }
+
+        let oldTokens = tokens(in: removed)
+        let newTokens = tokens(in: added)
+        guard oldTokens.count * newTokens.count <= maximumWordComparisons else { return wholeRows }
+
+        let edits = operations(from: oldTokens, to: newTokens)
+        let oldWordCount = oldTokens.filter { $0 != lineBreak }.count
+        let newWordCount = newTokens.filter { $0 != lineBreak }.count
+        let longest = max(oldWordCount, newWordCount)
+        if longest > alwaysEditedWordCount {
+            let kept = edits.filter { $0.isSame && $0.value != lineBreak }.count
+            guard Double(kept) / Double(longest) >= editedSimilarity else { return wholeRows }
+        }
+        return editedRows(readable(edits))
+    }
+
+    private static func editedRows(_ edits: [Operation<String>]) -> [Row] {
+        var rows: [Row] = []
+        var current: [Operation<String>] = []
+
+        func endRow(breakKind: OperationKind?) {
+            let kinds = Set(current.map(\.kind))
+            let kind: HistoryDiffLine.Kind
+            if current.isEmpty {
+                kind = breakKind == .added ? .added : .same
+            } else if kinds == [.added] {
+                kind = .added
+            } else if kinds == [.removed] {
+                kind = .removed
+            } else if kinds == [.same] {
+                kind = .same
+            } else {
+                kind = .changed
+            }
+            rows.append(Row(kind, rendered(current, marked: kind == .changed)))
+            current = []
+        }
+
+        for edit in edits {
+            if edit.value == lineBreak {
+                if edit.kind == .removed {
+                    current.append(.removed(removedBreakMark))
+                } else {
+                    endRow(breakKind: edit.kind)
+                }
+            } else {
+                current.append(edit)
+            }
+        }
+        if !current.isEmpty {
+            endRow(breakKind: nil)
+        }
+        return rows
+    }
+
+    private static func lines(in text: String) -> [String] {
+        text.replacingOccurrences(of: "\r\n", with: "\n")
+            .split(separator: "\n", omittingEmptySubsequences: false)
+            .map { String($0) }
+    }
+
+    private static func tokens(in lines: [String]) -> [String] {
+        var tokens: [String] = []
+        for (index, line) in lines.enumerated() {
+            if index > 0 { tokens.append(lineBreak) }
+            tokens += line.split(whereSeparator: { $0 == " " || $0 == "\t" }).map(String.init)
+        }
+        return tokens
+    }
+
+    private static func numbered(_ rows: [Row]) -> [HistoryDiffLine] {
+        rows.enumerated().map { HistoryDiffLine(id: $0.offset, kind: $0.element.kind, text: $0.element.text) }
+    }
+
+    // MARK: Words
+
+    /// Merges changes split by one short kept word, like diff-match-patch's semantic cleanup.
+    private static func readable(_ edits: [Operation<String>]) -> [Operation<String>] {
+        var runs: [[Operation<String>]] = []
+        for edit in edits {
+            if let last = runs.last, last[0].isSame == edit.isSame {
+                runs[runs.count - 1].append(edit)
+            } else {
+                runs.append([edit])
+            }
+        }
+
+        var merged = runs
+        for index in runs.indices where index > 0 && index < runs.count - 1 {
+            guard runs[index].count == 1, case .same(let word) = runs[index][0], word != lineBreak else { continue }
+            if word.count <= changeSize(runs[index - 1]) && word.count <= changeSize(runs[index + 1]) {
+                merged[index] = [.removed(word), .added(word)]
+            }
+        }
+
+        var result: [Operation<String>] = []
+        var removed: [String] = []
+        var added: [String] = []
+        func flush() {
+            result += removed.map { Operation<String>.removed($0) }
+            result += added.map { Operation<String>.added($0) }
+            removed = []
+            added = []
+        }
+        for edit in merged.joined() {
+            switch edit {
+            case .same:
+                flush()
+                result.append(edit)
+            case .removed(let word):
+                removed.append(word)
+            case .added(let word):
+                added.append(word)
+            }
+        }
+        flush()
+        return result
+    }
+
+    private static func changeSize(_ run: [Operation<String>]) -> Int {
+        let removed = run.filter { $0.kind == .removed }.reduce(0) { $0 + $1.value.count }
+        let added = run.filter { $0.kind == .added }.reduce(0) { $0 + $1.value.count }
+        return max(removed, added)
+    }
+
+    private static func rendered(_ edits: [Operation<String>], marked: Bool) -> AttributedString {
+        var result = AttributedString()
+        var previous: Operation<String>?
+        for edit in edits {
+            if let previous {
+                var space = AttributedString(" ")
+                // A space inside a run of changes is marked too, so the run reads as one block.
+                if marked && previous.kind == edit.kind { style(&space, edit.kind) }
+                result += space
+            }
+            var word = AttributedString(edit.value)
+            if marked { style(&word, edit.kind) }
+            result += word
+            previous = edit
+        }
+        return result
+    }
+
+    private static func style(_ run: inout AttributedString, _ kind: OperationKind) {
+        switch kind {
+        case .same:
+            break
+        case .removed:
+            run.foregroundColor = AppTheme.Status.error
+            run.strikethroughStyle = .single
+            run.backgroundColor = AppTheme.Status.error.opacity(0.14)
+        case .added:
+            run.backgroundColor = AppTheme.Status.positive.opacity(0.22)
+        }
+    }
+
+    // MARK: Operations
+
+    private enum OperationKind: Hashable {
+        case same
+        case removed
+        case added
+    }
+
+    private enum Operation<Element: Hashable> {
+        case same(Element)
+        case removed(Element)
+        case added(Element)
+
+        var isSame: Bool { kind == .same }
+
+        var kind: OperationKind {
+            switch self {
+            case .same: .same
+            case .removed: .removed
+            case .added: .added
+            }
+        }
+
+        var value: Element {
+            switch self {
+            case .same(let value), .removed(let value), .added(let value): value
+            }
+        }
+    }
+
+    private static func operations<Element: Hashable>(from old: [Element], to new: [Element]) -> [Operation<Element>] {
+        var removedOffsets = Set<Int>()
+        var insertedOffsets = Set<Int>()
+        for change in new.difference(from: old) {
+            switch change {
+            case .remove(let offset, _, _): removedOffsets.insert(offset)
+            case .insert(let offset, _, _): insertedOffsets.insert(offset)
+            }
+        }
+
+        var result: [Operation<Element>] = []
+        var oldIndex = 0
+        var newIndex = 0
+        while oldIndex < old.count || newIndex < new.count {
+            if oldIndex < old.count, removedOffsets.contains(oldIndex) {
+                result.append(.removed(old[oldIndex]))
+                oldIndex += 1
+            } else if newIndex < new.count, insertedOffsets.contains(newIndex) {
+                result.append(.added(new[newIndex]))
+                newIndex += 1
+            } else if oldIndex < old.count, newIndex < new.count {
+                result.append(.same(new[newIndex]))
+                oldIndex += 1
+                newIndex += 1
+            } else if oldIndex < old.count {
+                result.append(.removed(old[oldIndex]))
+                oldIndex += 1
+            } else {
+                result.append(.added(new[newIndex]))
+                newIndex += 1
+            }
+        }
+        return result
+    }
+}

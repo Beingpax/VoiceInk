@@ -95,7 +95,7 @@ struct DictionaryImportPreviewSheet: View {
     private var importModeSection: some View {
         HStack(spacing: 4) {
             Text("Import Mode")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
 
             InfoTip(
                 message: importModeHelp,
@@ -106,19 +106,9 @@ struct DictionaryImportPreviewSheet: View {
 
             Spacer()
 
-            Picker("Import Mode", selection: $mode) {
-                ForEach(DictionaryImportMode.allCases) { mode in
-                    switch mode {
-                    case .merge:
-                        Text("Merge").tag(mode)
-                    case .replace:
-                        Text("Replace").tag(mode)
-                    }
-                }
+            SettingsMenuPicker(selection: $mode, options: DictionaryImportMode.allCases) { mode in
+                mode == .merge ? String(localized: "Merge") : String(localized: "Replace")
             }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .fixedSize()
             .accessibilityLabel("Import Mode")
         }
     }
@@ -126,7 +116,7 @@ struct DictionaryImportPreviewSheet: View {
     private func summarySection(_ summary: DictionaryImportSummary) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Import Preview")
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
 
             VStack(spacing: 8) {
                 summaryRow(
@@ -189,25 +179,25 @@ struct DictionaryImportPreviewSheet: View {
                 if !hasImportableEntries {
                     Divider()
                     Label("No valid entries are available to import.", systemImage: "exclamationmark.triangle.fill")
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.callout.weight(.medium))
                         .foregroundStyle(AppTheme.Status.warningStrong)
                 }
             }
             .padding(12)
-            .background(AppTheme.Surface.subtle, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .background(AppTheme.Surface.subtle, in: RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
         }
     }
 
     private func summaryRow(_ title: LocalizedStringKey, value: String, color: Color = AppTheme.Text.primary) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(title)
-                .font(.system(size: 12))
+                .font(.callout)
                 .foregroundStyle(AppTheme.Text.secondary)
 
             Spacer(minLength: 12)
 
             Text(value)
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(color)
                 .multilineTextAlignment(.trailing)
         }
@@ -215,7 +205,7 @@ struct DictionaryImportPreviewSheet: View {
 
     private func errorSection(_ message: String) -> some View {
         Label(message, systemImage: "exclamationmark.triangle.fill")
-            .font(.system(size: 12))
+            .font(.callout)
             .foregroundStyle(AppTheme.Status.error)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

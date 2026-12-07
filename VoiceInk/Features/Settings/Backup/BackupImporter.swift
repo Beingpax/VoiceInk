@@ -30,6 +30,8 @@ enum BackupImporter {
 
         if categories.contains(.prompts) {
             enhancementService.customPrompts = backup.customPrompts
+            // Prompts from older backups are in the old format.
+            enhancementService.migratePromptsIfNeeded(force: true)
             shouldRepairModePromptSelections = true
             print("Successfully imported \(backup.customPrompts.count) prompts.")
         }

@@ -9,6 +9,10 @@ final class RecordingVocabularyPreparation {
 
     init(savedVocabulary: RecordingVocabulary) {
         current = savedVocabulary
+        // Load the word list while recording so the final correction does not wait for it.
+        if !savedVocabulary.terms.isEmpty {
+            Task.detached(priority: .utility) { EnglishLexicon.shared.prepare() }
+        }
     }
 
     /// Called only after OCR completes. A finished run never starts new extraction.
@@ -19,6 +23,7 @@ final class RecordingVocabularyPreparation {
             guard !Task.isCancelled else { return saved }
             let names = RecordingVocabulary.screenNames(in: text, language: language)
             guard !Task.isCancelled else { return saved }
+            if saved.terms.isEmpty && !names.isEmpty { EnglishLexicon.shared.prepare() }
             return RecordingVocabulary(savedTerms: saved.terms, screenNames: names)
         }
 

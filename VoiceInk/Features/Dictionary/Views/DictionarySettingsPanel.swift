@@ -1,5 +1,6 @@
 import SwiftUI
 import Combine
+import SwiftData
 
 struct AutoLearnSectionHeader: View {
     var body: some View {
@@ -7,7 +8,7 @@ struct AutoLearnSectionHeader: View {
             Text("Auto Learn")
             InfoTip(
                 "VoiceInk learns from corrections you make to dictated text.",
-                learnMoreURL: "https://tryvoiceink.com/docs/auto-learn-dictionary"
+                learnMoreURL: DocsLink.autoLearnDictionary
             )
             .accessibilityLabel("Learn about Dictionary Auto Learn")
         }
@@ -51,37 +52,38 @@ struct DictionarySettingsPanel: View {
 
     var body: some View {
         QuickPanelScaffold {
-            Form {
-                Section {
+            SettingsPanelContent(topInset: 76) {
+                SettingsSection {
                     LabeledContent("Quick Add to Dictionary") {
                         ShortcutRecorder(action: .quickAddToDictionary)
                             .controlSize(.small)
                     }
+                    .searchAnchor(.quickAddToDictionary)
                 } header: {
                     Text("Shortcut")
                 }
 
                 autoLearnSection
 
-                Section {
+                SettingsSection {
                     LabeledContent("Export Dictionary") {
                         Button("Export") {
                             exportDictionary()
                         }
                     }
+                    .searchAnchor(.exportDictionary)
 
                     LabeledContent("Import Dictionary") {
                         Button("Import") {
                             chooseDictionaryFile()
                         }
                     }
+                    .searchAnchor(.importDictionary)
                 } header: {
                     Text("Dictionary Data")
                 }
             }
-            .formStyle(.grouped)
-            .scrollContentBackground(.hidden)
-            .contentMargins(.top, 68, for: .scrollContent)
+            .searchScrollTarget()
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } header: {
             panelHeader
@@ -167,7 +169,7 @@ struct DictionarySettingsPanel: View {
     }
 
     private var autoLearnSection: some View {
-        Section {
+        SettingsSection {
             Toggle("Auto-Learn Dictionary", isOn: $isAutoLearnDictionaryEnabled)
                 .onChange(of: isAutoLearnDictionaryEnabled) { _, isEnabled in
                     Task {
@@ -175,14 +177,18 @@ struct DictionarySettingsPanel: View {
                         await checkAutoLearnData()
                     }
                 }
+                .searchAnchor(.autoLearnDictionary)
 
             if isAutoLearnDictionaryEnabled {
                 aiReviewSetup
                 if !reviewerProvider.isEmpty {
-                    Picker("AI review", selection: $aiReviewMode) {
-                        Text("Automatic").tag(AutoLearnSettings.AIReviewMode.automatic)
-                        Text("Manual").tag(AutoLearnSettings.AIReviewMode.manual)
-                    }
+                    SettingsPicker(
+                        "AI review",
+                        selection: $aiReviewMode,
+                        options: [.automatic, .manual],
+                        title: { $0 == .automatic ? String(localized: "Automatic") : String(localized: "Manual") }
+                    )
+                    .searchAnchor(.aiReview)
                     pendingReviewControls
                 }
                 if reviewerProvider.isEmpty {
@@ -204,7 +210,7 @@ struct DictionarySettingsPanel: View {
                     .foregroundStyle(.secondary)
             }
             if let repairError {
-                Text(repairError).foregroundStyle(.red)
+                Text(repairError).foregroundStyle(AppTheme.Status.error)
             }
         } header: {
             AutoLearnSectionHeader()
@@ -213,15 +219,19 @@ struct DictionarySettingsPanel: View {
 
     private var suggestionThresholdPicker: some View {
         LabeledContent {
-            Picker("Suggest after", selection: Binding(
-                get: { AutoLearnSettings.clampedMinimumCorrections(minimumCorrections) },
-                set: { minimumCorrections = $0 }
-            )) {
-                Text("1 correction").tag(1)
-                Text("2 corrections").tag(2)
-                Text("3 corrections").tag(3)
+            SettingsMenuPicker(
+                selection: Binding(
+                    get: { AutoLearnSettings.clampedMinimumCorrections(minimumCorrections) },
+                    set: { minimumCorrections = $0 }
+                ),
+                options: [1, 2, 3]
+            ) { count in
+                switch count {
+                case 1: return String(localized: "1 correction")
+                case 2: return String(localized: "2 corrections")
+                default: return String(localized: "3 corrections")
+                }
             }
-            .labelsHidden()
             .onChange(of: minimumCorrections) { _, _ in
                 Task { await AutoLearnService.shared.suggestionThresholdDidChange() }
             }
@@ -279,7 +289,7 @@ struct DictionarySettingsPanel: View {
             }
         }
         if let reviewError, reviewError != autoLearnFailureMessage {
-            Text(reviewError).foregroundStyle(.red)
+            Text(reviewError).foregroundStyle(AppTheme.Status.error)
         }
     }
 
@@ -333,15 +343,10 @@ struct DictionarySettingsPanel: View {
 
     @ViewBuilder
     private var aiReviewSetup: some View {
-        Picker("AI setup", selection: reviewProviderSelection) {
-            Text("Local Auto-Learn").tag("")
-            ForEach(reviewProviders, id: \.self) { provider in
-                Text(provider.rawValue).tag(provider.rawValue)
-            }
-            if !reviewerProvider.isEmpty,
-                !reviewProviders.contains(where: { $0.rawValue == reviewerProvider }) {
-                Text("\(reviewerProvider) (unavailable)").tag(reviewerProvider)
-            }
+        SettingsPicker("AI setup", selection: reviewProviderSelection, options: reviewSetupOptions) { option in
+            if option.isEmpty { return String(localized: "Local Auto-Learn") }
+            if reviewProviders.contains(where: { $0.rawValue == option }) { return option }
+            return String(localized: "\(option) (unavailable)")
         }
         if let provider = AIProvider(rawValue: reviewerProvider), provider != .voiceInkRefine {
             if provider == .localCLI {
@@ -364,6 +369,14 @@ struct DictionarySettingsPanel: View {
             Text("Connect a provider in AI Models to enable AI review.")
                 .font(.caption).foregroundStyle(.secondary)
         }
+    }
+
+    private var reviewSetupOptions: [String] {
+        var options = [""] + reviewProviders.map(\.rawValue)
+        if !reviewerProvider.isEmpty, !options.contains(reviewerProvider) {
+            options.append(reviewerProvider)
+        }
+        return options
     }
 
     private var reviewProviderSelection: Binding<String> {
@@ -433,19 +446,11 @@ struct DictionarySettingsPanel: View {
     private var panelHeader: some View {
         HStack(spacing: 12) {
             Text("Dictionary Settings")
-                .font(.headline)
-                .fontWeight(.semibold)
+                .font(.title3.weight(.semibold))
 
             Spacer()
 
-            AppIconButton(
-                systemName: "xmark",
-                help: "Close",
-                size: 28,
-                iconSize: 14,
-                cornerRadius: AppTheme.Radius.control,
-                action: onDismiss
-            )
+            GlassCloseButton(action: onDismiss)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)

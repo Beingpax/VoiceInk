@@ -65,19 +65,11 @@ struct ProviderDetailPanel: View {
             )
 
             Text(descriptor.displayName)
-                .font(.headline)
-                .fontWeight(.semibold)
+                .font(.title3.weight(.semibold))
 
             Spacer()
 
-            AppIconButton(
-                systemName: "xmark",
-                help: "Close",
-                size: 28,
-                iconSize: 14,
-                cornerRadius: AppTheme.Radius.control,
-                action: onClose
-            )
+            GlassCloseButton(action: onClose)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)
@@ -123,12 +115,12 @@ struct ProviderDetailPanel: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text("Key verified")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(.primary)
 
                 if let obfuscatedKey {
                     Text(obfuscatedKey)
-                        .font(.system(size: 11, weight: .medium, design: .monospaced))
+                        .font(.system(.subheadline, design: .monospaced, weight: .medium))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -140,7 +132,7 @@ struct ProviderDetailPanel: View {
                 isShowingRemoveAPIKeyConfirmation = true
             } label: {
                 Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.body.weight(.semibold))
                     .symbolRenderingMode(.hierarchical)
                     .foregroundStyle(.secondary)
             }
@@ -149,7 +141,7 @@ struct ProviderDetailPanel: View {
             .help("Remove API key")
         }
         .padding(12)
-        .background(ProviderSurface(cornerRadius: 8))
+        .background(AppCardBackground())
         .alert("Remove API Key?", isPresented: $isShowingRemoveAPIKeyConfirmation) {
             Button("Cancel", role: .cancel) {}
             Button("Remove", role: .destructive) {
@@ -170,15 +162,15 @@ struct ProviderDetailPanel: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text("API Key")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.body.weight(.semibold))
                         .foregroundStyle(.primary)
                 }
             }
 
             HStack(spacing: 8) {
                 SecureField("Paste API key", text: $apiKey)
-                    .textFieldStyle(.roundedBorder)
-                    .font(.system(size: 12))
+                    .appTextField()
+                    .font(.callout)
                     .disabled(isVerifying)
                     .onChange(of: apiKey) { _, newValue in
                         guard !newValue.isEmpty else { return }
@@ -198,62 +190,41 @@ struct ProviderDetailPanel: View {
                         }
                         Text(isVerifying ? LocalizedStringKey("Verifying") : LocalizedStringKey("Verify"))
                     }
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.semibold))
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .glassPrimaryButton()
                 .disabled(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isVerifying)
-                .opacity(apiKey.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isVerifying ? 0.55 : 1)
             }
 
             if let consoleURL = descriptor.apiConsoleURL {
                 Link(destination: consoleURL) {
-                    HStack(spacing: 7) {
-                        Image(systemName: "link")
-                            .font(.system(size: 11, weight: .semibold))
-
+                    HStack(spacing: 5) {
                         Text(String(format: String(localized: "Get %@ API Key"), descriptor.displayName))
-                            .font(.system(size: 12, weight: .medium))
-
-                        Image(systemName: "arrow.up.right.square")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.secondary)
+                        Image(systemName: "arrow.up.right")
+                            .font(.caption.weight(.semibold))
                     }
-                    .foregroundStyle(.primary)
-                    .contentShape(Rectangle())
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 8)
-                    .background(neutralLinkButtonBackground)
+                    .font(.callout.weight(.medium))
                 }
-                .buttonStyle(.plain)
+                .glassSecondaryButton()
                 .help(String(format: String(localized: "Open %@ API key page"), descriptor.displayName))
             }
         }
         .padding(12)
-        .background(ProviderSurface(cornerRadius: 8))
+        .background(AppCardBackground())
     }
 
     private func providerDetailIcon(_ systemName: String) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 14, weight: .semibold))
+            .font(.title3.weight(.semibold))
             .foregroundStyle(.primary)
             .frame(width: 30, height: 30)
             .background(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(AppTheme.Surface.control)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                             .stroke(AppTheme.Border.control.opacity(0.45), lineWidth: 1)
                     )
-            )
-    }
-
-    private var neutralLinkButtonBackground: some View {
-        RoundedRectangle(cornerRadius: 7)
-            .fill(AppTheme.Surface.control)
-            .overlay(
-                RoundedRectangle(cornerRadius: 7)
-                    .stroke(AppTheme.Border.control.opacity(0.45), lineWidth: 1)
             )
     }
 
@@ -342,7 +313,7 @@ struct ProviderDetailPanel: View {
     private func openRouterCatalogStatus(modelCount: Int) -> some View {
         HStack(spacing: 12) {
             Text(openRouterModelAvailabilityText(for: modelCount))
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(modelCount == 0 ? .secondary : .primary)
 
             Spacer()
@@ -359,10 +330,9 @@ struct ProviderDetailPanel: View {
                     }
                     Text(isRefreshingOpenRouterModels ? LocalizedStringKey("Refreshing") : LocalizedStringKey("Refresh"))
                 }
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+            .glassSecondaryButton()
             .disabled(isRefreshingOpenRouterModels)
         }
         .padding(.vertical, 8)
@@ -374,7 +344,7 @@ struct ProviderDetailPanel: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.callout.weight(.medium))
                     .lineLimit(1)
 
                 if let subtitle {
@@ -398,14 +368,14 @@ struct ProviderDetailPanel: View {
 
     private func modelTypeIcon(_ systemName: String) -> some View {
         Image(systemName: systemName)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.subheadline.weight(.semibold))
             .foregroundStyle(.primary)
             .frame(width: 24, height: 24)
             .background(
-                RoundedRectangle(cornerRadius: 6)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                     .fill(AppTheme.Surface.control)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 6)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
                             .stroke(AppTheme.Border.control.opacity(0.45), lineWidth: 1)
                     )
             )

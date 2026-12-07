@@ -31,29 +31,18 @@ private struct OnboardingContextAwarenessContent: View {
     var body: some View {
         ZStack {
             VStack(spacing: 18) {
-                Image(systemName: "sparkles.square.fill.on.square")
-                    .font(.system(size: 24, weight: .semibold))
-                    .foregroundColor(AppTheme.Text.primary)
-                    .frame(width: 56, height: 56)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(AppTheme.Surface.controlActive)
-                    )
+                OnboardingSymbolTile(systemImage: "sparkles.square.fill.on.square")
 
                 VStack(spacing: 10) {
-                    Text("VoiceInk is context-aware.")
-                        .font(.system(size: 32, weight: .bold))
-                        .foregroundColor(AppTheme.Text.primary)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    OnboardingTitleText("VoiceInk is context-aware.")
 
                     Text(
                         "VoiceInk automatically understands what you are working with and selects your preferred setup. You can always configure this by editing or creating new modes."
                     )
-                    .font(.system(size: 15))
+                    .font(.title3)
                     .foregroundColor(AppTheme.Text.secondary)
                     .multilineTextAlignment(.center)
+                    .lineSpacing(2)
                     .lineLimit(4)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: 620)
@@ -76,7 +65,7 @@ private struct OnboardingContextAwarenessContent: View {
 
     private var optionSwitchingText: some View {
         Text("Note: Press Option 1-9 during recording to switch modes manually.")
-            .font(.system(size: 13, weight: .medium))
+            .font(.body.weight(.medium))
             .foregroundColor(AppTheme.Text.secondary)
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
@@ -146,11 +135,11 @@ private struct ContextAwarenessModePill: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: model.systemImage)
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundColor(AppTheme.Text.secondary)
 
             Text(LocalizedStringKey(model.title))
-                .font(.system(size: 13, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundColor(AppTheme.Text.primary)
                 .lineLimit(1)
         }
@@ -173,12 +162,12 @@ private struct ContextAwarenessModeHub: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: "sparkles.square.fill.on.square")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundColor(AppTheme.Text.secondary)
                 .frame(width: 18)
 
             Text("VoiceInk Modes")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.body.weight(.semibold))
                 .foregroundColor(AppTheme.Text.primary)
                 .lineLimit(1)
         }
@@ -198,9 +187,9 @@ private struct ContextAwarenessModeHub: View {
                     AngularGradient(
                         colors: [
                             AppTheme.Border.subtle.opacity(0.20),
-                            Color.white.opacity(0.72),
+                            AppTheme.Glass.highlightTop,
                             AppTheme.Sidebar.modes.opacity(0.86),
-                            Color.white.opacity(0.54),
+                            AppTheme.Glass.highlightBottom,
                             AppTheme.Border.subtle.opacity(0.20),
                         ],
                         center: .center,
@@ -211,11 +200,11 @@ private struct ContextAwarenessModeHub: View {
         )
         .overlay(
             Capsule()
-                .stroke(Color.white.opacity(0.28), lineWidth: 0.7)
+                .stroke(AppTheme.OnDark.fillStrong, lineWidth: 0.7)
                 .padding(1.5)
         )
         .shadow(color: AppTheme.Sidebar.modes.opacity(0.22), radius: 16, y: 8)
-        .shadow(color: Color.white.opacity(0.18), radius: 7, y: -1)
+        .shadow(color: AppTheme.OnDark.fillStrong, radius: 7, y: -1)
         .onAppear {
             withAnimation(.linear(duration: 2.6).repeatForever(autoreverses: false)) {
                 borderRotation = .degrees(360)

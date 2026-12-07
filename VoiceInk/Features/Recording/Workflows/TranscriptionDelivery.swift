@@ -24,34 +24,36 @@ final class TranscriptionDelivery {
         let failResponse: (String) async -> Void
     }
 
-    func deliver(_ request: Request, actions: Actions) async {
+    /// Returns the app the text was delivered to, or nil when it stayed in VoiceInk.
+    @discardableResult
+    func deliver(_ request: Request, actions: Actions) async -> SessionMetricRecorder.TargetApp? {
         guard request.transcription.transcriptionStatus == TranscriptionStatus.completed.rawValue else {
             await actions.dismiss()
-            return
+            return nil
         }
 
         if request.isAssistantFollowUp {
             await deliverFollowUp(request, actions: actions)
-            return
+            return nil
         }
 
         if request.output.outputMode == .respond,
             request.responseConfig != nil || request.responseError != nil
         {
             await deliverResponse(request, actions: actions)
-            return
+            return nil
         }
 
         if request.output.outputMode == .customCommand {
-            await deliverCustomCommand(request, actions: actions)
-            return
+            return await deliverCustomCommand(request, actions: actions)
         }
 
         if let text = request.text {
             let sendKey = request.sendAfterPaste ? FinishAndSendSettings.selectedKey : request.output.autoSendKey
-            await paste(text, sendKey: sendKey, actions: actions)
+            return await paste(text, sendKey: sendKey, actions: actions)
         } else {
             await actions.dismiss()
+            return nil
         }
     }
 
@@ -72,22 +74,22 @@ final class TranscriptionDelivery {
         SoundManager.shared.playStopSound()
 
         if let responseError = item.responseError {
-            await actions.failResponse("Enhancement failed: \(responseError)")
+            await actions.failResponse(String(format: String(localized: "Enhancement failed: %@"), responseError))
         } else if let text = item.text,
             item.responseConfig != nil
         {
             await actions.showResponse(text, item.transcription.aiRequestSystemMessage)
         } else {
-            await actions.failResponse("No response was generated.")
+            await actions.failResponse(String(localized: "No response was generated."))
         }
     }
 
-    private func deliverCustomCommand(_ item: Request, actions: Actions) async {
+    private func deliverCustomCommand(_ item: Request, actions: Actions) async -> SessionMetricRecorder.TargetApp? {
         guard let text = item.text else {
             notifyCustomCommandFailure(CustomCommandDeliveryError.noTextToDeliver)
             SoundManager.shared.playStopSound()
             await actions.dismiss()
-            return
+            return nil
         }
 
         guard let customCommand = item.output.customCommand,
@@ -96,7 +98,7 @@ final class TranscriptionDelivery {
             notifyCustomCommandFailure(CustomCommandDeliveryError.commandNotConfigured)
             SoundManager.shared.playStopSound()
             await actions.dismiss()
-            return
+            return nil
         }
 
         let commandText = deliverableText(from: text)
@@ -104,9 +106,12 @@ final class TranscriptionDelivery {
         SoundManager.shared.playStopSound()
         await actions.dismiss()
 
+        // Same as paste: credit the app in front.
+        let targetApp = Self.frontmostTargetApp()
         Task {
             await runCustomCommand(command: command, commandText: commandText, finishAndSendKey: finishAndSendKey)
         }
+        return targetApp
     }
 
     private func runCustomCommand(command: String, commandText: String, finishAndSendKey: FinishAndSendKey) async {
@@ -164,14 +169,19 @@ final class TranscriptionDelivery {
         String(format: "%.3f", duration)
     }
 
-    private func paste(_ text: String, sendKey: FinishAndSendKey, actions: Actions) async {
-        let textToPaste = deliverableText(from: text)
-        let appendSpace = UserDefaults.standard.bool(forKey: "AppendTrailingSpace")
-        let pastedText = textToPaste + (appendSpace ? " " : "")
+    private func paste(_ text: String, sendKey: FinishAndSendKey, actions: Actions) async -> SessionMetricRecorder.TargetApp? {
         actions.setState(.idle)
         SoundManager.shared.playStopSound()
         await actions.dismiss()
 
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+
+        let textToPaste = deliverableText(from: text)
+        let appendSpace = UserDefaults.standard.bool(forKey: "AppendTrailingSpace")
+        let pastedText = textToPaste + (appendSpace ? " " : "")
+
+        // Read once, right before pasting: the app in front is the one receiving the text.
+        let targetApp = Self.frontmostTargetApp()
         let pasteTask = CursorPaster.startPasteAtCursor(pastedText, sendKey: sendKey)
 
         Task { @MainActor in
@@ -185,6 +195,22 @@ final class TranscriptionDelivery {
                 CursorPaster.performSendKey(sendKey)
             }
         }
+
+        return targetApp
+    }
+
+    /// The app in front, unless it is VoiceInk itself. Needs no permission and never blocks.
+    private static func frontmostTargetApp() -> SessionMetricRecorder.TargetApp? {
+        guard let app = NSWorkspace.shared.frontmostApplication,
+            let bundleID = app.bundleIdentifier,
+            !bundleID.isEmpty,
+            bundleID != Bundle.main.bundleIdentifier
+        else {
+            return nil
+        }
+
+        let name = app.localizedName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return SessionMetricRecorder.TargetApp(bundleID: bundleID, name: name.isEmpty ? bundleID : name)
     }
 
     private func deliverableText(from text: String) -> String {

@@ -21,9 +21,11 @@ struct QuickPanelScaffold<Content: View, Header: View, Footer: View>: View {
     private let header: Header
     private let footer: Footer?
     private let footerHeight: CGFloat
+    private let leadingBleed: CGFloat
 
     init(
         footerHeight: CGFloat = QuickPanelMetrics.footerHeight,
+        leadingBleed: CGFloat = 0,
         @ViewBuilder content: () -> Content,
         @ViewBuilder header: () -> Header,
         @ViewBuilder footer: () -> Footer
@@ -32,6 +34,7 @@ struct QuickPanelScaffold<Content: View, Header: View, Footer: View>: View {
         self.header = header()
         self.footer = footer()
         self.footerHeight = footerHeight
+        self.leadingBleed = leadingBleed
     }
 
     var body: some View {
@@ -39,14 +42,14 @@ struct QuickPanelScaffold<Content: View, Header: View, Footer: View>: View {
             content
 
             VStack(spacing: 0) {
-                QuickPanelScrollEdge(edge: .top) {
+                QuickPanelScrollEdge(edge: .top, leadingBleed: leadingBleed) {
                     header
                 }
 
                 Spacer(minLength: 0)
 
                 if let footer {
-                    QuickPanelScrollEdge(edge: .bottom, contentHeight: footerHeight) {
+                    QuickPanelScrollEdge(edge: .bottom, contentHeight: footerHeight, leadingBleed: leadingBleed) {
                         footer
                     }
                 }
@@ -65,12 +68,15 @@ extension QuickPanelScaffold where Footer == EmptyView {
         self.header = header()
         self.footer = nil
         self.footerHeight = QuickPanelMetrics.footerHeight
+        self.leadingBleed = 0
     }
 }
 
 struct QuickPanelScrollEdge<Content: View>: View {
     let edge: QuickPanelEdge
     var contentHeight: CGFloat? = nil
+    /// Extends the blur past the leading edge, e.g. under the sidebar's rounded corners.
+    var leadingBleed: CGFloat = 0
     @ViewBuilder let content: () -> Content
 
     private var edgeHeight: CGFloat {
@@ -84,11 +90,13 @@ struct QuickPanelScrollEdge<Content: View>: View {
         ZStack(alignment: edge == .top ? .top : .bottom) {
             VisualEffectView(material: .hudWindow, blendingMode: .withinWindow)
                 .mask(edgeMask)
+                .padding(.leading, -leadingBleed)
                 .allowsHitTesting(false)
 
             VisualEffectView(material: .hudWindow, blendingMode: .withinWindow)
                 .opacity(0.30)
                 .mask(emphasisMask)
+                .padding(.leading, -leadingBleed)
                 .allowsHitTesting(false)
 
             content()
@@ -134,28 +142,6 @@ struct QuickPanelScrollEdge<Content: View>: View {
     }
 }
 
-struct QuickPanelButtonBackground: View {
-    var isSelected = false
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: AppTheme.Radius.control, style: .continuous)
-            .fill(AppTheme.Surface.control)
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.control, style: .continuous)
-                        .fill(AppTheme.Selection.fill)
-                }
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: AppTheme.Radius.control, style: .continuous)
-                    .strokeBorder(
-                        isSelected ? AppTheme.Selection.border : AppTheme.Border.card,
-                        lineWidth: isSelected ? 1.5 : 1
-                    )
-            }
-    }
-}
-
 struct QuickPanelEscapeButton: View {
     let help: LocalizedStringKey
     let action: () -> Void
@@ -163,13 +149,10 @@ struct QuickPanelEscapeButton: View {
     var body: some View {
         Button(action: action) {
             Text("esc")
-                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .font(.system(.subheadline, design: .rounded, weight: .medium))
                 .foregroundStyle(AppTheme.Text.secondary)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 4)
-                .background(AppTheme.Surface.controlActive, in: RoundedRectangle(cornerRadius: 5))
         }
-        .buttonStyle(.plain)
+        .glassSecondaryButton()
         .help(help)
         .accessibilityLabel("Escape")
         .accessibilityHint(help)

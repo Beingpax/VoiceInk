@@ -63,6 +63,7 @@ struct VoiceInkApp: App {
             VocabularyWord.self,
             WordReplacement.self,
             SessionMetric.self,
+            RecordingOutcome.self,
         ])
         let resolvedContainer: ModelContainer
 
@@ -107,7 +108,8 @@ struct VoiceInkApp: App {
         // Initialize services with proper sharing of instances
         let aiService = AIService()
         _aiService = StateObject(wrappedValue: aiService)
-        aiService.refreshOllamaAvailabilityInBackground()
+        // Ollama can still be starting at login, so retry a failed check 3 times.
+        aiService.refreshOllamaAvailabilityInBackground(retries: 3)
         Self.runProductionStartup {
             Task { @MainActor in
                 await aiService.fetchOpenRouterModelsIfNeededForMigration()
@@ -128,9 +130,7 @@ struct VoiceInkApp: App {
         }
 
         // 1. Create modelsDirectory URL
-        let appSupportDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk")
-        let modelsDirectory = appSupportDirectory.appendingPathComponent("WhisperModels")
+        let modelsDirectory = AppDirectories.downloads.appendingPathComponent("WhisperModels")
 
         // 2. Create model managers
         let whisperModelManager = WhisperModelManager(modelsDirectory: modelsDirectory)
@@ -205,6 +205,9 @@ struct VoiceInkApp: App {
         let mainContext = resolvedContainer.mainContext
         Task { @MainActor in
             await statsMigrationTask?.value
+            // Before cleanup, so old failures are copied before their history can be deleted.
+            await SessionMetricMigrationService.shared.runOutcomeBackfillIfNeeded(
+                modelContainer: resolvedContainer)?.value
             TranscriptionAutoCleanupService.shared.startMonitoring(modelContext: mainContext)
 
             let tokenBackfillTask = SessionMetricMigrationService.shared.runEnhancementTokenBackfillIfNeeded(
@@ -250,8 +253,7 @@ struct VoiceInkApp: App {
     }
 
     private static func createPersistentContainer(schema: Schema, logger: Logger) throws -> ModelContainer {
-        let appSupportURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk", isDirectory: true)
+        let appSupportURL = AppDirectories.data
 
         try? FileManager.default.createDirectory(at: appSupportURL, withIntermediateDirectories: true)
 
@@ -282,7 +284,7 @@ struct VoiceInkApp: App {
             cloudKitDatabase: dictionaryCloudKit
         )
 
-        let statsSchema = Schema([SessionMetric.self])
+        let statsSchema = Schema([SessionMetric.self, RecordingOutcome.self])
         let statsConfig = ModelConfiguration(
             "stats",
             schema: statsSchema,
@@ -306,7 +308,7 @@ struct VoiceInkApp: App {
         let dictionarySchema = Schema([VocabularyWord.self, WordReplacement.self])
         let dictionaryConfig = ModelConfiguration("dictionary", schema: dictionarySchema, isStoredInMemoryOnly: true)
 
-        let statsSchema = Schema([SessionMetric.self])
+        let statsSchema = Schema([SessionMetric.self, RecordingOutcome.self])
         let statsConfig = ModelConfiguration("stats", schema: statsSchema, isStoredInMemoryOnly: true)
 
         do {
@@ -323,7 +325,7 @@ struct VoiceInkApp: App {
             Group {
                 if Self.isRunningTests {
                     // No onboarding, cleanup or prompts in the test host.
-                    Color.clear.frame(width: AppWindowLayout.width, height: AppWindowLayout.minimumHeight)
+                    Color.clear.frame(width: AppWindowLayout.minimumWidth, height: AppWindowLayout.minimumHeight)
                 } else if hasCompletedOnboardingV2 {
                     ContentView()
                         .environmentObject(engine)
@@ -387,15 +389,19 @@ struct VoiceInkApp: App {
                         .environmentObject(transcriptionModelManager)
                         .environmentObject(aiService)
                         .environmentObject(enhancementService)
-                        .frame(width: AppWindowLayout.width)
-                        .frame(minHeight: AppWindowLayout.minimumHeight)
+                        .frame(
+                            minWidth: AppWindowLayout.minimumWidth,
+                            maxWidth: .infinity,
+                            minHeight: AppWindowLayout.minimumHeight,
+                            maxHeight: .infinity
+                        )
                         .background(
                             WindowAccessor { window in
                                 WindowManager.shared.configureWindow(window)
                             })
                 }
             }
-            .confettiCelebrationPresenter()
+            .licenseCelebrationPresenter()
             .onReceive(
                 LifecycleObserver.shared.publisher(
                     for: [.applicationDidBecomeActive, .systemDidWake]
@@ -405,7 +411,7 @@ struct VoiceInkApp: App {
             }
         }
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: AppWindowLayout.width, height: AppWindowLayout.minimumHeight)
+        .defaultSize(width: AppWindowLayout.defaultWidth, height: AppWindowLayout.defaultHeight)
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(replacing: .newItem) {}

@@ -200,20 +200,6 @@ final class OnboardingFlowController {
         )
     }
 
-    func skipCurrentExperienceStep(
-        isTranscriptionSetupReady: Bool,
-        enhancementService: AIEnhancementService
-    ) {
-        guard coordinator.isReadyForExperience(isTranscriptionSetupReady: isTranscriptionSetupReady) else {
-            return
-        }
-
-        continueAfterCurrentExperienceStep(
-            isTranscriptionSetupReady: isTranscriptionSetupReady,
-            enhancementService: enhancementService
-        )
-    }
-
     private func continueAfterCurrentExperienceStep(
         isTranscriptionSetupReady: Bool,
         enhancementService: AIEnhancementService

@@ -23,7 +23,7 @@ struct OnboardingLockedTextEditor: NSViewRepresentable {
         textView.isRichText = false
         textView.importsGraphics = false
         textView.allowsUndo = false
-        textView.font = .systemFont(ofSize: 13)
+        textView.font = .systemFont(ofSize: NSFont.systemFontSize)
         textView.textColor = AppTheme.NativeText.primary
         textView.textContainerInset = .zero
         textView.textContainer?.lineFragmentPadding = 0

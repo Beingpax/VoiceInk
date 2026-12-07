@@ -6,12 +6,13 @@ struct OnboardingBackground: View {
             material: .sidebar,
             blendingMode: .behindWindow
         )
+        .overlay(AppTheme.Backdrop.chrome)
         .ignoresSafeArea()
     }
 }
 
 enum OnboardingLayout {
-    static let chromeMaxWidth: CGFloat = 560
+    static let chromeMaxWidth: CGFloat = 640
     static let horizontalPadding: CGFloat = 48
     static let headerTopPadding: CGFloat = 52
     static let bottomPadding: CGFloat = 28
@@ -23,32 +24,64 @@ struct OnboardingHeroHeader: View {
     let subtitle: String
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(systemName: systemImage)
-                .font(.system(size: 24, weight: .semibold))
-                .foregroundColor(AppTheme.Text.primary)
-                .frame(width: 56, height: 56)
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(AppTheme.Surface.controlActive)
-                )
+        VStack(spacing: 18) {
+            OnboardingSymbolTile(systemImage: systemImage)
 
-            VStack(spacing: 8) {
-                Text(LocalizedStringKey(title))
-                    .font(.system(size: 30, weight: .bold))
-                    .foregroundColor(AppTheme.Text.primary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 10) {
+                OnboardingTitleText(title)
 
                 Text(LocalizedStringKey(subtitle))
-                    .font(.system(size: 14))
-                    .foregroundColor(AppTheme.Text.muted)
+                    .font(.title3)
+                    .foregroundColor(AppTheme.Text.secondary)
                     .multilineTextAlignment(.center)
+                    .lineSpacing(2)
                     .lineLimit(3)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+}
+
+/// The Pro page's headline type: heavy, rounded and tight.
+struct OnboardingTitleText: View {
+    let title: String
+    var size: CGFloat = DisplayFontSize.small
+
+    init(_ title: String, size: CGFloat = DisplayFontSize.small) {
+        self.title = title
+        self.size = size
+    }
+
+    var body: some View {
+        Text(LocalizedStringKey(title))
+            .font(.system(size: size, weight: .black, design: .rounded))
+            .tracking(-size * 0.03)
+            .foregroundColor(AppTheme.Text.primary)
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// The step's symbol on a soft rounded tile.
+struct OnboardingSymbolTile: View {
+    let systemImage: String
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.title.weight(.semibold))
+            .foregroundStyle(AppTheme.Text.primary)
+            .frame(width: 58, height: 58)
+            .background(
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .fill(AppTheme.Surface.controlActive)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .strokeBorder(AppTheme.Border.subtle, lineWidth: 1)
+            )
+            .accessibilityHidden(true)
     }
 }
 
@@ -83,12 +116,6 @@ struct OnboardingBottomBar: View {
     let onLeading: (() -> Void)?
     let onPrimary: () -> Void
 
-    private enum Metrics {
-        static let controlButtonWidth: CGFloat = 132
-        static let buttonHeight: CGFloat = 42
-        static let primaryButtonHorizontalPadding: CGFloat = 20
-    }
-
     @ViewBuilder
     var body: some View {
         switch placement {
@@ -111,37 +138,85 @@ struct OnboardingBottomBar: View {
     @ViewBuilder
     private var leadingSlot: some View {
         if let leadingTitle, let onLeading {
-            Button(action: onLeading) {
-                Text(LocalizedStringKey(leadingTitle))
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundColor(AppTheme.Action.secondaryForeground)
-                    .frame(width: Metrics.controlButtonWidth, height: Metrics.buttonHeight)
-                    .background(AppMaterialCardBackground(cornerRadius: AppTheme.Radius.control))
-            }
-            .buttonStyle(.plain)
+            OnboardingSecondaryButton(title: leadingTitle, action: onLeading)
         } else {
-            AppTheme.Surface.clear
-                .frame(width: Metrics.controlButtonWidth, height: Metrics.buttonHeight)
+            Color.clear
+                .frame(width: OnboardingButtonMetrics.minWidth, height: OnboardingButtonMetrics.height)
                 .accessibilityHidden(true)
         }
     }
 
     private var primaryButton: some View {
-        Button(action: onPrimary) {
-            Text(LocalizedStringKey(primaryTitle))
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(
-                    isPrimaryEnabled ? AppTheme.Action.primaryForeground : AppTheme.Action.disabledForeground
-                )
-                .padding(.horizontal, Metrics.primaryButtonHorizontalPadding)
-                .frame(minWidth: Metrics.controlButtonWidth, minHeight: Metrics.buttonHeight)
-                .background(
-                    RoundedRectangle(cornerRadius: AppTheme.Radius.control, style: .continuous)
-                        .fill(isPrimaryEnabled ? AppTheme.Action.primaryFill : AppTheme.Action.disabledFill)
-                )
+        OnboardingPrimaryButton(title: primaryTitle, isEnabled: isPrimaryEnabled, action: onPrimary)
+    }
+}
+
+/// A neutral check in a circle, for anything finished.
+struct OnboardingDoneMark: View {
+    var size: CGFloat = 26
+
+    var body: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: size * 0.42, weight: .heavy))
+            .foregroundStyle(AppTheme.Text.primary)
+            .frame(width: size, height: size)
+            .background(Circle().fill(AppTheme.Surface.controlActive))
+            .accessibilityHidden(true)
+    }
+}
+
+enum OnboardingButtonMetrics {
+    static let height: CGFloat = 42
+    static let minWidth: CGFloat = 120
+}
+
+/// A step's main action, in the app's shared glass style.
+struct OnboardingPrimaryButton: View {
+    let title: String
+    var isEnabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(LocalizedStringKey(title))
+                .frame(minWidth: OnboardingButtonMetrics.minWidth - 48)
+        }
+        .glassPrimaryButton(.large)
+        .disabled(!isEnabled)
+    }
+}
+
+struct OnboardingSecondaryButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(LocalizedStringKey(title))
+                .frame(minWidth: OnboardingButtonMetrics.minWidth - 32)
+        }
+        .glassSecondaryButton(.large)
+    }
+}
+
+/// A quiet text button for choices like "Set It Up Later".
+struct OnboardingTextButton: View {
+    let title: String
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(LocalizedStringKey(title))
+                .font(.body.weight(.semibold))
+                .foregroundColor(isHovered ? AppTheme.Text.primary : AppTheme.Text.secondary)
+                .lineLimit(1)
+                .frame(minHeight: OnboardingButtonMetrics.height)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!isPrimaryEnabled)
+        .onHover { isHovered = $0 }
     }
 }
 
@@ -259,7 +334,7 @@ private struct SegmentedProgressRing: View {
             }
 
             Text(progress, format: .percent.precision(.fractionLength(0)))
-                .font(.system(size: 10, weight: .semibold))
+                .font(.caption.weight(.semibold))
                 .foregroundColor(AppTheme.Text.primary)
         }
         .frame(width: 46, height: 46)

@@ -1,16 +1,28 @@
+import SwiftData
 import SwiftUI
 
 struct DictionarySettingsView: View {
     @EnvironmentObject private var navigation: MainWindowNavigation
+    @Query private var vocabularyWords: [VocabularyWord]
+    @Query private var wordReplacements: [WordReplacement]
     @State private var selectedSection: DictionarySection = .replacements
     @State private var isSettingsPresented = false
+    @State private var editingReplacement: WordReplacement?
     @AppStorage(AutoLearnSettings.hasFailureKey) private var hasAutoLearnFailure = false
+    @AppStorage(AutoLearnSettings.isEnabledKey) private var isAutoLearnEnabled = false
     private let dictionaryInfoMessage: LocalizedStringKey =
         "Word Replacements run after transcription. Vocabulary helps supported transcription models and AI enhancement recognize names, technical terms, and unique spellings."
 
     enum DictionarySection: String, CaseIterable, Hashable {
         case replacements = "Word Replacements"
         case spellings = "Vocabulary"
+
+        var title: LocalizedStringKey {
+            switch self {
+            case .replacements: return "Replacements"
+            case .spellings: return "Vocabulary"
+            }
+        }
 
         var description: String {
             switch self {
@@ -26,38 +38,57 @@ struct DictionarySettingsView: View {
                 )
             }
         }
-
-        var systemImage: String {
-            switch self {
-            case .spellings:
-                return "character.book.closed"
-            case .replacements:
-                return "arrow.left.arrow.right"
-            }
-        }
     }
 
+    private static let footerHeight: CGFloat = 34
+
     var body: some View {
+        // Plain header above the list, as on the Settings pages; the list scrolls beneath the footer.
         VStack(spacing: 0) {
             headerSection
+            scopeBar
 
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: 18) {
-                    sectionSelector
-                    selectedSectionForm
-                }
-                .padding(.horizontal, 24)
-                .padding(.top, 18)
-                .padding(.bottom, 28)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+                selectedSectionContent
+                    .padding(.horizontal, ModelCatalogLayout.horizontalInset)
+                    .padding(.top, 6)
+                    .padding(.bottom, Self.footerHeight + QuickPanelMetrics.fadeLength + 12)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .overlay(alignment: .bottom) {
+            QuickPanelScrollEdge(
+                edge: .bottom,
+                contentHeight: Self.footerHeight,
+                leadingBleed: SidebarLayout.trailingRadius
+            ) {
+                footer
+            }
         }
         .frame(minWidth: 600, minHeight: 500)
         .sidePanel(isPresented: $isSettingsPresented) {
             DictionarySettingsPanel {
                 isSettingsPresented = false
             }
+        }
+        .sidePanel(
+            isPresented: .init(
+                get: { editingReplacement != nil },
+                set: { if !$0 { editingReplacement = nil } }
+            )
+        ) {
+            if let editingReplacement {
+                EditReplacementPanel(replacement: editingReplacement) {
+                    self.editingReplacement = nil
+                }
+                .id(editingReplacement.persistentModelID)
+            }
+        }
+        .onChange(of: navigation.dictionarySectionRequest, initial: true) { _, section in
+            guard let section else { return }
+            navigation.dictionarySectionRequest = nil
+            selectedSection = section
         }
         .onChange(of: navigation.dictionarySettingsRequested, initial: true) { _, requested in
             if requested {
@@ -71,40 +102,50 @@ struct DictionarySettingsView: View {
         AppScreenHeader(
             title: "Dictionary",
             infoMessage: dictionaryInfoMessage,
-            infoURL: "https://tryvoiceink.com/docs/auto-learn-dictionary"
+            infoURL: DocsLink.autoLearnDictionary
         ) {
             HStack(spacing: 8) {
                 if hasAutoLearnFailure {
-                    AppIconButton(
-                        systemName: "exclamationmark.triangle.fill",
-                        help: "Dictionary Auto Learn failed"
+                    GlassIconButton(
+                        systemImage: "exclamationmark.triangle.fill",
+                        help: "Dictionary Auto Learn failed",
+                        tint: AppTheme.Status.warningStrong
                     ) {
                         isSettingsPresented = true
                     }
                 }
-                settingsButton
+
+                GlassIconButton(systemImage: "gearshape", help: "Dictionary Settings", isActive: isSettingsPresented) {
+                    isSettingsPresented.toggle()
+                }
             }
         }
     }
 
-    private var settingsButton: some View {
-        AppIconButton(
-            systemName: "gearshape.fill",
-            help: "Dictionary Settings"
-        ) {
-            isSettingsPresented.toggle()
+    private var scopeBar: some View {
+        HStack(spacing: 6) {
+            ForEach(DictionarySection.allCases, id: \.self) { section in
+                CatalogScopePill(
+                    title: section.title,
+                    count: count(for: section),
+                    isSelected: selectedSection == section
+                ) {
+                    selectedSection = section
+                }
+                .help(section.description)
+            }
+
+            Spacer(minLength: 0)
         }
+        .padding(.horizontal, ModelCatalogLayout.horizontalInset)
+        .padding(.bottom, 14)
     }
 
-    private var sectionSelector: some View {
-        DictionarySectionSwitcher(selection: $selectedSection)
-    }
-
-    private var selectedSectionForm: some View {
-        DictionaryGroupedSection {
-            selectedSectionContent
+    private func count(for section: DictionarySection) -> Int {
+        switch section {
+        case .replacements: return wordReplacements.count
+        case .spellings: return vocabularyWords.count
         }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
     @ViewBuilder
@@ -113,95 +154,22 @@ struct DictionarySettingsView: View {
         case .spellings:
             VocabularyView()
         case .replacements:
-            WordReplacementView()
+            WordReplacementView { editingReplacement = $0 }
         }
     }
-}
 
-private struct DictionaryGroupedSection<Content: View>: View {
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            content()
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    private var footer: some View {
+        HStack(spacing: 16) {
+            Text("\(wordReplacements.count) replacements")
+            Text("\(vocabularyWords.count) words")
+            Text(isAutoLearnEnabled ? String(localized: "Auto-Learn on") : String(localized: "Auto-Learn off"))
+            Spacer(minLength: 0)
         }
-        .background(sectionBackground)
-        .overlay(sectionBorder)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var sectionBackground: some View {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(AppTheme.Surface.card)
-    }
-
-    private var sectionBorder: some View {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .stroke(AppTheme.Border.control.opacity(0.16), lineWidth: 1)
-    }
-}
-
-private struct DictionarySectionSwitcher: View {
-    @Binding var selection: DictionarySettingsView.DictionarySection
-
-    var body: some View {
-        HStack(spacing: 10) {
-            ForEach(DictionarySettingsView.DictionarySection.allCases, id: \.self) { section in
-                DictionarySectionButton(
-                    section: section,
-                    isSelected: selection == section
-                ) {
-                    withAnimation(.easeInOut(duration: 0.16)) {
-                        selection = section
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-    }
-}
-
-private struct DictionarySectionButton: View {
-    let section: DictionarySettingsView.DictionarySection
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            DictionarySectionButtonLabel(
-                title: LocalizedStringKey(section.rawValue),
-                icon: section.systemImage,
-                isSelected: isSelected
-            )
-        }
-        .buttonStyle(.plain)
-        .help(section.description)
-    }
-}
-
-private struct DictionarySectionButtonLabel: View {
-    let title: LocalizedStringKey
-    let icon: String
-    let isSelected: Bool
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .semibold))
-                .symbolRenderingMode(.hierarchical)
-
-            Text(title)
-                .font(.system(size: 14, weight: isSelected ? .semibold : .medium))
-        }
-        .foregroundStyle(isSelected ? Color.primary : Color.secondary)
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(
-            AppCardBackground(isSelected: isSelected, cornerRadius: 22)
-        )
-        .contentShape(Rectangle())
+        .font(.subheadline)
+        .monospacedDigit()
+        .foregroundStyle(AppTheme.Text.secondary)
+        .lineLimit(1)
+        .padding(.horizontal, ModelCatalogLayout.horizontalInset)
+        .frame(height: Self.footerHeight)
     }
 }

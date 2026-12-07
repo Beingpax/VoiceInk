@@ -82,7 +82,7 @@ enum AIProvider: String, CaseIterable, Sendable {
         case .assemblyAI:
             return "universal-3-5-pro"
         case .voiceInkRefine:
-            return VoiceInkRefineService.modelName
+            return VoiceInkRefineService.defaultModelName
         case .ollama:
             return UserDefaults.standard.string(forKey: "ollamaSelectedModel") ?? "mistral"
         case .localCLI:
@@ -156,7 +156,7 @@ enum AIProvider: String, CaseIterable, Sendable {
         case .assemblyAI:
             return ["universal-3-5-pro"]
         case .voiceInkRefine:
-            return [VoiceInkRefineService.modelName]
+            return VoiceInkRefineModel.allCases.map(\.rawValue)
         case .ollama:
             return []
         case .localCLI:
@@ -230,7 +230,7 @@ class AIService: ObservableObject {
                 if selectedProvider == .localCLI {
                     self.isAPIKeyValid = localCLIService.isConfigured
                 } else if selectedProvider == .voiceInkRefine {
-                    self.isAPIKeyValid = voiceInkRefineService.isAvailableInModes
+                    self.isAPIKeyValid = VoiceInkRefineService.isAnyAvailableInModes
                 } else {
                     self.isAPIKeyValid = true
                 }
@@ -246,7 +246,6 @@ class AIService: ObservableObject {
 
     @Published private var selectedModels: [AIProvider: String] = [:]
     private let userDefaults = UserDefaults.standard
-    let voiceInkRefineService = VoiceInkRefineService.shared
     private lazy var ollamaService = OllamaService()
     private lazy var localCLIService = LocalCLIService()
     private var apiKeyChangeObserver: NSObjectProtocol?
@@ -266,7 +265,7 @@ class AIService: ObservableObject {
             if provider == .custom {
                 return CustomAIProviderManager.shared.hasConfiguredModels
             } else if provider == .voiceInkRefine {
-                return voiceInkRefineService.isAvailableInModes
+                return VoiceInkRefineService.isAnyAvailableInModes
             } else if provider == .ollama {
                 return ollamaService.isConnected
             } else if provider == .localCLI {
@@ -280,7 +279,7 @@ class AIService: ObservableObject {
 
     var currentModel: String {
         if selectedProvider == .voiceInkRefine {
-            return selectedProvider.defaultModel
+            return VoiceInkRefineService.resolvedModelName(selectedModels[.voiceInkRefine])
         }
 
         if let selectedModel = selectedModels[selectedProvider],
@@ -295,7 +294,7 @@ class AIService: ObservableObject {
 
     func selectedModel(for provider: AIProvider) -> String {
         if provider == .voiceInkRefine {
-            return provider.defaultModel
+            return VoiceInkRefineService.resolvedModelName(selectedModels[.voiceInkRefine])
         }
 
         if let selectedModel = selectedModels[provider], !selectedModel.isEmpty {
@@ -363,7 +362,7 @@ class AIService: ObservableObject {
             if selectedProvider == .localCLI {
                 self.isAPIKeyValid = localCLIService.isConfigured
             } else if selectedProvider == .voiceInkRefine {
-                self.isAPIKeyValid = voiceInkRefineService.isAvailableInModes
+                self.isAPIKeyValid = VoiceInkRefineService.isAnyAvailableInModes
             } else {
                 self.isAPIKeyValid = true
             }
@@ -373,15 +372,15 @@ class AIService: ObservableObject {
         loadSavedOpenRouterModels()
 
         // Observe installation state without forwarding every progress update to the entire scene.
-        voiceInkRefineObserver = voiceInkRefineService.$isDownloaded
-            .removeDuplicates()
-            .dropFirst()
+        voiceInkRefineObserver = Publishers.MergeMany(
+            VoiceInkRefineService.all.map { $0.$isDownloaded.removeDuplicates().dropFirst() }
+        )
             .sink { [weak self] _ in
                 DispatchQueue.main.async {
                     guard let self else { return }
 
                     if self.selectedProvider == .voiceInkRefine {
-                        let isAvailable = self.voiceInkRefineService.isAvailableInModes
+                        let isAvailable = VoiceInkRefineService.isAnyAvailableInModes
                         if self.isAPIKeyValid != isAvailable {
                             self.isAPIKeyValid = isAvailable
                         }
@@ -417,9 +416,7 @@ class AIService: ObservableObject {
         }
 
         let selectedModelKey = "\(selectedProvider.rawValue)SelectedModel"
-        if selectedProvider == .voiceInkRefine {
-            selectedModels[selectedProvider] = selectedProvider.defaultModel
-        } else if let savedModel = userDefaults.string(forKey: selectedModelKey), !savedModel.isEmpty {
+        if let savedModel = userDefaults.string(forKey: selectedModelKey), !savedModel.isEmpty {
             selectedModels[selectedProvider] = savedModel
         }
 
@@ -436,7 +433,7 @@ class AIService: ObservableObject {
             if selectedProvider == .localCLI {
                 isAPIKeyValid = localCLIService.isConfigured
             } else if selectedProvider == .voiceInkRefine {
-                isAPIKeyValid = voiceInkRefineService.isAvailableInModes
+                isAPIKeyValid = VoiceInkRefineService.isAnyAvailableInModes
             } else {
                 isAPIKeyValid = true
             }
@@ -445,11 +442,6 @@ class AIService: ObservableObject {
 
     private func loadSavedModelSelections() {
         for provider in AIProvider.allCases {
-            if provider == .voiceInkRefine {
-                selectedModels[provider] = provider.defaultModel
-                continue
-            }
-
             let key = "\(provider.rawValue)SelectedModel"
             if let savedModel = userDefaults.string(forKey: key), !savedModel.isEmpty {
                 selectedModels[provider] = savedModel
@@ -509,7 +501,9 @@ class AIService: ObservableObject {
             guard CustomAIProviderManager.shared.applyConfiguration(forModel: resolvedInput) else { return }
         }
 
-        let resolvedModel = provider == .voiceInkRefine ? provider.defaultModel : resolvedInput
+        let resolvedModel =
+            provider == .voiceInkRefine && VoiceInkRefineModel(rawValue: resolvedInput) == nil
+            ? provider.defaultModel : resolvedInput
         selectedModels[provider] = resolvedModel
         let key = "\(provider.rawValue)SelectedModel"
         userDefaults.set(resolvedModel, forKey: key)
@@ -613,37 +607,18 @@ class AIService: ObservableObject {
         return result
     }
 
-    func clearAPIKey() {
-        guard selectedProvider.requiresAPIKey else { return }
+    private static let ollamaRetryInterval: Duration = .seconds(10)
 
-        apiKey = ""
-        isAPIKeyValid = false
-        APIKeyManager.shared.deleteAPIKey(forProvider: selectedProvider.rawValue)
-        NotificationCenter.default.post(name: .aiProviderKeyChanged, object: nil)
-    }
-
-    func checkOllamaConnection(completion: @escaping (Bool) -> Void) {
-        Task { [weak self] in
-            guard let self = self else { return }
-            _ = await self.refreshOllamaAvailability()
-            await MainActor.run {
-                completion(self.ollamaService.isConnected)
+    /// `retries` re-checks a failed check every 10 seconds, for an Ollama that is still starting.
+    func refreshOllamaAvailabilityInBackground(retries: Int = 0) {
+        Task { @MainActor [weak self] in
+            for attempt in 0...max(retries, 0) {
+                if attempt > 0 { try? await Task.sleep(for: Self.ollamaRetryInterval) }
+                guard let self else { return }
+                _ = await self.refreshOllamaAvailability()
+                if self.ollamaService.isConnected { return }
             }
         }
-    }
-
-    func refreshOllamaAvailabilityInBackground() {
-        Task { [weak self] in
-            guard let self else { return }
-            _ = await self.refreshOllamaAvailability()
-        }
-    }
-
-    @MainActor
-    @discardableResult
-    func refreshOllamaConnectionAndModels() async -> [OllamaModel] {
-        let result = await refreshOllamaAvailability()
-        return result.models
     }
 
     @MainActor
@@ -728,8 +703,14 @@ class AIService: ObservableObject {
         )
     }
 
-    func enhanceWithVoiceInkRefine(transcript: String, vocabulary: RecordingVocabulary) async throws -> String {
-        try await voiceInkRefineService.enhance(transcript: transcript, vocabulary: vocabulary)
+    func enhanceWithVoiceInkRefine(
+        transcript: String,
+        vocabulary: RecordingVocabulary,
+        modelName: String?
+    ) async throws -> String {
+        let service = VoiceInkRefineService.service(named: VoiceInkRefineService.resolvedModelName(modelName))
+            ?? VoiceInkRefineService.mini
+        return try await service.enhance(transcript: transcript, vocabulary: vocabulary)
     }
 
     func updateOllamaBaseURL(_ newURL: String) {

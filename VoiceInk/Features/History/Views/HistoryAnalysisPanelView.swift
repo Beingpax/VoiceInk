@@ -4,44 +4,50 @@ struct HistoryAnalysisPanelView: View {
     let transcriptions: [Transcription]
     let onClose: () -> Void
 
-    private let analysis: HistoryPerformanceAnalysis
-
-    init(transcriptions: [Transcription], onClose: @escaping () -> Void) {
-        self.transcriptions = transcriptions
-        self.onClose = onClose
-        self.analysis = HistoryPerformanceAnalysis(transcriptions: transcriptions)
-    }
+    @State private var analysis: HistoryPerformanceAnalysis?
 
     var body: some View {
         QuickPanelScaffold {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .animation(.easeOut(duration: 0.18), value: analysis == nil)
         } header: {
             header
         }
+        // After the slide-in, and again when a selected recording finishes.
+        .task(id: refreshKey) {
+            // Canceled runs return nil; keep the previous results.
+            if let result = await HistoryPerformanceAnalysis.make(from: transcriptions) {
+                analysis = result
+            }
+        }
+    }
+
+    private var refreshKey: Int {
+        var hasher = Hasher()
+        for transcription in transcriptions {
+            hasher.combine(transcription.id)
+            hasher.combine(transcription.transcriptionStatus)
+            hasher.combine(transcription.transcriptionDuration)
+            hasher.combine(transcription.enhancementDuration)
+        }
+        return hasher.finalize()
     }
 
     private var header: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Performance Analysis")
-                    .font(.headline.weight(.semibold))
+                    .font(.title3.weight(.semibold))
 
-                Text(String(localized: "\(analysis.totalTranscripts) selected transcripts"))
-                    .font(.system(size: 11, weight: .medium))
+                Text(String(localized: "\(transcriptions.count) selected transcripts"))
+                    .font(.subheadline.weight(.medium))
                     .foregroundStyle(AppTheme.Text.secondary)
             }
 
             Spacer()
 
-            AppIconButton(
-                systemName: "xmark",
-                help: "Close",
-                size: 28,
-                iconSize: 14,
-                cornerRadius: AppTheme.Radius.control,
-                action: onClose
-            )
+            GlassCloseButton(action: onClose)
         }
         .padding(.horizontal, 20)
         .frame(height: QuickPanelMetrics.headerHeight)
@@ -49,6 +55,16 @@ struct HistoryAnalysisPanelView: View {
 
     @ViewBuilder
     private var content: some View {
+        if let analysis {
+            results(analysis)
+                .transition(.opacity)
+        } else {
+            Color.clear
+        }
+    }
+
+    @ViewBuilder
+    private func results(_ analysis: HistoryPerformanceAnalysis) -> some View {
         if analysis.transcriptionRows.isEmpty && analysis.enhancementRows.isEmpty {
             emptyState
         } else {
@@ -80,7 +96,7 @@ struct HistoryAnalysisPanelView: View {
     private var emptyState: some View {
         VStack(spacing: 8) {
             Image(systemName: "chart.bar.xaxis")
-                .font(.system(size: 32, weight: .light))
+                .font(.largeTitle.weight(.light))
                 .foregroundStyle(AppTheme.Text.secondary)
 
             Text("No model performance in selection")
@@ -92,15 +108,24 @@ struct HistoryAnalysisPanelView: View {
 }
 
 private struct HistoryPerformanceAnalysis {
-    let totalTranscripts: Int
     let transcriptionRows: [HistoryPerformanceRowData]
     let enhancementRows: [HistoryPerformanceRowData]
 
-    init(transcriptions: [Transcription]) {
+    // Yields every ~6 ms so large selections never block a frame.
+    @MainActor
+    static func make(from transcriptions: [Transcription]) async -> HistoryPerformanceAnalysis? {
         var transcriptionStats: [String: HistoryPerformanceAccumulator] = [:]
         var enhancementStats: [String: HistoryPerformanceAccumulator] = [:]
+        let clock = ContinuousClock()
+        var sliceStart = clock.now
 
         for transcription in transcriptions {
+            if clock.now - sliceStart > .milliseconds(6) {
+                try? await Task.sleep(for: .milliseconds(1))
+                if Task.isCancelled { return nil }
+                sliceStart = clock.now
+            }
+
             if let modelName = Self.modelName(transcription.transcriptionModelName),
                 let duration = transcription.transcriptionDuration,
                 duration > 0
@@ -121,15 +146,16 @@ private struct HistoryPerformanceAnalysis {
             }
         }
 
-        self.totalTranscripts = transcriptions.count
-        self.transcriptionRows = transcriptionStats.map { modelName, stats in
-            stats.row(kind: .transcription, name: modelName)
-        }
-        .sortedForHistoryPerformance()
-        self.enhancementRows = enhancementStats.map { modelName, stats in
-            stats.row(kind: .enhancement, name: modelName)
-        }
-        .sortedForHistoryPerformance()
+        return HistoryPerformanceAnalysis(
+            transcriptionRows: transcriptionStats.map { modelName, stats in
+                stats.row(kind: .transcription, name: modelName)
+            }
+            .sortedForHistoryPerformance(),
+            enhancementRows: enhancementStats.map { modelName, stats in
+                stats.row(kind: .enhancement, name: modelName)
+            }
+            .sortedForHistoryPerformance()
+        )
     }
 
     private static func modelName(_ name: String?) -> String? {
@@ -218,14 +244,14 @@ private struct HistoryPerformanceSection: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text(valueTitle)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.82)
                     .frame(width: 96, alignment: .trailing)
                     .padding(.trailing, 4)
             }
-            .font(.system(size: 13, weight: .semibold))
+            .font(.body.weight(.semibold))
             .foregroundStyle(AppTheme.Text.primary)
             .lineLimit(1)
 
@@ -252,7 +278,7 @@ private struct HistoryPerformanceRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(row.name)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.callout.weight(.semibold))
                     .foregroundStyle(AppTheme.Text.primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.72)
@@ -261,7 +287,7 @@ private struct HistoryPerformanceRow: View {
                 if let detail = row.detail {
                     HStack(spacing: 6) {
                         Text(detail)
-                            .font(.system(size: 10, weight: .medium))
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(AppTheme.Text.secondary)
                             .lineLimit(1)
                     }
@@ -270,7 +296,7 @@ private struct HistoryPerformanceRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Text(row.averageLatencyText)
-                .font(.system(size: 13, weight: .bold, design: .monospaced))
+                .font(.system(.body, design: .monospaced, weight: .bold))
                 .foregroundStyle(AppTheme.Text.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.72)
@@ -278,7 +304,7 @@ private struct HistoryPerformanceRow: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-        .background(AppCardBackground(cornerRadius: 10))
+        .background(AppCardBackground(cornerRadius: AppTheme.Radius.medium))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(row.name)
         .accessibilityValue(accessibilityValue)
@@ -300,11 +326,11 @@ private struct HistoryPerformanceEmptyRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 12, weight: .semibold))
+                .font(.callout.weight(.semibold))
                 .foregroundStyle(AppTheme.Text.secondary)
 
             Text(title)
-                .font(.system(size: 12, weight: .medium))
+                .font(.callout.weight(.medium))
                 .foregroundStyle(AppTheme.Text.secondary)
                 .lineLimit(1)
         }

@@ -1,5 +1,5 @@
 {
-  "originHash" : "163750358c88af348c911c09427e0c8ba41e8670801b0d8bbca13a3d95abcdbf",
+  "originHash" : "64237d50175273e85f54ade3d41c923d9b44abdc86ab5d9a97317567e27c47a6",
   "pins" : [
     {
       "identity" : "eventsource",
@@ -24,7 +24,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Beingpax/LLMkit.git",
       "state" : {
-        "revision" : "8aa82f0bfa0525e7db7ac4b4a0341f9df41cc146"
+        "revision" : "cffb54e3fccacf168acd06adca2f6261eda1571f"
       }
     },
     {

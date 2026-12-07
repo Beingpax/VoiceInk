@@ -29,30 +29,35 @@ struct AudioInputChannelsView: View {
         // Built-in microphone arrays keep their driver-managed automatic configuration.
         if channels.count > 1, !deviceManager.isInternalMicrophone(deviceID) {
             VStack(alignment: .leading, spacing: 4) {
-                Picker("Input Channel", selection: channelSelection) {
-                    Text("Automatic").tag(nil as UInt32?)
-
-                    ForEach(channels) { channel in
-                        Text(channelTitle(channel)).tag(Optional(channel.id))
+                SettingsPicker(
+                    "Input Channel",
+                    selection: channelSelection,
+                    options: [nil] + channels.map { Optional($0.id) },
+                    title: { id in
+                        guard let id else { return String(localized: "Automatic") }
+                        return channels.first { $0.id == id }.map { channelTitle($0) } ?? String(format: String(localized: "Input %u"), id)
                     }
-                }
-                .pickerStyle(.menu)
+                )
                 .disabled(deviceManager.isRecordingActive)
 
                 if savedChannels != nil, selectedChannel == nil {
                     Text("Saved input is unavailable. Using Automatic until it returns.")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else if deviceManager.isRecordingActive {
                     Text("Change the input channel after recording stops.")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text("Select the input connected to your microphone. Automatic uses the device’s preferred inputs.")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            .searchAnchor(.inputChannel)
         }
     }
 

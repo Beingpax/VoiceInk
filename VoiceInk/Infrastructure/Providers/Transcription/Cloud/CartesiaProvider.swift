@@ -5,19 +5,20 @@ struct CartesiaProvider: CloudProvider {
     let modelProvider: ModelProvider = .cartesia
     let providerKey: String = "Cartesia"
     let isStreamingOnly: Bool = true
-    let languageCodes: [String]? = ["en"]
-    let includesAutoDetect: Bool = false
+    // Ink 2 auto-detects its languages and rejects a language hint.
+    let languageCodes: [String]? = ["auto"]
+    let includesAutoDetect: Bool = true
 
     var models: [CloudModel] {
         [
             CloudModel(
                 name: "ink-2",
-                displayName: "Ink 2",
-                description: "Cartesia's fastest streaming speech to text model. With English only support.",
+                displayName: "ink-2",
+                description: "Cartesia's fastest streaming speech to text model. Auto-detects English, Spanish, French, Hindi and Japanese.",
                 provider: .cartesia,
-                isMultilingual: false,
+                isMultilingual: true,
                 supportsStreaming: true,
-                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: false, provider: .cartesia)
+                supportedLanguages: ["auto": String(localized: "Auto-detect")]
             )
         ]
     }

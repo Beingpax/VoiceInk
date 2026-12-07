@@ -29,10 +29,10 @@ struct AppNotificationView: View {
         var iconColor: Color {
             switch self {
             case .error: return AppTheme.Status.error
-            case .warning: return AppTheme.Status.warning
-            case .info: return AppTheme.Status.info
-            case .success: return AppTheme.Status.success
-            case .copied: return AppTheme.Status.info
+            case .warning: return AppTheme.Text.onAccent
+            case .info: return AppTheme.Text.onAccent
+            case .success: return AppTheme.Text.onAccent
+            case .copied: return AppTheme.Text.onAccent
             }
         }
     }
@@ -42,15 +42,15 @@ struct AppNotificationView: View {
             HStack(alignment: .center, spacing: 12) {
                 // Type icon
                 Image(systemName: type.iconName)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.title3.weight(.medium))
                     .foregroundColor(type.iconColor)
                     .frame(width: 20, height: 20)
 
                 // Single message text
                 Text(title)
-                    .font(.system(size: 12))
+                    .font(.callout)
                     .fontWeight(.medium)
-                    .foregroundColor(.white)
+                    .foregroundColor(AppTheme.OnDark.text)
                     .lineLimit(2)
                     .multilineTextAlignment(.leading)
 
@@ -62,12 +62,12 @@ struct AppNotificationView: View {
                         onClose()
                     }) {
                         Text(actionButton.label)
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(.white)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundColor(AppTheme.OnDark.text)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
-                            .background(Color.white.opacity(0.14))
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                            .background(AppTheme.OnDark.fill)
+                            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small))
                     }
                     .buttonStyle(PlainButtonStyle())
                 }
@@ -77,34 +77,14 @@ struct AppNotificationView: View {
         }
         .frame(minWidth: 220, maxWidth: 750, minHeight: 44)
         .background(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.card, style: .continuous)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
                 .fill(.clear)
-                .background(
-                    ZStack {
-                        // Base dark background
-                        Color.black.opacity(0.9)
-
-                        // Subtle gradient overlay
-                        LinearGradient(
-                            colors: [
-                                Color.black.opacity(0.95),
-                                Color(red: 0.15, green: 0.15, blue: 0.15).opacity(0.9),
-                            ],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-
-                        // Very subtle visual effect for depth
-                        VisualEffectView(material: .hudWindow, blendingMode: .withinWindow)
-                            .opacity(0.05)
-                    }
-                    .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.card, style: .continuous))
-                )
+                .background(HUDPanelBackground(cornerRadius: AppTheme.Radius.large))
         )
         .overlay(
             // Subtle inner border
-            RoundedRectangle(cornerRadius: AppTheme.Radius.card, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.1), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
+                .strokeBorder(AppTheme.OnDark.fill, lineWidth: 0.5)
         )
         .overlay(
             VStack {
@@ -118,7 +98,7 @@ struct AppNotificationView: View {
                 }
                 .frame(height: 2)
             }
-            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.card, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
         )
         .contentShape(Rectangle())
         .background(HoverTracker { hovering in onHover?(hovering) })

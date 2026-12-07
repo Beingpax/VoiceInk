@@ -100,7 +100,7 @@ class Recorder: NSObject, ObservableObject {
                 "Failed to start recording deviceID=\(deviceID, privacy: .public) file=\(url.lastPathComponent, privacy: .public) error=\(error, privacy: .public)"
             )
             await stopRecording()
-            if (error as? CoreAudioRecorderError)?.status == kAudioHardwareNotRunningError {
+            if CoreAudioRecorderError.isAudioSystemNotRunning(error) {
                 throw RecorderError.audioSystemNotRunning
             }
             throw RecorderError.couldNotStartRecording

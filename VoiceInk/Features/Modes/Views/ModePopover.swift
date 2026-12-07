@@ -32,10 +32,10 @@ struct ModePopover: View {
                         VStack(alignment: .center, spacing: 8) {
                             Image(systemName: "sparkles")
                                 .foregroundColor(AppTheme.Text.secondary)
-                                .font(.system(size: 16))
+                                .font(.title3)
                             Text("No Modes Available")
                                 .foregroundColor(AppTheme.Text.primary)
-                                .font(.system(size: 13))
+                                .font(.body)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                         }
@@ -85,14 +85,14 @@ struct ModeRow: View {
 
                 Text(config.name)
                     .foregroundColor(AppTheme.Text.primary)
-                    .font(.system(size: 13))
+                    .font(.body)
                     .lineLimit(1)
 
                 if isSelected {
                     Spacer()
                     Image(systemName: "checkmark")
                         .foregroundColor(AppTheme.Status.positive)
-                        .font(.system(size: 10))
+                        .font(.caption)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -101,7 +101,7 @@ struct ModeRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .background(isSelected ? AppTheme.Selection.fill : Color.clear)
-        .cornerRadius(4)
+        .background(isSelected ? AppTheme.Surface.card : Color.clear)
+        .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous))
     }
 }
