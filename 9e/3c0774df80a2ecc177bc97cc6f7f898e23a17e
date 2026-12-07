@@ -1,0 +1,19 @@
+VoiceInk/Features/Recording/Workflows/TranscriptionDelivery.swift
+  s_22107ceabfa7ae::t_76a4bb50466aa4 177-181
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "9e3c0774df80a2ecc177bc97cc6f7f898e23a17e",
+  "prompts": {},
+  "sessions": {
+    "s_22107ceabfa7ae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "83edbf77-2207-44ec-8083-df2bc275ca33",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
