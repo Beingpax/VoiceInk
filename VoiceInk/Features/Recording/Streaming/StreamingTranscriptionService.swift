@@ -203,8 +203,8 @@ class StreamingTranscriptionService {
             throw StreamingTranscriptionError.notConnected
         }
 
-        if provider is FluidAudioUnifiedStreamingProvider, metrics.snapshot().droppedChunks > 0 {
-            logger.warning("Unified streaming dropped audio; using the full recording for batch transcription")
+        if metrics.snapshot().droppedChunks > 0 {
+            logger.warning("Streaming dropped audio; using the full recording for batch transcription")
             state = .done
             await cleanupStreaming()
             return .requiresBatchFallback
