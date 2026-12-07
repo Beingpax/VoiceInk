@@ -170,12 +170,15 @@ final class TranscriptionDelivery {
     }
 
     private func paste(_ text: String, sendKey: FinishAndSendKey, actions: Actions) async -> SessionMetricRecorder.TargetApp? {
-        let textToPaste = deliverableText(from: text)
-        let appendSpace = UserDefaults.standard.bool(forKey: "AppendTrailingSpace")
-        let pastedText = textToPaste + (appendSpace ? " " : "")
         actions.setState(.idle)
         SoundManager.shared.playStopSound()
         await actions.dismiss()
+
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+
+        let textToPaste = deliverableText(from: text)
+        let appendSpace = UserDefaults.standard.bool(forKey: "AppendTrailingSpace")
+        let pastedText = textToPaste + (appendSpace ? " " : "")
 
         // Read once, right before pasting: the app in front is the one receiving the text.
         let targetApp = Self.frontmostTargetApp()
