@@ -1,0 +1,22 @@
+VoiceInk.xcodeproj/project.pbxproj
+  s_e9af4b11dad783::t_a02ff08015eaff 932,939-940,950
+VoiceInk.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+  s_e9af4b11dad783::t_cbd7eda5c9188c 19
+  s_e9af4b11dad783::t_f165270a07414b 2,9-10,53-54,80-81,107-108,125-126,134-135,168,197-198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "ad475b4fab174294a1a081a1e9f8490bb262e4f0",
+  "prompts": {},
+  "sessions": {
+    "s_e9af4b11dad783": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "56a04237-a2d6-43b4-8962-d61fed771c20",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
