@@ -46,11 +46,11 @@ struct VoiceInkApp: App {
         // Disable HTTP response caching — prevents API responses from being stored in Cache.db
         URLCache.shared = URLCache(memoryCapacity: 0, diskCapacity: 0)
 
-        AppDefaults.registerDefaults()
-        if !Self.isRunningTests {
+        Self.runProductionStartup {
+            AppDefaults.registerDefaults()
             StreamingKeysMigration.migrateSonioxV6()
+            AppLanguagePreference.applyStored()
         }
-        AppLanguagePreference.applyStored()
         AppAppearancePreference.applyStored()
         if !Self.isRunningTests {
             OnboardingV2Migration.prepareIfNeeded()
@@ -108,8 +108,10 @@ struct VoiceInkApp: App {
         let aiService = AIService()
         _aiService = StateObject(wrappedValue: aiService)
         aiService.refreshOllamaAvailabilityInBackground()
-        Task { @MainActor in
-            await aiService.fetchOpenRouterModelsIfNeededForMigration()
+        Self.runProductionStartup {
+            Task { @MainActor in
+                await aiService.fetchOpenRouterModelsIfNeededForMigration()
+            }
         }
 
         let updaterViewModel = UpdaterViewModel()
@@ -216,6 +218,11 @@ struct VoiceInkApp: App {
     /// Unit tests run inside the app, which shares the user's stores and UserDefaults.
     static var isRunningTests: Bool {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+
+    static func runProductionStartup(_ operation: () -> Void) {
+        guard !isRunningTests else { return }
+        operation()
     }
 
     private static func fullErrorDescription(_ error: Error, depth: Int = 0) -> String {
