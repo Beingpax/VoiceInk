@@ -929,15 +929,15 @@
 			repositoryURL = "https://github.com/weichsel/ZIPFoundation.git";
 			requirement = {
 				kind = exactVersion;
-				version = 0.9.20;
+				version = 0.9.21;
 			};
 		};
 		E1F900012FA6000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/ml-explore/mlx-swift-lm.git";
 			requirement = {
-				kind = revision;
-				revision = c8dabc63e7018d0b1567b2171f8df5dd8a334a55;
+				kind = exactVersion;
+				version = 3.33.0;
 			};
 			traits = (
 			);
@@ -947,7 +947,7 @@
 			repositoryURL = "https://github.com/huggingface/swift-huggingface.git";
 			requirement = {
 				kind = exactVersion;
-				version = 1.0.0;
+				version = 1.0.1;
 			};
 		};
 		E1F900032FA6000000000001 /* XCRemoteSwiftPackageReference "swift-transformers" */ = {
