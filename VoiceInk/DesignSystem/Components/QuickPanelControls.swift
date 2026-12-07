@@ -142,59 +142,6 @@ struct QuickPanelScrollEdge<Content: View>: View {
     }
 }
 
-extension View {
-    /// Pins `header` above this scroll view on History's frosted band; the content scrolls beneath it.
-    /// As a safe-area inset, content starts below the band and `scrollTo(_:anchor: .top)` stops there too.
-    func quickPanelHeader<Header: View>(
-        leadingBleed: CGFloat = 0,
-        @ViewBuilder _ header: () -> Header
-    ) -> some View {
-        let pinned = header()
-        return safeAreaInset(edge: .top, spacing: 0) {
-            pinned
-                // Keeps clicks off rows scrolled underneath; the fade below stays click-through.
-                .contentShape(Rectangle())
-                .padding(.bottom, QuickPanelMetrics.fadeLength)
-                .background {
-                    QuickPanelHeaderBand(leadingBleed: leadingBleed)
-                }
-        }
-    }
-}
-
-/// History's material behind a pinned header: solid behind it, fading out over the last `fadeLength`.
-private struct QuickPanelHeaderBand: View {
-    let leadingBleed: CGFloat
-
-    var body: some View {
-        GeometryReader { proxy in
-            let height = max(proxy.size.height, 1)
-            let fadeStart = max(height - QuickPanelMetrics.fadeLength, 0) / height
-
-            ZStack {
-                VisualEffectView(material: .hudWindow, blendingMode: .withinWindow)
-                VisualEffectView(material: .hudWindow, blendingMode: .withinWindow)
-                    .opacity(0.30)
-            }
-            .mask {
-                LinearGradient(
-                    stops: [
-                        .init(color: .black, location: 0),
-                        .init(color: .black.opacity(0.92), location: fadeStart),
-                        .init(color: .clear, location: 1),
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            }
-        }
-        .padding(.leading, -leadingBleed)
-        // Reaches the window's top edge under the hidden title bar, as History's band does.
-        .ignoresSafeArea(.container, edges: .top)
-        .allowsHitTesting(false)
-    }
-}
-
 struct QuickPanelEscapeButton: View {
     let help: LocalizedStringKey
     let action: () -> Void

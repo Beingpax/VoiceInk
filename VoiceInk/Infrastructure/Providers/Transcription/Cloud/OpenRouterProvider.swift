@@ -52,6 +52,10 @@ enum OpenRouterTranscriptionCatalog {
         OpenRouterCatalogStore.shared.models(for: .transcription) ?? []
     }
 
+    static func model(for id: String) -> OpenRouterModel? {
+        models.first { $0.id == id }
+    }
+
     @MainActor
     static func refresh() async throws {
         let catalog = try await OpenRouterClient.fetchTranscriptionModelCatalog()
@@ -80,17 +84,95 @@ struct OpenRouterProvider: CloudProvider {
         }
     }
 
+    enum VocabularyMode: Equatable {
+        case none
+        case keyterms(maxItems: Int?)
+        case prompt
+    }
+
     func transcribe(
         audioData: Data, fileName: String, apiKey: String, model: String, language: String?,
         customVocabulary: [String], timeout: TimeInterval
     ) async throws -> String {
-        try await OpenRouterTranscriptionClient.transcribe(
-            audioData: audioData,
-            fileName: fileName,
-            apiKey: apiKey,
-            model: model,
-            timeout: timeout
-        )
+        // Capabilities come from the saved catalog, updated whenever the models are refreshed.
+        let capabilities = OpenRouterTranscriptionCatalog.model(for: model)?.transcription
+        switch Self.vocabularyMode(
+            supportsKeyterms: capabilities?.supportsKeyterms == true,
+            maxKeyterms: capabilities?.maxKeyterms,
+            terms: customVocabulary
+        ) {
+        case .none:
+            return try await OpenRouterTranscriptionClient.transcribe(
+                audioData: audioData,
+                fileName: fileName,
+                apiKey: apiKey,
+                model: model,
+                language: language,
+                timeout: timeout
+            )
+        case .keyterms(let maxItems):
+            let keyterms = OpenRouterTranscriptionClient.normalizedKeyterms(customVocabulary, maxItems: maxItems)
+            do {
+                return try await OpenRouterTranscriptionClient.transcribe(
+                    audioData: audioData,
+                    fileName: fileName,
+                    apiKey: apiKey,
+                    model: model,
+                    language: language,
+                    keyterms: keyterms,
+                    maxKeyterms: maxItems,
+                    timeout: timeout
+                )
+            } catch let error where Self.shouldRetryWithoutKeyterms(after: error, sentKeyterms: !keyterms.isEmpty) {
+                return try await OpenRouterTranscriptionClient.transcribe(
+                    audioData: audioData,
+                    fileName: fileName,
+                    apiKey: apiKey,
+                    model: model,
+                    language: language,
+                    timeout: timeout
+                )
+            }
+        case .prompt:
+            return try await OpenRouterTranscriptionClient.transcribe(
+                audioData: audioData,
+                fileName: fileName,
+                apiKey: apiKey,
+                model: model,
+                language: language,
+                prompt: Self.vocabularyPrompt(from: customVocabulary),
+                timeout: timeout
+            )
+        }
+    }
+
+    static func vocabularyMode(supportsKeyterms: Bool, maxKeyterms: Int?, terms: [String]) -> VocabularyMode {
+        guard terms.contains(where: { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
+            return .none
+        }
+        return supportsKeyterms ? .keyterms(maxItems: maxKeyterms) : .prompt
+    }
+
+    /// Non-keyterms models that honor `prompt` on OpenRouter (notably `openai/whisper-large-v3`
+    /// and `openai/whisper-large-v3-turbo`) route through Groq/Together, where Groq's 896 UTF-8
+    /// byte prompt cap still applies and rejects larger prompts with HTTP 400.
+    static func vocabularyPrompt(from terms: [String]) -> String? {
+        let trimmed = terms.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        return GroqProvider.vocabularyPrompt(from: trimmed)
+    }
+
+    /// OpenRouter returns HTTP 400 when `keyterms[]` is rejected by the routed endpoint or provider.
+    /// Retrying once without keyterms keeps transcription working if routing or provider rules change.
+    static func shouldRetryWithoutKeyterms(after error: Error, sentKeyterms: Bool) -> Bool {
+        guard sentKeyterms,
+              let llmError = error as? LLMKitError,
+              case .httpError(let statusCode, _) = llmError
+        else { return false }
+        return shouldRetryWithoutKeyterms(statusCode: statusCode, sentKeyterms: true)
+    }
+
+    static func shouldRetryWithoutKeyterms(statusCode: Int, sentKeyterms: Bool) -> Bool {
+        sentKeyterms && statusCode == 400
     }
 
     func makeStreamingProvider(vocabulary: RecordingVocabulary) -> (any StreamingTranscriptionProvider)? { nil }

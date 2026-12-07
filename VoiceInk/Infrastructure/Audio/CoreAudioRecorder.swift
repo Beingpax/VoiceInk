@@ -1326,6 +1326,11 @@ enum CoreAudioRecorderError: LocalizedError {
         }
     }
 
+    /// True when coreaudiod has stopped answering and macOS audio needs a restart.
+    static func isAudioSystemNotRunning(_ error: Error) -> Bool {
+        (error as? CoreAudioRecorderError)?.status == kAudioHardwareNotRunningError
+    }
+
     var errorDescription: String? {
         switch self {
         case .audioUnitNotFound:

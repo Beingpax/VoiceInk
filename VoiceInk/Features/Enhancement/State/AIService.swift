@@ -607,10 +607,17 @@ class AIService: ObservableObject {
         return result
     }
 
-    func refreshOllamaAvailabilityInBackground() {
-        Task { [weak self] in
-            guard let self else { return }
-            _ = await self.refreshOllamaAvailability()
+    private static let ollamaRetryInterval: Duration = .seconds(10)
+
+    /// `retries` re-checks a failed check every 10 seconds, for an Ollama that is still starting.
+    func refreshOllamaAvailabilityInBackground(retries: Int = 0) {
+        Task { @MainActor [weak self] in
+            for attempt in 0...max(retries, 0) {
+                if attempt > 0 { try? await Task.sleep(for: Self.ollamaRetryInterval) }
+                guard let self else { return }
+                _ = await self.refreshOllamaAvailability()
+                if self.ollamaService.isConnected { return }
+            }
         }
     }
 
