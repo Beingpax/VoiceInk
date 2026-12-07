@@ -21,4 +21,14 @@ struct CustomVocabularyServiceTests {
 
         #expect(vocabulary.terms == ["Mango", "Zephyr", "Aardvark"])
     }
+
+    @Test func whisperPromptEndsWithNewestSavedTerm() {
+        let request = TranscriptionRequestContext(
+            language: "en",
+            prompt: "Transcribe in English.",
+            vocabulary: RecordingVocabulary(savedTerms: ["Zephyr", "Aardvark"], screenNames: ["Mango"])
+        )
+
+        #expect(WhisperContext.initialPrompt(for: request) == "Transcribe in English.\nMango, Aardvark, Zephyr")
+    }
 }
