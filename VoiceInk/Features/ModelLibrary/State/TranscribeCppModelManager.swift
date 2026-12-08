@@ -43,6 +43,7 @@ private final class TranscribeCppDownloadOperation: NSObject, URLSessionDataDele
     private var response: HTTPURLResponse?
     private var totalBytesWritten: Int64 = 0
     private var lastReportedFraction = 0.0
+    private var lastReportedAt: ContinuousClock.Instant?
     private var isCancelled = false
     private var isCompleted = false
 
@@ -129,6 +130,7 @@ private final class TranscribeCppDownloadOperation: NSObject, URLSessionDataDele
                 if !shouldAppend {
                     totalBytesWritten = 0
                     lastReportedFraction = 0
+                    lastReportedAt = nil
                 }
             }
             if requestedOffset > 0 && !shouldAppend {
@@ -231,8 +233,15 @@ private final class TranscribeCppDownloadOperation: NSObject, URLSessionDataDele
     private func progressToReport(for byteCount: Int64) -> Double? {
         guard expectedByteCount > 0 else { return nil }
         let fraction = min(max(Double(byteCount) / Double(expectedByteCount), 0), 1)
-        guard fraction == 1 || fraction - lastReportedFraction >= 0.005 else { return nil }
+        let now = ContinuousClock.now
+        // Cap UI updates at about four per second; each one redraws the model list.
+        if fraction < 1, let lastReportedAt {
+            guard fraction - lastReportedFraction >= 0.005,
+                lastReportedAt.duration(to: now) >= .milliseconds(250)
+            else { return nil }
+        }
         lastReportedFraction = fraction
+        lastReportedAt = now
         return fraction
     }
 
@@ -269,6 +278,8 @@ final class TranscribeCppModelManager: ObservableObject {
     var onModelsChanged: (() -> Void)?
 
     private var activeDownloadIDs: [String: UUID] = [:]
+    // Cached so list redraws don't hit the disk for every model.
+    private var installedStates: [String: Bool] = [:]
     private var activeDownloadTasks: [String: Task<Void, Never>] = [:]
     private let logger = Logger(
         subsystem: "com.prakashjoshipax.voiceink",
@@ -282,7 +293,10 @@ final class TranscribeCppModelManager: ObservableObject {
     }
 
     func isModelDownloaded(named modelName: String) -> Bool {
-        TranscribeCppModelCatalog.artifact(for: modelName)?.installedModelFileURL != nil
+        if let cached = installedStates[modelName] { return cached }
+        let isInstalled = TranscribeCppModelCatalog.artifact(for: modelName)?.installedModelFileURL != nil
+        installedStates[modelName] = isInstalled
+        return isInstalled
     }
 
     func isModelDownloading(_ model: TranscribeCppModel) -> Bool {
@@ -327,6 +341,7 @@ final class TranscribeCppModelManager: ObservableObject {
             if activeDownloadIDs[model.name] == downloadID {
                 activeDownloadIDs[model.name] = nil
                 downloadStatuses[model.name] = nil
+                installedStates[model.name] = nil
                 onModelsChanged?()
             }
         }
@@ -473,6 +488,7 @@ final class TranscribeCppModelManager: ObservableObject {
         guard let artifact = TranscribeCppModelCatalog.artifact(for: model.name) else { return }
         objectWillChange.send()
         artifact.removeInstalledFiles()
+        installedStates[model.name] = nil
         NotificationCenter.default.post(
             name: .transcribeCppModelDeleted,
             object: nil,

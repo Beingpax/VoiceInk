@@ -123,6 +123,7 @@ class StreamingTranscriptionService {
     private var state: StreamingState = .idle
     private var committedSegments: [String] = []
     private let fluidAudioService: FluidAudioTranscriptionService?
+    private let transcribeCppService: TranscribeCppTranscriptionService?
     private var onPartialTranscript: ((String) -> Void)?
     private let metrics = StreamingMetrics()
     private var stopStartedAt: Date?
@@ -131,9 +132,11 @@ class StreamingTranscriptionService {
 
     init(
         fluidAudioService: FluidAudioTranscriptionService? = nil,
+        transcribeCppService: TranscribeCppTranscriptionService? = nil,
         onPartialTranscript: ((String) -> Void)? = nil
     ) {
         self.fluidAudioService = fluidAudioService
+        self.transcribeCppService = transcribeCppService
         self.onPartialTranscript = onPartialTranscript
     }
 
@@ -325,6 +328,15 @@ class StreamingTranscriptionService {
                 )
             }
             return FluidAudioStreamingProvider(fluidAudioService: fluidAudioService)
+        }
+        if model.provider == .transcribeCpp {
+            guard let transcribeCppService else {
+                fatalError("TranscribeCppTranscriptionService required for transcribe.cpp streaming")
+            }
+            return TranscribeCppStreamingProvider(
+                transcribeCppService: transcribeCppService,
+                transcribeIntervalSeconds: TranscribeCppModelCatalog.artifact(for: model.name)?.streamingIntervalSeconds ?? 1.0
+            )
         }
         guard let cloudProvider = CloudProviderRegistry.provider(for: model.provider),
             let streamingProvider = cloudProvider.makeStreamingProvider(vocabulary: vocabulary)

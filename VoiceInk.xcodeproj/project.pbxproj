@@ -912,8 +912,8 @@
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/Beingpax/Transcribe-cpp-swift.git";
 			requirement = {
-				kind = exactVersion;
-				version = "0.2.0-dev.856d7c1";
+				kind = revision;
+				revision = c959ad39cf4e5a40bdcf56f1d53c7615f828b59d;
 			};
 		};
 		E1D7EF972E35E16C00640029 /* XCRemoteSwiftPackageReference "mediaremote-adapter" */ = {
