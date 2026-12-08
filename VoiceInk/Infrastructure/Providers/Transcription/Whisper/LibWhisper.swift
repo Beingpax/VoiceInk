@@ -39,12 +39,17 @@ actor WhisperContext {
             prompt = previousPrompt
         }
         language = request.language
-        // whisper.cpp tokenizes the prompt and retains its trailing tokens within its own context limit.
-        prompt = [request.prompt ?? "", request.vocabulary?.terms.joined(separator: ", ") ?? ""]
-            .filter { !$0.isEmpty }.joined(separator: "\n")
+        prompt = Self.initialPrompt(for: request)
         guard fullTranscribe(samples: samples) else { throw VoiceInkEngineError.whisperCoreFailed }
         try Task.checkCancellation()
         return getTranscription()
+    }
+
+    static func initialPrompt(for request: TranscriptionRequestContext) -> String {
+        // whisper.cpp tokenizes the prompt and retains its trailing tokens within its own context limit,
+        // so the highest-priority terms go last.
+        return [request.prompt ?? "", request.vocabulary?.terms.reversed().joined(separator: ", ") ?? ""]
+            .filter { !$0.isEmpty }.joined(separator: "\n")
     }
 
     func fullTranscribe(samples: [Float]) -> Bool {
