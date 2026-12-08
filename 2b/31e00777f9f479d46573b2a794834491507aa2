@@ -1,0 +1,28 @@
+VoiceInk/Infrastructure/Providers/Transcription/TranscribeCpp/TranscribeCppStreamingProvider.swift
+  s_0d28066b677a44::t_356aac6e41c9ea 32-33
+  s_0d28066b677a44::t_1c268e6e7bda68 70
+  s_0d28066b677a44::t_605734f6a4a782 250-257
+  s_0d28066b677a44::t_2b76f8d7a3387e 69,71-72
+  s_0d28066b677a44::t_ffbce050d27e28 115
+  s_0d28066b677a44::t_6eab8c1555dc46 59
+VoiceInk/Infrastructure/Providers/Transcription/TranscribeCpp/OfflineTranscribeCppService.swift
+  s_0d28066b677a44::t_daeca95977031b 178-188
+VoiceInk/Infrastructure/Providers/Transcription/TranscribeCpp/TranscribeCppTranscriptionService.swift
+  s_0d28066b677a44::t_5dd53ea7c49207 45-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "2b31e00777f9f479d46573b2a794834491507aa2",
+  "prompts": {},
+  "sessions": {
+    "s_0d28066b677a44": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "68e5b539-ed8e-497d-99d2-b33a9f8b18cf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
