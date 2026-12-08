@@ -1,0 +1,29 @@
+VoiceInk/Assets.xcassets/provider-sber.imageset/provider-sber.svg
+  s_226a26b5ab24eb::t_606235027af6c1 1-34
+VoiceInk/Assets.xcassets/provider-ibm.imageset/Contents.json
+  s_226a26b5ab24eb::t_606235027af6c1 1-12
+VoiceInk/Features/ModelLibrary/State/ModelCatalog.swift
+  s_226a26b5ab24eb::t_23378115a17c94 182-183,207
+VoiceInk/Assets.xcassets/provider-sber.imageset/Contents.json
+  s_226a26b5ab24eb::t_606235027af6c1 1-12
+VoiceInk/Features/ModelLibrary/Models/ProviderDescriptor.swift
+  s_226a26b5ab24eb::t_23378115a17c94 65-68
+VoiceInk/Assets.xcassets/provider-ibm.imageset/provider-ibm.svg
+  s_226a26b5ab24eb::t_606235027af6c1 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "30fb421a6d4ae5c8b128e53f09239a66b59483d6",
+  "prompts": {},
+  "sessions": {
+    "s_226a26b5ab24eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55bd22bb-3a6c-4b20-bcda-d74ced60f7b7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
