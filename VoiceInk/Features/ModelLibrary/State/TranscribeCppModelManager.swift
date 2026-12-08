@@ -528,7 +528,7 @@ final class TranscribeCppModelManager: ObservableObject {
     private func reportFailure(_ error: Error, for model: TranscribeCppModel) {
         logger.error("\(model.displayName, privacy: .public) download failed: \(error, privacy: .public)")
         NotificationManager.shared.showNotification(
-            title: "\(model.displayName) download failed",
+            title: String(localized: "\(model.displayName) download failed"),
             type: .error
         )
     }

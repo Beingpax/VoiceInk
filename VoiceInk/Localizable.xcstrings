@@ -1,20 +1,6 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "%@ of %@ words" : {
-      "comment" : "Insights apps tile progress, such as '3,200 of 10,000 words'. %1$@ is words with a known app so far, %2$@ is the words needed before apps are shown.",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "%1$@ of %2$@ words"
-          }
-        }
-      }
-    },
-    "Keep dictating to see where your words go." : {
-      "comment" : "Insights apps tile note shown until enough words with a known app have been recorded."
-    },
     "" : {
       "localizations" : {
         "de" : {
@@ -241,383 +227,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你最常用的应用是 %1$@ 和 %2$@。"
-          }
-        }
-      }
-    },
-    "Harry Potter and the Philosopher's Stone" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Harry Potter und der Stein der Weisen“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« Harry Potter à l’école des sorciers »"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "『ハリー・ポッターと賢者の石』"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "《哈利·波特与魔法石》"
-          }
-        }
-      }
-    },
-    "In Search of Lost Time" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Auf der Suche nach der verlorenen Zeit“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« À la recherche du temps perdu »"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "『失われた時を求めて』"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "《追忆似水年华》"
-          }
-        }
-      }
-    },
-    "Moby-Dick" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Moby-Dick“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« Moby Dick »"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "『白鯨』"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "《白鲸》"
-          }
-        }
-      }
-    },
-    "Pride and Prejudice" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Stolz und Vorurteil“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« Orgueil et Préjugés »"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "『高慢と偏見』"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "《傲慢与偏见》"
-          }
-        }
-      }
-    },
-    "Shakespeare's complete works" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shakespeares gesammelte Werke"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "l’intégrale des œuvres de Shakespeare"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "『シェイクスピア全集』"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "《莎士比亚全集》"
-          }
-        }
-      }
-    },
-    "the Encyclopaedia Britannica" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "die Encyclopædia Britannica"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "l’Encyclopædia Britannica"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "『ブリタニカ百科事典』"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "《大英百科全书》"
-          }
-        }
-      }
-    },
-    "the Game of Thrones books" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "die Game-of-Thrones-Romane"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "toute la saga du Trône de fer"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「氷と炎の歌」シリーズ"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "《冰与火之歌》系列"
-          }
-        }
-      }
-    },
-    "The Hobbit" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Der Hobbit“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« Le Hobbit »"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "『ホビットの冒険』"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "《霍比特人》"
-          }
-        }
-      }
-    },
-    "The Little Prince" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Der kleine Prinz“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« Le Petit Prince »"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "『星の王子さま』"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "《小王子》"
-          }
-        }
-      }
-    },
-    "The Lord of the Rings" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Der Herr der Ringe“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« Le Seigneur des anneaux »"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "『指輪物語』"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "《魔戒》"
-          }
-        }
-      }
-    },
-    "the Oxford English Dictionary" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "das Oxford English Dictionary"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "l’Oxford English Dictionary"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "『オックスフォード英語辞典』"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "《牛津英语词典》"
-          }
-        }
-      }
-    },
-    "the whole Harry Potter series" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "die gesamte Harry-Potter-Reihe"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "toute la saga Harry Potter"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「ハリー・ポッター」シリーズ全巻"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "整套《哈利·波特》系列"
-          }
-        }
-      }
-    },
-    "War and Peace" : {
-      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "„Krieg und Frieden“"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "« Guerre et Paix »"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "『戦争と平和』"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "《战争与和平》"
           }
         }
       }
@@ -1185,6 +794,35 @@
         }
       }
     },
+    "%@ download failed" : {
+      "comment" : "Notification when a model download fails. %@ is a model name such as 'Granite Speech 5.0'.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Download von %@ fehlgeschlagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec du téléchargement de %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ のダウンロードに失敗しました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 下载失败"
+          }
+        }
+      }
+    },
     "%@ is not downloaded." : {
       "localizations" : {
         "de" : {
@@ -1329,6 +967,41 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ / %2$@"
+          }
+        }
+      }
+    },
+    "%@ of %@ words" : {
+      "comment" : "Insights apps tile progress, such as '3,200 of 10,000 words'. %1$@ is words with a known app so far, %2$@ is the words needed before apps are shown.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ von %2$@ Wörtern"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ words"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ mots sur %2$@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ / %2$@ 語"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ / %2$@ 词"
           }
         }
       }
@@ -18952,6 +18625,35 @@
         }
       }
     },
+    "Harry Potter and the Philosopher's Stone" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Harry Potter und der Stein der Weisen“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Harry Potter à l’école des sorciers »"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "『ハリー・ポッターと賢者の石』"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "《哈利·波特与魔法石》"
+          }
+        }
+      }
+    },
     "Have feedback, a bug report, or something that feels off? Send a note with system information by email, or join Discord for community discussion. Every report helps make VoiceInk more reliable and easier to use." : {
       "localizations" : {
         "de" : {
@@ -20340,6 +20042,35 @@
         }
       }
     },
+    "In Search of Lost Time" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Auf der Suche nach der verlorenen Zeit“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« À la recherche du temps perdu »"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "『失われた時を求めて』"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "《追忆似水年华》"
+          }
+        }
+      }
+    },
     "In the last 7 days you spoke %@, about as much as the week before." : {
       "comment" : "Dashboard story. %@ is a word count such as '1,234 words'.",
       "localizations" : {
@@ -21140,6 +20871,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保留剪贴板内容"
+          }
+        }
+      }
+    },
+    "Keep dictating to see where your words go." : {
+      "comment" : "Insights apps tile note shown until enough words with a known app have been recorded.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diktiere weiter, um zu sehen, wohin deine Wörter gehen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuez à dicter pour voir où vont vos mots."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力を続けると、言葉の行き先がここに表示されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续听写，即可查看你的文字都去了哪里。"
           }
         }
       }
@@ -23320,6 +23080,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最少词数"
+          }
+        }
+      }
+    },
+    "Moby-Dick" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Moby-Dick“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Moby Dick »"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "『白鯨』"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "《白鲸》"
           }
         }
       }
@@ -28864,6 +28653,35 @@
         }
       }
     },
+    "Preparing FluidAudio download..." : {
+      "comment" : "Onboarding status shown while a FluidAudio model download starts. FluidAudio is a product name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FluidAudio-Download wird vorbereitet..."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Préparation du téléchargement FluidAudio..."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FluidAudio のダウンロードを準備中…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备 FluidAudio 下载…"
+          }
+        }
+      }
+    },
     "Preparing…" : {
       "comment" : "Text displayed in a progress indicator when a model is being prepared.",
       "isCommentAutoGenerated" : true,
@@ -29032,6 +28850,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "预热模型（实验性）"
+          }
+        }
+      }
+    },
+    "Pride and Prejudice" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Stolz und Vorurteil“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Orgueil et Préjugés »"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "『高慢と偏見』"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "《傲慢与偏见》"
           }
         }
       }
@@ -34093,6 +33940,35 @@
         }
       }
     },
+    "Shakespeare's complete works" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shakespeares gesammelte Werke"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’intégrale des œuvres de Shakespeare"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "『シェイクスピア全集』"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "《莎士比亚全集》"
+          }
+        }
+      }
+    },
     "Share of audio and tokens by model" : {
       "comment" : "A description of the content of the model usage card.",
       "isCommentAutoGenerated" : true,
@@ -37261,6 +37137,64 @@
         }
       }
     },
+    "the Encyclopaedia Britannica" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Encyclopædia Britannica"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’Encyclopædia Britannica"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "『ブリタニカ百科事典』"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "《大英百科全书》"
+          }
+        }
+      }
+    },
+    "the Game of Thrones books" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die Game-of-Thrones-Romane"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toute la saga du Trône de fer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「氷と炎の歌」シリーズ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "《冰与火之歌》系列"
+          }
+        }
+      }
+    },
     "The Great Gatsby" : {
       "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
       "localizations" : {
@@ -37286,6 +37220,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "《了不起的盖茨比》"
+          }
+        }
+      }
+    },
+    "The Hobbit" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Der Hobbit“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Le Hobbit »"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "『ホビットの冒険』"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "《霍比特人》"
           }
         }
       }
@@ -37342,6 +37305,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "密钥有效，但 VoiceInk 无法安全地存储它。"
+          }
+        }
+      }
+    },
+    "The Little Prince" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Der kleine Prinz“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Le Petit Prince »"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "『星の王子さま』"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "《小王子》"
+          }
+        }
+      }
+    },
+    "The Lord of the Rings" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Der Herr der Ringe“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Le Seigneur des anneaux »"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "『指輪物語』"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "《魔戒》"
           }
         }
       }
@@ -37517,6 +37538,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最初的 Refine 模型。它可以整理英文口述，但比 Refine Mini 更大、更慢。"
+          }
+        }
+      }
+    },
+    "the Oxford English Dictionary" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "das Oxford English Dictionary"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "l’Oxford English Dictionary"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "『オックスフォード英語辞典』"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "《牛津英语词典》"
           }
         }
       }
@@ -37717,6 +37767,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "网站「%@」已在「%@」模式中配置。"
+          }
+        }
+      }
+    },
+    "the whole Harry Potter series" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "die gesamte Harry-Potter-Reihe"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "toute la saga Harry Potter"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「ハリー・ポッター」シリーズ全巻"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "整套《哈利·波特》系列"
           }
         }
       }
@@ -42629,6 +42708,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "演示教程和产品更新"
+          }
+        }
+      }
+    },
+    "War and Peace" : {
+      "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Krieg und Frieden“"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« Guerre et Paix »"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "『戦争と平和』"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "《战争与和平》"
           }
         }
       }
