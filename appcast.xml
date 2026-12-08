@@ -3,19 +3,29 @@
     <channel>
         <title>VoiceInk</title>
         <item>
-            <title>2.27</title>
-            <pubDate>Wed, 11 Nov 2026 10:11:05 +0545</pubDate>
-            <sparkle:version>227</sparkle:version>
-            <sparkle:shortVersionString>2.27</sparkle:shortVersionString>
+            <title>2.30</title>
+            <pubDate>Tue, 08 Dec 2026 20:06:50 +0545</pubDate>
+            <sparkle:version>230</sparkle:version>
+            <sparkle:shortVersionString>2.30</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<h3>What's New in VoiceInk 2.27</h3>
+            <description><![CDATA[<h3>What's New in VoiceInk 2.30</h3>
 <ul>
-  <li>Added ElevenLabs Scribe V3 support.</li>
-  <li>Keep the display awake during active dictation (by <a href="https://github.com/ofa1">@ofa1</a>).</li>
-  <li>Performance fixes and improvements by <a href="https://github.com/wotschofsky">@wotschofsky</a>.</li>
+  <li>🎨 Redesigned the whole app</li>
+  <li>🗣️ Added Cohere Transcribe 2 and Nano (recommended)</li>
+  <li>🌍 Added GigaAM Multilingual and Granite Speech 5.0</li>
+  <li>✨ Added VoiceInk Refine Mini for faster on-device enhancement</li>
+  <li>📋 Failed pastes now keep your text on the clipboard</li>
+  <li>🔍 Added in-app search</li>
+  <li>📝 Redesigned the prompt editor</li>
+  <li>☁️ Added Zoom Scribe (by <a href="https://github.com/jiang-levi">@jiang-levi</a>)</li>
+  <li>🔄 Updated AssemblyAI and Speechmatics models</li>
+  <li>🌐 OpenRouter transcription now uses your vocabulary and language (by <a href="https://github.com/JiehoonKwak">@JiehoonKwak</a>)</li>
+  <li>🔊 Added volume control for recording sounds</li>
+  <li>🧭 Added website detection for Helium, Ardia, Yab and Aside browsers</li>
+  <li>🛠️ Minor bug fixes and improvements</li>
 </ul>
 ]]></description>
-            <enclosure url="https://github.com/Beingpax/VoiceInk/releases/download/v2.27/VoiceInk.dmg" length="39307531" type="application/octet-stream" sparkle:edSignature="nYg43djgKgFyL7D2NU7OhjlY4Z050v6rRlDtYzqMNzCgx7XfLapDTXQvpFXDEZI1lLWYoWBqGGomps5C3nJJBg=="/>
+            <enclosure url="https://github.com/Beingpax/VoiceInk/releases/download/v2.30/VoiceInk.dmg" length="42354793" type="application/octet-stream" sparkle:edSignature="Po+gFl6O8N5kJchvgcaoXFDARtvo6fawoIde26RshxVTgGvR3M7iRNJrsks1CqrAx+VIOW8dQYgo5veaeRGADQ=="/>
         </item>
     </channel>
 </rss>
