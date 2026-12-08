@@ -179,6 +179,8 @@ enum LocalModelFamily {
         case .transcribeCpp(let publisher):
             if publisher.hasPrefix("Cohere") { return .asset("provider-cohere") }
             if publisher.contains("Alibaba") { return .asset("provider-alibaba") }
+            if publisher == "IBM" { return .asset("provider-ibm") }
+            if publisher == "Sber" { return .asset("provider-sber") }
             return .symbol("waveform")
         case .apple: return .symbol("apple.logo")
         case .refine: return .appIcon
@@ -202,6 +204,7 @@ enum LocalModelFamily {
         case .whisper: return 204
         case .transcribeCpp(let publisher):
             if publisher.hasPrefix("Cohere") { return 326 }
+            if publisher == "IBM" { return 218 }
             return publisher.contains("Alibaba") ? 26 : 120
         case .apple: return 228
         case .imported: return 292
