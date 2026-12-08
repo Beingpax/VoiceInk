@@ -29,6 +29,8 @@ final class TranscribeCppStreamingProvider: StreamingTranscriptionProvider {
     // Live text is joined with spaces, so Chinese and Japanese finish with a batch pass instead.
     private var sawSpacelessScript = false
     private let minimumConfirmedSegmentsForStreamingFinalization = 3
+    // Model this session keeps loaded; released once on disconnect.
+    private var heldModelName: String?
     private let minimumAudioSamples = 16_000
     private let minNewSamples = 8_000
 
@@ -54,16 +56,20 @@ final class TranscribeCppStreamingProvider: StreamingTranscriptionProvider {
     deinit {
         transcriptionTask?.cancel()
         eventsContinuation?.finish()
+        releaseHeldModel()
     }
 
     func connect(model: any TranscriptionModel, language: String?) async throws {
         guard let transcribeCppModel = model as? TranscribeCppModel else {
             throw StreamingTranscriptionError.connectionFailed("Unsupported transcription model")
         }
-        try await transcribeCppService.loadModel(for: transcribeCppModel)
         guard try await transcribeCppService.supportsWordTimings(for: transcribeCppModel) else {
             throw StreamingTranscriptionError.connectionFailed("\(model.displayName) does not report word timings")
         }
+        // Hold the model for the whole session so passes don't unload and reload it.
+        releaseHeldModel()
+        try await transcribeCppService.beginHold(for: transcribeCppModel)
+        stateLock.withLock { heldModelName = transcribeCppModel.name }
         self.model = transcribeCppModel
         self.language = language
 
@@ -106,6 +112,7 @@ final class TranscribeCppStreamingProvider: StreamingTranscriptionProvider {
         await transcriptionTask?.value
         transcriptionTask = nil
         model = nil
+        releaseHeldModel()
 
         bufferLock.withLock {
             audioBuffer = []
@@ -238,6 +245,14 @@ final class TranscribeCppStreamingProvider: StreamingTranscriptionProvider {
             guard bufferRelativeSeek < audioBuffer.count else { return nil }
             return Array(audioBuffer[bufferRelativeSeek...])
         }
+    }
+
+    private func releaseHeldModel() {
+        guard let name = stateLock.withLock({ () -> String? in
+            defer { heldModelName = nil }
+            return heldModelName
+        }) else { return }
+        transcribeCppService.endHold(named: name)
     }
 
     private func noteScript(of text: String) {

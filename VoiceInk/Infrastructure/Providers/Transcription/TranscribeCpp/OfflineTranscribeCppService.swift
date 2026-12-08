@@ -175,6 +175,17 @@ final class OfflineTranscribeCppService: TranscriptionService, @unchecked Sendab
         return (transcript.text.trimmingCharacters(in: .whitespacesAndNewlines), words)
     }
 
+    /// Keeps the model loaded across live passes; balance with `endHold(named:)`.
+    func beginHold(for model: TranscribeCppModel) async throws {
+        let artifact = try resolveArtifact(for: model)
+        let nativeModel = try await getOrLoadModel(for: model, artifact: artifact)
+        retainModel(nativeModel, named: model.name)
+    }
+
+    func endHold(named modelName: String) {
+        releaseModel(named: modelName)
+    }
+
     /// Whether this model returns per-word timings, which live streaming needs.
     func supportsWordTimings(for model: TranscribeCppModel) async throws -> Bool {
         let artifact = try resolveArtifact(for: model)
