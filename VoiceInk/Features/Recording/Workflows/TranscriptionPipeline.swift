@@ -3,7 +3,7 @@ import SwiftData
 import os
 
 /// Handles the full post-recording pipeline:
-/// transcribe → filter → vocabulary-correct → format → word-replace → AI enhance → deliver → save
+/// transcribe → retry if empty → filter → vocabulary-correct → format → word-replace → AI enhance → deliver → save
 @MainActor
 class TranscriptionPipeline {
     struct AssistantHooks {
@@ -73,6 +73,8 @@ class TranscriptionPipeline {
             vocabularyPreparation.finish()
         }
         let model = transcriptionConfiguration.model
+        // The model that produced the text. Differs from `model` after an empty-transcript retry.
+        var transcribingModel = model
         var finalText: String?
         var responseError: String?
         var outputForDelivery: OutputRuntimeConfiguration?
@@ -122,10 +124,24 @@ class TranscriptionPipeline {
                     context: transcriptionConfiguration.requestContext.withVocabulary(transcriptionVocabulary)
                 )
             }
+            var transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
             let vocabulary = vocabularyPreparation.finish()
+
+            if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !shouldCancel(),
+                let recovered = await EmptyTranscriptRecovery(serviceRegistry: serviceRegistry).recover(
+                    audioURL: audioURL,
+                    model: model,
+                    context: transcriptionConfiguration.requestContext.withVocabulary(vocabulary),
+                    shouldCancel: shouldCancel
+                )
+            {
+                text = recovered.text
+                transcribingModel = recovered.model
+                transcriptionDuration = recovered.duration
+            }
+
             let modelOutput = text
             text = TranscriptionOutputFilter.filter(text, language: transcriptionConfiguration.language)
-            let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
 
             if shouldCancel() {
                 await finishCanceledTranscription()
@@ -166,7 +182,7 @@ class TranscriptionPipeline {
             transcription.text = cleanedText
             transcription.rawText = Transcription.storedRawText(modelOutput, processedText: cleanedText)
             transcription.duration = actualDuration
-            transcription.transcriptionModelName = model.displayName
+            transcription.transcriptionModelName = transcribingModel.displayName
             transcription.transcriptionDuration = transcriptionDuration
             transcription.modeName = modeMetadata.name
             transcription.modeEmoji = modeMetadata.emoji
@@ -291,7 +307,7 @@ class TranscriptionPipeline {
                 do {
                     didInsertSessionMetric = try SessionMetricRecorder.recordRecorderSession(
                         transcription: transcription,
-                        model: model,
+                        model: transcribingModel,
                         in: modelContext,
                         targetApp: targetApp
                     )

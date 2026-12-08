@@ -37535,6 +37535,34 @@
         }
       }
     },
+    "The recording contains sound, but no text was recognized." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufnahme enthält Geräusche, aber es wurde kein Text erkannt."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’enregistrement contient du son, mais aucun texte n’a été reconnu."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音に音が含まれていますが、テキストは認識されませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音中有声音，但未识别出文字。"
+          }
+        }
+      }
+    },
     "The selected language is not supported by SpeechAnalyzer." : {
       "localizations" : {
         "de" : {
