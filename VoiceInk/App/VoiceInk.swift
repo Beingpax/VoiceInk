@@ -50,7 +50,7 @@ struct VoiceInkApp: App {
         StreamingKeysMigration.migrateSonioxV6()
         AppLanguagePreference.applyStored()
         AppAppearancePreference.applyStored()
-        OnboardingV2Migration.prepareIfNeeded()
+        OnboardingV2Migration.prepareIfNeeded(storeDirectory: AppDirectories.data)
 
         let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "Initialization")
         // Keep existing model order stable; append new models after synced entities.
