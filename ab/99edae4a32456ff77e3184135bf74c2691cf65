@@ -1,0 +1,40 @@
+VoiceInk/DesignSystem/Theme/AppTheme.swift
+  s_226a26b5ab24eb::t_34e7480ae65d8e 133-134,136,138-139,155
+VoiceInk/Features/Licensing/Views/LicenseManagementView.swift
+  s_226a26b5ab24eb::t_e8056b53372e9a 627,629
+VoiceInk/Features/Dashboard/Components/InsightsPeriodTiles.swift
+  s_226a26b5ab24eb::t_e8056b53372e9a 43
+VoiceInk/Features/Dashboard/Components/InsightsVisuals.swift
+  s_226a26b5ab24eb::t_e8056b53372e9a 629,633,637,641,792
+  s_226a26b5ab24eb::t_bf0f3fb0ec89b5 53
+VoiceInk/Features/Dashboard/Components/DashboardHomeTiles.swift
+  s_226a26b5ab24eb::t_bf0f3fb0ec89b5 455
+  s_226a26b5ab24eb::t_e8056b53372e9a 143-144,223-224,304,430,464,468
+VoiceInk/Features/Dashboard/Components/DashboardHomeStory.swift
+  s_226a26b5ab24eb::t_e8056b53372e9a 209,224,255,257
+VoiceInk/Features/Dashboard/Components/DashboardHomeDetailTiles.swift
+  s_226a26b5ab24eb::t_e8056b53372e9a 129,131,149,244,498,593,658-659,685
+  s_226a26b5ab24eb::t_bf0f3fb0ec89b5 469
+VoiceInk/Features/Dashboard/Components/DashboardJourneyTile.swift
+  s_226a26b5ab24eb::t_e8056b53372e9a 377,390,394
+  s_226a26b5ab24eb::t_bf0f3fb0ec89b5 387
+  s_226a26b5ab24eb::t_e1f2ec61845012 373
+VoiceInk/Features/Dashboard/State/DashboardHomeModel.swift
+  s_226a26b5ab24eb::t_bf0f3fb0ec89b5 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "ab99edae4a32456ff77e3184135bf74c2691cf65",
+  "prompts": {},
+  "sessions": {
+    "s_226a26b5ab24eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55bd22bb-3a6c-4b20-bcda-d74ced60f7b7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
