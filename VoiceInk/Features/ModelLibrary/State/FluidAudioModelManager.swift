@@ -425,13 +425,19 @@ class FluidAudioModelManager: ObservableObject {
         let requiredFiles = [
             ModelNames.NemotronMultilingualStreaming.metadata,
             ModelNames.NemotronMultilingualStreaming.tokenizer,
-            ModelNames.NemotronMultilingualStreaming.encoderFile,
         ]
 
         let requiredFilesExist = requiredFiles.allSatisfy {
             modelFileIsReady(at: directory.appendingPathComponent($0))
         }
         guard requiredFilesExist else { return false }
+
+        // Newer downloads ship encoder_v2 instead of encoder; FluidAudio loads either.
+        let hasEncoder = [
+            ModelNames.NemotronMultilingualStreaming.encoderV2File,
+            ModelNames.NemotronMultilingualStreaming.encoderFile,
+        ].contains { modelFileIsReady(at: directory.appendingPathComponent($0)) }
+        guard hasEncoder else { return false }
 
         let hasFusedDecoder = [
             "decoder_joint_argmax.mlmodelc",
