@@ -1,0 +1,19 @@
+VoiceInk/Features/ModelLibrary/State/FluidAudioModelManager.swift
+  s_e9af4b11dad783::t_2c44582309bba6 435-440
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "495ade1528f718dccb90b8e2e455cb898ccbf6e2",
+  "prompts": {},
+  "sessions": {
+    "s_e9af4b11dad783": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "56a04237-a2d6-43b4-8962-d61fed771c20",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
