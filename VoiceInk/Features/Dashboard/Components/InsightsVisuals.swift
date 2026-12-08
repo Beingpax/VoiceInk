@@ -50,7 +50,7 @@ enum InsightsPalette {
         AppTheme.Dashboard.sky, AppTheme.Dashboard.mint, AppTheme.Dashboard.slate,
     ]
     static let enhancement: [Color] = [
-        AppTheme.Dashboard.limeDeep, AppTheme.Dashboard.amber, AppTheme.Dashboard.coral,
+        AppTheme.Dashboard.highlightDeep, AppTheme.Dashboard.amber, AppTheme.Dashboard.coral,
         AppTheme.Dashboard.pink, AppTheme.Dashboard.mint, AppTheme.Dashboard.slate,
     ]
 }
@@ -626,15 +626,15 @@ struct InsightWaitHumps: View {
     // MARK: Colors
 
     private static func stroke(_ kind: Hump.Kind) -> Color {
-        kind == .plain ? AppTheme.Dashboard.blue : AppTheme.Dashboard.limeEdge
+        kind == .plain ? AppTheme.Dashboard.blue : AppTheme.Dashboard.highlightEdge
     }
 
     private static func fill(_ kind: Hump.Kind) -> Color {
-        kind == .plain ? AppTheme.Dashboard.blue.opacity(0.15) : AppTheme.Dashboard.lime.opacity(0.34)
+        kind == .plain ? AppTheme.Dashboard.blue.opacity(0.15) : AppTheme.Dashboard.highlight.opacity(0.34)
     }
 
     private static func pinFill(_ kind: Hump.Kind) -> Color {
-        kind == .plain ? AppTheme.Dashboard.blue : AppTheme.Dashboard.limeDeep
+        kind == .plain ? AppTheme.Dashboard.blue : AppTheme.Dashboard.highlightDeep
     }
 
     private static func pinInk(_ kind: Hump.Kind) -> Color {
@@ -789,7 +789,7 @@ struct InsightWaitHumps: View {
                 path.addLine(to: CGPoint(x: end, y: top + 5))
                 path.addLine(to: CGPoint(x: end, y: top))
             }
-            .stroke(AppTheme.Dashboard.limeEdge, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
+            .stroke(AppTheme.Dashboard.highlightEdge, style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
 
             InsightPinLayout(anchor: CGPoint(x: (start + end) / 2, y: top + 9), unit: .top) {
                 Text("+\(InsightsFormat.latency(cost)) for AI enhancement")

@@ -131,6 +131,7 @@ struct TranscribeCppModel: TranscriptionModel, Sendable {
     let ramUsage: Double
     let publisher: String
     let supportedLanguages: [String: String]
+    var supportsStreaming = false
 
     var isMultilingualModel: Bool { supportedLanguages.count > 1 }
 }

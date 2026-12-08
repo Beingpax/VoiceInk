@@ -176,8 +176,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Beingpax/Transcribe-cpp-swift.git",
       "state" : {
-        "revision" : "fb1c1ad99e8939a69fcfb613417d9635fb77ef42",
-        "version" : "0.2.0-dev.856d7c1"
+        "revision" : "c959ad39cf4e5a40bdcf56f1d53c7615f828b59d"
       }
     },
     {

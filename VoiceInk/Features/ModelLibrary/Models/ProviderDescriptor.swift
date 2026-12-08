@@ -62,6 +62,10 @@ struct ProviderDescriptor: Identifiable {
             return "provider-cohere"
         case "funaudiollm / alibaba":
             return "provider-alibaba"
+        case "ibm":
+            return "provider-ibm"
+        case "sber":
+            return "provider-sber"
         default:
             return nil
         }

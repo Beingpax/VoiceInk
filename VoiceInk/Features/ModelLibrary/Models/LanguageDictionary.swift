@@ -140,6 +140,19 @@ enum LanguageDictionary {
         "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh",
     ])
 
+    static let cohereTranscribe2 = forCodes(
+        ["ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh"],
+        includesAutoDetect: true
+    )
+
+    static let gigaAMMultilingual = forCodes(
+        [
+            "az", "ba", "be", "de", "en", "es", "fr", "hy", "it", "ka", "kk",
+            "ky", "nl", "pl", "pt", "ro", "ru", "tg", "tk", "tt", "uz",
+        ],
+        includesAutoDetect: true
+    )
+
     static let senseVoiceSmall = forCodes(
         ["en", "ja", "ko", "yue", "zh"],
         includesAutoDetect: true

@@ -370,7 +370,7 @@ private struct NextMilestoneCard: View {
         let shape = MilestoneCardShape.shape
 
         ZStack {
-            // Ink over the lime and the usual text color over the paper, split at the fill line.
+            // Ink over the highlight and the usual text color over the paper, split at the fill line.
             labels
                 .foregroundStyle(AppTheme.Text.primary)
             labels
@@ -384,14 +384,14 @@ private struct NextMilestoneCard: View {
                 .fill(AppTheme.Dashboard.paper)
                 .milestoneCardShadow()
                 .overlay {
-                    // Only the lime fill needs the card's corners cut, so only it is clipped.
+                    // Only the highlight fill needs the card's corners cut, so only it is clipped.
                     ZStack(alignment: .bottom) {
                         Color.clear
-                        LinearGradient.dashboardLimeBar
+                        LinearGradient.dashboardHighlightBar
                             .frame(height: fillHeight)
                             .overlay(alignment: .top) {
                                 Rectangle()
-                                    .fill(AppTheme.Dashboard.limeEdge)
+                                    .fill(AppTheme.Dashboard.highlightEdge)
                                     .frame(height: 1.5)
                                     .opacity(progress > 0 ? 1 : 0)
                             }
