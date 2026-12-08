@@ -12,6 +12,7 @@ class FluidAudioTranscriptionService: TranscriptionService {
     @MainActor private lazy var unifiedBatchModels = UnifiedModelCache {
         UnifiedAsrManager(encoderPrecision: FluidAudioModelManager.parakeetUnifiedPrecision)
     }
+    @MainActor private var cohereNanoModelsTask: Task<CoherePipeline.LoadedModels, Error>?
     private var asrManager: AsrManager?
     private var nemotronAsrManager: StreamingNemotronMultilingualAsrManager?
     private var vadManager: VadManager?
@@ -29,6 +30,21 @@ class FluidAudioTranscriptionService: TranscriptionService {
         } else {
             _ = try await unifiedBatchModels.getOrLoad()
         }
+    }
+
+    @MainActor
+    private func cohereNanoModels() async throws -> CoherePipeline.LoadedModels {
+        if let cohereNanoModelsTask { return try await cohereNanoModelsTask.value }
+        let task = Task { @MainActor in
+            do {
+                return try await FluidAudioModelManager.loadCohereNanoModels()
+            } catch {
+                cohereNanoModelsTask = nil
+                throw error
+            }
+        }
+        cohereNanoModelsTask = task
+        return try await task.value
     }
 
     private func version(for model: any TranscriptionModel) -> AsrModelVersion {
@@ -128,6 +144,11 @@ class FluidAudioTranscriptionService: TranscriptionService {
     }
 
     func loadModel(for model: FluidAudioModel) async throws {
+        if FluidAudioModelManager.isCohereNanoModel(named: model.name) {
+            _ = try await cohereNanoModels()
+            return
+        }
+
         if FluidAudioModelManager.isNemotronModel(named: model.name) {
             // Realtime Nemotron uses a dedicated streaming manager; batch loads lazily in transcribe().
             return
@@ -144,6 +165,19 @@ class FluidAudioTranscriptionService: TranscriptionService {
     func transcribe(audioURL: URL, model: any TranscriptionModel, context: TranscriptionRequestContext) async throws
         -> String
     {
+        if FluidAudioModelManager.isCohereNanoModel(named: model.name) {
+            let models = try await cohereNanoModels()
+            let samples = try await preparedSpeechAudio(from: audioURL)
+            try Task.checkCancellation()
+            guard !samples.isEmpty else { return "" }
+            // nil lets the model detect the language. Omitting the argument means English.
+            let language = context.language.flatMap { CohereAsrConfig.Language(rawValue: $0) }
+            return try await CoherePipeline().transcribeLong(
+                audio: samples, models: models, language: language, transcriptMode: .verbatim,
+                chunking: .pauseAligned()
+            ).text
+        }
+
         if FluidAudioModelManager.isParakeetUnifiedModel(named: model.name) {
             return try await unifiedBatchModels.withModel { manager in
                 let samples = try await preparedSpeechAudio(from: audioURL)

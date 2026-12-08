@@ -39,6 +39,7 @@ class FluidAudioModelManager: ObservableObject {
         case parakeet(AsrModelVersion)
         case parakeetUnified
         case nemotron(NemotronVariant)
+        case cohereNano
     }
 
     nonisolated static func asrVersion(for modelName: String) -> AsrModelVersion {
@@ -48,6 +49,12 @@ class FluidAudioModelManager: ObservableObject {
     nonisolated static func isParakeetUnifiedModel(named modelName: String) -> Bool {
         modelName == "parakeet-unified-0.6b"
     }
+
+    nonisolated static func isCohereNanoModel(named modelName: String) -> Bool {
+        modelName == "cohere-transcribe-2.0-nano"
+    }
+
+    nonisolated private static let cohereNanoModel = CohereAsrConfig.Model.transcribe2Nano
 
     nonisolated static let parakeetUnifiedPrecision: UnifiedEncoderPrecision = .int8
     nonisolated static let parakeetUnifiedStreamingConfig = UnifiedConfig(
@@ -112,6 +119,10 @@ class FluidAudioModelManager: ObservableObject {
             return .parakeetUnified
         }
 
+        if isCohereNanoModel(named: modelName) {
+            return .cohereNano
+        }
+
         return .parakeet(asrVersion(for: modelName))
     }
 
@@ -159,6 +170,11 @@ class FluidAudioModelManager: ObservableObject {
         case .parakeetUnified:
             let directory = cacheDirectory(for: modelName)
             return Self.parakeetUnifiedRequiredFiles.allSatisfy {
+                Self.modelFileIsReady(at: directory.appendingPathComponent($0))
+            }
+        case .cohereNano:
+            let directory = cacheDirectory(for: modelName)
+            return ModelNames.CohereTranscribe.requiredModels.allSatisfy {
                 Self.modelFileIsReady(at: directory.appendingPathComponent($0))
             }
         case .parakeet(let version):
@@ -262,6 +278,16 @@ class FluidAudioModelManager: ObservableObject {
                     throw error
                 }
                 await manager.cleanup()
+                try Task.checkCancellation()
+            case .cohereNano:
+                try await ModelHub.download(
+                    Self.cohereNanoModel.repo,
+                    to: Self.fluidAudioModelsRootDirectory(),
+                    progressHandler: Self.downloadOnlyProgressHandler(forwarding: progressHandler)
+                )
+                try Task.checkCancellation()
+                beginModelPreparation(for: modelName, downloadID: downloadID)
+                _ = try await Self.loadCohereNanoModels()
                 try Task.checkCancellation()
             case .parakeet(let version):
                 guard let repo = Self.parakeetRepo(for: version) else {
@@ -381,6 +407,8 @@ class FluidAudioModelManager: ObservableObject {
             return Self.nemotronCacheDirectory(for: variant)
         case .parakeetUnified:
             return Self.parakeetUnifiedCacheDirectory()
+        case .cohereNano:
+            return Self.cohereNanoCacheDirectory()
         case .parakeet(let version):
             return cacheDirectory(for: version)
         }
@@ -458,6 +486,18 @@ class FluidAudioModelManager: ObservableObject {
     nonisolated static func parakeetUnifiedCacheDirectory() -> URL {
         fluidAudioModelsRootDirectory()
             .appendingPathComponent(Repo.parakeetUnified.folderName, isDirectory: true)
+    }
+
+    nonisolated private static func cohereNanoCacheDirectory() -> URL {
+        fluidAudioModelsRootDirectory()
+            .appendingPathComponent(cohereNanoModel.repo.folderName, isDirectory: true)
+    }
+
+    nonisolated static func loadCohereNanoModels() async throws -> CoherePipeline.LoadedModels {
+        let directory = cohereNanoCacheDirectory()
+        return try await CoherePipeline.loadModels(
+            encoderDir: directory, decoderDir: directory, vocabDir: directory, model: cohereNanoModel
+        )
     }
 
     // Matches the cache root used by FluidAudio's Unified managers.
