@@ -138,6 +138,7 @@ enum CatalogIcon {
 enum LocalModelFamily {
     case parakeet
     case nemotron
+    case cohere
     case whisper
     case transcribeCpp(publisher: String)
     case apple
@@ -146,6 +147,8 @@ enum LocalModelFamily {
 
     init(model: any TranscriptionModel) {
         switch model {
+        case let model as FluidAudioModel where FluidAudioModelManager.isCohereNanoModel(named: model.name):
+            self = .cohere
         case let model as FluidAudioModel:
             self = model.name.hasPrefix("nemotron") ? .nemotron : .parakeet
         case let model as TranscribeCppModel:
@@ -163,6 +166,7 @@ enum LocalModelFamily {
         switch self {
         case .parakeet: return "NVIDIA · FluidAudio"
         case .nemotron: return "NVIDIA"
+        case .cohere: return "Cohere · FluidAudio"
         case .whisper: return "OpenAI · whisper.cpp"
         case .transcribeCpp(let publisher): return publisher
         case .apple: return String(localized: "Built into macOS")
@@ -174,6 +178,7 @@ enum LocalModelFamily {
     var icon: CatalogIcon {
         switch self {
         case .parakeet, .nemotron: return .asset("nvidia-logo")
+        case .cohere: return .asset("provider-cohere")
         case .whisper, .imported: return .asset("provider-openai")
         case .transcribeCpp(let publisher):
             return .asset(publisher.hasPrefix("Cohere") ? "provider-cohere" : "provider-alibaba")
@@ -184,7 +189,7 @@ enum LocalModelFamily {
 
     var engineName: String {
         switch self {
-        case .parakeet, .nemotron: return "FluidAudio"
+        case .parakeet, .nemotron, .cohere: return "FluidAudio"
         case .whisper, .imported: return "whisper.cpp"
         case .transcribeCpp: return "transcribe.cpp"
         case .apple: return "Apple Speech"
@@ -196,6 +201,7 @@ enum LocalModelFamily {
         switch self {
         case .parakeet: return 150
         case .nemotron: return 78
+        case .cohere: return 326
         case .whisper: return 204
         case .transcribeCpp(let publisher): return publisher.hasPrefix("Cohere") ? 326 : 26
         case .apple: return 228

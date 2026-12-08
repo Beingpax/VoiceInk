@@ -107,6 +107,17 @@ enum TranscriptionModelRegistry {
                 supportsStreaming: true,
                 supportedLanguages: LanguageDictionary.nemotronMultilingual
             ),
+            FluidAudioModel(
+                name: "cohere-transcribe-2.0-nano",
+                displayName: "Cohere Transcribe 2.0 Nano",
+                description: "Compact multilingual Cohere model with automatic language detection",
+                size: "530 MB",
+                speed: 0.85,
+                accuracy: 0.95,
+                ramUsage: 0.8,
+                supportsStreaming: false,
+                supportedLanguages: LanguageDictionary.cohereTranscribeNano
+            ),
 
             TranscribeCppModel(
                 name: "cohere-transcribe",

@@ -140,6 +140,8 @@ enum LanguageDictionary {
         "ar", "de", "el", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt", "vi", "zh",
     ])
 
+    static let cohereTranscribeNano = forCodes(Array(cohereTranscribe.keys), includesAutoDetect: true)
+
     static let senseVoiceSmall = forCodes(
         ["en", "ja", "ko", "yue", "zh"],
         includesAutoDetect: true

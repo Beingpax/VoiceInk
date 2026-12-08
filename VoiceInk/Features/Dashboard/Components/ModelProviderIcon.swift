@@ -66,6 +66,9 @@ private struct ModelProviderIdentity {
             if let transcribeCppModel = model as? TranscribeCppModel {
                 return brand(transcribeCppModel.publisher, fallbackSystemImage: "waveform.badge.magnifyingglass")
             }
+            if FluidAudioModelManager.isCohereNanoModel(named: model.name) {
+                return brand("Cohere", fallbackSystemImage: "waveform.badge.magnifyingglass")
+            }
             return identity(for: model.provider, modelName: modelName)
         case .parakeet:
             return identity(for: .fluidAudio, modelName: modelName)
