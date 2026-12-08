@@ -40,7 +40,7 @@ struct InsightsDictationsTile: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 DashboardLegendKey(color: AppTheme.Dashboard.blue, text: String(localized: "\(Formatters.formattedNumber(totals.words)) words"))
-                DashboardLegendKey(color: AppTheme.Dashboard.limeDeep, text: String(localized: "\(InsightsFormat.audio(totals.duration)) of talking"))
+                DashboardLegendKey(color: AppTheme.Dashboard.highlightDeep, text: String(localized: "\(InsightsFormat.audio(totals.duration)) of talking"))
             }
         }
         .accessibilityElement(children: .combine)

@@ -130,10 +130,10 @@ enum AppTheme {
         static let blueSoft = dynamic(light: 0x6A78FF, dark: 0x7280FF)
         static let blueDeep = dynamic(light: 0x2536E8, dark: 0x2635D6)
         static let violet = rgb(0x7B4DFF)
-        static let lime = rgb(0xD8FF5C)
-        static let limeDeep = rgb(0xC3F03A)
+        static let highlight = rgb(0xB3B9FF)
+        static let highlightDeep = rgb(0x9AA2FF)
+        static let highlightEdge = rgb(0x6E78F0)
         static let flame = [Color.yellow, Status.warningStrong, Status.error]
-        static let limeEdge = rgb(0x9FC420)
         static let ink = rgb(0x0F1024)
         /// Extra hues for charts with many series, such as one per AI model.
         static let sky = dynamic(light: 0x1FA8E0, dark: 0x4CC9F0)
@@ -150,7 +150,7 @@ enum AppTheme {
         static let accentText = dynamic(light: 0x3043FF, dark: 0x9AA4FF)
         static let timeTokenFill = dynamic(light: 0x0F1024, dark: 0xFFFFFF)
         static let timeTokenText = dynamic(light: 0xFFFFFF, dark: 0x0F1024)
-        static let timeTokenIcon = dynamic(light: 0xD8FF5C, dark: 0x3043FF)
+        static let timeTokenIcon = dynamic(light: 0xB3B9FF, dark: 0x3043FF)
 
         private static func rgb(_ hex: Int) -> Color {
             Color(nsColor: nsColor(hex))

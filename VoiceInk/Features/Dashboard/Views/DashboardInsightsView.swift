@@ -56,7 +56,7 @@ struct DashboardInsightsView: View {
                 row(minHeight: 184) {
                     DashboardModesTile(modes: model.modes)
                         .frame(width: double)
-                    DashboardAppsTile(apps: model.apps)
+                    DashboardAppsTile(apps: model.apps, trackedWords: model.trackedWords)
                         .frame(width: double)
                 }
 

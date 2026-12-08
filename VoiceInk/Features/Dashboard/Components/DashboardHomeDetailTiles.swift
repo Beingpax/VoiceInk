@@ -126,9 +126,9 @@ private struct PageFan: View {
         let tint = isPartial ? 0 : (1 - Double(index) / Double(max(count - 2, 1))) * 0.55
 
         return ZStack(alignment: .topLeading) {
-            shape.fill(isPartial ? AppTheme.Dashboard.lime : AppTheme.Dashboard.paper)
+            shape.fill(isPartial ? AppTheme.Dashboard.highlight : AppTheme.Dashboard.paper)
             shape.fill(AppTheme.Dashboard.groove.opacity(max(tint, 0)))
-            shape.strokeBorder(isPartial ? AppTheme.Dashboard.limeEdge : AppTheme.GroupedCard.border, lineWidth: 1)
+            shape.strokeBorder(isPartial ? AppTheme.Dashboard.highlightEdge : AppTheme.GroupedCard.border, lineWidth: 1)
 
             VStack(alignment: .leading, spacing: 4.5 * scale) {
                 ForEach(0..<(isPartial ? 3 : 7), id: \.self) { line in
@@ -241,7 +241,7 @@ private struct DashboardFatBar: View {
                     .frame(width: fillWidth)
                     .shadow(color: AppTheme.Dashboard.blue.opacity(0.4), radius: 6, y: 4)
                 Circle()
-                    .fill(AppTheme.Dashboard.lime)
+                    .fill(AppTheme.Dashboard.highlight)
                     .overlay(Circle().strokeBorder(AppTheme.Dashboard.ink, lineWidth: 3))
                     .frame(width: knob, height: knob)
                     .offset(x: knobX - knob / 2)
@@ -466,7 +466,7 @@ struct DashboardModesTile: View {
         let words: Int
 
         var id: Int { index }
-        /// Lime needs dark text; the blues and greys take white.
+        /// The highlight needs dark text; the blues and greys take white.
         var isLight: Bool { index == 1 }
     }
 
@@ -495,7 +495,7 @@ struct DashboardModesTile: View {
             startPoint: .leading,
             endPoint: .trailing
         ))
-        case 1: return AnyShapeStyle(AppTheme.Dashboard.lime)
+        case 1: return AnyShapeStyle(AppTheme.Dashboard.highlight)
         case 2: return AnyShapeStyle(AppTheme.Dashboard.blueSoft)
         case 3: return AnyShapeStyle(AppTheme.Dashboard.violet)
         default: return AnyShapeStyle(AppTheme.Status.neutral)
@@ -655,8 +655,8 @@ struct DashboardModesTile: View {
 
         return HStack(spacing: 8) {
             Circle()
-                .fill(AppTheme.Dashboard.lime)
-                .overlay(Circle().strokeBorder(AppTheme.Dashboard.limeEdge, lineWidth: 2))
+                .fill(AppTheme.Dashboard.highlight)
+                .overlay(Circle().strokeBorder(AppTheme.Dashboard.highlightEdge, lineWidth: 2))
                 .frame(width: 10, height: 10)
                 .accessibilityHidden(true)
             Text(
@@ -682,7 +682,7 @@ struct DashboardDaypartsTile: View {
         switch kind {
         case .morning: return AnyShapeStyle(LinearGradient.dashboardBar)
         case .afternoon: return AnyShapeStyle(AppTheme.Dashboard.blueSoft)
-        case .evening: return AnyShapeStyle(AppTheme.Dashboard.lime)
+        case .evening: return AnyShapeStyle(AppTheme.Dashboard.highlight)
         case .night: return AnyShapeStyle(DetailPalette.mist)
         }
     }

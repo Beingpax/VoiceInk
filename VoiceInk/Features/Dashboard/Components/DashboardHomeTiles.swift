@@ -140,8 +140,8 @@ extension LinearGradient {
         LinearGradient(colors: [AppTheme.Dashboard.blueSoft, AppTheme.Dashboard.blue], startPoint: .top, endPoint: .bottom)
     }
 
-    static var dashboardLimeBar: LinearGradient {
-        LinearGradient(colors: [AppTheme.Dashboard.lime, AppTheme.Dashboard.limeDeep], startPoint: .top, endPoint: .bottom)
+    static var dashboardHighlightBar: LinearGradient {
+        LinearGradient(colors: [AppTheme.Dashboard.highlight, AppTheme.Dashboard.highlightDeep], startPoint: .top, endPoint: .bottom)
     }
 }
 
@@ -220,8 +220,8 @@ struct DashboardStreakTile: View {
             shape.fill(LinearGradient.dashboardBar)
         case .today(let isActive):
             if isActive {
-                shape.fill(AppTheme.Dashboard.lime)
-                    .overlay(shape.strokeBorder(AppTheme.Dashboard.limeEdge, lineWidth: 1.5))
+                shape.fill(AppTheme.Dashboard.highlight)
+                    .overlay(shape.strokeBorder(AppTheme.Dashboard.highlightEdge, lineWidth: 1.5))
             } else {
                 shape.fill(AppTheme.Dashboard.groove)
                     .overlay(shape.strokeBorder(AppTheme.Dashboard.accentText.opacity(0.7), style: StrokeStyle(lineWidth: 1.5, dash: [3, 2.5])))
@@ -301,7 +301,7 @@ struct DashboardTodayTile: View {
                     .position(x: x(day.typical), y: midY)
 
                 Circle()
-                    .fill(AppTheme.Dashboard.lime)
+                    .fill(AppTheme.Dashboard.highlight)
                     .overlay(Circle().strokeBorder(AppTheme.Dashboard.ink, lineWidth: 2))
                     .frame(width: 14, height: 14)
                     .position(x: knobX, y: midY)
@@ -316,6 +316,8 @@ struct DashboardTodayTile: View {
 
 struct DashboardAppsTile: View {
     let apps: [DashboardHomeModel.App]
+    /// All-time words with a known app; below the minimum the tile shows a placeholder.
+    let trackedWords: Int
 
     @State private var visuals: [String: InsightsAppVisual] = [:]
     @State private var isDrawn = false
@@ -326,7 +328,9 @@ struct DashboardAppsTile: View {
         DashboardHomeTile {
             DashboardHomeTileLabel("Where your words went")
 
-            if apps.isEmpty {
+            if trackedWords < DashboardHomeModel.minimumTrackedWords {
+                collecting
+            } else if apps.isEmpty {
                 Spacer(minLength: 10)
                 DashboardHomeEmptyNote(text: "The apps you dictate into will show up here.")
                 Spacer(minLength: 0)
@@ -346,6 +350,62 @@ struct DashboardAppsTile: View {
             visuals = InsightsAppVisuals.cached(bundleIDs)
             visuals = await InsightsAppVisuals.load(bundleIDs)
         }
+    }
+
+    /// Faded rows and progress toward the minimum, since older dictations have no app.
+    private var collecting: some View {
+        let minimum = DashboardHomeModel.minimumTrackedWords
+        let progress = min(Double(trackedWords) / Double(minimum), 1)
+
+        return VStack(alignment: .leading, spacing: 0) {
+            VStack(spacing: 10) {
+                ForEach([0.9, 0.55, 0.3], id: \.self) { fraction in
+                    HStack(spacing: 10) {
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.small, style: .continuous)
+                            .fill(AppTheme.Dashboard.groove)
+                            .frame(width: 22, height: 22)
+                        Capsule()
+                            .fill(AppTheme.Dashboard.groove)
+                            .frame(width: 78, height: 9)
+                        GeometryReader { proxy in
+                            Capsule()
+                                .fill(AppTheme.Dashboard.groove)
+                                .frame(width: proxy.size.width * fraction, height: 9)
+                        }
+                        .frame(height: 9)
+                    }
+                }
+            }
+            .padding(.top, 14)
+            .accessibilityHidden(true)
+
+            Spacer(minLength: 14)
+
+            Text("Keep dictating to see where your words go.")
+                .font(.callout)
+                .foregroundStyle(AppTheme.Text.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 10) {
+                Capsule()
+                    .fill(AppTheme.Dashboard.groove)
+                    .frame(height: 6)
+                    .overlay(alignment: .leading) {
+                        GeometryReader { proxy in
+                            Capsule()
+                                .fill(AppTheme.Dashboard.blue)
+                                .frame(width: max(proxy.size.width * progress * (isDrawn ? 1 : 0), 6))
+                        }
+                    }
+                Text("\(Formatters.formattedNumber(trackedWords)) of \(Formatters.formattedNumber(minimum)) words")
+                    .font(.system(.caption, design: .monospaced, weight: .semibold))
+                    .foregroundStyle(AppTheme.Text.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .padding(.top, 8)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private func row(_ app: DashboardHomeModel.App, fraction: Double) -> some View {
@@ -427,7 +487,7 @@ struct DashboardWaitTile: View {
                         DashboardLegendKey(color: AppTheme.Dashboard.blue, text: String(localized: "No AI \(InsightsFormat.latency(withoutAI))"))
                     }
                     if let withAI = wait.withAI {
-                        DashboardLegendKey(color: AppTheme.Dashboard.limeDeep, text: String(localized: "With AI \(InsightsFormat.latency(withAI))"))
+                        DashboardLegendKey(color: AppTheme.Dashboard.highlightDeep, text: String(localized: "With AI \(InsightsFormat.latency(withAI))"))
                     }
                 }
                 .padding(.top, 8)
@@ -452,7 +512,7 @@ struct DashboardWaitTile: View {
         }
     }
 
-    /// The whole bar is the wait with AI and the blue part without, so lime is what AI adds.
+    /// The whole bar is the wait with AI and the blue part without, so the highlight is what AI adds.
     private func comparisonBar(_ wait: DashboardHomeModel.Wait) -> some View {
         GeometryReader { proxy in
             if let withoutAI = wait.withoutAI, let withAI = wait.withAI, withAI > withoutAI {
@@ -461,11 +521,11 @@ struct DashboardWaitTile: View {
                 HStack(spacing: gap) {
                     Capsule().fill(AppTheme.Dashboard.blue)
                         .frame(width: max(width * withoutAI / withAI, 4))
-                    Capsule().fill(AppTheme.Dashboard.lime)
+                    Capsule().fill(AppTheme.Dashboard.highlight)
                         .frame(minWidth: 4)
                 }
             } else {
-                Capsule().fill(wait.withoutAI == nil ? AppTheme.Dashboard.lime : AppTheme.Dashboard.blue)
+                Capsule().fill(wait.withoutAI == nil ? AppTheme.Dashboard.highlight : AppTheme.Dashboard.blue)
             }
         }
         .frame(height: 9)
