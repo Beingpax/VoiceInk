@@ -1,0 +1,41 @@
+VoiceInk/Infrastructure/Providers/Transcription/TranscribeCpp/TranscribeCppModelCatalog.swift
+  s_c2f15c84847156::t_e581f791f202c4 82-90,93-104,107-109,126-127
+  s_c2f15c84847156::t_875c61fe0006c0 91-92,105-106
+VoiceInk.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+  s_c2f15c84847156::t_4c77cc84701f58 179
+VoiceInk/Features/ModelLibrary/Models/TranscriptionModelRegistry.swift
+  s_c2f15c84847156::t_e581f791f202c4 112-132,135
+VoiceInk/Features/ModelLibrary/Models/LanguageDictionary.swift
+  s_c2f15c84847156::t_e581f791f202c4 143-147
+VoiceInk/Features/ModelLibrary/State/ModelCatalog.swift
+  s_c2f15c84847156::t_e581f791f202c4 107
+VoiceInk/Infrastructure/Providers/Transcription/TranscribeCpp/OfflineTranscribeCppService.swift
+  s_c2f15c84847156::t_875c61fe0006c0 114,122-129
+VoiceInk.xcodeproj/project.pbxproj
+  s_b704eee06aa1c5::t_3b64a3290cc4ad 915
+  s_c2f15c84847156::t_4c77cc84701f58 916
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "b3fe791a22e7435ca5f954a161849e6aaaf7c7f2",
+  "prompts": {},
+  "sessions": {
+    "s_b704eee06aa1c5": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "019fe76b-a0e8-7da3-8abc-cd6910bcb6c4",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    },
+    "s_c2f15c84847156": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "195c6801-d811-409a-acff-63e292bacf51",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
