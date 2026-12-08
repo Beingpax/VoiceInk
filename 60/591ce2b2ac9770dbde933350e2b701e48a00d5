@@ -1,0 +1,46 @@
+VoiceInk/Features/Dashboard/Components/InsightsVisuals.swift
+  s_226a26b5ab24eb::t_e8056b53372e9a 629,633,637,792
+  s_226a26b5ab24eb::t_bf0f3fb0ec89b5 53
+VoiceInk/Features/Licensing/Views/LicenseManagementView.swift
+  s_226a26b5ab24eb::t_e8056b53372e9a 629
+VoiceInk/Features/Dashboard/Components/DashboardHomeStory.swift
+  s_226a26b5ab24eb::t_e8056b53372e9a 255,257
+VoiceInk/Features/Dashboard/State/InsightsPeriodModel.swift
+  s_226a26b5ab24eb::t_c244dbca7d5bef 10-11,29,101
+VoiceInk/Features/Dashboard/Components/DashboardHomeDetailTiles.swift
+  s_226a26b5ab24eb::t_c76747895f992c 469
+  s_226a26b5ab24eb::t_e8056b53372e9a 129,131,244,498,658-659,685
+VoiceInk/Features/Dashboard/Views/DashboardInsightsView.swift
+  s_226a26b5ab24eb::t_95d41a9b4a039f 59
+VoiceInk/DesignSystem/Theme/AppTheme.swift
+  s_226a26b5ab24eb::t_34e7480ae65d8e 133-135,153
+VoiceInk/Features/Dashboard/Components/DashboardJourneyTile.swift
+  s_226a26b5ab24eb::t_c76747895f992c 373
+  s_226a26b5ab24eb::t_bf0f3fb0ec89b5 387
+  s_226a26b5ab24eb::t_e8056b53372e9a 390,394
+VoiceInk/Features/Dashboard/State/DashboardHomeModel.swift
+  s_226a26b5ab24eb::t_bf0f3fb0ec89b5 7
+  s_226a26b5ab24eb::t_c244dbca7d5bef 116-119,126-127,259-261
+VoiceInk/Features/Dashboard/Components/DashboardHomeTiles.swift
+  s_226a26b5ab24eb::t_bf0f3fb0ec89b5 515
+  s_226a26b5ab24eb::t_e8056b53372e9a 143-144,223-224,304,490,524,528
+  s_226a26b5ab24eb::t_95d41a9b4a039f 319-320,331-333,355-408
+VoiceInk/Features/Dashboard/Components/InsightsPeriodTiles.swift
+  s_226a26b5ab24eb::t_e8056b53372e9a 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "60591ce2b2ac9770dbde933350e2b701e48a00d5",
+  "prompts": {},
+  "sessions": {
+    "s_226a26b5ab24eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55bd22bb-3a6c-4b20-bcda-d74ced60f7b7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
