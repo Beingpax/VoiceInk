@@ -104,7 +104,8 @@ enum RecommendedLocalModels {
     /// Shown first in the local list, in this order; the rest sit behind "Show All".
     static let orderedNames = [
         "parakeet-ultra",
-        "cohere-transcribe",
+        "cohere-transcribe-2.0",
+        "cohere-transcribe-2.0-nano",
         "sensevoice-small",
         "ggml-large-v3-turbo",
     ]
@@ -112,7 +113,7 @@ enum RecommendedLocalModels {
     static let names = Set(orderedNames)
 
     /// The local transcription models that get the recommended seal.
-    static let sealed: Set<String> = ["parakeet-ultra"]
+    static let sealed: Set<String> = ["parakeet-ultra", "cohere-transcribe-2.0-nano", "cohere-transcribe-2.0"]
 
     static func sortedFirst(_ items: [ModelCatalogItem]) -> [ModelCatalogItem] {
         func rank(_ item: ModelCatalogItem) -> Int {
@@ -176,7 +177,9 @@ enum LocalModelFamily {
         case .parakeet, .nemotron: return .asset("nvidia-logo")
         case .whisper, .imported: return .asset("provider-openai")
         case .transcribeCpp(let publisher):
-            return .asset(publisher.hasPrefix("Cohere") ? "provider-cohere" : "provider-alibaba")
+            if publisher.hasPrefix("Cohere") { return .asset("provider-cohere") }
+            if publisher.contains("Alibaba") { return .asset("provider-alibaba") }
+            return .symbol("waveform")
         case .apple: return .symbol("apple.logo")
         case .refine: return .appIcon
         }
@@ -197,7 +200,9 @@ enum LocalModelFamily {
         case .parakeet: return 150
         case .nemotron: return 78
         case .whisper: return 204
-        case .transcribeCpp(let publisher): return publisher.hasPrefix("Cohere") ? 326 : 26
+        case .transcribeCpp(let publisher):
+            if publisher.hasPrefix("Cohere") { return 326 }
+            return publisher.contains("Alibaba") ? 26 : 120
         case .apple: return 228
         case .imported: return 292
         case .refine: return 266

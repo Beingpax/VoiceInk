@@ -111,18 +111,22 @@ final class OfflineTranscribeCppService: TranscriptionService, @unchecked Sendab
         let options = RunOptions(
             timestamps: .none,
             itn: artifact.enablesInverseTextNormalization ? .on : .default,
+            transcriptStyle: nativeModel.supports(.transcriptStyle) ? .clean : .default,
             language: language,
             keepSpecialTags: false
         )
         let maximumChunkSeconds = effectiveMaximumChunkSeconds(
             configuredMaximum: artifact.maximumChunkSeconds,
-            capabilitiesMaximumMilliseconds: nativeModel.capabilities.maxAudioMs
+            capabilitiesMaximumMilliseconds: try nativeModel.capabilities.maxAudioMs
         )
-        let chunks = samples.energyAwareChunks(
-            maximumCount: maximumChunkSeconds * 16_000,
-            boundarySearchCount: artifact.boundarySearchSeconds * 16_000,
-            energyWindowCount: artifact.boundaryEnergyWindowSamples
-        )
+        // Models with built-in long-form support split audio themselves.
+        let chunks = nativeModel.supports(.longForm)
+            ? [samples]
+            : samples.energyAwareChunks(
+                maximumCount: maximumChunkSeconds * 16_000,
+                boundarySearchCount: artifact.boundarySearchSeconds * 16_000,
+                energyWindowCount: artifact.boundaryEnergyWindowSamples
+            )
 
         let startedAt = ContinuousClock.now
         var chunkTranscripts: [(text: String, language: String?)] = []
@@ -142,6 +146,40 @@ final class OfflineTranscribeCppService: TranscriptionService, @unchecked Sendab
             "\(transcribeCppModel.displayName, privacy: .public) completed in \(startedAt.duration(to: .now).formatted(.units(allowed: [.seconds], width: .narrow)), privacy: .public) for \(samples.count, privacy: .public) samples"
         )
         return joinedText(from: chunkTranscripts)
+    }
+
+    /// Transcribes in-memory audio with word timings for live word-agreement streaming.
+    func transcribeWords(
+        samples: [Float],
+        model: TranscribeCppModel,
+        language: String?
+    ) async throws -> (text: String, words: [TimedWord]) {
+        let artifact = try resolveArtifact(for: model)
+        let nativeModel = try await getOrLoadModel(for: model, artifact: artifact)
+        retainModel(nativeModel, named: model.name)
+        defer { releaseModel(named: model.name) }
+
+        let options = RunOptions(
+            timestamps: .word,
+            itn: artifact.enablesInverseTextNormalization ? .on : .default,
+            transcriptStyle: nativeModel.supports(.transcriptStyle) ? .clean : .default,
+            language: selectedLanguage(language, for: model),
+            keepSpecialTags: false
+        )
+        let transcript = try await nativeModel.session().run(samples, options: options)
+        let words = transcript.words.compactMap { word -> TimedWord? in
+            let text = word.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty else { return nil }
+            return TimedWord(text: text, startTime: Double(word.t0Ms) / 1_000, endTime: Double(word.t1Ms) / 1_000)
+        }
+        return (transcript.text.trimmingCharacters(in: .whitespacesAndNewlines), words)
+    }
+
+    /// Whether this model returns per-word timings, which live streaming needs.
+    func supportsWordTimings(for model: TranscribeCppModel) async throws -> Bool {
+        let artifact = try resolveArtifact(for: model)
+        let nativeModel = try await getOrLoadModel(for: model, artifact: artifact)
+        return try nativeModel.capabilities.maxTimestampKind == .word
     }
 
     func cleanup() {
