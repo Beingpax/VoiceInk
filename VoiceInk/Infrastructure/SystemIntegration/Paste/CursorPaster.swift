@@ -25,7 +25,7 @@ class CursorPaster {
         let autoLearnGeneration: UInt64?
     }
 
-    // OKLabs fork: `oklabs.prePasteDelayMs` (0-500 ms, default 200, upstream's fixed value).
+    // OKLabs fork: `oklabs.prePasteDelayMs` (0-500 ms, default 200; upstream now uses a fixed 50 ms).
     private static var prePasteDelay: TimeInterval { OKLabsSettings.prePasteDelay }
     private static let pasteShortcutEventDelay: TimeInterval = 0.01
     private static let minimumClipboardRestoreDelay: TimeInterval = 0.25

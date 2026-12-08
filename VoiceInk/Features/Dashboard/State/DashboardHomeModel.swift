@@ -4,7 +4,7 @@ struct DashboardHomeModel {
     enum StoryToken: Equatable {
         case words(String)
         case change(String, isUp: Bool)
-        /// A lime highlight without an arrow, such as time saved.
+        /// A highlight without an arrow, such as time saved.
         case highlight(String)
         case app(bundleID: String, name: String)
         case time(String)
@@ -113,16 +113,18 @@ struct DashboardHomeModel {
     }
 
     /// Where the words went and when, after the opening sentence. Also used by Insights.
-    static func appsAndTimeStory(apps: [App], peak: Peak?) -> [StoryPiece] {
+    /// Words with a known app needed, across all time, before the story names apps.
+    static let minimumTrackedWords = 10_000
+
+    static func appsAndTimeStory(apps: [App], peak: Peak?, trackedWords: Int) -> [StoryPiece] {
         let time = peak.map { peak in
             StoryToken.time(String(
                 localized: "\(Self.hourText(peak.startHour)) and \(Self.hourText(peak.endHour))",
                 comment: "Dashboard story highlight for a time range, such as '10 AM and 12 PM'."
             ))
         }
-        // Name apps only when most words have one; older dictations don't.
-        let coverage = apps.first.map { $0.share > 0 ? $0.wordShare / $0.share : 0 } ?? 0
-        guard coverage >= 0.5 else { return Self.timeStory(time) }
+        // Older dictations have no app, so wait until enough tracked words build up.
+        guard trackedWords >= minimumTrackedWords else { return Self.timeStory(time) }
 
         let appTokens = apps.prefix(2).map { StoryToken.app(bundleID: $0.bundleID, name: $0.name) }
         let topShare = apps.prefix(2).reduce(0) { $0 + $1.wordShare }
@@ -253,6 +255,10 @@ struct DashboardHomeModel {
     }
 
     // MARK: Rules
+
+    static func trackedWords(_ activity: DashboardPeriodActivity) -> Int {
+        (activity.appUsage ?? [:]).values.reduce(0) { $0 + $1.words }
+    }
 
     static func topApps(_ activity: DashboardPeriodActivity, totalWords: Int) -> [App] {
         let apps = (activity.appUsage ?? [:]).values.filter { $0.words > 0 }

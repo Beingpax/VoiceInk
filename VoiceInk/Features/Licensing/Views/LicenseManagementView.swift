@@ -626,7 +626,7 @@ struct ProBenefitRow: View {
                 .font(.subheadline.weight(.heavy))
                 .foregroundStyle(AppTheme.Dashboard.ink)
                 .frame(width: 24, height: 24)
-                .background(Circle().fill(AppTheme.Dashboard.lime))
+                .background(Circle().fill(AppTheme.Dashboard.highlight))
                 .accessibilityHidden(true)
 
             Text(title)

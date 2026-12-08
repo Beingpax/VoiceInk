@@ -252,9 +252,9 @@ private struct DashboardStoryTokenView: View {
                 ))
                 .shadow(color: AppTheme.Dashboard.blue.opacity(0.35), radius: 8, y: 4)
         case .change(_, let isUp):
-            shape.fill(isUp ? AppTheme.Dashboard.lime : AppTheme.Dashboard.groove)
+            shape.fill(isUp ? AppTheme.Dashboard.highlight : AppTheme.Dashboard.groove)
         case .highlight:
-            shape.fill(AppTheme.Dashboard.lime)
+            shape.fill(AppTheme.Dashboard.highlight)
         case .app(let bundleID, _):
             shape.fill(appTint(for: bundleID).opacity(colorScheme == .dark ? 0.24 : 0.13))
         case .time:

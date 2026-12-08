@@ -7,6 +7,8 @@ struct InsightsPeriodModel {
     /// Words against the window before, for 7 and 30 days.
     let change: Double?
     let apps: [DashboardHomeModel.App]
+    /// All-time words with a known app, which gates naming apps in the story.
+    let trackedWords: Int
     let peak: DashboardHomeModel.Peak?
     let modes: [InsightModeWords]
     let wait: DashboardHomeModel.Wait?
@@ -24,6 +26,7 @@ struct InsightsPeriodModel {
         self.totals = totals
         saved = DashboardTimeSaving.timeSaved(words: totals.words, duration: totals.duration)
         apps = DashboardHomeModel.topApps(activity, totalWords: totals.words)
+        trackedWords = DashboardHomeModel.trackedWords(summary.activity(for: .allTime))
         peak = DashboardHomeModel.peak(summary.peakHours(for: period), weekWords: totals.words)
         modes = activity.modesByWords
         sessions = activity.sessionCount
@@ -95,7 +98,7 @@ struct InsightsPeriodModel {
             )
         }
 
-        return result + DashboardHomeModel.appsAndTimeStory(apps: apps, peak: peak)
+        return result + DashboardHomeModel.appsAndTimeStory(apps: apps, peak: peak, trackedWords: trackedWords)
     }
 
     var storyText: String {

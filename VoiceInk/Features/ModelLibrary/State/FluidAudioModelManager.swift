@@ -205,7 +205,7 @@ class FluidAudioModelManager: ObservableObject {
         activeNetworkProgressIDs[modelName] = downloadID
         downloadStatuses[modelName] = FluidAudioDownloadStatus(
             fractionCompleted: 0.0,
-            message: "Preparing FluidAudio download..."
+            message: String(localized: "Preparing FluidAudio download...")
         )
         defer {
             clearDownloadStatus(for: modelName, downloadID: downloadID)
