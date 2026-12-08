@@ -1,6 +1,20 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ of %@ words" : {
+      "comment" : "Insights apps tile progress, such as '3,200 of 10,000 words'. %1$@ is words with a known app so far, %2$@ is the words needed before apps are shown.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ of %2$@ words"
+          }
+        }
+      }
+    },
+    "Keep dictating to see where your words go." : {
+      "comment" : "Insights apps tile note shown until enough words with a known app have been recorded."
+    },
     "" : {
       "localizations" : {
         "de" : {
