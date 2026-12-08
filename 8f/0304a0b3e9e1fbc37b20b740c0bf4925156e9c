@@ -1,0 +1,22 @@
+release-notes/2.30.html
+  s_226a26b5ab24eb::t_a39eeb483ecd58 4
+  s_226a26b5ab24eb::t_49eae97b673d85 3,5,10-11,14-15
+  s_226a26b5ab24eb::t_a86d6b41939c60 7-9,13
+  s_226a26b5ab24eb::t_75b029c91d5dc1 1-2,6,12,16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "8f0304a0b3e9e1fbc37b20b740c0bf4925156e9c",
+  "prompts": {},
+  "sessions": {
+    "s_226a26b5ab24eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55bd22bb-3a6c-4b20-bcda-d74ced60f7b7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
