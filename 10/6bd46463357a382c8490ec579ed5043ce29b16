@@ -1,0 +1,26 @@
+VoiceInk/Localizable.xcstrings
+  s_226a26b5ab24eb::t_284716b3befbae 797-821
+  s_226a26b5ab24eb::t_022884ddbcbbab 974-1008,18628-18656,20045-20069,23087-23111,28857-28885,33943-33971,37140-37197,37227-37255,37312-37369,37545-37573,37774-37802,42715-42739
+  s_226a26b5ab24eb::t_1861141ed35afc 20878-20902
+  s_226a26b5ab24eb::t_79ae74920e2af9 28656-28680
+VoiceInk/Features/ModelLibrary/State/FluidAudioModelManager.swift
+  s_226a26b5ab24eb::t_f0b37d3eacf0dd 208
+VoiceInk/Features/ModelLibrary/State/TranscribeCppModelManager.swift
+  s_226a26b5ab24eb::t_f0b37d3eacf0dd 531
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "106bd46463357a382c8490ec579ed5043ce29b16",
+  "prompts": {},
+  "sessions": {
+    "s_226a26b5ab24eb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "55bd22bb-3a6c-4b20-bcda-d74ced60f7b7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
