@@ -31,6 +31,20 @@ struct AudioSetupView: View {
                 Toggle("Mute Audio While Recording", isOn: $mediaController.isSystemMuteEnabled)
                     .searchAnchor(.muteAudioWhileRecording)
 
+                LabeledContent("Volume While Recording") {
+                    HStack(spacing: 10) {
+                        VolumeSlider(volume: $mediaController.systemAudioRecordingVolume)
+                            .frame(width: 140)
+                            .accessibilityLabel("Volume While Recording")
+                        Text(mediaController.systemAudioRecordingVolume, format: .percent.precision(.fractionLength(0)))
+                            .font(.subheadline.monospacedDigit())
+                            .foregroundStyle(AppTheme.Text.secondary)
+                            .frame(width: 40, alignment: .trailing)
+                    }
+                }
+                .disabled(!mediaController.isSystemMuteEnabled)
+                .searchAnchor(.volumeWhileRecording)
+
                 Toggle("Pause Media While Recording", isOn: $playbackController.isPauseMediaEnabled)
                     .searchAnchor(.pauseMediaWhileRecording)
 

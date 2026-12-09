@@ -45,6 +45,7 @@ enum AppDefaults {
             // Audio & Media
             "isSystemMuteEnabled": true,
             "audioResumptionDelay": 0.0,
+            "systemAudioRecordingVolume": 0.0,
             "isPauseMediaEnabled": false,
             CustomSoundManager.SoundType.start.builtInSoundKey: CustomSoundManager.SoundType.start.defaultBuiltInSound
                 .rawValue,
