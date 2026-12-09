@@ -10,7 +10,8 @@ final class MediaController: ObservableObject {
 
     private enum OwnedChange {
         case muted
-        case lowered(original: Float32, applied: Float32)
+        /// `applied` holds the requested level and, when it differs, the level the device reported back.
+        case lowered(original: Float32, applied: [Float32])
     }
 
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "MediaController")
@@ -81,7 +82,8 @@ final class MediaController: ObservableObject {
 
     // MARK: - Ducking decisions
 
-    nonisolated static let volumeTolerance: Float32 = 0.05
+    /// Below the smallest manual volume step (Option-Shift, 1/64), so only float noise is ignored.
+    nonisolated static let volumeTolerance: Float32 = 0.005
 
     nonisolated static func clampedRecordingVolume(_ volume: Double) -> Double {
         volume.isFinite ? min(max(volume, 0), 1) : 0
@@ -91,22 +93,22 @@ final class MediaController: ObservableObject {
         min(max(original * Float32(clampedRecordingVolume(keptVolume)), 0), 1)
     }
 
-    /// Devices round volume to their own steps, so trust the read-back value when it is near the target.
-    nonisolated static func acceptedApplied(readBack: Float32?, target: Float32) -> Float32 {
-        guard let readBack, abs(readBack - target) <= volumeTolerance else { return target }
-        return readBack
+    /// Devices round to their own steps and may apply a write late, so both the request and the read-back count as ours.
+    nonisolated static func appliedLevels(target: Float32, readBack: Float32?) -> [Float32] {
+        guard let readBack, abs(readBack - target) > volumeTolerance else { return [target] }
+        return [target, readBack]
     }
 
-    /// A volume-key step (1/16) exceeds the tolerance, so a manual change is not mistaken for ours.
-    nonisolated static func isUnchanged(current: Float32, applied: Float32) -> Bool {
-        abs(current - applied) <= volumeTolerance
+    nonisolated static func isUnchanged(current: Float32, applied: [Float32]) -> Bool {
+        applied.contains { abs(current - $0) <= volumeTolerance }
     }
 
+    /// Starts from the saved original unless the user moved the volume since we lowered it.
     nonisolated static func relowerDecision(
-        current: Float32, applied: Float32, keptVolume: Double
-    ) -> (original: Float32, target: Float32)? {
-        guard !isUnchanged(current: current, applied: applied) else { return nil }
-        return (current, reducedVolume(from: current, keeping: keptVolume))
+        current: Float32, original: Float32, applied: [Float32], keptVolume: Double
+    ) -> (original: Float32, target: Float32) {
+        let base = isUnchanged(current: current, applied: applied) ? original : current
+        return (base, reducedVolume(from: base, keeping: keptVolume))
     }
 
     // MARK: - Applying and restoring
@@ -128,7 +130,7 @@ final class MediaController: ObservableObject {
     private func applyLoweredVolume(original: Float32, keptVolume: Double, deviceID: AudioDeviceID) -> Bool {
         let target = Self.reducedVolume(from: original, keeping: keptVolume)
         guard setVolume(target, deviceID: deviceID) else { return false }
-        let applied = Self.acceptedApplied(readBack: getVolume(deviceID: deviceID), target: target)
+        let applied = Self.appliedLevels(target: target, readBack: getVolume(deviceID: deviceID))
         ownedDevices[deviceID] = .lowered(original: original, applied: applied)
         return true
     }
@@ -139,11 +141,10 @@ final class MediaController: ObservableObject {
         case .muted:
             guard let currentlyMuted = isSystemAudioMuted(deviceID: deviceID) else { return false }
             return currentlyMuted || setSystemMuted(true, deviceID: deviceID)
-        case .lowered(_, let applied):
+        case .lowered(let original, let applied):
             guard let current = getVolume(deviceID: deviceID) else { return false }
-            guard let decision = Self.relowerDecision(current: current, applied: applied, keptVolume: keptVolume) else {
-                return true
-            }
+            let decision = Self.relowerDecision(
+                current: current, original: original, applied: applied, keptVolume: keptVolume)
             return applyLoweredVolume(original: decision.original, keptVolume: keptVolume, deviceID: deviceID)
         }
     }

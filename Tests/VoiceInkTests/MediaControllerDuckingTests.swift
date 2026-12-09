@@ -19,26 +19,30 @@ struct MediaControllerDuckingTests {
         #expect(isClose(MediaController.reducedVolume(from: 0.5, keeping: 2), 0.5))
     }
 
-    @Test func appliedVolumeTrustsReadBackOnlyNearTarget() {
-        #expect(isClose(MediaController.acceptedApplied(readBack: 0.0625, target: 0.06), 0.0625))
-        #expect(isClose(MediaController.acceptedApplied(readBack: nil, target: 0.06), 0.06))
-        #expect(isClose(MediaController.acceptedApplied(readBack: 0.3, target: 0.06), 0.06))
+    @Test func appliedLevelsKeepReadBackOnlyWhenItDiffers() {
+        #expect(MediaController.appliedLevels(target: 0.06, readBack: 0.0625) == [0.06])
+        #expect(MediaController.appliedLevels(target: 0.06, readBack: 0.07) == [0.06, 0.07])
+        #expect(MediaController.appliedLevels(target: 0.06, readBack: 0.3) == [0.06, 0.3])
+        #expect(MediaController.appliedLevels(target: 0.06, readBack: 0.06) == [0.06])
+        #expect(MediaController.appliedLevels(target: 0.06, readBack: nil) == [0.06])
     }
 
-    @Test func volumeKeyStepCountsAsManualChange() {
-        #expect(MediaController.isUnchanged(current: 0.1, applied: 0.149))
-        #expect(!MediaController.isUnchanged(current: 0.1, applied: 0.1625))
-        #expect(!MediaController.isUnchanged(current: 0.2, applied: 0.1))
-        #expect(!MediaController.isUnchanged(current: 0.1, applied: 0.2))
+    @Test func smallestManualStepCountsAsManualChange() {
+        #expect(MediaController.isUnchanged(current: 0.1, applied: [0.1]))
+        #expect(MediaController.isUnchanged(current: 0.0625, applied: [0.06, 0.0625]))
+        #expect(!MediaController.isUnchanged(current: 0.1 + 1.0 / 64, applied: [0.1]))
+        #expect(!MediaController.isUnchanged(current: 0.14, applied: [0.1]))
+        #expect(!MediaController.isUnchanged(current: 0.1, applied: [0.14]))
     }
 
-    @Test func repeatedRecordingRelowersOnlyAfterManualChange() {
-        #expect(MediaController.relowerDecision(current: 0.1, applied: 0.1, keptVolume: 0.2) == nil)
+    @Test func repeatedRecordingUsesSavedOriginalUnlessUserMovedVolume() {
+        let unchanged = MediaController.relowerDecision(current: 0.1, original: 0.5, applied: [0.1], keptVolume: 0.5)
+        #expect(isClose(unchanged.original, 0.5) && isClose(unchanged.target, 0.25))
 
-        let changed = MediaController.relowerDecision(current: 0.8, applied: 0.1, keptVolume: 0.2)
-        #expect(changed.map { isClose($0.original, 0.8) && isClose($0.target, 0.16) } == true)
+        let changed = MediaController.relowerDecision(current: 0.8, original: 0.5, applied: [0.1], keptVolume: 0.2)
+        #expect(isClose(changed.original, 0.8) && isClose(changed.target, 0.16))
 
-        let fullReduction = MediaController.relowerDecision(current: 0.5, applied: 0.1, keptVolume: 0)
-        #expect(fullReduction.map { isClose($0.original, 0.5) && isClose($0.target, 0) } == true)
+        let muted = MediaController.relowerDecision(current: 0.1, original: 0.5, applied: [0.1], keptVolume: 0)
+        #expect(isClose(muted.original, 0.5) && isClose(muted.target, 0))
     }
 }
