@@ -16,17 +16,20 @@ final class BrowserURLTests: XCTestCase {
         XCTAssertEqual(output, Data(repeating: 0, count: 262_144))
     }
 
-    func testEmptyInvalidAndErrorOutputKeepFailureBehavior() {
+    func testEmptyAndInvalidOutputFailWhileURLsContainingErrorAreKept() {
         for data in [Data(), Data(" \n".utf8)] {
             XCTAssertThrowsError(try BrowserURLService.url(from: data)) {
                 guard case BrowserURLError.noActiveTab = $0 else { return XCTFail("Unexpected error") }
             }
         }
-        for data in [Data([0xFF]), Data("execution error: denied".utf8)] {
-            XCTAssertThrowsError(try BrowserURLService.url(from: data)) {
-                guard case BrowserURLError.executionFailed = $0 else { return XCTFail("Unexpected error") }
-            }
+        XCTAssertThrowsError(try BrowserURLService.url(from: Data([0xFF]))) {
+            guard case BrowserURLError.executionFailed = $0 else { return XCTFail("Unexpected error") }
         }
+        // A failing script exits nonzero and fails in BrowserScriptProcess, so "error" in a URL is kept.
+        XCTAssertEqual(
+            try BrowserURLService.url(from: Data(" https://example.com/error-codes\n".utf8)),
+            "https://example.com/error-codes"
+        )
     }
 
     func testStandardErrorIsDrainedAndNonzeroExitFails() async {

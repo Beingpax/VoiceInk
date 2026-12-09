@@ -3,26 +3,29 @@
     <channel>
         <title>VoiceInk</title>
         <item>
-            <title>2.21</title>
-            <pubDate>Mon, 28 Sep 2026 19:43:04 +0545</pubDate>
-            <sparkle:version>221</sparkle:version>
-            <sparkle:shortVersionString>2.21</sparkle:shortVersionString>
+            <title>2.30</title>
+            <pubDate>Tue, 08 Dec 2026 20:06:50 +0545</pubDate>
+            <sparkle:version>230</sparkle:version>
+            <sparkle:shortVersionString>2.30</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<h3>What's New in VoiceInk 2.21</h3>
+            <description><![CDATA[<h3>What's New in VoiceInk 2.30</h3>
 <ul>
-  <li>🦜 Added support for Parakeet Ultra</li>
-  <li>🌐 Added support for OpenRouter transcription models</li>
-  <li>🤖 Added GPT-6 Luna and GPT-6 Sol enhancement models</li>
-  <li>⚙️ Support for custom AI enhancement model IDs</li>
-  <li>⌨️ Added double-tap recording shortcuts</li>
-  <li>↩️ Made Auto Send a global setting with automatic Return delivery</li>
-  <li>📋 Added mode duplication and context menu actions</li>
-  <li>🧠 Added local CLI support for Dictionary Auto Learn</li>
-  <li>📝 Improved dictionary editing and replacement rules</li>
+  <li>🎨 Redesigned the whole app</li>
+  <li>🗣️ Added Cohere Transcribe 2 and Nano (recommended)</li>
+  <li>🌍 Added GigaAM Multilingual and Granite Speech 5.0</li>
+  <li>✨ Added VoiceInk Refine Mini for faster on-device enhancement</li>
+  <li>📋 Failed pastes now keep your text on the clipboard</li>
+  <li>🔍 Added in-app search</li>
+  <li>📝 Redesigned the prompt editor</li>
+  <li>☁️ Added Zoom Scribe (by <a href="https://github.com/jiang-levi">@jiang-levi</a>)</li>
+  <li>🔄 Updated AssemblyAI and Speechmatics models</li>
+  <li>🌐 OpenRouter transcription now uses your vocabulary and language (by <a href="https://github.com/JiehoonKwak">@JiehoonKwak</a>)</li>
+  <li>🔊 Added volume control for recording sounds</li>
+  <li>🧭 Added website detection for Helium, Ardia, Yab and Aside browsers</li>
   <li>🛠️ Minor bug fixes and improvements</li>
 </ul>
 ]]></description>
-            <enclosure url="https://github.com/Beingpax/VoiceInk/releases/download/v2.21/VoiceInk.dmg" length="51053559" type="application/octet-stream" sparkle:edSignature="ilXFZq09qe/9bQ9zAXr3AbwL5moVNyGVMj/dcQikvnagiZ+qRKBLhmlIF3O2CmEEppFaLSZPhPgXiQKL4AkJDQ=="/>
+            <enclosure url="https://github.com/Beingpax/VoiceInk/releases/download/v2.30/VoiceInk.dmg" length="42354793" type="application/octet-stream" sparkle:edSignature="Po+gFl6O8N5kJchvgcaoXFDARtvo6fawoIde26RshxVTgGvR3M7iRNJrsks1CqrAx+VIOW8dQYgo5veaeRGADQ=="/>
         </item>
     </channel>
 </rss>

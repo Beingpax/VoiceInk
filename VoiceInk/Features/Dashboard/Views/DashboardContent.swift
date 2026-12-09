@@ -1,30 +1,28 @@
+import AppKit
 import Foundation
 import SwiftData
 import SwiftUI
-import os
 
 struct DashboardContent: View {
-    private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "DashboardContent")
     private static let insightsUnlockDuration: TimeInterval = 30 * 60
     private static let peakHoursUnlockDuration: TimeInterval = 30 * 60
-    // Above this count, skip live auto-refresh (full reload is expensive); tab reopen still refreshes.
-    private static let automaticStatsRefreshMetricLimit = 2_000
+    // Bigger histories wait longer to batch back-to-back sessions.
+    private static let largeStatsHistoryMetricCount = 2_000
     private static let statsRefreshDebounceNanoseconds: UInt64 = 750_000_000
+    private static let largeStatsRefreshDebounceNanoseconds: UInt64 = 2_500_000_000
     let modelContext: ModelContext
 
     @State private var statsSummary: DashboardStatsSummary = .empty
     @State private var hasLoadedStatsSnapshot: Bool = false
-    @State private var statsSnapshotGeneratedAt: Date?
-    @State private var isDashboardStatsRefreshing = false
-    @State private var dashboardStatsTask: Task<Void, Never>?
-    @State private var dashboardStatsLoadGeneration = 0
+    /// Loads stats in the background. Not observed, so its bookkeeping never redraws this view.
+    @State private var statsRefresher = DashboardStatsRefresher()
+    @State private var isWindowVisible = false
     @State private var isModelPerformancePanelPresented = false
     @State private var isModelUsagePanelPresented = false
     @State private var isInsightsViewPresented = false
     @State private var selectedInsightPeriod: DashboardInsightPeriod = .allTime
     @ObservedObject private var permissions = PermissionMonitor.shared
     @EnvironmentObject private var navigation: MainWindowNavigation
-    @EnvironmentObject private var updaterViewModel: UpdaterViewModel
     @EnvironmentObject private var engine: VoiceInkEngine
     @EnvironmentObject private var recordingShortcutManager: RecordingShortcutManager
     @EnvironmentObject private var recorderUIManager: RecorderUIManager
@@ -59,10 +57,8 @@ struct DashboardContent: View {
         self.modelContext = modelContext
 
         let cachedSummary = DashboardStatsCache.shared.currentSummary()
-        let cachedMetadata = DashboardStatsCache.shared.currentMetadata()
         _statsSummary = State(initialValue: cachedSummary ?? .empty)
         _hasLoadedStatsSnapshot = State(initialValue: cachedSummary != nil)
-        _statsSnapshotGeneratedAt = State(initialValue: cachedMetadata?.generatedAt)
     }
 
     var body: some View {
@@ -95,24 +91,29 @@ struct DashboardContent: View {
             }
         }
         .task {
-            scheduleDashboardStatsRefresh(allowSkipWhenFresh: hasLoadedStatsSnapshot)
+            refreshStats()
         }
         .onAppear {
             permissions.refresh()
-            updaterViewModel.checkForUpdatesIfDue()
         }
-        .onReceive(NotificationCenter.default.publisher(for: .sessionMetricsDidChange)) { _ in
-            DashboardStatsCache.shared.markStale()
-
-            if shouldRefreshStatsAfterMetricChange {
-                scheduleDashboardStatsRefresh(debounce: true, allowSkipWhenFresh: false)
+        .background(DashboardWindowVisibilityReader(isVisible: $isWindowVisible))
+        .onReceive(LifecycleObserver.shared.publisher(for: .applicationDidBecomeActive)) { _ in
+            if isWindowVisible {
+                refreshStats()
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: .sessionMetricsDidChange)) { _ in
+            // Reload only when visible; a hidden window reloads once shown.
+            if isWindowVisible {
+                refreshStats(debounce: statsRefreshDebounce)
+            }
+        }
+        .onChange(of: isWindowVisible) { _, isVisible in
+            guard isVisible else { return }
+            refreshStats()
+        }
         .onDisappear {
-            dashboardStatsTask?.cancel()
-            dashboardStatsTask = nil
-            dashboardStatsLoadGeneration += 1
-            isDashboardStatsRefreshing = false
+            statsRefresher.stop()
         }
         .sidePanel(isPresented: $isModelPerformancePanelPresented) {
             ModelPerformancePanel(
@@ -195,13 +196,13 @@ struct DashboardContent: View {
             HStack {
                 Menu {
                     Picker("Period", selection: $selectedInsightPeriod) {
-                        ForEach(DashboardInsightPeriod.allCases) { period in Text(period.pickerTitle).tag(period) }
+                        ForEach(DashboardInsightPeriod.allCases) { period in Text(period.title).tag(period) }
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
                 } label: {
                     HStack(spacing: 6) {
-                        Text(selectedInsightPeriod.pickerTitle)
+                        Text(selectedInsightPeriod.title)
                         Image(appSymbol: "chevron.up.chevron.down").font(.system(size: 10, weight: .medium))
                     }
                     .padding(.horizontal, 8).padding(.vertical, 6)
@@ -252,7 +253,10 @@ struct DashboardContent: View {
     }
 
     private var recentDashboardTranscriptions: [Transcription] {
-        Array(
+        // In menu bar mode the window stays alive while hidden and this query re-runs after every save,
+        // so it's only read while the window is visible.
+        guard isWindowVisible else { return [] }
+        return Array(
             recentTranscriptionCandidates
                 .filter { transcription in
                     isRecentDashboardTranscription(transcription)
@@ -277,7 +281,16 @@ struct DashboardContent: View {
     }
 
     private var selectedDailyActivityPoints: [DashboardProductivityPoint] {
-        statsSummary.dailyActivity(for: selectedInsightPeriod)
+        let windows = DashboardPeriodWindows()
+        let start: Date
+        switch selectedInsightPeriod {
+        case .today: start = windows.todayInterval.start
+        case .lastSevenDays: start = windows.recentSevenDayInterval.start
+        case .lastThirtyDays: start = windows.recentThirtyDayInterval.start
+        case .thisYear: start = windows.thisYearInterval.start
+        case .allTime: return statsSummary.allTimeDailyActivity
+        }
+        return statsSummary.allTimeDailyActivity.filter { $0.date >= start }
     }
 
     private var selectedModelPerformance: [ModelPerformanceSummary] {
@@ -308,10 +321,6 @@ struct DashboardContent: View {
         hasLoadedStatsSnapshot && statsSummary.totalDuration >= Self.insightsUnlockDuration
     }
 
-    private var shouldShowLockedInsightsState: Bool {
-        hasLoadedStatsSnapshot && !canViewInsights
-    }
-
     private var canViewPeakHours: Bool {
         hasLoadedStatsSnapshot && selectedTotals.duration >= Self.peakHoursUnlockDuration && selectedPeakHours.hasData
     }
@@ -320,8 +329,10 @@ struct DashboardContent: View {
         hasLoadedStatsSnapshot && !canViewPeakHours
     }
 
-    private var shouldRefreshStatsAfterMetricChange: Bool {
-        !hasLoadedStatsSnapshot || statsSummary.totalCount < Self.automaticStatsRefreshMetricLimit
+    private var statsRefreshDebounce: UInt64 {
+        statsSummary.totalCount < Self.largeStatsHistoryMetricCount
+            ? Self.statsRefreshDebounceNanoseconds
+            : Self.largeStatsRefreshDebounceNanoseconds
     }
 
     private var insightsActionHelp: String {
@@ -360,102 +371,12 @@ struct DashboardContent: View {
         isModelUsagePanelPresented = true
     }
 
-    @MainActor
-    private func scheduleDashboardStatsRefresh(
-        debounce: Bool = false,
-        allowSkipWhenFresh: Bool = false
-    ) {
-        dashboardStatsTask?.cancel()
-        dashboardStatsLoadGeneration += 1
-
-        let generation = dashboardStatsLoadGeneration
-        let modelContainer = modelContext.container
-
-        dashboardStatsTask = Task {
-            if debounce {
-                try? await Task.sleep(nanoseconds: Self.statsRefreshDebounceNanoseconds)
-                guard !Task.isCancelled else {
-                    return
-                }
+    private func refreshStats(debounce: UInt64 = 0) {
+        statsRefresher.request(container: modelContext.container, debounce: debounce) { summary in
+            hasLoadedStatsSnapshot = true
+            if statsSummary != summary {
+                statsSummary = summary
             }
-
-            await loadDashboardStatsEfficiently(
-                from: modelContainer,
-                generation: generation,
-                allowSkipWhenFresh: allowSkipWhenFresh
-            )
-        }
-    }
-
-    private func loadDashboardStatsEfficiently(
-        from modelContainer: ModelContainer,
-        generation: Int,
-        allowSkipWhenFresh: Bool
-    ) async {
-        do {
-            if allowSkipWhenFresh {
-                let shouldRefreshAutomatically =
-                    SessionMetricMigrationService.shared.isRunning
-                    || DashboardStatsCache.shared.shouldRefreshSnapshotAutomatically()
-
-                guard shouldRefreshAutomatically else {
-                    return
-                }
-            }
-
-            let shouldStartRefresh = await MainActor.run {
-                guard generation == dashboardStatsLoadGeneration else {
-                    return false
-                }
-
-                self.isDashboardStatsRefreshing = true
-                return true
-            }
-
-            guard shouldStartRefresh else {
-                return
-            }
-
-            let summary = try await DashboardStatsLoader.load(from: modelContainer)
-
-            guard !Task.isCancelled else {
-                await finishDashboardStatsRefresh(generation: generation)
-                return
-            }
-
-            let shouldAcceptSummary = summary.totalCount > 0 || !SessionMetricMigrationService.shared.isRunning
-
-            await MainActor.run {
-                guard generation == dashboardStatsLoadGeneration else {
-                    return
-                }
-
-                self.isDashboardStatsRefreshing = false
-
-                guard shouldAcceptSummary else {
-                    return
-                }
-
-                self.statsSummary = summary
-                let metadata = DashboardStatsCache.shared.update(summary)
-                self.statsSnapshotGeneratedAt = metadata.generatedAt
-                self.hasLoadedStatsSnapshot = true
-            }
-        } catch is CancellationError {
-            await finishDashboardStatsRefresh(generation: generation)
-        } catch {
-            await finishDashboardStatsRefresh(generation: generation)
-            logger.error("Error loading dashboard stats: \(error, privacy: .public)")
-        }
-    }
-
-    private func finishDashboardStatsRefresh(generation: Int) async {
-        await MainActor.run {
-            guard generation == dashboardStatsLoadGeneration else {
-                return
-            }
-
-            self.isDashboardStatsRefreshing = false
         }
     }
 
@@ -505,29 +426,6 @@ struct DashboardContent: View {
                 .animation(.easeInOut(duration: 0.15), value: starPrompt.openFailed)
             }
 
-            if let availableUpdate = updaterViewModel.availableUpdate {
-                Button(action: updaterViewModel.checkForUpdates) {
-                    footerActionLabel(
-                        icon: "arrow.down.circle.fill",
-                        title: "Update Available",
-                        color: AppTheme.Status.infoStrong
-                    )
-                }
-                .buttonStyle(.plain)
-                .fixedSize(horizontal: true, vertical: true)
-                .disabled(!updaterViewModel.canCheckForUpdates)
-                .help(
-                    String(
-                        format: String(localized: "Open the VoiceInk %@ update"),
-                        availableUpdate.displayVersion
-                    )
-                )
-                .accessibilityLabel("Update Available")
-                .accessibilityValue(Text(verbatim: availableUpdate.displayVersion))
-                .accessibilityHint("Opens the update window")
-                .transition(.move(edge: .trailing).combined(with: .opacity))
-            }
-
             Button(action: copySystemInfo) {
                 footerActionLabel(
                     icon: isSystemInfoCopied ? "checkmark" : "doc.on.doc",
@@ -539,7 +437,6 @@ struct DashboardContent: View {
             .fixedSize(horizontal: true, vertical: true)
             .animation(.spring(response: 0.3, dampingFraction: 0.7), value: isSystemInfoCopied)
         }
-        .animation(.easeOut(duration: 0.2), value: updaterViewModel.availableUpdate)
     }
 
     @ViewBuilder
@@ -559,82 +456,8 @@ struct DashboardContent: View {
 
     private func copySystemInfo() {
         SystemInfoService.shared.copySystemInfoToClipboard()
-
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-            isSystemInfoCopied = true
-        }
-
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                isSystemInfoCopied = false
-            }
-        }
-    }
-
-    private var momentumHeadline: DashboardHeroHeadline {
-        guard hasLoadedStatsSnapshot else {
-            return .calculatingProgress
-        }
-
-        guard statsSummary.totalCount > 0 else {
-            return .startRecordingProgress
-        }
-
-        return .savedTime(formattedAllTimeSaved)
-    }
-
-    private var momentumSubtext: String {
-        guard hasLoadedStatsSnapshot else {
-            return String(localized: "Your word count and benchmark will appear here.")
-        }
-
-        guard statsSummary.totalCount > 0 else {
-            return String(localized: "Your first milestone appears after one session.")
-        }
-
-        return formattedProgressBenchmarkText
-    }
-
-    // MARK: - Computed Metrics
-
-    private var allTimeSaved: TimeInterval {
-        DashboardTimeSaving.timeSaved(words: statsSummary.totalWords, duration: statsSummary.totalDuration)
-    }
-
-    private var formattedAllTimeSaved: String {
-        Formatters.formattedSavedTime(allTimeSaved)
-    }
-
-    private var formattedAllTimeWords: String {
-        let words = Formatters.formattedCompactNumber(statsSummary.totalWords)
-        let wordUnit = statsSummary.totalWords == 1 ? String(localized: "word") : String(localized: "words")
-        return String(localized: "\(words) \(wordUnit)")
-    }
-
-    private var formattedProgressBenchmarkText: String {
-        switch DashboardProgressBenchmark.equivalence(for: statsSummary.totalWords) {
-        case .matched(let title):
-            return String(localized: "Dictated \(formattedAllTimeWords), equivalent to \(title).")
-        case .repeated(let title, let count):
-            return String(
-                localized:
-                    "Dictated \(formattedAllTimeWords), equivalent to \(title) \(formattedBenchmarkMultiple(count)).")
-        case .remaining(let words, let title):
-            guard words > 0, !title.isEmpty else {
-                return String(localized: "Dictated \(formattedAllTimeWords).")
-            }
-
-            let remainingWords = Formatters.formattedNumber(words)
-            return String(localized: "Dictated \(formattedAllTimeWords), \(remainingWords) words from \(title).")
-        }
-    }
-
-    private func formattedBenchmarkMultiple(_ count: Int) -> String {
-        if count == 2 {
-            return String(localized: "twice")
-        }
-
-        return String(localized: "\(Formatters.formattedNumber(count)) times")
+        let spring = Animation.spring(response: 0.3, dampingFraction: 0.7)
+        CopyFeedback.flash($isSystemInfoCopied, showing: spring, hiding: spring)
     }
 }
 
@@ -678,42 +501,47 @@ private struct DashboardAccessibilityReminder: View {
     }
 }
 
-private struct DashboardNoModesReminder: View {
-    let onOpenModes: () -> Void
+private struct DashboardWindowVisibilityReader: NSViewRepresentable {
+    @Binding var isVisible: Bool
 
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(AppTheme.Accent.fill)
+    func makeNSView(context: Context) -> VisibilityView {
+        let view = VisibilityView()
+        view.visibility = $isVisible
+        return view
+    }
 
-                Image(appSymbol: "square.grid.2x2")
-                    .font(.system(size: 15, weight: .medium))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(AppTheme.Accent.primary)
-            }
-            .frame(width: 34, height: 34)
+    func updateNSView(_ view: VisibilityView, context: Context) {
+        view.visibility = $isVisible
+    }
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Set Up a Mode")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(1)
+    final class VisibilityView: NSView {
+        var visibility: Binding<Bool>?
 
-                Text("VoiceInk needs at least one mode to record. Create one to start dictating.")
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            let center = NotificationCenter.default
+            let name = NSWindow.didChangeOcclusionStateNotification
+            center.removeObserver(self, name: name, object: nil)
+            if let window {
+                center.addObserver(self, selector: #selector(occlusionDidChange(_:)), name: name, object: window)
             }
 
-            Spacer(minLength: 12)
-
-            Button("Manage Modes", action: onOpenModes)
-                .controlSize(.small)
-                .help("Open Modes settings")
+            // AppKit can attach this view during a SwiftUI update.
+            DispatchQueue.main.async { [weak self] in
+                self?.updateVisibility()
+            }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppCardBackground(cornerRadius: 16))
+
+        @objc private func occlusionDidChange(_ notification: Notification) {
+            updateVisibility()
+        }
+
+        private func updateVisibility() {
+            guard let visibility else { return }
+            let isVisible = window?.occlusionState.contains(.visible) ?? false
+            if visibility.wrappedValue != isVisible {
+                visibility.wrappedValue = isVisible
+            }
+        }
     }
 }

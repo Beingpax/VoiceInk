@@ -54,13 +54,10 @@ final class DashboardSetupGuideTests: XCTestCase {
             { $0.isAIEnhancementEnabled = true },
             { $0.selectedLanguages = ["es"] },
             { $0.triggerWords = ["note"] },
-            { $0.useClipboardContext = true },
             { $0.isTextFormattingEnabled = false },
             { $0.isRealtimeTranscriptionEnabled = false },
             { $0.selectedPrompt = PromptTemplates.defaultPromptId.uuidString },
             { $0.outputMode = .respond },
-            { $0.useSelectedTextContext = true },
-            { $0.useScreenCapture = true },
             { $0.autoSendKey = .enter },
             { $0.customCommand = ModeCustomCommand(command: "pbcopy") },
             { $0.appConfigs = [AppConfig(bundleIdentifier: "com.apple.Notes", appName: "Notes")] },
@@ -121,9 +118,9 @@ final class DashboardSetupGuideTests: XCTestCase {
 
     func testDownloadedModelBeyondStarterDefaultHidesModelStep() {
         let initial = DashboardSetupGuide.steps(
-            for: configuration(installed: ["apple-speech", "parakeet-tdt-0.6b-v3"]))
+            for: configuration(installed: ["apple-speech", StarterModeFactory.defaultTranscriptionModelName]))
         let downloaded = DashboardSetupGuide.steps(
-            for: configuration(installed: ["apple-speech", "parakeet-tdt-0.6b-v3", "ggml-base"]))
+            for: configuration(installed: ["apple-speech", StarterModeFactory.defaultTranscriptionModelName, "ggml-base"]))
 
         XCTAssertTrue(initial.contains(.chooseModel))
         XCTAssertEqual(downloaded, [.customizeModes, .setShortcuts, .addVocabulary])
@@ -177,9 +174,7 @@ final class DashboardSetupGuideTests: XCTestCase {
             id: template.id, name: template.name, icon: template.icon,
             isAIEnhancementEnabled: template.usesAIEnhancement, selectedPrompt: template.promptId?.uuidString,
             selectedTranscriptionModelName: StarterModeFactory.defaultTranscriptionModelName,
-            selectedLanguage: "auto", useClipboardContext: kind == .email,
-            useSelectedTextContext: template.useSelectedTextContext,
-            useScreenCapture: template.useScreenCapture, isTextFormattingEnabled: true,
+            selectedLanguage: "auto", isTextFormattingEnabled: true,
             outputMode: template.outputMode, isDefault: template.isDefault)
     }
 

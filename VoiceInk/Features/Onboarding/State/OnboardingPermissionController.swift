@@ -88,7 +88,11 @@ final class OnboardingPermissionController {
         switch permission {
         case .microphone:
             return permissionStatus.requiresSettings ? String(localized: "Open Settings") : String(localized: "Allow")
-        case .accessibility, .screenRecording:
+        case .accessibility:
+            // macOS 27.3 has no prompt for this permission; people add VoiceInk in System Settings.
+            return permissionStatus.requiresSettings || ControlPermission.usesProtectionOverride
+                ? String(localized: "Open Settings") : String(localized: "Allow")
+        case .screenRecording:
             return String(localized: "Allow")
         }
     }
@@ -149,11 +153,7 @@ final class OnboardingPermissionController {
     }
 
     private func requestAccessibility() {
-        let options: NSDictionary = [
-            kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
-        ]
-        AXIsProcessTrustedWithOptions(options)
-        openPrivacySettings(.accessibility)
+        ControlPermission.requestAccess()
     }
 
     private func requestScreenRecording() {

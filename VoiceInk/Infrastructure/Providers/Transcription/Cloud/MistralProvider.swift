@@ -62,14 +62,15 @@ struct MistralProvider: CloudProvider {
     }
 
     private enum Languages {
-        // Documented languages: https://mistral.ai/news/voxtral-3/
-        // Filipino uses the API code "tl".
+        // Documented languages: https://docs.mistral.ai/studio/audio/specs-and-limits/languages
+        // Filipino uses the API code "tl". Unlisted codes return a 422.
         static let fileCodes = [
-            "ar", "bn", "bg", "ca", "zh", "hr", "cs", "da", "nl", "en",
-            "et", "fi", "fr", "de", "el", "gu", "hi", "hu", "is", "id",
-            "ga", "it", "ja", "kn", "ko", "lv", "lt", "mk", "ms", "ml",
-            "mt", "mr", "no", "fa", "pl", "pt", "ro", "ru", "sk", "sl",
-            "es", "sv", "tl", "te", "th", "tr", "uk", "vi",
+            "ar", "bn", "bg", "my", "ca", "zh", "cs", "da", "nl", "en",
+            "et", "tl", "fi", "fr", "de", "el", "gu", "hi", "hu", "is",
+            "id", "it", "ja", "kn", "km", "ko", "lv", "lt", "lb", "mk",
+            "ms", "ml", "mt", "mr", "no", "or", "fa", "pl", "pt", "pa",
+            "ro", "ru", "sr", "sk", "sl", "es", "sv", "ta", "te", "th",
+            "tr", "uk", "vi",
         ]
 
         static let realtimeCodes = [

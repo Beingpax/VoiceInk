@@ -34,7 +34,8 @@ final class DashboardStatsSnapshotStore: @unchecked Sendable {
         let summary: DashboardStatsSummary
     }
 
-    private static let currentVersion = 2
+    /// Bump whenever the summary's shape or meaning changes, so older snapshots are rebuilt.
+    private static let currentVersion = 13
     private static let staleDefaultsKey = "dashboardStatsSnapshotStale"
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "DashboardStatsSnapshotStore")
     private let fileManager: FileManager
@@ -46,14 +47,7 @@ final class DashboardStatsSnapshotStore: @unchecked Sendable {
     private init(fileManager: FileManager = .default, userDefaults: UserDefaults = .standard) {
         self.fileManager = fileManager
         self.userDefaults = userDefaults
-        let appSupportRoot =
-            fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent(
-                "Library/Application Support", isDirectory: true)
-        let appSupportURL =
-            appSupportRoot
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk", isDirectory: true)
-        self.snapshotURL = appSupportURL.appendingPathComponent("dashboard-stats-snapshot.json")
+        self.snapshotURL = AppDirectories.data.appendingPathComponent("dashboard-stats-snapshot.json")
     }
 
     func loadSnapshot() -> CachedSnapshot? {
@@ -76,7 +70,8 @@ final class DashboardStatsSnapshotStore: @unchecked Sendable {
         }
     }
 
-    func saveSummary(_ summary: DashboardStatsSummary) -> Metadata {
+    /// Writes in the background. Pass `clearsStaleMark: false` if sessions arrived during the build.
+    func saveSummary(_ summary: DashboardStatsSummary, clearsStaleMark: Bool = true) -> Metadata {
         let snapshotURL = snapshotURL
         let logger = logger
         let userDefaults = userDefaults
@@ -100,7 +95,9 @@ final class DashboardStatsSnapshotStore: @unchecked Sendable {
                 )
                 let data = try JSONEncoder().encode(snapshot)
                 try data.write(to: snapshotURL, options: [.atomic])
-                userDefaults.removeObject(forKey: Self.staleDefaultsKey)
+                if clearsStaleMark {
+                    userDefaults.removeObject(forKey: Self.staleDefaultsKey)
+                }
             } catch {
                 logger.error("Failed to save dashboard stats snapshot: \(error, privacy: .public)")
             }

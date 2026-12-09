@@ -2,7 +2,6 @@ import AppKit
 import Foundation
 
 struct RecordingContextSnapshot {
-    var capturedAt = Date()
     var selectedText: String?
     var clipboardText: String?
     var screenText: String?

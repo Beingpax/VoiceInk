@@ -34,6 +34,26 @@ final class TranscribeCppTranscriptionService: TranscriptionService, @unchecked 
         )
     }
 
+    func transcribeWords(
+        samples: [Float],
+        model: TranscribeCppModel,
+        language: String?
+    ) async throws -> (text: String, words: [TimedWord]) {
+        try await offlineService.transcribeWords(samples: samples, model: model, language: language)
+    }
+
+    func beginHold(for model: TranscribeCppModel) async throws {
+        try await offlineService.beginHold(for: model)
+    }
+
+    func endHold(named modelName: String) {
+        offlineService.endHold(named: modelName)
+    }
+
+    func supportsWordTimings(for model: TranscribeCppModel) async throws -> Bool {
+        try await offlineService.supportsWordTimings(for: model)
+    }
+
     func cleanup() {
         offlineService.cleanup()
     }

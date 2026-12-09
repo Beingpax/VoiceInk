@@ -111,6 +111,15 @@ private struct ModeReorderList: View {
                 targetedConfigID: $targetedConfigID
             )
         )
+        .task(id: draggedConfigID) {
+            // A drag dropped outside the list never reaches a drop delegate, so clear it on mouse up.
+            while draggedConfigID != nil, (try? await Task.sleep(for: .milliseconds(250))) != nil {
+                if NSEvent.pressedMouseButtons & 1 == 0 {
+                    draggedConfigID = nil
+                    targetedConfigID = nil
+                }
+            }
+        }
     }
 }
 

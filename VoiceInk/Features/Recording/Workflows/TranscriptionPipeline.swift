@@ -109,9 +109,11 @@ class TranscriptionPipeline {
                 duration: canceledDuration,
                 modelName: transcription.transcriptionModelName ?? model.displayName
             )
+            SessionMetricRecorder.recordOutcome(of: transcription, in: modelContext)
 
             do {
                 try modelContext.save()
+                DashboardStatsCache.statsDidChange()
             } catch {
                 logger.error("Failed to save canceled transcription: \(error, privacy: .public)")
             }
@@ -147,8 +149,11 @@ class TranscriptionPipeline {
                 text = try await transcribe()
             }
             let vocabulary = vocabularyPreparation.finish()
+            let modelOutput = text
             if !isRaw {
-                text = TranscriptionOutputFilter.filter(text)
+                text = TranscriptionOutputFilter.filter(
+                    text, language: TranscriptionLanguageSupport.recognitionLanguage(for: transcriptionConfiguration.languages)
+                )
             }
             deliverySession?.timing.mark(.asrFinished)
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
@@ -192,6 +197,7 @@ class TranscriptionPipeline {
             let actualDuration = await AudioFileMetadata.duration(for: audioURL)
 
             transcription.text = cleanedText
+            transcription.rawText = Transcription.storedRawText(modelOutput, processedText: cleanedText)
             transcription.duration = actualDuration
             transcription.transcriptionModelName = model.displayName
             transcription.transcriptionDuration = transcriptionDuration
@@ -313,10 +319,11 @@ class TranscriptionPipeline {
             }
 
             transcription.text = String(format: String(localized: "Transcription Failed: %@"), errorDescription)
+            transcription.rawText = nil
             transcription.transcriptionStatus = TranscriptionStatus.failed.rawValue
         }
 
-        func saveTranscriptionAndPostCompletion() {
+        func saveTranscriptionAndPostCompletion(targetApp: SessionMetricRecorder.TargetApp?) {
             var didInsertSessionMetric = false
 
             if transcription.transcriptionStatus == TranscriptionStatus.completed.rawValue {
@@ -324,17 +331,21 @@ class TranscriptionPipeline {
                     didInsertSessionMetric = try SessionMetricRecorder.recordRecorderSession(
                         transcription: transcription,
                         model: model,
-                        in: modelContext
+                        in: modelContext,
+                        targetApp: targetApp
                     )
                 } catch {
                     logger.error("Failed to record session metric: \(error, privacy: .public)")
                 }
+            } else {
+                SessionMetricRecorder.recordOutcome(of: transcription, in: modelContext)
             }
 
             do {
                 try modelContext.save()
-                if didInsertSessionMetric {
-                    NotificationCenter.default.post(name: .sessionMetricsDidChange, object: nil)
+                // Failed saves change the failure counts even without a session metric.
+                if didInsertSessionMetric || transcription.transcriptionStatus != TranscriptionStatus.completed.rawValue {
+                    DashboardStatsCache.statsDidChange()
                 }
                 NotificationCenter.default.post(name: .transcriptionCompleted, object: transcription)
             } catch {
@@ -365,11 +376,12 @@ class TranscriptionPipeline {
             showResponse: assistant.showResponse,
             failResponse: assistant.failResponse
         )
+        var targetApp: SessionMetricRecorder.TargetApp?
         if let laneSequence {
             let delivered = await outputQueue.deliver(
                 sequence: laneSequence, destination: deliverySession?.destination
             ) { [delivery] in
-                await delivery.deliver(request, actions: actions)
+                targetApp = await delivery.deliver(request, actions: actions)
             }
             guard delivered else {
                 // Skipped before its turn: nothing reached the destination.
@@ -381,11 +393,11 @@ class TranscriptionPipeline {
                 return
             }
         } else {
-            await delivery.deliver(request, actions: actions)
+            targetApp = await delivery.deliver(request, actions: actions)
         }
         deliverySession?.timing.mark(.deliveryFinished, outcome: shouldCancel() ? .canceled : .completed)
 
-        saveTranscriptionAndPostCompletion()
+        saveTranscriptionAndPostCompletion(targetApp: targetApp)
     }
 
     static func performEnhancement<Result>(

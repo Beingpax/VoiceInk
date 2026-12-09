@@ -396,7 +396,7 @@ final class NoSpeechGateTests: XCTestCase {
         )
         let view = NotchRecorderView(
             stateProvider: fixture.engine, recorder: fixture.engine.recorder,
-            assistantSession: fixture.engine.assistantSession,
+            assistantSession: fixture.engine.assistantSession, screenMetrics: NotchRecorderScreenMetrics(),
             onRecordButtonTapped: {}, onCloseTapped: {}, onAssistantFollowUp: { _ in }
         )
 

@@ -35,11 +35,13 @@ final class ModelPrewarmService: ObservableObject {
         self.resolveConfiguration = resolveConfiguration ?? {
             ModeRuntimeResolver.transcriptionConfiguration(transcriptionModelManager: transcriptionModelManager)
         }
+        // Its own registry so prewarm holds a maintenance lease rather than counting as use, but it shares
+        // dictation's FluidAudio service so the model prewarm loads is the one dictation uses.
         serviceRegistry = TranscriptionServiceRegistry(
             modelProvider: whisperModelManager,
             modelsDirectory: whisperModelManager.modelsDirectory,
             modelContext: modelContext,
-            fluidAudioService: registryFluidAudioService,
+            fluidAudioService: registryFluidAudioService ?? fluidAudioService,
             idleUnload: idleUnload,
             activity: .maintenance
         )

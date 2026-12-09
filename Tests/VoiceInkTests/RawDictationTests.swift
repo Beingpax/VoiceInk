@@ -89,9 +89,9 @@ final class RawDictationTests: XCTestCase {
 
         await fixture.press(.primaryRecording, at: 1, mode: .doubleTap, release: 1.05)
         await fixture.press(.primaryRecording, at: 1.1, mode: .doubleTap, release: 1.15)
-        await fixture.press(.rawRecording, at: 1.2, mode: .doubleTap, release: 1.25)
         XCTAssertEqual(fixture.toggles, [.raw])
-        await fixture.press(.rawRecording, at: 1.3, mode: .doubleTap, release: 1.35)
+        // A running Double Tap capture stops on one tap of its own shortcut.
+        await fixture.press(.rawRecording, at: 1.2, mode: .doubleTap, release: 1.25)
 
         XCTAssertEqual(fixture.toggles, [.raw, .raw])
         XCTAssertNil(fixture.owner)
@@ -557,8 +557,7 @@ final class RawDictationTests: XCTestCase {
             let mode = ModeConfig(name: "Raw fixture", isAIEnhancementEnabled: enhancer != nil)
             let enhancement = enhancer.map { _ in
                 EnhancementRuntimeConfiguration(
-                    mode: mode, isEnabled: true, prompt: nil, provider: .ollama, modelName: "fixture",
-                    useClipboardContext: false, useSelectedTextContext: false, useScreenCaptureContext: false
+                    mode: mode, isEnabled: true, prompt: nil, provider: .ollama, modelName: "fixture"
                 )
             }
             let snapshot = DictationModeSnapshot(

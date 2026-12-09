@@ -32,7 +32,15 @@ struct PhoneticVocabularyMatcher: Sendable {
         let text: String
         let key: String
         let phone: String
+        let code: String
         let literal: Bool
+    }
+
+    /// What the word list says about a single heard word.
+    private struct Evidence {
+        let known: Bool?
+        /// An unknown spelling in English text, likely a mishearing.
+        let relaxed: Bool
     }
 
     private struct Proposal {
@@ -45,13 +53,18 @@ struct PhoneticVocabularyMatcher: Sendable {
     private let phoneIndex: [String: [Int]]
     private let gramIndex: [String: [Int]]
     private let exact: Set<String>
+    private let spellings: [String: String]
     private let maximumSpan: Int
+    private let isEnglishWord: @Sendable (String) -> Bool?
 
-    init(vocabulary: [String]) {
+    /// `isEnglishWord` returns nil when no word list is available.
+    init(vocabulary: [String], isEnglishWord: @escaping @Sendable (String) -> Bool? = { EnglishLexicon.shared.contains($0) }) {
+        self.isEnglishWord = isEnglishWord
         var prepared: [Term] = []
         var phones: [String: [Int]] = [:]
         var grams: [String: [Int]] = [:]
         var known = Set<String>()
+        var preferred: [String: String] = [:]
         var seen = Set<String>()
         var longest = 1
         for text in vocabulary.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }).sorted() {
@@ -60,11 +73,16 @@ struct PhoneticVocabularyMatcher: Sendable {
                 words.allSatisfy({ !$0.isEmpty && $0.utf8.allSatisfy({ (97...122).contains($0) }) })
             else { continue }
             known.insert(words.joined(separator: " "))
+            let canonical = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            if canonical != canonical.lowercased() && preferred[words.joined(separator: " ")] == nil {
+                preferred[words.joined(separator: " ")] = canonical
+            }
             let key = words.joined()
             guard key.count >= 3, key.count <= 64, seen.insert(text).inserted else { continue }
-            let wordPhones = words.map(VocabularyPhonetics.key)
+            let codes = words.map(VocabularyPhonetics.code)
+            let wordPhones = codes.map { VocabularyPhonetics.phraseKeyFromCodes([$0]) }
             let term = Term(text: text, words: words, key: key,
-                phone: VocabularyPhonetics.phraseKeyFromCodes(wordPhones), wordPhones: wordPhones)
+                phone: VocabularyPhonetics.phraseKeyFromCodes(codes), wordPhones: wordPhones)
             let id = prepared.count
             prepared.append(term)
             phones[term.phone, default: []].append(id)
@@ -75,6 +93,7 @@ struct PhoneticVocabularyMatcher: Sendable {
         phoneIndex = phones
         gramIndex = grams
         exact = known
+        spellings = preferred
         maximumSpan = min(8, max(4, longest + 1))
     }
 
@@ -83,6 +102,26 @@ struct PhoneticVocabularyMatcher: Sendable {
         let tokens = Self.tokenize(input)
         guard !tokens.isEmpty else { return input }
         let source = input as NSString
+        var lexicon: [String: Bool?] = [:]
+        func isWord(_ key: String) -> Bool? {
+            if let cached = lexicon[key] { return cached }
+            let value = isEnglishWord(key)
+            lexicon[key] = value
+            return value
+        }
+        // Looser matching for unknown spellings is only safe when the text is English.
+        let english: Bool = {
+            var keys: [String] = []
+            var seen = Set<String>()
+            for token in tokens where !token.literal && token.key.count >= 2 && seen.insert(token.key).inserted {
+                keys.append(token.key)
+                if keys.count == 80 { break }
+            }
+            guard keys.count >= 3 else { return keys.contains { isWord($0) == true } }
+            let found = keys.filter { isWord($0) == true }.count
+            return Double(found) >= 0.6 * Double(keys.count)
+        }()
+        var choices = [[Proposal]](repeating: [], count: tokens.count)
         // Find supplied terms already present, including multiword names.
         var protected: [(start: Int, end: Int, words: [String])] = []
         for first in tokens.indices where !tokens[first].literal {
@@ -96,12 +135,22 @@ struct PhoneticVocabularyMatcher: Sendable {
                     guard !gap.isEmpty, gap.allSatisfy({ $0 == " " || $0 == "\t" }) else { break }
                 }
                 words.append(tokens[last].key)
-                if exact.contains(words.joined(separator: " ")) {
-                    protected.append((first, last + 1, words))
+                let phrase = words.joined(separator: " ")
+                guard exact.contains(phrase) else { continue }
+                protected.append((first, last + 1, words))
+                // Restore the saved capitalization of a distinctive term, never of plain English words.
+                let range = NSRange(location: tokens[first].range.location,
+                    length: NSMaxRange(tokens[last].range) - tokens[first].range.location)
+                let original = source.substring(with: range)
+                if let spelling = spellings[phrase], original != spelling,
+                    original.count < 2 || original != original.uppercased(),
+                    words.contains(where: { isWord($0) == false })
+                {
+                    choices[first].append(Proposal(end: last + 1,
+                        edit: Correction(range: range, replacement: spelling), gain: Double(words.count)))
                 }
             }
         }
-        var choices = [[Proposal]](repeating: [], count: tokens.count)
 
         for start in tokens.indices where !tokens[start].literal {
             var words: [String] = []
@@ -125,12 +174,15 @@ struct PhoneticVocabularyMatcher: Sendable {
                 }) { continue }
                 let key = words.joined()
                 guard key.count >= 4, key.count <= 64 else { continue }
-                let phone = VocabularyPhonetics.phraseKeyFromCodes(wordPhones)
+                let phone = VocabularyPhonetics.phraseKeyFromCodes(tokens[start...end].map(\.code))
+                let known = words.count == 1 ? Self.stems(of: key).lazy.compactMap(isWord).first(where: { $0 }) ?? isWord(key) : nil
+                let evidence = Evidence(known: known, relaxed: english && words.count == 1 && known == false)
                 let ids = candidateIDs(key: key, phone: phone)
                 var matches: [(id: Int, cost: Double, policy: Policy)] = []
                 for id in ids {
                     let policy = policy(for: words, wordPhones: wordPhones, term: terms[id])
-                    if let cost = cost(words: words, wordPhones: wordPhones, key: key, phone: phone, term: terms[id], policy: policy) {
+                    if let cost = cost(words: words, wordPhones: wordPhones, key: key, phone: phone, term: terms[id],
+                        policy: policy, evidence: evidence) {
                         matches.append((id, cost, policy))
                     }
                 }
@@ -142,7 +194,7 @@ struct PhoneticVocabularyMatcher: Sendable {
                 let term = terms[best.id]
                 // Never rewrite a fragment of an already correct term. A
                 // larger correction may retain the complete term unchanged.
-                if protected.contains(where: { span in
+                if key != term.key && protected.contains(where: { span in
                     guard span.start < end + 1 && span.end > start else { return false }
                     guard span.start >= start, span.end <= end + 1,
                         term.words.count >= span.words.count else { return true }
@@ -154,8 +206,9 @@ struct PhoneticVocabularyMatcher: Sendable {
                     let bestEdits = Self.editDistance(key, term.key)
                     // Do not hide a similarly spelled competitor merely because
                     // its approximate pronunciation crossed a hard filter.
-                    if ids.contains(where: { id in
-                        id != best.id && terms[id].words.count == 1
+                    if matches.contains(where: { match in
+                        let id = match.id
+                        return id != best.id && terms[id].words.count == 1
                             && Self.editDistance(key, terms[id].key) <= bestEdits
                             && VocabularyPhonetics.distance(phone, terms[id].phone) <= 0.5
                     }) { continue }
@@ -217,6 +270,9 @@ struct PhoneticVocabularyMatcher: Sendable {
     /// anchor, every component must be close and the first letter must agree.
     /// Standalone words retain the conservative policy.
     private func policy(for words: [String], wordPhones: [String], term: Term) -> Policy {
+        if words.count == 2 && term.words.count == 1 && term.key.count >= 7 {
+            return Self.isAnchoredSplit(words, of: term.key) ? .balanced : .conservative
+        }
         guard words.count == term.words.count, words.count >= 2, term.key.count >= 10 else {
             return .conservative
         }
@@ -238,7 +294,8 @@ struct PhoneticVocabularyMatcher: Sendable {
         return anchored || allClose ? .balanced : .conservative
     }
 
-    private func cost(words: [String], wordPhones: [String], key: String, phone: String, term: Term, policy: Policy) -> Double? {
+    private func cost(words: [String], wordPhones: [String], key: String, phone: String, term: Term,
+        policy: Policy, evidence: Evidence) -> Double? {
         // A complete, already correct term must not consume neighboring words.
         // Check full phrases as well as the standalone entries protected below.
         if term.words.count > 1 && words.count > term.words.count {
@@ -253,9 +310,12 @@ struct PhoneticVocabularyMatcher: Sendable {
         if words.count == 1 && exact.contains(key) { return nil }
         // A correct vocabulary term is already a complete explanation of its
         // own words. Do not absorb adjacent words into that term on another pass.
-        if words.count != term.words.count && words.contains(where: exact.contains) { return nil }
+        // A split that spells the term exactly may still use vocabulary words, e.g. "whisper kit".
+        if words.count != term.words.count && key != term.key && words.contains(where: exact.contains) { return nil }
+        if words.count > term.words.count && !Self.shortWordsFit(words, in: term.key) { return nil }
         if policy == .conservative && key.first != term.key.first { return nil }
         if words.count == 1 && term.key.count <= 4 { return nil }
+        if words.count == 1 && Self.isTruncationOrInflection(key, of: term.key, known: evidence.known) { return nil }
         let edits = Self.editDistance(key, term.key)
         let spelling = Double(edits) / Double(length)
         guard spelling <= 0.42 else { return nil }
@@ -268,21 +328,27 @@ struct PhoneticVocabularyMatcher: Sendable {
             sound = min(sound, policy.phoneticLimit)
         }
         guard sound <= policy.phoneticLimit else { return nil }
+        // A real English word is rewritten only on identical sound and a close spelling.
+        if words.count == 1 && evidence.known == true
+            && (VocabularyPhonetics.distance(phone, term.phone) > 0 || spelling > 0.3) { return nil }
 
         if policy == .conservative && words.count == 1 && sound == 0 {
-            if length <= 6 && edits > 1 { return nil }
+            if length <= 6 && edits > 1 && !(evidence.relaxed && length == 6 && edits == 2) { return nil }
             let consonants: (String) -> String = { String($0.filter { !"aeiouy".contains($0) }) }
             if consonants(key) == consonants(term.key) {
                 // Consonant-only encoders erase vowels. Do not let that alone
-                // justify rewriting short homophones or large vowel changes.
-                if edits > 1 || (key.count == term.key.count && length <= 6) { return nil }
+                // justify rewriting short homophones or large vowel changes,
+                // unless the heard spelling is not a word at all.
+                let unknownVowelSlip = evidence.relaxed && length >= 5 && edits <= 2
+                if !unknownVowelSlip && (edits > 1 || (key.count == term.key.count && length <= 6)) { return nil }
             }
         }
 
         if policy == .conservative && words.count == 1 && key.count <= 5 && sound == 0 {
             // Very short homophones provide insufficient evidence. Likewise a
             // short prefix can be an independent word, not a truncated name.
-            if term.key.count <= 5 || term.key.hasPrefix(key) { return nil }
+            let unknownSlip = evidence.relaxed && edits == 1 && term.key.hasPrefix(key)
+            if !unknownSlip && (term.key.count <= 5 || term.key.hasPrefix(key)) { return nil }
         }
         if words.count == term.words.count && words.count > 1 {
             for (index, pair) in zip(words, term.words).enumerated() where pair.0 != pair.1 {
@@ -297,6 +363,55 @@ struct PhoneticVocabularyMatcher: Sendable {
         }
         let boundaryPenalty = 0.012 * Double(abs(words.count - term.words.count))
         return 0.55 * spelling + 0.45 * sound + boundaryPenalty
+    }
+
+    private static let functionWords: Set<String> = [
+        "a", "am", "an", "and", "are", "as", "at", "be", "but", "by", "can", "did", "do", "for", "go", "had",
+        "has", "he", "her", "him", "his", "i", "if", "in", "is", "it", "its", "me", "my", "no", "not", "of",
+        "oh", "on", "or", "our", "she", "so", "the", "to", "too", "uh", "um", "up", "us", "was", "we", "who",
+        "why", "yes", "you",
+    ]
+
+    /// The word itself plus plain inflection stems, so "macs" is known through "mac".
+    private static func stems(of key: String) -> [String] {
+        var result: [String] = []
+        for suffix in ["s", "es", "ed", "ing"] where key.count > suffix.count + 2 && key.hasSuffix(suffix) {
+            result.append(String(key.dropLast(suffix.count)))
+        }
+        return result
+    }
+
+    /// Function words merged into a term must appear in its spelling, so "reply to" never becomes "Replit".
+    private static func shortWordsFit(_ words: [String], in termKey: String) -> Bool {
+        for (index, word) in words.enumerated() where functionWords.contains(word) {
+            if index == 0 { guard termKey.hasPrefix(word) else { return false } }
+            else if index == words.count - 1 { guard termKey.hasSuffix(word) else { return false } }
+            else { guard termKey.contains(word) else { return false } }
+        }
+        return true
+    }
+
+    /// One heard word that is the term cut short or inflected ("assembly", "sparkles") is a different word.
+    private static func isTruncationOrInflection(_ key: String, of termKey: String, known: Bool?) -> Bool {
+        let (short, long) = key.count < termKey.count ? (key, termKey) : (termKey, key)
+        guard short != long, long.hasPrefix(short) else { return false }
+        let extra = long.count - short.count
+        if extra >= 2 || long.last == "s" || known == true { return true }
+        return known == nil && key.count <= 5
+    }
+
+    /// Two heard words where one spells an exact end of the term and the other is close, e.g. "super base".
+    private static func isAnchoredSplit(_ words: [String], of termKey: String) -> Bool {
+        let (first, last) = (words[0], words[1])
+        guard first.count >= 3, last.count >= 3 else { return false }
+        func close(_ heard: String, _ part: Substring) -> Bool {
+            let part = String(part)
+            guard !part.isEmpty, !heard.hasPrefix(part) || heard == part else { return false }
+            return Double(editDistance(heard, part)) / Double(max(heard.count, part.count)) <= 0.4
+        }
+        if termKey.hasSuffix(last) { return close(first, termKey.dropLast(last.count)) }
+        if termKey.hasPrefix(first) { return close(last, termKey.dropFirst(first.count)) }
+        return false
     }
 
     private static func isAdjacentTransposition(_ lhs: String, _ rhs: String) -> Bool {
@@ -387,8 +502,9 @@ struct PhoneticVocabularyMatcher: Sendable {
             let text = source.substring(with: match.range)
             let key = normalize(text)
             let nonASCII = !key.utf8.allSatisfy { (97...122).contains($0) }
-            return Token(range: match.range, text: text, key: key, phone: nonASCII ? "" : VocabularyPhonetics.key(key),
-                literal: code || nonASCII || (chunk < chunks.count && chunks[chunk].1))
+            let sound = nonASCII ? "" : VocabularyPhonetics.code(key)
+            return Token(range: match.range, text: text, key: key, phone: VocabularyPhonetics.phraseKeyFromCodes([sound]),
+                code: sound, literal: code || nonASCII || (chunk < chunks.count && chunks[chunk].1))
         }
     }
 }

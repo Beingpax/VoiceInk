@@ -17,7 +17,7 @@ struct ShortcutPreviewView: View {
             }
         } else {
             KeyCapView(text: String(localized: "Not Set"))
-                .foregroundColor(.secondary)
+                .foregroundColor(AppTheme.Text.secondary)
         }
     }
 
@@ -29,7 +29,7 @@ struct KeyCapView: View {
     @State private var isPressed = false
 
     private var keyColor: Color {
-        colorScheme == .dark ? Color(white: 0.2) : .white
+        AppTheme.Keycap.face
     }
 
     private var surfaceGradient: LinearGradient {
@@ -55,27 +55,27 @@ struct KeyCapView: View {
     }
 
     private var shadowColor: Color {
-        colorScheme == .dark ? .black : .gray
+        AppTheme.Keycap.shadow
     }
 
     var body: some View {
         Text(text)
-            .font(.system(size: 25, weight: .semibold, design: .rounded))
-            .foregroundColor(colorScheme == .dark ? .white : .black)
+            .font(.system(.largeTitle, design: .rounded, weight: .semibold))
+            .foregroundColor(AppTheme.Text.primary)
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .background(
                 ZStack {
                     // Main key surface
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .fill(surfaceGradient)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 8)
+                            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                                 .fill(highlightGradient)
                         )
 
                     // Border
-                    RoundedRectangle(cornerRadius: 8)
+                    RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                         .strokeBorder(
                             LinearGradient(
                                 colors: [
@@ -98,7 +98,7 @@ struct KeyCapView: View {
             )
             // Bottom edge shadow
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .fill(
                         LinearGradient(
                             colors: [
@@ -112,7 +112,7 @@ struct KeyCapView: View {
                     .offset(y: 1)
                     .blur(radius: 2)
                     .mask(
-                        RoundedRectangle(cornerRadius: 8)
+                        RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                             .fill(
                                 LinearGradient(
                                     colors: [.clear, .black],
@@ -125,14 +125,14 @@ struct KeyCapView: View {
             )
             // Inner shadow effect
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
                     .stroke(
-                        Color.white.opacity(colorScheme == .dark ? 0.1 : 0.3),
+                        AppTheme.Keycap.innerHighlight,
                         lineWidth: 1
                     )
                     .blur(radius: 1)
                     .offset(x: -1, y: -1)
-                    .mask(RoundedRectangle(cornerRadius: 8))
+                    .mask(RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous))
             )
             .scaleEffect(isPressed ? 0.95 : 1.0)
             .animation(.spring(response: 0.2, dampingFraction: 0.6), value: isPressed)

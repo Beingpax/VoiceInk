@@ -56,6 +56,8 @@ final class SoundPlaybackEngine: @unchecked Sendable {
     private var players: [Sound: LoadedPlayer] = [:]
     private var outputGeneration = 0
     private var pendingStart: DispatchWorkItem?
+    /// Per-sound user level (0...1) of the latest play, multiplied with the source's base volume.
+    private var levels: [Sound: Float] = [:]
     private var startGeneration = 0
     private var outputListener: AudioObjectPropertyListenerBlock?
     private let startPlayback = OSAllocatedUnfairLock<SoundPlayback?>(initialState: nil)
@@ -92,20 +94,20 @@ final class SoundPlaybackEngine: @unchecked Sendable {
         }
     }
 
-    func play(_ sound: Sound) {
+    func play(_ sound: Sound, level: Float = 1) {
         queue.async { [weak self] in
-            self?.playOnQueue(sound)
+            self?.playOnQueue(sound, level: level)
         }
     }
 
-    func scheduleStart(after delay: TimeInterval = startDelay) {
+    func scheduleStart(after delay: TimeInterval = startDelay, level: Float = 1) {
         queue.async { [weak self] in
             guard let self else { return }
             self.pendingStart?.cancel()
             let item = DispatchWorkItem { [weak self] in
                 guard let self else { return }
                 self.pendingStart = nil
-                self.playOnQueue(.start)
+                self.playOnQueue(.start, level: level)
             }
             self.pendingStart = item
             self.queue.asyncAfter(deadline: .now() + delay, execute: item)
@@ -128,7 +130,7 @@ final class SoundPlaybackEngine: @unchecked Sendable {
                 guard let self, self.startGeneration == generation else { return }
                 loaded.player.stop()
                 loaded.player.currentTime = 0
-                loaded.player.setVolume(loaded.source.volume, fadeDuration: 0)
+                loaded.player.setVolume(self.volume(of: loaded, for: .start), fadeDuration: 0)
             }
         }
     }
@@ -144,10 +146,15 @@ final class SoundPlaybackEngine: @unchecked Sendable {
         queue.sync {}
     }
 
-    private func playOnQueue(_ sound: Sound) {
+    private func volume(of loaded: LoadedPlayer, for sound: Sound) -> Float {
+        loaded.source.volume * (levels[sound] ?? 1)
+    }
+
+    private func playOnQueue(_ sound: Sound, level: Float) {
         if sound == .start {
             startGeneration &+= 1
         }
+        levels[sound] = min(max(level, 0), 1)
         let current = players[sound].flatMap { $0.outputGeneration == outputGeneration ? $0 : nil }
         guard let loaded = current ?? load(sound) else { return }
         let player = loaded.player
@@ -156,7 +163,7 @@ final class SoundPlaybackEngine: @unchecked Sendable {
         }
         player.currentTime = 0
         // Also ends a retraction fade still in progress.
-        player.setVolume(loaded.source.volume, fadeDuration: 0)
+        player.setVolume(volume(of: loaded, for: sound), fadeDuration: 0)
         guard player.play(), sound == .start else { return }
         let playback = SoundPlayback(
             startNanoseconds: DispatchTime.now().uptimeNanoseconds, duration: player.duration,

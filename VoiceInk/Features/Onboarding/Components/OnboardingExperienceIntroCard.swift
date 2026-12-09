@@ -12,7 +12,7 @@ struct OnboardingExperienceIntroCard: View {
         HStack(alignment: .center, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(LocalizedStringKey(introText))
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(.title2.weight(.semibold))
                     .foregroundColor(AppTheme.Text.primary)
                     .fixedSize(horizontal: false, vertical: true)
             }

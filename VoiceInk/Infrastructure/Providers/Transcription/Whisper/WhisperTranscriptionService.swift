@@ -80,13 +80,19 @@ class WhisperTranscriptionService: TranscriptionService {
     }
 
     private func readAudioSamples(_ url: URL) throws -> [Float] {
-        let data = try Data(contentsOf: url)
-        let floats = stride(from: 44, to: data.count, by: 2).map {
-            return data[$0..<$0 + 2].withUnsafeBytes {
-                let short = Int16(littleEndian: $0.load(as: Int16.self))
-                return max(-1.0, min(Float(short) / 32767.0, 1.0))
+        let data = try Data(contentsOf: url, options: .mappedIfSafe)
+        let headerSize = 44
+        guard data.count > headerSize else { return [] }
+        let sampleCount = (data.count - headerSize) / 2
+        return data.withUnsafeBytes { bytes in
+            [Float](unsafeUninitializedCapacity: sampleCount) { buffer, initializedCount in
+                for index in 0..<sampleCount {
+                    let short = Int16(
+                        littleEndian: bytes.loadUnaligned(fromByteOffset: headerSize + index * 2, as: Int16.self))
+                    buffer[index] = max(-1.0, min(Float(short) / 32767.0, 1.0))
+                }
+                initializedCount = sampleCount
             }
         }
-        return floats
     }
 }

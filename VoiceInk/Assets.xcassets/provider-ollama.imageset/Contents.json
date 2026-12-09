@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "provider-ollama.svg",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

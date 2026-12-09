@@ -16,17 +16,3 @@ struct ToggleMiniRecorderIntent: AppIntent {
         return .result(dialog: dialog)
     }
 }
-
-enum IntentError: Error, LocalizedError {
-    case appNotAvailable
-    case serviceNotAvailable
-
-    var errorDescription: String? {
-        switch self {
-        case .appNotAvailable:
-            return String(localized: "VoiceInk app is not available")
-        case .serviceNotAvailable:
-            return String(localized: "VoiceInk recording service is not available")
-        }
-    }
-}

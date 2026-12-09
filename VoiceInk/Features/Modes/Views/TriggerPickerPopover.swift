@@ -383,7 +383,7 @@ struct TriggerPickerPopover: View {
             unavailableMessage: "Each trigger word can only belong to one mode",
             addTitle: "Add trigger word",
             removeTitle: "Remove trigger word",
-            detail: "Say \"\(query)\" to activate this mode",
+            detail: String(localized: "Say \"\(query)\" to activate this mode"),
             action: toggleTriggerWordCandidate
         )
     }

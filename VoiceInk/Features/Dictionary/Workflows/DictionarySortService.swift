@@ -35,10 +35,6 @@ final class DictionarySortService {
         return mode
     }
 
-    func nextVocabularyMode(after mode: VocabularySortMode) -> VocabularySortMode {
-        nextMode(after: mode, in: VocabularySortMode.allCases)
-    }
-
     func saveVocabularyMode(_ mode: VocabularySortMode, defaults: UserDefaults = .standard) {
         defaults.set(mode.rawValue, forKey: PreferenceKey.vocabulary)
     }
@@ -87,12 +83,6 @@ final class DictionarySortService {
         case .oldest:
             return replacements.sorted { compareDates($0, $1, newestFirst: false) }
         }
-    }
-
-    private func nextMode<Mode: Equatable>(after mode: Mode, in modes: [Mode]) -> Mode {
-        guard !modes.isEmpty else { return mode }
-        let currentIndex = modes.firstIndex(of: mode) ?? 0
-        return modes[(currentIndex + 1) % modes.count]
     }
 
     private func compareWords(_ lhs: VocabularyWord, _ rhs: VocabularyWord, ascending: Bool) -> Bool {

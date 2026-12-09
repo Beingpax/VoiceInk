@@ -153,11 +153,14 @@ final class DictationShortcutTests: XCTestCase {
         await double.down(at: 0.11, mode: .doubleTap)
         await double.up(at: 0.15, mode: .doubleTap)
         XCTAssertEqual(double.toggles, 1)
+        // An extra tap right after the starting double tap is ignored; a later single tap stops.
         await double.down(at: 0.25, mode: .doubleTap)
         await double.up(at: 0.3, mode: .doubleTap)
+        XCTAssertEqual(double.toggles, 1)
         await double.down(at: 1.01, mode: .doubleTap)
         await double.up(at: 1.06, mode: .doubleTap)
-        XCTAssertEqual(double.toggles, 1)
+        XCTAssertEqual(double.toggles, 2)
+        XCTAssertFalse(double.visible)
     }
 
     func testRecordingGesturesForwardTheirPhysicalPressTimes() async {

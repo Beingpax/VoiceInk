@@ -74,8 +74,15 @@ struct TranscriptionDetailView: View {
         }
     }
 
+    /// The model's own output, when filtering, vocabulary, formatting or replacements changed it.
+    private var modelOutput: String? {
+        guard transcription.transcriptionStatus != TranscriptionStatus.failed.rawValue else { return nil }
+        return transcription.rawText
+    }
+
     private var transcriptionContent: some View {
         let enhancementText = transcription.historyEnhancementDetailText
+        let modelOutput = modelOutput
 
         return VStack(alignment: .leading, spacing: 12) {
             if let enhancementText {
@@ -83,14 +90,18 @@ struct TranscriptionDetailView: View {
                     text: enhancementText,
                     title: "Enhanced",
                     surface: AppTheme.Surface.control,
-                    rendersMarkdown: rendersMarkdown
+                    rendersMarkdown: rendersMarkdown,
+                    changes: { HistoryTextDiff.lines(from: transcription.text, to: enhancementText) }
                 )
             }
 
             HistoryTranscriptionTextCard(
                 text: transcription.text,
-                title: enhancementText == nil ? nil : "Original",
-                rendersMarkdown: rendersMarkdown
+                title: modelOutput != nil ? "Processed" : (enhancementText == nil ? nil : "Original"),
+                rendersMarkdown: rendersMarkdown,
+                changes: modelOutput.map { output -> () -> [HistoryDiffLine] in
+                    { HistoryTextDiff.lines(from: output, to: transcription.text) }
+                }
             )
         }
     }
@@ -120,6 +131,10 @@ private struct HistoryTranscriptionTextCard: View {
     var title: LocalizedStringKey? = nil
     var surface = AppTheme.Surface.window
     var rendersMarkdown = true
+    /// Compares this text with the step before it; computed only when shown.
+    var changes: (() -> [HistoryDiffLine])? = nil
+
+    @State private var shownChanges: [HistoryDiffLine]?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -130,13 +145,20 @@ private struct HistoryTranscriptionTextCard: View {
                         .foregroundStyle(AppTheme.Text.secondary)
 
                     Spacer()
+                    changesButton
                     copyButton
                 }
             }
 
             HStack(alignment: .top, spacing: 12) {
-                textContent
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                Group {
+                    if let shownChanges {
+                        TranscriptChangesView(changes: shownChanges, isFinal: false)
+                    } else {
+                        textContent
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
 
                 if title == nil {
                     copyButton
@@ -146,10 +168,22 @@ private struct HistoryTranscriptionTextCard: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .background(HistoryCardBackground(surface: surface))
+        .onChange(of: text) { _, _ in shownChanges = nil }
     }
 
     private var copyButton: some View {
         CopyIconButton(textToCopy: text, accessibilityLabel: "Copy text")
+    }
+
+    @ViewBuilder
+    private var changesButton: some View {
+        if let changes {
+            Button(shownChanges == nil ? "Show changes" : "Hide changes") {
+                shownChanges = shownChanges == nil ? changes() : nil
+            }
+            .buttonStyle(.link)
+            .font(.system(size: 11, weight: .medium))
+        }
     }
 
     private var textContent: some View {

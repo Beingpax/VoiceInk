@@ -45,6 +45,20 @@ enum FinalSnapshotDiffEngine {
         )
     }
 
+    /// The dictated region in `fieldText`, found by the text that surrounded it
+    /// after the paste. Nil when that text changed, or the region is now empty.
+    static func dictatedRegion(in fieldText: String, baselineFieldText: String, pastedRange: NSRange) -> String? {
+        let baseline = baselineFieldText as NSString
+        guard isValid(pastedRange, inUTF16Length: baseline.length) else { return nil }
+        let afterLocation = NSMaxRange(pastedRange)
+        guard let region = correctedPastedText(
+            in: fieldText,
+            beforeText: baseline.substring(to: pastedRange.location),
+            afterText: baseline.substring(from: afterLocation)
+        ), !AutoLearnTextNormalizer.accessibilityComparable(region).isEmpty else { return nil }
+        return region
+    }
+
     private static func correctedPastedText(
         in finalText: String,
         beforeText: String,

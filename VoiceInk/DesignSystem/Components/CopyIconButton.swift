@@ -19,9 +19,18 @@ struct CopyIconButton: View {
 
     private func copy() {
         let _ = ClipboardManager.copyToClipboard(textToCopy)
-        withAnimation { copied = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            withAnimation { copied = false }
+        CopyFeedback.flash($copied, showing: .default, hiding: .default)
+    }
+}
+
+enum CopyFeedback {
+    static let duration: TimeInterval = 1.5
+
+    @MainActor
+    static func flash(_ isShowing: Binding<Bool>, showing: Animation? = nil, hiding: Animation? = nil) {
+        withAnimation(showing) { isShowing.wrappedValue = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + duration) {
+            withAnimation(hiding) { isShowing.wrappedValue = false }
         }
     }
 }

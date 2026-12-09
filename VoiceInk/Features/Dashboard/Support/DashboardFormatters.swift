@@ -11,31 +11,14 @@ enum Formatters {
         numberFormatter.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
+    /// Short counts in the user's language: "7.4K" in English, "1.7万" in Japanese.
     static func formattedCompactNumber(_ value: Int) -> String {
-        guard value >= 1000 else {
-            return "\(value)"
-        }
-
-        var divisor: Double = value >= 1_000_000 ? 1_000_000 : 1000
-        var suffix = value >= 1_000_000 ? "M" : "K"
-        let compactValue = Double(value) / divisor
-        var roundedValue = (compactValue * 10).rounded() / 10
-
-        if suffix == "K", roundedValue >= 1000 {
-            divisor = 1_000_000
-            suffix = "M"
-            roundedValue = ((Double(value) / divisor) * 10).rounded() / 10
-        }
-
-        if roundedValue.truncatingRemainder(dividingBy: 1) == 0 {
-            return "\(Int(roundedValue))\(suffix)"
-        }
-
-        return String(format: "%.1f%@", roundedValue, suffix)
-    }
-
-    static func formattedAxisValue(_ value: Int) -> String {
-        value >= 1000 ? formattedCompactNumber(value) : "\(value)"
+        value.formatted(
+            .number
+                .notation(.compactName)
+                .precision(.fractionLength(0...1))
+                .rounded(rule: .toNearestOrAwayFromZero)
+        )
     }
 
     static func localizedHourFormatter(calendar: Calendar) -> DateFormatter {
@@ -50,21 +33,17 @@ enum Formatters {
     static func formattedCompactHoursAndMinutes(_ interval: TimeInterval) -> String {
         let totalMinutes = max(0, Int((interval / 60).rounded()))
         let hours = totalMinutes / 60
-        let minutes = totalMinutes % 60
 
         if hours >= 1000 {
             return "\(formattedCompactNumber(hours)) h"
         }
 
-        if hours > 0, minutes > 0 {
-            return "\(hours)h \(minutes)m"
-        }
-
-        if hours > 0 {
-            return "\(hours)h"
-        }
-
-        return "\(minutes)m"
+        // "2h 7m" in English, "2時間7分" in Japanese.
+        let formatter = DateComponentsFormatter()
+        formatter.unitsStyle = .abbreviated
+        formatter.allowedUnits = [.hour, .minute]
+        formatter.maximumUnitCount = 2
+        return formatter.string(from: TimeInterval(totalMinutes * 60)) ?? "\(totalMinutes)m"
     }
 
     static func formattedSavedTime(_ interval: TimeInterval) -> String {
@@ -76,30 +55,6 @@ enum Formatters {
         }
 
         return "\(formattedCompactNumber(hours)) \(String(localized: "hours"))"
-    }
-
-    static func roundedChartMaximum(for value: Int) -> Int {
-        guard value > 0 else {
-            return 1000
-        }
-
-        let target = Double(value) * 1.12
-        let magnitude = pow(10, floor(log10(target)))
-        let normalized = target / magnitude
-        let step: Double
-
-        switch normalized {
-        case ...1:
-            step = 1
-        case ...2:
-            step = 2
-        case ...5:
-            step = 5
-        default:
-            step = 10
-        }
-
-        return Int(step * magnitude)
     }
 
     static func formattedDuration(

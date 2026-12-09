@@ -12,6 +12,13 @@ enum TranscriptionModelRegistry {
             return model
         }
 
+        // Removed AssemblyAI and Zoom models use their replacement.
+        if let replacement = AssemblyAIProvider.retiredModelReplacements[key]
+            ?? ZoomScribeProvider.retiredModelReplacements[key]
+        {
+            return models.first { $0.selectionKey == replacement }
+        }
+
         // Earlier versions stored OpenRouter by slug and custom models by name.
         // If that old key could identify either, require an explicit selection.
         if let openRouter = models.first(where: { $0.provider == .openRouter && "OpenRouter:\($0.name)" == key }) {
@@ -102,9 +109,33 @@ enum TranscriptionModelRegistry {
             ),
 
             TranscribeCppModel(
+                name: "cohere-transcribe-2.0",
+                displayName: "Cohere Transcribe 2",
+                description: "Cohere's most accurate model. 14 languages with auto-detect and real-time",
+                size: "1.40 GB",
+                speed: 0.85,
+                accuracy: 0.97,
+                ramUsage: 1.8,
+                publisher: "Cohere",
+                supportedLanguages: LanguageDictionary.cohereTranscribe2,
+                supportsStreaming: true
+            ),
+            TranscribeCppModel(
+                name: "cohere-transcribe-2.0-nano",
+                displayName: "Cohere Transcribe 2 Nano",
+                description: "Compact Cohere Transcribe 2. About 3x faster, slightly less accurate",
+                size: "335 MB",
+                speed: 0.97,
+                accuracy: 0.95,
+                ramUsage: 0.6,
+                publisher: "Cohere",
+                supportedLanguages: LanguageDictionary.cohereTranscribe2,
+                supportsStreaming: true
+            ),
+            TranscribeCppModel(
                 name: "cohere-transcribe",
                 displayName: "Cohere Transcribe",
-                description: "Accurate multilingual transcription that runs privately on your Mac",
+                description: "Previous Cohere model for 14 languages. No auto-detect or real-time",
                 size: "1.56 GB",
                 speed: 0.75,
                 accuracy: 0.95,
@@ -113,10 +144,32 @@ enum TranscriptionModelRegistry {
                 supportedLanguages: LanguageDictionary.cohereTranscribe
             ),
             TranscribeCppModel(
+                name: "gigaam-multilingual-v2",
+                displayName: "GigaAM Multilingual",
+                description: "Sber's model for Russian and 20 more languages, including Central Asian and Caucasus languages",
+                size: "465 MB",
+                speed: 0.95,
+                accuracy: 0.93,
+                ramUsage: 0.6,
+                publisher: "Sber",
+                supportedLanguages: LanguageDictionary.gigaAMMultilingual
+            ),
+            TranscribeCppModel(
+                name: "granite-speech-5.0-turboctc",
+                displayName: "Granite Speech 5.0",
+                description: "IBM's English-only model. Extremely fast, with excellent English accuracy",
+                size: "279 MB",
+                speed: 0.99,
+                accuracy: 0.96,
+                ramUsage: 0.4,
+                publisher: "IBM",
+                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: false, provider: .transcribeCpp)
+            ),
+            TranscribeCppModel(
                 name: "sensevoice-small",
                 displayName: "SenseVoice Small",
                 description: "Fast CJK and English transcription that runs privately on your Mac",
-                size: "241 MB",
+                size: "253 MB",
                 speed: 0.99,
                 accuracy: 0.92,
                 ramUsage: 0.5,
@@ -128,7 +181,7 @@ enum TranscriptionModelRegistry {
             WhisperModel(
                 name: "ggml-tiny",
                 displayName: "Tiny",
-                size: "75 MB",
+                size: "78 MB",
                 supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .whisper),
                 description: "Tiny model, fastest, least accurate",
                 speed: 0.95,
@@ -138,7 +191,7 @@ enum TranscriptionModelRegistry {
             WhisperModel(
                 name: "ggml-tiny.en",
                 displayName: "Tiny (English)",
-                size: "75 MB",
+                size: "78 MB",
                 supportedLanguages: LanguageDictionary.forProvider(isMultilingual: false, provider: .whisper),
                 description: "Tiny model optimized for English, fastest, least accurate",
                 speed: 0.95,
@@ -148,7 +201,7 @@ enum TranscriptionModelRegistry {
             WhisperModel(
                 name: "ggml-base",
                 displayName: "Base",
-                size: "142 MB",
+                size: "148 MB",
                 supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .whisper),
                 description: "Base model, good balance between speed and accuracy, supports multiple languages",
                 speed: 0.85,
@@ -158,7 +211,7 @@ enum TranscriptionModelRegistry {
             WhisperModel(
                 name: "ggml-base.en",
                 displayName: "Base (English)",
-                size: "142 MB",
+                size: "148 MB",
                 supportedLanguages: LanguageDictionary.forProvider(isMultilingual: false, provider: .whisper),
                 description: "Base model optimized for English, good balance between speed and accuracy",
                 speed: 0.85,
@@ -168,7 +221,7 @@ enum TranscriptionModelRegistry {
             WhisperModel(
                 name: "ggml-large-v2",
                 displayName: "Large v2",
-                size: "2.9 GB",
+                size: "3.1 GB",
                 supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .whisper),
                 description: "Large model v2, slower than Medium but more accurate",
                 speed: 0.3,
@@ -178,7 +231,7 @@ enum TranscriptionModelRegistry {
             WhisperModel(
                 name: "ggml-large-v3",
                 displayName: "Large v3",
-                size: "2.9 GB",
+                size: "3.1 GB",
                 supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .whisper),
                 description: "Large model v3, very slow but most accurate",
                 speed: 0.3,
@@ -188,7 +241,7 @@ enum TranscriptionModelRegistry {
             WhisperModel(
                 name: "ggml-large-v3-turbo",
                 displayName: "Large v3 Turbo",
-                size: "1.5 GB",
+                size: "1.62 GB",
                 supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .whisper),
                 description: "Large model v3 Turbo, faster than v3 with similar accuracy",
                 speed: 0.75,
@@ -198,7 +251,7 @@ enum TranscriptionModelRegistry {
             WhisperModel(
                 name: "ggml-large-v3-turbo-q5_0",
                 displayName: "Large v3 Turbo (Quantized)",
-                size: "547 MB",
+                size: "574 MB",
                 supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .whisper),
                 description: "Quantized version of Large v3 Turbo, faster with slightly lower accuracy",
                 speed: 0.75,

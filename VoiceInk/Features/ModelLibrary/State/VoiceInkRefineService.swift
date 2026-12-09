@@ -9,42 +9,82 @@ enum VoiceInkRefineAvailability: Equatable {
 }
 
 enum VoiceInkRefineError: LocalizedError {
-    case unavailable
-    case modelNotDownloaded
+    case unavailable(VoiceInkRefineModel)
+    case modelNotDownloaded(VoiceInkRefineModel)
 
     var errorDescription: String? {
         switch self {
-        case .unavailable:
-            return String(localized: "VoiceInk Refine requires an Apple silicon Mac with at least 16 GB of memory.")
-        case .modelNotDownloaded:
-            return String(localized: "VoiceInk Refine is not downloaded.")
+        case .unavailable(let model):
+            return String(
+                localized: "\(model.displayName) requires an Apple silicon Mac with at least \(model.minimumMemoryGB) GB of memory."
+            )
+        case .modelNotDownloaded(let model):
+            return String(localized: "\(model.displayName) is not downloaded.")
         }
     }
 }
 
 final class VoiceInkRefineService: ObservableObject {
-    static let shared = VoiceInkRefineService()
+    static let mini = VoiceInkRefineService(model: .mini)
+    static let v1 = VoiceInkRefineService(model: .v1)
 
-    static let providerName = "VoiceInk Refine"
-    static let modelName = "VoiceInk Refine V1"
-    static let systemPrompt = """
-        Transform raw ASR input into polished text. Preserve the original meaning and tone. Handle punctuation, capitalization, and spoken formatting cues properly. Remove fillers, repetitions, false starts, and discarded self-corrections. Output only the final text.
-        """
-    static let repositoryID = "beingpax/VoiceInk-Refine-V1"
-    static let pinnedRevision = "ad665418d3850e379e29236e66be3ddc0ac0bf04"
-    static let minimumMemoryBytes: UInt64 = 16 * 1_024 * 1_024 * 1_024
-    static var downloadSizeDescription: String {
-        ByteCountFormatter.string(
-            fromByteCount: VoiceInkRefineModelDownloader.totalBytes,
-            countStyle: .file
-        )
+    /// Every Refine model, in catalog order.
+    static var all: [VoiceInkRefineService] {
+        VoiceInkRefineModel.allCases.map(service(for:))
     }
+
+    static func service(for model: VoiceInkRefineModel) -> VoiceInkRefineService {
+        switch model {
+        case .mini: return mini
+        case .v1: return v1
+        }
+    }
+
+    static func service(named name: String?) -> VoiceInkRefineService? {
+        name.flatMap(VoiceInkRefineModel.init(rawValue:)).map(service(for:))
+    }
+
+    static var isAnyAvailableInModes: Bool {
+        all.contains { $0.isAvailableInModes }
+    }
+
+    static var availableModelNames: [String] {
+        all.filter(\.isAvailableInModes).map(\.modelName)
+    }
+
+    /// The first downloaded model in catalog order, or Mini when none is downloaded.
+    static var defaultModelName: String {
+        (all.first { $0.isAvailableInModes } ?? mini).modelName
+    }
+
+    /// The requested model when it is ready to use, otherwise the default.
+    static func resolvedModelName(_ requested: String?) -> String {
+        if let service = service(named: requested), service.isAvailableInModes {
+            return service.modelName
+        }
+        return defaultModelName
+    }
+
+    // One inference process serves every model; it reloads when the model folder changes.
+    private static let inferenceClient = VoiceInkRefineXPCClient()
+
+    static func unloadPreparedModelIfNeeded() async {
+        await inferenceClient.shutdownPreparedModelIfNeeded()
+    }
+
+    static func keepPreparedModelWarmForRecording() async {
+        await inferenceClient.keepPreparedModelWarmForRecording()
+    }
+
+    let model: VoiceInkRefineModel
+
+    var modelName: String { model.rawValue }
 
     @Published private(set) var isDownloaded = false
     @Published private(set) var isDownloading = false
     @Published private(set) var downloadProgress = 0.0
     private(set) var downloadedBytes: Int64 = 0
-    private(set) var totalDownloadBytes = VoiceInkRefineModelDownloader.totalBytes
+    private(set) var totalDownloadBytes: Int64
     private(set) var isFinalizingDownload = false
     @Published private(set) var downloadError: String?
 
@@ -63,9 +103,9 @@ final class VoiceInkRefineService: ObservableObject {
         case .available:
             return nil
         case .unsupportedIntel:
-            return String(localized: "Available on Apple silicon Macs with at least 16 GB of memory.")
+            return String(localized: "Available on Apple silicon Macs with at least \(model.minimumMemoryGB) GB of memory.")
         case .insufficientMemory:
-            return String(localized: "Requires at least 16 GB of memory.")
+            return String(localized: "Requires at least \(model.minimumMemoryGB) GB of memory.")
         }
     }
 
@@ -74,28 +114,26 @@ final class VoiceInkRefineService: ObservableObject {
         category: "VoiceInkRefineService"
     )
     private let modelRootDirectory: URL
-    private let inferenceClient = VoiceInkRefineXPCClient()
     private var downloadTask: Task<Void, Never>?
 
     private init(
+        model: VoiceInkRefineModel,
         architectureIsAppleSilicon: Bool = SystemArchitecture.isAppleSilicon,
         physicalMemory: UInt64 = ProcessInfo.processInfo.physicalMemory
     ) {
+        self.model = model
+        totalDownloadBytes = model.totalBytes
+
         if !architectureIsAppleSilicon {
             availability = .unsupportedIntel
-        } else if physicalMemory < Self.minimumMemoryBytes {
+        } else if physicalMemory < UInt64(model.minimumMemoryGB) * 1_024 * 1_024 * 1_024 {
             availability = .insufficientMemory
         } else {
             availability = .available
         }
 
-        let appSupportDirectory = FileManager.default.urls(
-            for: .applicationSupportDirectory,
-            in: .userDomainMask
-        )[0]
-        modelRootDirectory = appSupportDirectory
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk")
-            .appendingPathComponent("VoiceInkRefine")
+        modelRootDirectory = AppDirectories.downloads
+            .appendingPathComponent(model.folderName)
 
         refreshDownloadedState()
     }
@@ -119,7 +157,7 @@ final class VoiceInkRefineService: ObservableObject {
     @MainActor
     func deleteModel() async {
         cancelDownload()
-        await inferenceClient.shutdown()
+        await Self.inferenceClient.shutdown()
 
         do {
             if FileManager.default.fileExists(atPath: modelRootDirectory.path) {
@@ -133,32 +171,24 @@ final class VoiceInkRefineService: ObservableObject {
             NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
         } catch {
             downloadError = error.localizedDescription
-            logger.error("Failed to delete VoiceInk Refine: \(error.localizedDescription, privacy: .public)")
+            logger.error("Failed to delete \(self.modelName, privacy: .public): \(error.localizedDescription, privacy: .public)")
         }
     }
 
     func enhance(transcript: String, vocabulary: RecordingVocabulary) async throws -> String {
         guard availability == .available else {
-            throw VoiceInkRefineError.unavailable
+            throw VoiceInkRefineError.unavailable(model)
         }
         guard isDownloaded, let snapshotURL else {
-            throw VoiceInkRefineError.modelNotDownloaded
+            throw VoiceInkRefineError.modelNotDownloaded(model)
         }
 
-        return try await inferenceClient.enhance(
+        return try await Self.inferenceClient.enhance(
             transcript: transcript,
             modelDirectory: snapshotURL,
-            systemPrompt: [Self.systemPrompt, vocabulary.enhancementSection]
+            systemPrompt: [model.systemPrompt, vocabulary.enhancementSection]
                 .filter { !$0.isEmpty }.joined(separator: "\n\n")
         )
-    }
-
-    func unloadPreparedModelIfNeeded() async {
-        await inferenceClient.shutdownPreparedModelIfNeeded()
-    }
-
-    func keepPreparedModelWarmForRecording() async {
-        await inferenceClient.keepPreparedModelWarmForRecording()
     }
 
     func prepareForRecording() async {
@@ -167,9 +197,9 @@ final class VoiceInkRefineService: ObservableObject {
         }
 
         do {
-            try await inferenceClient.prepare(
+            try await Self.inferenceClient.prepare(
                 modelDirectory: snapshotURL,
-                systemPrompt: Self.systemPrompt
+                systemPrompt: model.systemPrompt
             )
         } catch is CancellationError {
         } catch {
@@ -183,7 +213,7 @@ final class VoiceInkRefineService: ObservableObject {
     private func downloadModel() async {
         downloadProgress = 0
         downloadedBytes = 0
-        totalDownloadBytes = VoiceInkRefineModelDownloader.totalBytes
+        totalDownloadBytes = model.totalBytes
         isFinalizingDownload = false
         downloadError = nil
         isDownloading = true
@@ -196,9 +226,10 @@ final class VoiceInkRefineService: ObservableObject {
 
         #if arch(arm64)
             let downloader = VoiceInkRefineModelDownloader(
-                repositoryID: Self.repositoryID,
-                revision: Self.pinnedRevision,
-                modelRootDirectory: modelRootDirectory
+                repositoryID: model.repositoryID,
+                revision: model.revision,
+                modelRootDirectory: modelRootDirectory,
+                files: model.files
             )
             let progressTask = Task { @MainActor [weak self, downloader] in
                 while !Task.isCancelled {
@@ -235,11 +266,11 @@ final class VoiceInkRefineService: ObservableObject {
                     cleanupCancelledDownload()
                 } else {
                     downloadError = error.localizedDescription
-                    logger.error("Failed to download VoiceInk Refine: \(error.localizedDescription, privacy: .public)")
+                    logger.error("Failed to download \(self.modelName, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 }
             }
         #else
-            downloadError = VoiceInkRefineError.unavailable.localizedDescription
+            downloadError = VoiceInkRefineError.unavailable(model).localizedDescription
         #endif
     }
 
@@ -255,8 +286,8 @@ final class VoiceInkRefineService: ObservableObject {
         #if arch(arm64)
             return VoiceInkRefineModelDownloader.snapshotDirectory(
                 in: modelRootDirectory,
-                repositoryID: Self.repositoryID,
-                revision: Self.pinnedRevision
+                repositoryID: model.repositoryID,
+                revision: model.revision
             )
         #else
             return nil
@@ -270,7 +301,8 @@ final class VoiceInkRefineService: ObservableObject {
         }
 
         isDownloaded = VoiceInkRefineModelDownloader.isSnapshotComplete(
-            at: snapshotURL
+            at: snapshotURL,
+            files: model.files
         )
     }
 

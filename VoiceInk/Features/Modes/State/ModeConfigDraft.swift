@@ -26,10 +26,9 @@ struct ModeConfigDraft {
         selectedLanguages = selection
         selectedLanguage = TranscriptionLanguageSupport.recognitionLanguage(for: selection)
     }
+
+    var zoomTextPolishingEnabled: Bool
     var isTextFormattingEnabled: Bool
-    var useClipboardContext: Bool
-    var useSelectedTextContext: Bool
-    var useScreenCapture: Bool
     var selectedAIProvider: String?
     var selectedAIModel: String?
     var outputMode: ModeOutputMode
@@ -58,10 +57,8 @@ struct ModeConfigDraft {
             isRealtimeTranscriptionEnabled = true
             selectedLanguage = inheritedConfig?.selectedLanguage
             selectedLanguages = inheritedConfig?.selectedLanguages
+            zoomTextPolishingEnabled = false
             isTextFormattingEnabled = true
-            useClipboardContext = false
-            useSelectedTextContext = false
-            useScreenCapture = true
             selectedAIProvider = inheritedConfig?.selectedAIProvider
             selectedAIModel = inheritedConfig?.selectedAIModel
             outputMode = .paste
@@ -86,10 +83,8 @@ struct ModeConfigDraft {
             isRealtimeTranscriptionEnabled = latestConfig.isRealtimeTranscriptionEnabled
             selectedLanguage = latestConfig.selectedLanguage
             selectedLanguages = latestConfig.selectedLanguages
+            zoomTextPolishingEnabled = latestConfig.zoomTextPolishingEnabled
             isTextFormattingEnabled = latestConfig.isTextFormattingEnabled
-            useClipboardContext = latestConfig.useClipboardContext
-            useSelectedTextContext = latestConfig.useSelectedTextContext
-            useScreenCapture = latestConfig.useScreenCapture
             selectedAIProvider = latestConfig.selectedAIProvider
             selectedAIModel = latestConfig.selectedAIModel
             outputMode = latestConfig.outputMode
@@ -120,7 +115,7 @@ struct ModeConfigDraft {
         }
 
         if provider == .voiceInkRefine {
-            selectedAIModel = provider.defaultModel
+            selectedAIModel = VoiceInkRefineService.resolvedModelName(selectedAIModel)
             return
         }
 
@@ -204,9 +199,7 @@ struct ModeConfigDraft {
                 isRealtimeTranscriptionEnabled: isRealtimeTranscriptionEnabled,
                 selectedLanguage: selectedLanguage,
                 selectedLanguages: selectedLanguages,
-                useClipboardContext: useClipboardContext,
-                useSelectedTextContext: useSelectedTextContext,
-                useScreenCapture: useScreenCapture,
+                zoomTextPolishingEnabled: zoomTextPolishingEnabled,
                 isTextFormattingEnabled: isTextFormattingEnabled,
                 selectedAIProvider: selectedAIProvider,
                 selectedAIModel: selectedAIModel,
@@ -230,10 +223,8 @@ struct ModeConfigDraft {
             updatedConfig.isRealtimeTranscriptionEnabled = isRealtimeTranscriptionEnabled
             updatedConfig.selectedLanguage = selectedLanguage
             updatedConfig.selectedLanguages = selectedLanguages
+            updatedConfig.zoomTextPolishingEnabled = zoomTextPolishingEnabled
             updatedConfig.isTextFormattingEnabled = isTextFormattingEnabled
-            updatedConfig.useClipboardContext = useClipboardContext
-            updatedConfig.useSelectedTextContext = useSelectedTextContext
-            updatedConfig.useScreenCapture = useScreenCapture
             updatedConfig.selectedAIProvider = selectedAIProvider
             updatedConfig.selectedAIModel = selectedAIModel
             updatedConfig.outputMode = outputMode

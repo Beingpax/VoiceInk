@@ -46,14 +46,17 @@ struct AudioInputChannelsView: View {
                     Text("Saved input is unavailable. Using Automatic until it returns.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else if deviceManager.isRecordingActive {
                     Text("Change the input channel after recording stops.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text("Select the input connected to your microphone. Automatic uses the device’s preferred inputs.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }

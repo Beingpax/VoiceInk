@@ -5,6 +5,32 @@ struct VoiceInkRefineModelCardView: View {
     @ObservedObject var service: VoiceInkRefineService
     let deleteAction: () -> Void
 
+    private var model: VoiceInkRefineModel { service.model }
+
+    private var summary: String {
+        switch model {
+        case .mini:
+            return String(
+                localized:
+                    "Removes fillers and false starts, applies your spoken corrections, and formats lists, emails, and numbers. Everything stays on your Mac."
+            )
+        case .v1:
+            return String(
+                localized:
+                    "The original Refine model. It cleans up English dictation, but it's larger and slower than Refine Mini."
+            )
+        }
+    }
+
+    private static func languageList(_ codes: [String]) -> String {
+        // Name the languages in the app's own language, which can differ from the system's.
+        let locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        let names = codes.compactMap { locale.localizedString(forLanguageCode: $0) }
+        let shown = Array(names.prefix(3)).formatted(.list(type: .and, width: .narrow).locale(locale))
+        let remaining = names.count - 3
+        return remaining > 0 ? "\(shown) \(String(localized: "+ \(remaining) more"))" : shown
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
@@ -23,16 +49,18 @@ struct VoiceInkRefineModelCardView: View {
 
     private var headerSection: some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(VoiceInkRefineService.modelName)
+            Text(model.displayName)
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(Color(.labelColor))
 
-            Text("New")
-                .font(.system(size: 10, weight: .medium))
-                .foregroundColor(.black)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(Capsule().fill(Color(red: 0.96, green: 0.79, blue: 0.63)))
+            if model.isRecommended {
+                Text("Recommended")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundColor(.black)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(Capsule().fill(Color(red: 0.96, green: 0.79, blue: 0.63)))
+            }
 
             Spacer()
         }
@@ -43,9 +71,19 @@ struct VoiceInkRefineModelCardView: View {
             Label("Enhancement Model", appSymbol: "sparkles")
             Label("On-Device", appSymbol: "checkmark.shield")
             Label {
-                Text(verbatim: VoiceInkRefineService.downloadSizeDescription)
+                Text(verbatim: Self.languageList(model.languageCodes))
+            } icon: {
+                Image(appSymbol: "globe")
+            }
+            Label {
+                Text(verbatim: ByteCountFormatter.string(fromByteCount: model.totalBytes, countStyle: .file))
             } icon: {
                 Image(appSymbol: "internaldrive")
+            }
+            Label {
+                Text(verbatim: String(format: "%.1f GB", model.peakMemoryGB))
+            } icon: {
+                Image(appSymbol: "cpu")
             }
         }
         .font(.system(size: 11))
@@ -55,11 +93,18 @@ struct VoiceInkRefineModelCardView: View {
 
     private var descriptionSection: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Cleans up raw transcripts. Processing stays on your Mac.")
+            Text(summary)
                 .font(.system(size: 11))
                 .foregroundColor(Color(.secondaryLabelColor))
-                .lineLimit(2)
+                .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if !model.isRecommended {
+                Text("Use VoiceInk Refine Mini instead. It's twice as fast and uses half the memory.")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(AppTheme.Status.warningStrong)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if let unavailableDescription = service.unavailableDescription {
                 Text(unavailableDescription)

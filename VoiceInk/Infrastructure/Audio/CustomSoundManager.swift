@@ -86,6 +86,7 @@ class CustomSoundManager: ObservableObject {
         var selectionKey: String { "selected\(rawValue.capitalized)SoundSelection" }
         var filenameKey: String { "custom\(rawValue.capitalized)SoundFilename" }
         var builtInSoundKey: String { "selected\(rawValue.capitalized)BuiltInSound" }
+        var volumeKey: String { "\(rawValue)SoundVolume" }
         var standardName: String { "Custom\(rawValue.capitalized)Sound" }
         var defaultBuiltInSound: BuiltInSound {
             switch self {
@@ -134,6 +135,8 @@ class CustomSoundManager: ObservableObject {
     private let customSoundsDirectory: URL?
 
     @Published private var selections: [SoundType: SoundSelection] = [:]
+    /// 0...1 per sound, where 1 is the sound's normal loudness.
+    @Published private var volumes: [SoundType: Double] = [:]
     private var builtInSounds: [SoundType: BuiltInSound] = [:]
     private var customFilenames: [SoundType: String] = [:]
 
@@ -151,6 +154,7 @@ class CustomSoundManager: ObservableObject {
             let customFilename = defaults.string(forKey: type.filenameKey)
             builtInSounds[type] = builtInSound
             customFilenames[type] = customFilename
+            volumes[type] = Self.savedVolume(for: type, in: defaults)
             selections[type] = Self.savedSoundSelection(
                 for: type,
                 in: defaults,
@@ -186,6 +190,14 @@ class CustomSoundManager: ObservableObject {
         default:
             return .builtIn(builtInSound)
         }
+    }
+
+    private static func savedVolume(for type: SoundType, in defaults: UserDefaults) -> Double {
+        clampedVolume(defaults.object(forKey: type.volumeKey) as? Double ?? 1)
+    }
+
+    private static func clampedVolume(_ volume: Double) -> Double {
+        volume.isFinite ? min(max(volume, 0), 1) : 1
     }
 
     private static func savedBuiltInSound(for type: SoundType, in defaults: UserDefaults) -> BuiltInSound {
@@ -242,6 +254,17 @@ class CustomSoundManager: ObservableObject {
 
     func soundSelection(for type: SoundType) -> SoundSelection {
         selections[type] ?? .builtIn(type.defaultBuiltInSound)
+    }
+
+    func volume(for type: SoundType) -> Double {
+        volumes[type] ?? 1
+    }
+
+    /// Applies to the next play; players read the level when a sound starts.
+    func setVolume(_ volume: Double, for type: SoundType) {
+        let volume = Self.clampedVolume(volume)
+        volumes[type] = volume
+        defaults.set(volume, forKey: type.volumeKey)
     }
 
     private func storedBuiltInSound(for type: SoundType) -> BuiltInSound {
@@ -339,6 +362,8 @@ class CustomSoundManager: ObservableObject {
         let selection: String
         let builtInSound: String?
         let customFilename: String?
+        /// Absent in older backups, which keep the current volume.
+        var volume: Double? = nil
     }
 
     func backup() -> [String: SoundBackup] {
@@ -346,7 +371,8 @@ class CustomSoundManager: ObservableObject {
             (type.rawValue, SoundBackup(
                 selection: soundSelection(for: type).storageValue,
                 builtInSound: storedBuiltInSound(for: type).rawValue,
-                customFilename: customFilenames[type]
+                customFilename: customFilenames[type],
+                volume: volume(for: type)
             ))
         })
     }
@@ -357,6 +383,9 @@ class CustomSoundManager: ObservableObject {
             guard let type = SoundType(rawValue: rawType) else { continue }
             if let sound = backup.builtInSound.flatMap(BuiltInSound.init(rawValue:)) {
                 setStoredBuiltInSound(sound, for: type)
+            }
+            if let volume = backup.volume {
+                setVolume(volume, for: type)
             }
             switch backup.selection {
             case "none":

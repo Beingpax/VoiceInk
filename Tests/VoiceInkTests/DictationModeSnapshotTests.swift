@@ -119,7 +119,7 @@ final class DictationModeSnapshotTests: XCTestCase {
     }
 
     func testSnapshotBuildersKeepTheEnhancementResolvedForTheirOwnMode() {
-        var ownMode = ModeConfig(name: "Own", isAIEnhancementEnabled: true, useClipboardContext: true)
+        var ownMode = ModeConfig(name: "Own", isAIEnhancementEnabled: true)
         let otherMode = ModeConfig(name: "Other", isAIEnhancementEnabled: false, isDefault: true)
         let triggeredMode = ModeConfig(name: "Triggered", triggerWords: ["gamma"], isAIEnhancementEnabled: true)
         let manager = ModeManager.shared
@@ -136,7 +136,6 @@ final class DictationModeSnapshotTests: XCTestCase {
             fallbackModeID: otherMode.id, resolveEnhancement: resolveEnhancement
         )
         ownMode.isAIEnhancementEnabled = false
-        ownMode.useClipboardContext = false
         manager.configurations = [ownMode, otherMode, triggeredMode]
         let frozenOwn = frozen(ownMode.id)
         let triggered = DictationModeSnapshot.triggerWordSelection(
@@ -147,7 +146,6 @@ final class DictationModeSnapshotTests: XCTestCase {
             XCTAssertEqual(snapshot.enhancement?.mode?.id, ownMode.id)
             XCTAssertEqual(snapshot.enhancement?.isEnabled, true)
             XCTAssertEqual(snapshot.enhancement?.modelName, "Own model")
-            XCTAssertEqual(snapshot.enhancement?.useClipboardContext, true)
         }
         XCTAssertEqual(frozen(nil).enhancement?.mode?.id, otherMode.id)
         XCTAssertEqual(triggered?.modeSnapshot.enhancement?.mode?.id, triggeredMode.id)
@@ -159,8 +157,7 @@ final class DictationModeSnapshotTests: XCTestCase {
         guard let mode else { return nil }
         return EnhancementRuntimeConfiguration(
             mode: mode, isEnabled: mode.isAIEnhancementEnabled, prompt: nil, provider: .ollama,
-            modelName: "\(mode.name) model", useClipboardContext: mode.useClipboardContext,
-            useSelectedTextContext: mode.useSelectedTextContext, useScreenCaptureContext: mode.useScreenCapture
+            modelName: "\(mode.name) model"
         )
     }
 
