@@ -13,6 +13,7 @@ public struct MeetingAppActivity: Equatable, Sendable {
     }
 
     public var hasCallAudio: Bool { inputActive && outputActive }
+    public var hasAnyAudio: Bool { inputActive || outputActive }
 }
 
 /// Debounce transient device checks and notify once, even if the banner is dismissed.
@@ -62,9 +63,14 @@ public struct MeetingDetectionPolicy {
             }
         } else {
             candidateSince = nil
-            if isMeetingActive, let lastActiveAt, now - lastActiveAt >= endDelay {
-                reset()
-                return .ended
+            if isMeetingActive {
+                if activity.hasAnyAudio {
+                    // Keep an active meeting alive when one direction drops (e.g. muted mic while listening).
+                    lastActiveAt = now
+                } else if let lastActiveAt, now - lastActiveAt >= endDelay {
+                    reset()
+                    return .ended
+                }
             }
         }
         return nil

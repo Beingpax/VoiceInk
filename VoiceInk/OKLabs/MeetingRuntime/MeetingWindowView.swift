@@ -115,13 +115,14 @@ struct MeetingWindowView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 16) {
-                        if meeting.session?.finalSegments.isEmpty != false {
+                        let visibleSegments = MeetingEchoFilter.visibleSegments(from: meeting.session?.finalSegments ?? [])
+                        if visibleSegments.isEmpty {
                             ContentUnavailableView("Your meeting transcript appears here", systemImage: "text.bubble",
                                 description: Text("Utterances appear after a short silence or approximately 12 seconds of speech. Microphone speech is labelled Me; audio from other apps is labelled Others until the voices are separated after Stop. Click a speaker to name them."))
                                 .padding(.top, 40)
                         }
                         let labeler = meeting.speakerLabeler
-                        ForEach((meeting.session?.finalSegments ?? []).filter {
+                        ForEach(visibleSegments.filter {
                             search.isEmpty || $0.text.localizedCaseInsensitiveContains(search)
                                 || (labeler?.label(for: $0).localizedCaseInsensitiveContains(search) ?? false)
                         }) { segment in

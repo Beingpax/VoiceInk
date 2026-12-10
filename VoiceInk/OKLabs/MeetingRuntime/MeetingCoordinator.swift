@@ -187,6 +187,14 @@ final class MeetingCoordinator: ObservableObject {
         checkpoint()
     }
 
+    func stopForDetectedEnd() async {
+        guard hasOpenCapture, !isChangingCapture else { return }
+        await stop()
+        if message == nil {
+            message = "Microsoft Teams meeting ended. Recording stopped automatically."
+        }
+    }
+
     func stop() async {
         guard !isChangingCapture, let session, session.state != .finished else { return }
         isChangingCapture = true

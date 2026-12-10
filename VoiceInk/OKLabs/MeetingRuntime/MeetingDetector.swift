@@ -5,6 +5,7 @@ import SwiftUI
 @MainActor
 final class MeetingDetector: ObservableObject {
     private static let enabledKey = "oklabs.meeting.detectTeams"
+    private static let autoStopKey = "oklabs.meeting.autoStopTeams"
     @Published var isEnabled: Bool {
         didSet {
             defaults.set(isEnabled, forKey: Self.enabledKey)
@@ -12,6 +13,11 @@ final class MeetingDetector: ObservableObject {
                 _ = policy.observe(nil, at: ProcessInfo.processInfo.systemUptime, enabled: false)
                 dismissBanner()
             }
+        }
+    }
+    @Published var autoStopEnabled: Bool {
+        didSet {
+            defaults.set(autoStopEnabled, forKey: Self.autoStopKey)
         }
     }
     @Published private(set) var status = "Waiting for Teams audio"
@@ -22,16 +28,24 @@ final class MeetingDetector: ObservableObject {
     private var panel: NSPanel?
     private var sampleInFlight = false
     private var onOpen: (() -> Void)?
+    private var onEnded: (() -> Void)?
     private var isBusy: (() -> Bool)?
     private var settingsHandler: (() -> Void)?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         isEnabled = defaults.object(forKey: Self.enabledKey) as? Bool ?? true
+        autoStopEnabled = defaults.object(forKey: Self.autoStopKey) as? Bool ?? true
     }
 
-    func start(onOpen: @escaping () -> Void, onSettings: @escaping () -> Void, isBusy: @escaping () -> Bool) {
+    func start(
+        onOpen: @escaping () -> Void,
+        onEnded: @escaping () -> Void = {},
+        onSettings: @escaping () -> Void,
+        isBusy: @escaping () -> Bool
+    ) {
         self.onOpen = onOpen
+        self.onEnded = onEnded
         self.settingsHandler = onSettings
         self.isBusy = isBusy
         guard timer == nil else { return }
@@ -56,16 +70,27 @@ final class MeetingDetector: ObservableObject {
             guard let self else { return }
             self.sampleInFlight = false
             guard self.isEnabled else { return }
+            let busy = self.isBusy?() == true
+            let event = self.policy.observe(activity, at: ProcessInfo.processInfo.systemUptime,
+                                           recording: busy)
             if let activity {
-                self.status = activity.hasCallAudio ? "Teams call audio active" : "Waiting for Teams audio"
+                if activity.hasCallAudio || (self.policy.isMeetingActive && activity.hasAnyAudio) {
+                    self.status = "Teams call audio active"
+                } else if self.policy.isMeetingActive {
+                    self.status = "Teams call audio stopped — ending soon"
+                } else {
+                    self.status = "Waiting for Teams audio"
+                }
             } else {
                 self.status = "Teams audio detection unavailable"
             }
-            let event = self.policy.observe(activity, at: ProcessInfo.processInfo.systemUptime,
-                                           recording: self.isBusy?() == true)
             switch event {
             case .detected: self.showBanner()
-            case .ended: self.dismissBanner()
+            case .ended:
+                self.dismissBanner()
+                if busy && self.autoStopEnabled {
+                    self.onEnded?()
+                }
             case nil: break
             }
         }
@@ -153,7 +178,9 @@ struct MeetingDetectionBridge: View {
 
     var body: some View {
         Color.clear.frame(width: 0, height: 0).onAppear {
-            meeting.detector.start(onOpen: openMeeting, onSettings: {
+            meeting.detector.start(onOpen: openMeeting, onEnded: {
+                Task { await meeting.stopForDetectedEnd() }
+            }, onSettings: {
                 meeting.showSetup = true
                 openMeeting()
             }, isBusy: { meeting.hasOpenCapture || meeting.isChangingCapture || meeting.isTranscribing })
@@ -173,6 +200,10 @@ struct MeetingDetectionSettingsView: View {
         VStack(alignment: .leading, spacing: 5) {
             Toggle("Detect Microsoft Teams meetings", isOn: $detector.isEnabled)
             Text("Show a Take notes reminder when Teams uses call audio.")
+                .font(.caption).foregroundStyle(.secondary)
+            Toggle("Stop recording when Microsoft Teams meeting ends", isOn: $detector.autoStopEnabled)
+                .disabled(!detector.isEnabled)
+            Text("Automatically finish recording after Teams call audio stops for 30 seconds.")
                 .font(.caption).foregroundStyle(.secondary)
             if detector.isEnabled { Text(detector.status).font(.caption).foregroundStyle(.secondary) }
         }
