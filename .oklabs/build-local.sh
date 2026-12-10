@@ -1,7 +1,14 @@
 #!/bin/bash
 # Build the normal fork app locally with stable signing and the user's existing settings.
-# Does not install, launch, push, notarize, or publish anything.
+# Build only by default; --install also installs and launches the signed local app.
 set -euo pipefail
+
+INSTALL=0
+case "${1:-}" in
+    --install) INSTALL=1 ;;
+    "") ;;
+    *) echo "usage: $0 [--install]" >&2; exit 2 ;;
+esac
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DERIVED="${OKLABS_LOCAL_DERIVED_DATA:-$ROOT/.local-build}"
@@ -60,3 +67,6 @@ codesign --force --options runtime --timestamp --sign "$IDENTITY" \
 codesign --verify --deep --strict "$APP"
 echo "Signed VoiceInk: $APP"
 echo "Build log: $LOG"
+if [ "$INSTALL" = 1 ]; then
+    "$ROOT/.oklabs/autoupdate/voiceink-oklabs-update" --local "$APP"
+fi

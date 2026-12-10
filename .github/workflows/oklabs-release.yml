@@ -18,7 +18,6 @@ on:
       - '.oklabs/ci/notify.sh'
       - '.github/workflows/oklabs-autoresolve-pr.yml'
       - '.oklabs/baldr/**'
-      - '.oklabs/autoupdate/**'
       - '.github/workflows/oklabs-release-heal.yml'
       - '.oklabs/ci/release_heal.py'
       - '.oklabs/ci/tests/test_release_heal.py'

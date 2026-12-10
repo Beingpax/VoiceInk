@@ -5,6 +5,9 @@ import UniformTypeIdentifiers
 class AppDelegate: NSObject, NSApplicationDelegate {
     weak var menuBarManager: MenuBarManager?
     weak var meetingCoordinator: MeetingCoordinator?
+#if OKLABS
+    private var autoUpdateWatchdog: DispatchSourceTimer?
+#endif
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let meeting = meetingCoordinator,
@@ -25,6 +28,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         menuBarManager?.applyActivationPolicy()
+#if OKLABS
+        autoUpdateWatchdog = OKLabsAutoUpdateWatchdog.start()
+#endif
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

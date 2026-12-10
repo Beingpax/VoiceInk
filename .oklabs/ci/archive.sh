@@ -140,6 +140,9 @@ echo "==> verify"
 codesign --verify --deep --strict --verbose=2 "$APP"
 codesign -dv --verbose=4 "$APP" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier|Timestamp|CodeDirectory)'
 check_item "$APP" || { echo "error: app signature lacks team/runtime/timestamp" >&2; exit 1; }
+for script in launch-agent.sh voiceink-autoupdate voiceink-oklabs-update; do
+    cmp ".oklabs/autoupdate/$script" "$APP/Contents/Resources/$script"
+done
 echo "entitlements:"; codesign -d --entitlements - --xml "$APP" 2>/dev/null | plutil -p - || true
 
 INFO="$APP/Contents/Info.plist"

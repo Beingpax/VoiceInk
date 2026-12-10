@@ -1,0 +1,83 @@
+#!/bin/bash
+set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
+if [ -f "$HERE/launch-agent.sh" ]; then
+    source "$HERE/launch-agent.sh"
+else
+    source "$HERE/voiceink-launch-agent.sh"
+fi
+mkdir -p "$STATE_DIR" "$HOME/Applications"
+if [ -z "${VOICEINK_AUTOUPDATE_LOCKED:-}" ]; then
+    VOICEINK_AUTOUPDATE_LOCKED=1 exec /usr/bin/lockf -t 0 "$STATE_DIR/lock" "$0" "$@"
+fi
+
+T=$(mktemp -d "$HOME/Applications/.voiceink-update.XXXXXX")
+trap 'rm -rf "$T"' EXIT
+trap 'echo "FAILED at line $LINENO: $BASH_COMMAND" >&2' ERR
+APP="$HOME/Applications/VoiceInk.app"
+STAGED="$T/staged/VoiceInk.app"
+mkdir "$T/staged"
+
+if [ "${1:-}" = "--local" ]; then
+    ditto "${2:?missing local app path}" "$STAGED"
+    [ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$STAGED/Contents/Info.plist")" = com.prakashjoshipax.VoiceInk ]
+    /usr/libexec/PlistBuddy -c 'Print OKLabsSourceRevision' "$STAGED/Contents/Info.plist" >/dev/null
+    codesign --verify --deep --strict "$STAGED"
+    # Age a local build from its installation, including when installing an older artifact.
+    touch "$STAGED/Contents/Info.plist"
+else
+    cd "$T"
+    REPO=kossoy/VoiceInk
+    TAG="${VOICEINK_RELEASE_TAG:-}"
+    DOWNLOAD="https://github.com/$REPO/releases/latest/download"
+    RELEASE=()
+    if [ -n "$TAG" ]; then
+        [[ "$TAG" =~ ^oklabs-.+-[0-9]+(-a[0-9]+)?$ ]] || exit 1
+        DOWNLOAD="https://github.com/$REPO/releases/download/$TAG"
+        RELEASE=("$TAG")
+    fi
+
+    if ! curl -fsSLO "$DOWNLOAD/VoiceInk-oklabs.zip" || ! curl -fsSLO "$DOWNLOAD/SHA256SUMS"; then
+        echo "GitHub browser download failed; retrying through the release asset API"
+        gh release download ${RELEASE[@]+"${RELEASE[@]}"} --repo "$REPO" \
+            --pattern VoiceInk-oklabs.zip --pattern SHA256SUMS --dir "$T" --clobber
+    fi
+    grep VoiceInk-oklabs.zip SHA256SUMS | shasum -a 256 -c -
+    ditto -x -k VoiceInk-oklabs.zip "$T/staged"
+    codesign --verify --deep --strict "$STAGED"
+    SIG=$(codesign -dv "$STAGED" 2>&1)
+    case "$SIG" in
+        *TeamIdentifier=LA9V2K2376*) ;;
+        *) echo "unexpected signature: $SIG" >&2; exit 1 ;;
+    esac
+    spctl -a -t exec -vv "$STAGED"
+    if [ -n "${VOICEINK_RELEASE_REVISION:-}" ]; then
+        INFO="$STAGED/Contents/Info.plist"
+        VERSION=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$INFO")
+        BUILD=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$INFO")
+        RUN=${TAG%-a[0-9]*}
+        if [[ "$VERSION" != *+oklabs.*."${VOICEINK_RELEASE_REVISION:0:7}" ||
+              "${BUILD##*.}" != "${RUN##*-}" ]]; then
+            echo "Downloaded app does not match $TAG" >&2
+            exit 1
+        fi
+    fi
+fi
+
+if pgrep -xq VoiceInk; then
+    osascript -e 'quit app "VoiceInk"' || true
+    sleep 2
+    if pgrep -xq VoiceInk; then
+        echo "VoiceInk is still running; installation cancelled" >&2
+        exit 1
+    fi
+fi
+rm -rf "$APP.old"
+if [ -d "$APP" ]; then mv "$APP" "$APP.old"; fi
+if ! mv "$STAGED" "$APP"; then
+    if [ ! -e "$APP" ] && [ -d "$APP.old" ]; then mv "$APP.old" "$APP"; fi
+    exit 1
+fi
+/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist"
+ensure_agent
+[ -n "${VOICEINK_NO_OPEN:-}" ] || open "$APP"

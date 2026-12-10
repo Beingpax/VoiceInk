@@ -82,7 +82,8 @@ For a local build with the normal app identity and existing settings, run
 `bash .oklabs/build-local.sh`. It selects a single Developer ID Application
 certificate (or Apple Development as a fallback), uses Release with LOCAL_BUILD
 and OKLABS, strips the upstream Sparkle feed from the built bundle, verifies the
-signature and prints the app path. It never installs, launches or publishes.
+signature and prints the app path. Pass `--install` to also install and launch
+the local build. The install enables the LaunchAgent and loads it if needed.
 No ad-hoc fallback is used: stable signing avoids changing the app's identity on
 every rebuild. Override the certificate with `OKLABS_LOCAL_SIGNING_IDENTITY` or
 the output/DerivedData paths with `OKLABS_LOCAL_OUTPUT_DIR` and
@@ -258,44 +259,14 @@ gh workflow run oklabs-release.yml -R kossoy/VoiceInk -f telegram_test=true
 
 ## Mac: install, update, roll back
 
-Install/update command, created once (it verifies the checksum, the signature and Gatekeeper,
-keeps the previous app as `VoiceInk.app.old`, and swaps in a staged copy with `mv`):
+Install the release updater and its LaunchAgent from a fork checkout:
 
 ```bash
-mkdir -p ~/.local/bin && cat > ~/.local/bin/voiceink-oklabs-update <<'SH'
-#!/bin/bash
-set -euo pipefail
-trap 'echo "FAILED at line $LINENO: $BASH_COMMAND" >&2' ERR
-T=$(mktemp -d ~/Downloads/voiceink-oklabs.XXXX); cd "$T"
-echo "1/6 download"
-if ! curl -fsSLO https://github.com/kossoy/VoiceInk/releases/latest/download/VoiceInk-oklabs.zip ||
-   ! curl -fsSLO https://github.com/kossoy/VoiceInk/releases/latest/download/SHA256SUMS; then
-    echo "GitHub browser download failed; retrying through the release asset API"
-    gh release download --repo kossoy/VoiceInk --pattern VoiceInk-oklabs.zip --pattern SHA256SUMS --dir "$T" --clobber
-fi
-grep VoiceInk-oklabs.zip SHA256SUMS | shasum -a 256 -c -
-echo "2/6 unpack"
-ditto -x -k VoiceInk-oklabs.zip staged
-echo "3/6 verify signature"
-codesign --verify --deep --strict staged/VoiceInk.app
-# No `codesign | grep -q` here: grep -q closes the pipe early, codesign gets
-# SIGPIPE and pipefail aborts the script silently (seen on macOS 27.2).
-SIG=$(codesign -dv staged/VoiceInk.app 2>&1)
-case "$SIG" in *TeamIdentifier=LA9V2K2376*) echo "team OK";; *) echo "unexpected signature:"; echo "$SIG"; exit 1;; esac
-echo "4/6 gatekeeper"
-spctl -a -t exec -vv staged/VoiceInk.app
-echo "5/6 install"
-if pgrep -xq VoiceInk; then osascript -e 'quit app "VoiceInk"' || true; sleep 2; fi
-mkdir -p ~/Applications; rm -rf ~/Applications/VoiceInk.app.old
-if [ -d ~/Applications/VoiceInk.app ]; then mv ~/Applications/VoiceInk.app ~/Applications/VoiceInk.app.old; fi
-mv staged/VoiceInk.app ~/Applications/VoiceInk.app
-/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' ~/Applications/VoiceInk.app/Contents/Info.plist
-cd ~; rm -rf "$T"
-echo "6/6 launch"
-[ -n "${VOICEINK_NO_OPEN:-}" ] || open ~/Applications/VoiceInk.app
-SH
-chmod +x ~/.local/bin/voiceink-oklabs-update
+bash .oklabs/autoupdate/install.sh
 ```
+
+The installed `voiceink-oklabs-update` verifies the checksum, signature and Gatekeeper,
+keeps the previous app as `VoiceInk.app.old` and swaps in a staged copy with `mv`.
 
 The download stage falls back to the GitHub CLI's official release asset API when
 GitHub's browser redirect route fails. `gh` must already be installed for that
@@ -316,16 +287,27 @@ Update (same command):
 bash ~/.local/bin/voiceink-oklabs-update
 ```
 
-Roll back to the previous build:
+To pause for a local test or before a rollback, write a UTC deadline to the hold file.
+The following example pauses for two hours:
 
 ```bash
-pgrep -xq VoiceInk && osascript -e 'quit app "VoiceInk"'; sleep 2; rm -rf ~/Applications/VoiceInk.app && mv ~/Applications/VoiceInk.app.old ~/Applications/VoiceInk.app && open ~/Applications/VoiceInk.app
+state="$HOME/Library/Application Support/voiceink-autoupdate"
+mkdir -p "$state"
+date -u -v+2H '+%Y-%m-%dT%H:%M:%SZ' >"$state/hold"
 ```
 
-After a manual rollback, hold automatic updates (`rm` the file to resume):
+A blank hold (including a new file created with `touch`) or an invalid deadline
+expires 24 hours after the file's modification time. An absent file means no pause.
+The updater logs an expired hold and proceeds. Remove the file to resume early.
+Keep the LaunchAgent enabled and loaded throughout the pause.
+
+With the hold in place, quit VoiceInk and roll back to the previous build:
 
 ```bash
-mkdir -p ~/Library/Application\ Support/voiceink-autoupdate && touch ~/Library/Application\ Support/voiceink-autoupdate/hold
+test -d "$HOME/Applications/VoiceInk.app.old" &&
+  rm -rf "$HOME/Applications/VoiceInk.app" &&
+  mv "$HOME/Applications/VoiceInk.app.old" "$HOME/Applications/VoiceInk.app" &&
+  open "$HOME/Applications/VoiceInk.app"
 ```
 
 Switch back to the upstream streaming engine without reinstalling (and forward again with `oklabs`):
@@ -344,22 +326,20 @@ for s in Microphone Accessibility ScreenCapture AppleEvents PostEvent ListenEven
 ### Automatic update
 
 `.oklabs/autoupdate/` holds a per-user LaunchAgent (`uk.oklabs.voiceink-autoupdate`, no sudo)
-that runs the command above when a newer release is published. Install or reinstall it from a
-checkout; `--uninstall` removes it:
+that runs the release updater. Use the installer above to set it up or repair it.
+`install.sh --uninstall` removes the LaunchAgent.
 
-```bash
-bash .oklabs/autoupdate/install.sh
-```
-
-It installs `~/.local/bin/voiceink-autoupdate`, compiles the `voiceink-state` probe into
+The installer enables the service and loads it if missing. It installs `~/.local/bin/voiceink-autoupdate`, compiles the `voiceink-state` probe into
 `~/.local/libexec/voiceink-autoupdate/` and loads `~/Library/LaunchAgents/uk.oklabs.voiceink-autoupdate.plist`
 (at login and every 15 minutes, which also covers wake). Each run:
 
 1. Reads the latest tag from the `releases/latest` redirect and release commits from
    `git ls-remote` (no REST API, so the shared unauthenticated rate limit does not matter).
-   It updates only when the installed app's source commit (version suffix `+oklabs.<UTC>.<sha7>`,
-   or `OKLabsSourceRevision` from `build-local.sh`) is the commit of an older
-   published release; a local build of an unpublished commit is left alone.
+   It installs the latest release over an older release. A local or unrecognized
+   build gets a 24-hour grace period based on its `Info.plist` modification time.
+   `build-local.sh --install` starts that grace period at installation. Once it
+   ends, the latest published release takes over, even if it was built from the
+   same commit. Use the hold file if a test needs more time.
 2. If VoiceInk is running, it defers to the next run unless VoiceInk's own microphone input is
    off (CoreAudio `kAudioProcessPropertyIsRunningInput` for the VoiceInk process; dictation and
    Meeting mode both capture the microphone), VoiceInk is not frontmost, the user has been idle
@@ -368,16 +348,17 @@ It installs `~/.local/bin/voiceink-autoupdate`, compiles the `voiceink-state` pr
    are kept), quits VoiceInk through `NSRunningApplication.terminate`, runs
    `voiceink-oklabs-update` with `VOICEINK_NO_OPEN=1`, checks the new revision, signature and
    team, relaunches VoiceInk in the background if it was running and posts a notification with
-   the old and new release. A failure keeps or restores the previous app, notifies once per
-   release and is retried at most three times.
+   the old and new release. After an install failure, the updater notifies once
+   per release and waits one hour before retrying it.
 
 `voiceink-autoupdate --check` prints the decision without installing. Log:
 `~/Library/Logs/voiceink-autoupdate.log`; state: `~/Library/Application Support/voiceink-autoupdate/`.
-Disable without uninstalling (persists across logins; `install.sh` re-enables):
-
-```bash
-launchctl bootout gui/$(id -u)/uk.oklabs.voiceink-autoupdate; launchctl disable gui/$(id -u)/uk.oklabs.voiceink-autoupdate
-```
+At launch and every hour while the installed VoiceInk app is running, its
+watchdog checks the LaunchAgent. If the plist exists and there is no active
+hold, the watchdog enables a disabled service and bootstraps a missing one.
+It logs repairs to the same log. The first launch of a newer release also
+refreshes the installed updater scripts from the signed app bundle. Manual
+release and local installs enable the service and load it if missing.
 
 ## Settings: `oklabs.*` defaults keys
 

@@ -27,6 +27,9 @@
 		E1FA00152FA7000000000001 /* MLXHuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = E1F900122FA6000000000001 /* MLXHuggingFace */; };
 		E1FA00162FA7000000000001 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = E1F900132FA6000000000001 /* HuggingFace */; };
 		E1FA00172FA7000000000001 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = E1F900142FA6000000000001 /* Tokenizers */; };
+		E1FB00022FA7000000000001 /* launch-agent.sh in Resources */ = {isa = PBXBuildFile; fileRef = E1FB00012FA7000000000001 /* launch-agent.sh */; };
+		E1FB00022FA7000000000002 /* voiceink-autoupdate in Resources */ = {isa = PBXBuildFile; fileRef = E1FB00012FA7000000000002 /* voiceink-autoupdate */; };
+		E1FB00022FA7000000000003 /* voiceink-oklabs-update in Resources */ = {isa = PBXBuildFile; fileRef = E1FB00012FA7000000000003 /* voiceink-oklabs-update */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -89,6 +92,9 @@
 		E1CE28772E4336150082B758 /* whisper.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; name = whisper.xcframework; path = "../build-apple/whisper.xcframework"; sourceTree = "<group>"; };
 		E1FA00012FA7000000000001 /* VoiceInkRefineXPC.xpc */ = {isa = PBXFileReference; explicitFileType = "wrapper.xpc-service"; includeInIndex = 0; path = VoiceInkRefineXPC.xpc; sourceTree = BUILT_PRODUCTS_DIR; };
 		E1FA00052FA7000000000001 /* VoiceInkRefineXPCProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceInkRefineXPCProtocol.swift; sourceTree = "<group>"; };
+		E1FB00012FA7000000000001 /* launch-agent.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = "launch-agent.sh"; path = ".oklabs/autoupdate/launch-agent.sh"; sourceTree = SOURCE_ROOT; };
+		E1FB00012FA7000000000002 /* voiceink-autoupdate */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = "voiceink-autoupdate"; path = ".oklabs/autoupdate/voiceink-autoupdate"; sourceTree = SOURCE_ROOT; };
+		E1FB00012FA7000000000003 /* voiceink-oklabs-update */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; name = "voiceink-oklabs-update"; path = ".oklabs/autoupdate/voiceink-oklabs-update"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -414,6 +420,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E1FB00022FA7000000000003 /* voiceink-oklabs-update in Resources */,
+				E1FB00022FA7000000000002 /* voiceink-autoupdate in Resources */,
+				E1FB00022FA7000000000001 /* launch-agent.sh in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -73,6 +73,8 @@ jobs:
         run: |
           sw_vers
           swift --version
+      - name: LaunchAgent recovery and hold tests
+        run: bash .oklabs/autoupdate/test-launch-agent.sh
       - name: Build tests
         run: swift build --build-tests 2>&1 | tail -80
       - name: swift test
@@ -139,6 +141,9 @@ jobs:
           grep -E 'warning: .*/OKLabs/|warning: .*(TranscriptionPipeline|TranscriptionSession|StreamingTranscriptionService|CursorPaster|ElevenLabsProvider|CustomVocabularyService|TranscriptionOutputFilter|VoiceInk\.swift)' "$RUNNER_TEMP/build.log" | sort -u | head -40 || true
           tail -3 "$RUNNER_TEMP/build.log"
           APP="$RUNNER_TEMP/dd/Build/Products/Release/VoiceInk.app"
+          for script in launch-agent.sh voiceink-autoupdate voiceink-oklabs-update; do
+            cmp ".oklabs/autoupdate/$script" "$APP/Contents/Resources/$script"
+          done
           for binary in "$APP/Contents/MacOS/VoiceInk" "$APP/Contents/XPCServices/VoiceInkRefineXPC.xpc/Contents/MacOS/VoiceInkRefineXPC"; do
             lipo "$binary" -verify_arch arm64
             [[ "$(lipo -archs "$binary")" == arm64 ]] || { echo "error: expected an arm64-only product: $binary" >&2; exit 1; }

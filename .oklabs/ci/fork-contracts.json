@@ -17,7 +17,7 @@
     "VoiceInk/App/Updates/UpdaterViewModel.swift": ["#if !OKLABS"],
     "VoiceInk/App/Windows/WindowManager.swift": ["static let meeting = \"meeting\""],
     "VoiceInk/App/MenuBar/MenuBarView.swift": ["openWindow(id: AppWindowID.meeting)"],
-    "VoiceInk/App/Lifecycle/AppDelegate.swift": ["weak var meetingCoordinator: MeetingCoordinator?", "await meeting.stop()"],
+    "VoiceInk/App/Lifecycle/AppDelegate.swift": ["weak var meetingCoordinator: MeetingCoordinator?", "await meeting.stop()", "OKLabsAutoUpdateWatchdog.start()"],
     "VoiceInk/Features/Recording/Workflows/VoiceInkEngine.swift": ["guard !isMeetingActive else"],
     "VoiceInk/Infrastructure/Providers/Transcription/Cloud/ElevenLabsProvider.swift": ["ScribeRealtimeProvider(keyterms: vocabulary.savedTerms)"],
     "VoiceInk/Features/Recording/Workflows/TranscriptionSession.swift": ["OKLabsStreamingPolicy.skipsBatchFallback(error)"],
@@ -28,6 +28,6 @@
     "VoiceInk/Features/AudioImport/Workflows/AudioFileTranscriptionManager.swift": ["if OKLabsSettings.appliesWordReplacements"],
     "VoiceInk/Features/Dictionary/Workflows/RecordingVocabulary.swift": ["guard OKLabsSettings.appliesVocabularyCorrection else { return text }"],
     "VoiceInk/Infrastructure/SystemIntegration/Paste/CursorPaster.swift": ["OKLabsSettings.prePasteDelay"],
-    "VoiceInk.xcodeproj/project.pbxproj": ["PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.VoiceInk;", "ARCHS = \"$(OKLABS_PRODUCT_ARCHS)\";", "traits = (\n\t\t\t\tDiarizer,\n\t\t\t);"]
+    "VoiceInk.xcodeproj/project.pbxproj": ["PRODUCT_BUNDLE_IDENTIFIER = com.prakashjoshipax.VoiceInk;", "ARCHS = \"$(OKLABS_PRODUCT_ARCHS)\";", "traits = (\n\t\t\t\tDiarizer,\n\t\t\t);", "launch-agent.sh in Resources", "voiceink-autoupdate in Resources", "voiceink-oklabs-update in Resources"]
   }
 }

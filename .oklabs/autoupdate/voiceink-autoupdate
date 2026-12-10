@@ -4,9 +4,8 @@
 # run by hand. `--check` reports what it would do without installing.
 #
 # Decision per run:
-#   1. latest release tag vs the source revision of the installed app; only
-#      an installed published release with a lower run number is replaced
-#      (a local build of an unpublished commit is never touched)
+#   1. honor a time-limited hold, then compare the latest release against
+#      the installed release or give a local build a 24-hour grace period
 #   2. if VoiceInk runs: defer unless its microphone input is off (CoreAudio,
 #      per process), it is not frontmost, the user is idle >= MIN_IDLE seconds
 #      and its CPU is low (no local transcription in progress)
@@ -15,17 +14,22 @@
 #      installed revision and signature, relaunch if it was running, notify
 set -uo pipefail
 
+HERE=$(cd "$(dirname "$0")" && pwd)
+if [ -f "$HERE/launch-agent.sh" ]; then
+    source "$HERE/launch-agent.sh"
+else
+    source "$HERE/voiceink-launch-agent.sh"
+fi
+
 REPO=kossoy/VoiceInk
 TEAM_ID=LA9V2K2376
 APP="${VOICEINK_APP:-$HOME/Applications/VoiceInk.app}"
 UPDATER="${VOICEINK_UPDATER:-$HOME/.local/bin/voiceink-oklabs-update}"
 STATE_BIN="${VOICEINK_STATE_BIN:-$HOME/.local/libexec/voiceink-autoupdate/voiceink-state}"
-STATE_DIR="${VOICEINK_AUTOUPDATE_STATE:-$HOME/Library/Application Support/voiceink-autoupdate}"
-LOG="${VOICEINK_AUTOUPDATE_LOG:-$HOME/Library/Logs/voiceink-autoupdate.log}"
 MIN_IDLE="${VOICEINK_AUTOUPDATE_MIN_IDLE:-180}"
 MAX_CPU="${VOICEINK_AUTOUPDATE_MAX_CPU:-15}"
 KEEP_BACKUPS="${VOICEINK_AUTOUPDATE_KEEP_BACKUPS:-2}"
-MAX_ATTEMPTS=3
+RETRY_COOLDOWN=3600
 
 CHECK_ONLY=0
 [ "${1:-}" = "--check" ] && CHECK_ONLY=1
@@ -35,7 +39,6 @@ if [ -z "${VOICEINK_AUTOUPDATE_LOCKED:-}" ]; then
     VOICEINK_AUTOUPDATE_LOCKED=1 exec /usr/bin/lockf -t 0 "$STATE_DIR/lock" "$0" "$@"
 fi
 
-log() { printf '%s %s\n' "$(date '+%F %T')" "$*" >>"$LOG"; [ -t 1 ] && echo "$*"; return 0; }
 notify() {
     /usr/bin/osascript - "$1" "$2" <<'OSA' >/dev/null 2>&1 || true
 on run argv
@@ -53,24 +56,41 @@ postpone() {
     exit 0
 }
 plist() { /usr/libexec/PlistBuddy -c "Print $1" "$APP/Contents/Info.plist" 2>/dev/null; }
-# After a manual rollback: touch the hold file to keep the current app.
-if [ -e "$STATE_DIR/hold" ]; then
-    [ "$CHECK_ONLY" = 1 ] && echo "on hold: rm \"$STATE_DIR/hold\" to resume"
-    exit 0
-fi
+case "$(hold_status)" in
+    active)
+        [ "$CHECK_ONLY" = 1 ] && echo "on hold: remove the hold file to resume early"
+        exit 0
+        ;;
+    expired)
+        # Keep the file for inspection. Log each expired file version once.
+        hold_version=$(/usr/bin/stat -f '%i:%m' "$STATE_DIR/hold" 2>/dev/null) || hold_version=
+        if [ -n "$hold_version" ] && [ "$hold_version" != "$(cat "$STATE_DIR/last-expired-hold" 2>/dev/null)" ]; then
+            log "ignoring expired hold"
+            printf '%s\n' "$hold_version" >"$STATE_DIR/last-expired-hold"
+        fi
+        ;;
+esac
 # 1. latest release without the REST API (its unauthenticated limit is shared
 #    per IP): the tag from the releases/latest redirect, release commits from
 #    the tag refs. Release tags are oklabs-<upstream version>-<run number>.
 LATEST_URL=$(/usr/bin/curl -sS --max-time 30 -o /dev/null -w '%{redirect_url}' \
     "https://github.com/$REPO/releases/latest") || LATEST_URL=
 TAG=${LATEST_URL##*/tag/}
-[[ "$TAG" =~ ^oklabs-.+-[0-9]+$ ]] || { log "release check failed: redirect '$LATEST_URL'"; exit 0; }
+[[ "$TAG" =~ ^oklabs-.+-[0-9]+(-a[0-9]+)?$ ]] || { log "release check failed: redirect '$LATEST_URL'"; exit 0; }
 TAGS=$(/usr/bin/git ls-remote --tags "https://github.com/$REPO" 'refs/tags/oklabs-*' 2>/dev/null |
-    sed -E 's|\^\{\}$||; s|refs/tags/||' |
-    awk '{ run = $2; sub(/.*-/, "", run); sha[$2] = $1; r[$2] = run }
-         END { for (t in sha) print sha[t], t, r[t] }') || TAGS=
+    awk '{
+        tag = $2; sub(/^refs\/tags\//, "", tag)
+        if (sub(/\^\{\}$/, "", tag)) peeled[tag] = $1
+        else sha[tag] = $1
+    } END {
+        for (t in sha) {
+            run = t; sub(/-a[0-9]+$/, "", run); sub(/.*-/, "", run)
+            attempt = t ~ /-a[0-9]+$/ ? substr(t, match(t, /-a[0-9]+$/) + 2) : 1
+            print (t in peeled ? peeled[t] : sha[t]), t, run, attempt
+        }
+    }') || TAGS=
 REL_SHA=$(awk -v t="$TAG" '$2 == t { print $1 }' <<<"$TAGS")
-REL_RUN=${TAG##*-}
+REL_RUN=$(awk -v t="$TAG" '$2 == t { print $3 }' <<<"$TAGS")
 [ -n "$REL_SHA" ] || { log "release check failed: no ref for $TAG"; exit 0; }
 
 # Source revision of the installed app, expanded to the full release commit when
@@ -83,24 +103,38 @@ app_rev() {
     [ -n "$rev" ] || return 0
     awk -v s="$rev" 'index($1, s) == 1 { print $1; exit }' <<<"$TAGS" | grep . || echo "$rev"
 }
-# Highest release run built from a commit; empty for an unpublished commit.
-tag_of() { awk -v s="$1" '$1 == s { print $3, $2 }' <<<"$TAGS" | sort -n | tail -1 | cut -d' ' -f2; }
-
+# Release builds carry their workflow run in CFBundleVersion. A build with
+# OKLabsSourceRevision comes from the local builder, even if its commit was tagged.
+app_tag() {
+    local build
+    build=$(plist CFBundleVersion)
+    awk -v s="$1" -v r="${build##*.}" '$1 == s && $3 == r { print $4, $2 }' <<<"$TAGS" |
+        sort -n | tail -1 | cut -d' ' -f2
+}
 INST_SHA=$(app_rev)
-# A local build of an unpublished commit (no tag) is never replaced automatically.
-INST_TAG=$(tag_of "$INST_SHA")
+INST_TAG=
+if [ -z "$(plist OKLabsSourceRevision)" ]; then INST_TAG=$(app_tag "$INST_SHA"); fi
 INST_VER="${INST_TAG:-unpublished} (${INST_SHA:0:7})"
-if [ -n "$INST_SHA" ] && [ "$INST_SHA" = "$REL_SHA" ]; then
-    [ "$CHECK_ONLY" = 1 ] && echo "up to date: $INST_VER, latest $TAG"
-    exit 0
-fi
 if [ -d "$APP" ]; then
-    [ -n "$INST_TAG" ] || postpone "installed ${INST_SHA:-?} is not a published release; not replacing it"
-    [ "${INST_TAG##*-}" -lt "$REL_RUN" ] || postpone "installed $INST_TAG is not older than $TAG"
+    if [ -n "$INST_TAG" ]; then
+        INST_RUN=$(awk -v t="$INST_TAG" '$2 == t { print $3 }' <<<"$TAGS")
+        if [ "$INST_RUN" -eq "$REL_RUN" ] && [ "$INST_SHA" = "$REL_SHA" ]; then
+            [ "$CHECK_ONLY" = 1 ] && echo "up to date: $INST_VER, latest $TAG"
+            exit 0
+        fi
+        [ "$INST_RUN" -lt "$REL_RUN" ] || postpone "installed $INST_TAG is not older than $TAG"
+    else
+        BUILD_TIME=$(/usr/bin/stat -f %m "$APP/Contents/Info.plist" 2>/dev/null) || BUILD_TIME=0
+        [ "$(date +%s)" -ge "$((BUILD_TIME + HOLD_SECONDS))" ] ||
+            postpone "local build ${INST_SHA:-?} is less than 24 hours old"
+    fi
 fi
 
-FAILS=$(cat "$STATE_DIR/failed-$TAG" 2>/dev/null || echo 0)
-[ "$FAILS" -ge "$MAX_ATTEMPTS" ] && postpone "gave up after $FAILS failed attempts"
+FAIL_FILE="$STATE_DIR/failed-$TAG"
+if [ -f "$FAIL_FILE" ]; then
+    LAST_FAILURE=$(/usr/bin/stat -f %m "$FAIL_FILE" 2>/dev/null) || LAST_FAILURE=0
+    [ "$(date +%s)" -ge "$((LAST_FAILURE + RETRY_COOLDOWN))" ] || postpone "retry cooldown after a failed attempt"
+fi
 
 # 2. never interrupt use.
 STATE=$("$STATE_BIN" state 2>/dev/null) || postpone "voiceink-state failed"
@@ -117,7 +151,8 @@ if [ "$CHECK_ONLY" = 1 ]; then
     exit 0
 fi
 
-# 3. install.
+# 3. install. Recheck the hold in case it was set during release discovery.
+[ "$(hold_status)" != active ] || postpone "hold became active"
 log "installing $TAG ($REL_SHA) over $INST_VER; running=$WAS_RUNNING"
 if [ -d "$APP.old" ]; then
     BACKUP="$APP.old.before-$(date +%Y%m%d-%H%M%S)"
@@ -133,7 +168,7 @@ fi
 
 relaunch() { [ "$WAS_RUNNING" = 1 ] && /usr/bin/open -g "$APP"; return 0; }
 fail() {
-    echo $((FAILS + 1)) >"$STATE_DIR/failed-$TAG"
+    touch "$FAIL_FILE"
     log "FAILED $TAG: $1"
     if [ ! -d "$APP" ] && [ -d "$APP.old" ]; then mv "$APP.old" "$APP" && log "restored the previous app"; fi
     relaunch
@@ -144,17 +179,16 @@ fail() {
     exit 1
 }
 
-VOICEINK_NO_OPEN=1 /bin/bash "$UPDATER" >>"$LOG" 2>&1 || fail "updater exited with $?"
+VOICEINK_NO_OPEN=1 VOICEINK_RELEASE_TAG="$TAG" VOICEINK_RELEASE_REVISION="$REL_SHA" \
+    /bin/bash "$UPDATER" >>"$LOG" 2>&1 || fail "updater exited with $?"
 NEW_SHA=$(app_rev)
-NEW_TAG=$(tag_of "$NEW_SHA")
+NEW_TAG=$(app_tag "$NEW_SHA")
 NEW_VER="${NEW_TAG:-$TAG?} (${NEW_SHA:0:7}, $(plist CFBundleShortVersionString) build $(plist CFBundleVersion))"
 /usr/bin/codesign --verify --deep --strict "$APP" 2>>"$LOG" || fail "installed app signature invalid"
 case "$(/usr/bin/codesign -dv "$APP" 2>&1)" in *"TeamIdentifier=$TEAM_ID"*) ;; *) fail "unexpected team" ;; esac
-# A release newer than the checked one may have been published meanwhile;
-# anything other than the old revision is accepted.
-[ -n "$NEW_SHA" ] && [ "$NEW_SHA" != "$INST_SHA" ] || fail "installed revision did not change"
+[ "$NEW_SHA" = "$REL_SHA" ] && [ -n "$NEW_TAG" ] || fail "installed build does not match $TAG"
 
-rm -f "$STATE_DIR/failed-$TAG" "$STATE_DIR/last-deferral"
+rm -f "$FAIL_FILE" "$STATE_DIR/last-deferral"
 relaunch
 log "installed $NEW_VER (was $INST_VER)"
 notify "VoiceInk updated" "${INST_VER} → ${NEW_VER}"
