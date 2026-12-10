@@ -264,4 +264,49 @@ final class TeamsSpeakerObserverTests: XCTestCase {
         defaults.set(true, forKey: TeamsSpeakerObserver.enabledKey)
         XCTAssertTrue(TeamsSpeakerObserver.isEnabled(defaults))
     }
+
+    func testExtractsMeetingTitleFromCompactViewAndMainCallWindows() {
+        XCTAssertEqual(
+            TeamsSpeakerParser.meetingTitle(fromWindowTitles: [
+                "Chat | Microsoft Teams",
+                "Meeting compact view | Weekly Architecture Sync | Microsoft Teams",
+                "Calendar | Microsoft Teams",
+            ]),
+            "Weekly Architecture Sync"
+        )
+        XCTAssertEqual(
+            TeamsSpeakerParser.meetingTitle(fromWindowTitles: [
+                "Activity | Microsoft Teams",
+                "Daily Standup | Microsoft Teams",
+            ]),
+            "Daily Standup"
+        )
+        XCTAssertEqual(
+            TeamsSpeakerParser.meetingTitle(fromWindowTitles: [
+                "(3) Sprint Planning | Microsoft Teams",
+            ]),
+            "Sprint Planning"
+        )
+        XCTAssertNil(
+            TeamsSpeakerParser.meetingTitle(fromWindowTitles: [
+                "Microsoft Teams",
+                "Chat | Microsoft Teams",
+                "Calendar | Microsoft Teams",
+                "Activity | Microsoft Teams",
+            ])
+        )
+    }
+
+    func testFormatsMeetingTitleWithTimestamp() {
+        let utc = TimeZone(secondsFromGMT: 0)!
+        let date = Date(timeIntervalSince1970: 1_796_905_800) // 2026-12-10 12:30:00 UTC
+        XCTAssertEqual(
+            TeamsSpeakerParser.formatMeetingTitle("Weekly Sync", at: date, timeZone: utc),
+            "Weekly Sync — 2026-12-10 12:30"
+        )
+        XCTAssertEqual(
+            TeamsSpeakerParser.formatMeetingTitle("   ", at: date, timeZone: utc),
+            "Meeting — 2026-12-10 12:30"
+        )
+    }
 }

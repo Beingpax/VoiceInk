@@ -16,7 +16,12 @@ final class MeetingCoordinator: ObservableObject {
     @Published private(set) var microphoneSeconds: TimeInterval = 0
     @Published private(set) var systemSeconds: TimeInterval = 0
     @Published var message: String?
-    @Published var selectedModelKey = ""
+    @Published var selectedModelKey = "" {
+        didSet {
+            guard !isRestoringModel, !selectedModelKey.isEmpty else { return }
+            UserDefaults.standard.set(selectedModelKey, forKey: Self.selectedModelDefaultsKey)
+        }
+    }
     @Published var title = ""
     @Published private(set) var savedMeetings: [MeetingSession] = []
     @Published var showSetup = false
@@ -32,6 +37,9 @@ final class MeetingCoordinator: ObservableObject {
         didSet { UserDefaults.standard.set(scribeDiarizationEnabled, forKey: Self.scribeDiarizationDefaultsKey) }
     }
     static let scribeDiarizationDefaultsKey = "oklabs.meeting.scribeDiarization"
+    static let selectedModelDefaultsKey = "oklabs.meeting.selectedModelKey"
+    private var isRestoringModel = false
+    private var lastAutoFilledTitle: String?
     let permissions = MeetingPermissions()
     let detector = MeetingDetector()
 
@@ -83,13 +91,52 @@ final class MeetingCoordinator: ObservableObject {
         scribeDiarizationEnabled =
             UserDefaults.standard.object(forKey: Self.scribeDiarizationDefaultsKey) as? Bool
             ?? MeetingScribeDiarizer.hasAPIKey
-        selectedModelKey = Self.defaultModelKey(models)
+        restoreSavedModelIfNeeded()
         refreshSavedMeetings()
         networkMonitor.pathUpdateHandler = { [weak self] path in
             let available = path.status == .satisfied
             Task { @MainActor in self?.networkDidChange(available: available) }
         }
         networkMonitor.start(queue: DispatchQueue(label: "MeetingCoordinator.network"))
+    }
+
+    /// Restores the last transcription model used for meetings if still available,
+    /// otherwise falls back to `defaultModelKey(models)`.
+    func restoreSavedModelIfNeeded() {
+        isRestoringModel = true
+        defer { isRestoringModel = false }
+        if let saved = UserDefaults.standard.string(forKey: Self.selectedModelDefaultsKey),
+           !saved.isEmpty,
+           models.usableModels.contains(where: { $0.selectionKey == saved }) {
+            selectedModelKey = saved
+            return
+        }
+        if selectedModelKey.isEmpty || !models.usableModels.contains(where: { $0.selectionKey == selectedModelKey }) {
+            selectedModelKey = Self.defaultModelKey(models)
+        }
+    }
+
+    /// Pre-fills the meeting title field from the active Teams meeting window plus a timestamp,
+    /// without overwriting a title the user manually edited.
+    func prefillTitleIfNeeded() {
+        guard canStart else { return }
+        let current = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard current.isEmpty || title == lastAutoFilledTitle else { return }
+        let previousAuto = lastAutoFilledTitle
+        let snapshotTitle = title
+        Task { [weak self] in
+            let detected = await Task.detached(priority: .utility) {
+                TeamsAXReader.currentTeamsMeetingTitle()
+            }.value
+            guard let self, self.canStart else { return }
+            let stillAutoOrEmpty = self.title == snapshotTitle
+                && (self.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || self.title == previousAuto)
+            guard stillAutoOrEmpty else { return }
+            guard let detected else { return }
+            let formatted = TeamsSpeakerParser.formatMeetingTitle(detected)
+            self.title = formatted
+            self.lastAutoFilledTitle = formatted
+        }
     }
 
     /// The dictation model, except that ElevenLabs Scribe V2 is upgraded to Scribe V3 for
@@ -130,8 +177,18 @@ final class MeetingCoordinator: ObservableObject {
         let capture = MeetingAudioCapture()
         do {
             try await capture.prepare()
-            let newSession = MeetingSession(title: title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                ? "Meeting \(Date().formatted(date: .abbreviated, time: .shortened))" : title)
+            UserDefaults.standard.set(model.selectionKey, forKey: Self.selectedModelDefaultsKey)
+            let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedTitle: String
+            if trimmedTitle.isEmpty {
+                let detected = await Task.detached(priority: .utility) {
+                    TeamsAXReader.currentTeamsMeetingTitle()
+                }.value
+                resolvedTitle = TeamsSpeakerParser.formatMeetingTitle(detected ?? "Meeting")
+            } else {
+                resolvedTitle = trimmedTitle
+            }
+            let newSession = MeetingSession(title: resolvedTitle)
             let directory = try store.save(newSession)
             session = newSession
             diarization = nil
@@ -185,6 +242,14 @@ final class MeetingCoordinator: ObservableObject {
             }
         }
         checkpoint()
+    }
+
+    func stopForDetectedEnd() async {
+        guard hasOpenCapture, !isChangingCapture else { return }
+        await stop()
+        if message == nil {
+            message = "Microsoft Teams meeting ended. Recording stopped automatically."
+        }
     }
 
     func stop() async {

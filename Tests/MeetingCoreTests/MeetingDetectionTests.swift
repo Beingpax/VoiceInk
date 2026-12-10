@@ -55,6 +55,29 @@ final class MeetingDetectionTests: XCTestCase {
         }
         XCTAssertTrue(policy.isMeetingActive)
         XCTAssertNil(policy.observe(call, at: 8, recording: false))
+        XCTAssertEqual(policy.observe(idle, at: 38, recording: true), .ended)
+        XCTAssertFalse(policy.isMeetingActive)
+    }
+
+    func testMutedMicrophoneDuringActiveCallDoesNotEndMeeting() {
+        var policy = MeetingDetectionPolicy()
+        let listeningOnly = MeetingAppActivity(inputActive: false, outputActive: true)
+        for time in [0.0, 2, 4] { _ = policy.observe(call, at: time) }
+        XCTAssertTrue(policy.isMeetingActive)
+        XCTAssertNil(policy.observe(listeningOnly, at: 20, recording: true))
+        XCTAssertNil(policy.observe(listeningOnly, at: 60, recording: true))
+        XCTAssertTrue(policy.isMeetingActive)
+        XCTAssertNil(policy.observe(idle, at: 80, recording: true))
+        XCTAssertEqual(policy.observe(idle, at: 90, recording: true), .ended)
+        XCTAssertFalse(policy.isMeetingActive)
+    }
+
+    func testManualRecordingWithoutTeamsCallNeverEmitsEnded() {
+        var policy = MeetingDetectionPolicy()
+        for time in stride(from: 0.0, through: 120.0, by: 10.0) {
+            XCTAssertNil(policy.observe(idle, at: time, recording: true))
+        }
+        XCTAssertFalse(policy.isMeetingActive)
     }
 
     func testDisableStopsAndReenableStartsFresh() {

@@ -11,7 +11,8 @@ public enum MeetingTranscriptExport {
         _ session: MeetingSession, diarization: MeetingDiarization? = nil, scribe: MeetingScribeDiarization? = nil
     ) -> String {
         let labeler = MeetingSpeakerLabeler(session: session, diarization: diarization, scribe: scribe)
-        return session.finalSegments.flatMap { segment in
+        let visible = MeetingEchoFilter.visibleSegments(from: session.finalSegments)
+        return visible.flatMap { segment in
             lines(segment, labeler).map { "[\(timestamp(segment.range.start))] \($0.0): \($0.1)" }
         }.joined(separator: "\n")
     }
@@ -20,8 +21,9 @@ public enum MeetingTranscriptExport {
         _ session: MeetingSession, diarization: MeetingDiarization? = nil, scribe: MeetingScribeDiarization? = nil
     ) -> String {
         let labeler = MeetingSpeakerLabeler(session: session, diarization: diarization, scribe: scribe)
+        let visible = MeetingEchoFilter.visibleSegments(from: session.finalSegments)
         let title = session.title.components(separatedBy: .newlines).joined(separator: " ")
-        let paragraphs = session.finalSegments.flatMap { segment in
+        let paragraphs = visible.flatMap { segment in
             lines(segment, labeler).map { "**[\(timestamp(segment.range.start))] \($0.0)**\n\n\($0.1)" }
         }
         return (["# \(title)"] + paragraphs).joined(separator: "\n\n") + "\n"
@@ -33,7 +35,8 @@ public enum MeetingTranscriptExport {
         _ session: MeetingSession, diarization: MeetingDiarization? = nil, scribe: MeetingScribeDiarization? = nil
     ) throws -> Data {
         let labeler = MeetingSpeakerLabeler(session: session, diarization: diarization, scribe: scribe)
-        return try encoder().encode(session.finalSegments.map {
+        let visible = MeetingEchoFilter.visibleSegments(from: session.finalSegments)
+        return try encoder().encode(visible.map {
             ExportedSegment(
                 id: $0.id, start: $0.range.start, end: $0.range.end, source: $0.source,
                 speaker: labeler.label(for: $0), speakerCluster: labeler.clusterID(for: $0), text: $0.text,
