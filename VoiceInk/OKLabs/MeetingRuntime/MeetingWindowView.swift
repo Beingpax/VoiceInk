@@ -29,9 +29,14 @@ struct MeetingWindowView: View {
             footer.padding(16)
         }
         .frame(minWidth: 620, minHeight: 520)
-        .onAppear { meeting.permissions.refresh() }
+        .onAppear {
+            meeting.permissions.refresh()
+            meeting.restoreSavedModelIfNeeded()
+            meeting.prefillTitleIfNeeded()
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             meeting.permissions.refresh()
+            meeting.prefillTitleIfNeeded()
         }
         .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
             meeting.permissions.refresh()

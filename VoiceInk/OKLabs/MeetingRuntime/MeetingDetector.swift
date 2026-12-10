@@ -188,6 +188,8 @@ struct MeetingDetectionBridge: View {
     }
 
     private func openMeeting() {
+        meeting.restoreSavedModelIfNeeded()
+        meeting.prefillTitleIfNeeded()
         AppPresentationPolicy.activateForUserFacingWindow()
         openWindow(id: AppWindowID.meeting)
     }

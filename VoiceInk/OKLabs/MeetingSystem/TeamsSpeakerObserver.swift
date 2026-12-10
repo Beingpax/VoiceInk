@@ -36,6 +36,11 @@ public enum TeamsAXSelectors {
     public static let speakingSuffixes = [" is speaking", ", speaking"]
     /// Compact view says "Nobody is speaking" during silence (verified); not a participant.
     public static let noSpeakerNames: Set<String> = ["nobody", "no one", "no-one", "someone"]
+    /// Window titles of standard Teams navigation tabs (not an active call/meeting).
+    public static let nonMeetingWindowTitles: Set<String> = [
+        "microsoft teams", "activity", "chat", "calendar", "calls", "teams",
+        "files", "apps", "onedrive", "planner", "notifications", "settings", "feed"
+    ]
     /// Window that carries the speaking label; title "Meeting compact view | <meeting title>".
     public static let compactViewTitlePrefix = "Meeting compact view"
     /// DOM class of the speaking border inside the active speaker's tile (verified, main
@@ -77,6 +82,74 @@ public enum TeamsSpeakerParser {
 
     public static func isCompactView(_ windowTitle: String?) -> Bool {
         windowTitle?.hasPrefix(TeamsAXSelectors.compactViewTitlePrefix) ?? false
+    }
+
+    /// Extracts a clean meeting title from a list of Teams window titles.
+    /// Prefers the "Meeting compact view | <Title>" window, then falls back to any
+    /// non-navigation Teams window title (stripping trailing "| Microsoft Teams").
+    public static func meetingTitle(fromWindowTitles titles: [String]) -> String? {
+        for raw in titles {
+            if let extracted = parseCompactViewTitle(raw) {
+                return extracted
+            }
+        }
+        for raw in titles {
+            if let extracted = parseMainCallTitle(raw) {
+                return extracted
+            }
+        }
+        return nil
+    }
+
+    /// Formats a meeting title with a local timestamp ("<Title> — yyyy-MM-dd HH:mm").
+    public static func formatMeetingTitle(_ baseTitle: String, at date: Date = Date(), timeZone: TimeZone = .current) -> String {
+        let trimmed = baseTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = trimmed.isEmpty ? "Meeting" : trimmed
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = timeZone
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return "\(name) — \(formatter.string(from: date))"
+    }
+
+    private static func parseCompactViewTitle(_ raw: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.lowercased().hasPrefix(TeamsAXSelectors.compactViewTitlePrefix.lowercased()) else {
+            return nil
+        }
+        let parts = trimmed.components(separatedBy: "|")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        guard parts.count >= 2 else { return nil }
+        let candidate = parts[1]
+        guard !candidate.isEmpty,
+              !TeamsAXSelectors.nonMeetingWindowTitles.contains(candidate.lowercased()) else {
+            return nil
+        }
+        return candidate
+    }
+
+    private static func parseMainCallTitle(_ raw: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        var parts = trimmed.components(separatedBy: "|")
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        // Strip trailing "Microsoft Teams" suffix if present.
+        if let last = parts.last, last.lowercased() == "microsoft teams" {
+            parts.removeLast()
+        }
+        guard let first = parts.first, !first.isEmpty else { return nil }
+        let lowered = first.lowercased()
+        if TeamsAXSelectors.nonMeetingWindowTitles.contains(lowered) { return nil }
+        if lowered.hasPrefix(TeamsAXSelectors.compactViewTitlePrefix.lowercased()) { return nil }
+        // Strip leading "(N) " unread badge if present.
+        let cleaned = first.replacingOccurrences(of: #"^\(\d+\)\s*"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleaned.isEmpty, !TeamsAXSelectors.nonMeetingWindowTitles.contains(cleaned.lowercased()) else {
+            return nil
+        }
+        return cleaned
     }
 
     /// "Doe, Jane is speaking" -> "Doe, Jane"; nil when the label announces nobody.
@@ -339,6 +412,31 @@ public enum TeamsAXReader {
         var value: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success else { return nil }
         return value
+    }
+
+    /// Reads only top-level window titles of `apps` (fast, no tree traversal).
+    public static func windowTitles(of apps: [NSRunningApplication]) -> [String] {
+        var titles: [String] = []
+        for app in apps {
+            let root = AXUIElementCreateApplication(app.processIdentifier)
+            AXUIElementSetMessagingTimeout(root, 0.05)
+            guard let windows = value(root, kAXWindowsAttribute) as? [AXUIElement] else { continue }
+            for window in windows {
+                if let title = string(window, kAXTitleAttribute)?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !title.isEmpty {
+                    titles.append(title)
+                }
+            }
+        }
+        return titles
+    }
+
+    /// Returns the active Microsoft Teams meeting title if readable via Accessibility.
+    public static func currentTeamsMeetingTitle() -> String? {
+        guard AXIsProcessTrusted() else { return nil }
+        let apps = teamsApplications()
+        guard !apps.isEmpty else { return nil }
+        return TeamsSpeakerParser.meetingTitle(fromWindowTitles: windowTitles(of: apps))
     }
 
     /// Breadth-first walk of all windows of `apps`, bounded by node count and time.
