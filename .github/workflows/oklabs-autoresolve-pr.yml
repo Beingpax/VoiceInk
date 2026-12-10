@@ -15,7 +15,10 @@ name: oklabs-autoresolve-pr
 on:
   push:
     branches: ['oklabs/auto-resolve/**']
-  pull_request_target:
+  # pull_request, not pull_request_target: GitHub blocks pull_request_target on public
+  # repositories by default (startup_failure since 2026-12-08). The cleanup job only acts on
+  # branches of this repository, whose pull_request runs get the write token it asks for.
+  pull_request:
     types: [closed]
   repository_dispatch:
     types: [oklabs-autoresolve-failed]
@@ -115,7 +118,7 @@ jobs:
   cleanup:
     name: Delete the branch of a closed, unmerged auto-resolve PR
     if: >-
-      github.event_name == 'pull_request_target' && !github.event.pull_request.merged &&
+      github.event_name == 'pull_request' && !github.event.pull_request.merged &&
       startsWith(github.event.pull_request.head.ref, 'oklabs/auto-resolve/') &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
