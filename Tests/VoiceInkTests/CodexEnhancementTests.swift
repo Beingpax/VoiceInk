@@ -5,6 +5,29 @@ import XCTest
 final class CodexEnhancementTests: XCTestCase {
     private let options = CodexOptions(model: "gpt-6-luna")
 
+    func testDuplicateRequiresFreshCodexConsentOnly() {
+        var source = ModeConfig(name: "Original", isAIEnhancementEnabled: true, selectedPrompt: "prompt",
+                                useScreenCapture: true, selectedAIProvider: "Codex", selectedAIModel: "saved")
+
+        let copy = source.duplicate(named: "Copy")
+
+        XCTAssertNotEqual(copy.id, source.id)
+        XCTAssertFalse(copy.isAIEnhancementEnabled)
+        XCTAssertNil(copy.selectedAIProvider)
+        XCTAssertNil(copy.selectedAIModel)
+        XCTAssertEqual(copy.selectedPrompt, source.selectedPrompt)
+        XCTAssertTrue(copy.useScreenCapture)
+        XCTAssertTrue(source.isAIEnhancementEnabled)
+        XCTAssertEqual(source.selectedAIProvider, "Codex")
+        XCTAssertEqual(source.selectedAIModel, "saved")
+
+        source.selectedAIProvider = "Local CLI"
+        let local = source.duplicate(named: "Local copy")
+        XCTAssertTrue(local.isAIEnhancementEnabled)
+        XCTAssertEqual(local.selectedAIProvider, source.selectedAIProvider)
+        XCTAssertEqual(local.selectedAIModel, source.selectedAIModel)
+    }
+
     @MainActor
     func testStopReleasesPreparedThreadWhenModeChanges() async throws {
         let wire = FakeCodex()

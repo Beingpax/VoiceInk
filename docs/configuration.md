@@ -194,6 +194,7 @@ separate from this configuration schema.
    apply. A connection check sends no dictation.
 3. In **Modes**, enable AI Enhancement and explicitly select **Codex**, a model
    and a prompt. Check the selection, clipboard and screen context switches.
+   A copy of a Codex mode starts with enhancement off and no provider or model.
    Checking the connection leaves the current provider and CLI commands alone.
 
 The following entries belong in `preferences`. Each mode retains its own
