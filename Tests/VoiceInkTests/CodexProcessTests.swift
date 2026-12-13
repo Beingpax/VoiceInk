@@ -4,6 +4,39 @@ import XCTest
 @testable import VoiceInk
 
 final class CodexProcessTests: XCTestCase {
+    func testLoginShellHonorsShortenedDeadlineAndReapsChildren() throws {
+        let marker = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: marker) }
+        let process = CodexProcess()
+        defer { process.close() }
+        let deadline = CodexDeadline(seconds: 8)
+        let started = expectation(description: "shell started")
+        DispatchQueue.global().async {
+            let limit = DispatchTime.now() + 2
+            while DispatchTime.now() < limit {
+                if let data = try? Data(contentsOf: marker), !data.isEmpty {
+                    deadline.limit(to: 0.1)
+                    started.fulfill()
+                    return
+                }
+                usleep(5_000)
+            }
+        }
+
+        let start = ContinuousClock.now
+        XCTAssertThrowsError(try process.loginPATH(
+            shell: "/bin/sh", arguments: ["-c", "/bin/sleep 5 & echo $$ $! > \"$1\"; wait", "fixture", marker.path],
+            by: deadline
+        )) { XCTAssertEqual($0 as? CodexError, .timeout) }
+        let elapsed = start.duration(to: .now)
+
+        wait(for: [started], timeout: 2)
+        XCTAssertLessThan(elapsed, .seconds(2))
+        let pids = try String(contentsOf: marker, encoding: .utf8).split(whereSeparator: \.isWhitespace)
+        XCTAssertEqual(pids.count, 2)
+        for pid in pids { XCTAssertEqual(kill(try XCTUnwrap(Int32(pid)), 0), -1) }
+    }
+
     func testCatalogRemovesModelSuppliedToolsAndImplicitPriority() throws {
         let catalog = Data("""
             {"models":[{"slug":"fixture","shell_type":"shell_command","apply_patch_tool_type":"freeform",

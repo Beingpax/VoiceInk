@@ -68,16 +68,84 @@ final class CodexProcess: CodexTransport {
         self.loginHome = loginHome
     }
 
+    private func checkStartup(_ deadline: CodexDeadline) throws {
+        try deadline.check()
+        if closeLock.withLock({ closed }) { throw CancellationError() }
+    }
+
+    // Stop can shorten the deadline while the login shell is already running.
+    func loginPATH(shell: String, arguments: [String], by deadline: CodexDeadline) throws -> String? {
+        try checkStartup(deadline)
+        let pipe = Pipe()
+        defer { try? pipe.fileHandleForReading.close() }
+        let reader = pipe.fileHandleForReading.fileDescriptor
+        guard fcntl(reader, F_SETFL, O_NONBLOCK) == 0 else { return nil }
+        var actions: posix_spawn_file_actions_t?
+        guard posix_spawn_file_actions_init(&actions) == 0 else { return nil }
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        guard posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0) == 0,
+              posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0) == 0,
+              posix_spawn_file_actions_adddup2(&actions, pipe.fileHandleForWriting.fileDescriptor, STDOUT_FILENO) == 0
+        else { return nil }
+        let leader = try closeLock.withLock {
+            try deadline.check()
+            guard !closed else { throw CancellationError() }
+            child = try? ProcessGroupLeader.spawn(
+                executable: shell, arguments: [shell] + arguments,
+                environment: ProcessInfo.processInfo.environment, fileActions: &actions
+            )
+            return child
+        }
+        guard let leader else { return nil }
+        defer { closeLock.withLock { stopChild() } }
+        try pipe.fileHandleForWriting.close()
+        let limit = DispatchTime.now() + 3
+        var data = Data()
+        var bytes = [UInt8](repeating: 0, count: 8192)
+        while DispatchTime.now() < limit {
+            try deadline.check()
+            let exit = try closeLock.withLock {
+                guard !closed else { throw CancellationError() }
+                return try leader.exitInformation()
+            }
+            let n = read(reader, &bytes, bytes.count)
+            if n > 0 {
+                guard data.count + n <= 1_048_576 else { return nil }
+                data.append(contentsOf: bytes.prefix(n))
+                continue
+            }
+            if n < 0 && errno == EINTR { continue }
+            if let exit {
+                guard exit.si_status == 0 else { return nil }
+                return ShellCommandEnvironment.parsePATH(String(decoding: data, as: UTF8.self))
+            }
+            usleep(5_000)
+        }
+        try deadline.check()
+        return nil
+    }
+
     private func start(by deadline: CodexDeadline) throws {
         let files = FileManager.default
-        var environment = ShellCommandEnvironment.commandEnvironment()
+        let path = try ShellCommandEnvironment.preferredPATH(
+            fallback: ProcessInfo.processInfo.environment["PATH"], check: { try self.checkStartup(deadline) },
+            discover: { try self.loginPATH(shell: "/bin/zsh", arguments: $0, by: deadline) }
+        )
+        var environment = ShellCommandEnvironment.commandEnvironment(resolvedPATH: path)
         func locate() -> URL? {
             environment["PATH"]?.split(separator: ":")
                 .filter { $0.hasPrefix("/") }
                 .map { URL(fileURLWithPath: String($0)).appendingPathComponent("codex") }
                 .first { files.isExecutableFile(atPath: $0.path) }
         }
-        if executableOverride == nil && locate() == nil { environment["PATH"] = ShellCommandEnvironment.accountLoginPATH() }
+        if executableOverride == nil, locate() == nil, let shell = getpwuid(getuid())?.pointee.pw_shell {
+            environment["PATH"] = try loginPATH(
+                shell: String(cString: shell),
+                arguments: ["-ilc", "echo __VOICEINK_PATH_START__; /usr/bin/printenv PATH; echo __VOICEINK_PATH_END__"],
+                by: deadline
+            )
+        }
+        try checkStartup(deadline)
         guard let executable = executableOverride ?? locate() else { throw CodexError.missing }
 
         let source = loginHome ?? ProcessInfo.processInfo.environment["CODEX_HOME"].map { URL(fileURLWithPath: $0) }
