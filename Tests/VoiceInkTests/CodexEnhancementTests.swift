@@ -22,6 +22,7 @@ final class CodexEnhancementTests: XCTestCase {
             resolveConfiguration: { _ in nil }, retireAutoLearn: {}, prepareModel: { _ in }, prepareSession: { _ in nil }
         )
         await fulfillment(of: [wire.prepared], timeout: 2)
+        await owner.codexSession?.waitUntilPrepared()
         XCTAssertEqual(owner.codexSession?.recordingID, owner.recordingID)
 
         config = nil
@@ -31,6 +32,72 @@ final class CodexEnhancementTests: XCTestCase {
         XCTAssertNil(owner.codexSession)
         XCTAssertFalse(wire.methods.contains("turn/start"))
         await owner.finish()
+    }
+
+    @MainActor
+    func testRawRecordingNeverStartsCodex() async throws {
+        let pool = CodexPool { XCTFail("Unexpected launch"); return FakeCodex() }
+        let owner = RecordingTranscriptionPreparation(timing: RecordingTimingTrace(), processing: .raw, codexPool: pool)
+        let mode = ModeConfig(name: "Codex", isAIEnhancementEnabled: true, selectedAIProvider: "Codex")
+        let config = EnhancementRuntimeConfiguration(
+            mode: mode, isEnabled: true, prompt: CustomPrompt(title: "Test", promptText: "Synthetic"),
+            provider: .codex, modelName: options.model, useClipboardContext: false, useSelectedTextContext: false,
+            useScreenCaptureContext: false, codexOptions: options
+        )
+
+        owner.start(
+            resolveModeSnapshot: { _ in DictationModeSnapshot.resolve(mode: mode) { _ in config } },
+            resolveConfiguration: { _ in nil }, retireAutoLearn: {}, prepareModel: { _ in }, prepareSession: { _ in nil }
+        )
+        _ = try await owner.setup()
+        XCTAssertNil(owner.codexSession)
+        owner.freezeModeSelection()
+
+        XCTAssertEqual(owner.modeSnapshot?.mode?.id, mode.id)
+        XCTAssertNil(owner.codexSession)
+        await owner.finish()
+    }
+
+    @MainActor
+    func testNewModeRequiresExplicitChoiceAndSuccessfulCatalog() {
+        let manager = ModeManager.shared
+        let previous = (manager.configurations, manager.activeConfiguration)
+        defer { (manager.configurations, manager.activeConfiguration) = previous }
+        let active = ModeConfig(name: "Existing", isAIEnhancementEnabled: true,
+                                selectedAIProvider: "Codex", selectedAIModel: "saved")
+        manager.configurations = [active]
+        manager.activeConfiguration = active
+        let edit = ModeConfigDraft(mode: .edit(active), modeManager: manager)
+        var draft = ModeConfigDraft(mode: .add, modeManager: manager)
+        draft.applyAddModeDefaults(snapshot: .empty)
+
+        XCTAssertNil(draft.selectedAIProvider)
+        XCTAssertNil(draft.selectedAIModel)
+        XCTAssertEqual(edit.selectedAIProvider, "Codex")
+        XCTAssertEqual(edit.selectedAIModel, "saved")
+        draft.selectedAIProvider = "Codex"
+        draft.isAIEnhancementEnabled = true
+        draft.selectInitialCodexModel(available: [], preferred: options.model)
+        XCTAssertNil(draft.selectedAIModel)
+        XCTAssertTrue(ModeValidator(modeManager: manager).validateForSave(config: draft.makeConfig(mode: .add), mode: .add)
+            .contains { $0.id == "missingEnhancementModel" })
+        draft.selectInitialCodexModel(available: ["another"], preferred: options.model)
+        XCTAssertEqual(draft.selectedAIModel, "another")
+        draft.selectInitialCodexModel(available: [options.model], preferred: options.model)
+        XCTAssertEqual(draft.selectedAIModel, "another")
+    }
+
+    func testCancellationDuringThreadStartClosesProcess() async {
+        let wire = FakeCodex(.pending)
+        let pool = CodexPool { wire }
+        let session = CodexSession(options: options, pool: pool)
+        await fulfillment(of: [wire.prepared], timeout: 2)
+
+        session.cancel()
+        await fulfillment(of: [wire.closed], timeout: 2)
+
+        XCTAssertFalse(wire.methods.contains("turn/start"))
+        XCTAssertFalse(wire.methods.contains("thread/unsubscribe"))
     }
 
     func testEmptyPreparationEarlyEventsAndReuse() async throws {
@@ -93,6 +160,7 @@ final class CodexEnhancementTests: XCTestCase {
 
     func testFailClosedWithoutRetry() async throws {
         for (scenario, expected) in [(FakeCodex.Scenario.hang, CodexError.timeout), (.noLogin, .login),
+                                     (.incompatible, .incompatible), (.unrestricted, .isolation),
                                      (.mcp, .isolation), (.tool, .isolation), (.failed, .failed),
                                      (.crash, .disconnected), (.wrongModel, .isolation)] {
             let wire = FakeCodex(scenario)
@@ -107,7 +175,7 @@ final class CodexEnhancementTests: XCTestCase {
                 XCTAssertFalse(error.localizedDescription.contains("private"))
             }
             XCTAssertLessThanOrEqual(wire.prompts.count, 1)
-            if [.noLogin, .mcp, .wrongModel].contains(scenario) { XCTAssertTrue(wire.prompts.isEmpty) }
+            if [.incompatible, .unrestricted, .noLogin, .mcp, .wrongModel].contains(scenario) { XCTAssertTrue(wire.prompts.isEmpty) }
             if scenario == .tool { XCTAssertTrue(wire.refused) }
             pool.shutdown()
         }
@@ -158,7 +226,7 @@ final class CodexEnhancementTests: XCTestCase {
 }
 
 private final class FakeCodex: CodexTransport {
-    enum Scenario { case success, noLogin, mcp, hang, tool, failed, crash, wrongModel }
+    enum Scenario { case success, pending, incompatible, unrestricted, noLogin, mcp, hang, tool, failed, crash, wrongModel }
     let unsubscribed = XCTestExpectation(description: "thread discarded")
     let prepared = XCTestExpectation(description: "thread ready")
     let started = XCTestExpectation(description: "turn acknowledged")
@@ -195,13 +263,15 @@ private final class FakeCodex: CodexTransport {
         let p = try XCTUnwrap(message["params"] as? CodexMessage)
         var result: CodexMessage = [:]
         switch method {
+        case "initialize":
+            result["userAgent"] = scenario == .incompatible ? "cli/0.0.1 (test)" : "cli/0.177.4 (test)"
         case "account/read":
             if scenario != .noLogin { result["account"] = ["type": "chatgpt"] }
         case "mcpServerStatus/list":
             result = ["data": scenario == .mcp ? ["unexpected"] : [], "nextCursor": NSNull()]
         case "model/list":
             let name = p["cursor"] == nil ? "another" : "gpt-6-luna"
-            let row: CodexMessage = ["model": name, "hidden": false, "inputModalities": ["text"],
+            let row: CodexMessage = ["model": name, "displayName": scenario == .unrestricted ? name : "VoiceInk " + name, "hidden": false, "inputModalities": ["text"],
                                      "supportedReasoningEfforts": [["reasoningEffort": "low"]],
                                      "defaultReasoningEffort": "medium", "serviceTiers": [["id": "priority"]]]
             result["data"] = [row, ["model": "incompatible"]]
@@ -214,11 +284,12 @@ private final class FakeCodex: CodexTransport {
             XCTAssertEqual(p["sandbox"] as? String, "read-only")
             XCTAssertEqual(p["approvalPolicy"] as? String, "never")
             tiers.append(p["serviceTier"] as? String ?? "standard")
-            result = ["thread": ["id": "t\(thread)", "ephemeral": true] as CodexMessage,
+            result = ["thread": ["id": "t\(thread)", "ephemeral": true, "environments": []] as CodexMessage,
                       "model": scenario == .wrongModel ? "other" : "gpt-6-luna", "modelProvider": "openai",
                       "approvalPolicy": "never", "instructionSources": [],
                       "sandbox": ["type": "readOnly", "networkAccess": false] as CodexMessage]
             prepared.fulfill()
+            if scenario == .pending { return }
         case "turn/start":
             XCTAssertEqual(p["threadId"] as? String, "t\(thread)")
             XCTAssertEqual(p["effort"] as? String, "low")

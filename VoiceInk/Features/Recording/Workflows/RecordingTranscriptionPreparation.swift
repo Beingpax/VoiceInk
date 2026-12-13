@@ -12,10 +12,12 @@ final class RecordingTranscriptionPreparation {
     private(set) var isCancelled = false
     /// Resolved with the recording's mode and refreshed once at Stop; trigger words replace it only in the pipeline.
     private(set) var modeSnapshot: DictationModeSnapshot?
+    private let processing: DictationProcessing
     private let codexPool: CodexPool
     private(set) var codexSession: CodexSession?
 
     private func prepareCodex() {
+        guard processing == .standard else { return }
         let config = modeSnapshot?.enhancement
         let options = config?.isEnabled == true && config?.prompt != nil ? config?.codexOptions : nil
         guard !isCancelled, options != codexSession?.options else { return }
@@ -41,7 +43,8 @@ final class RecordingTranscriptionPreparation {
     private var releaseResources: (@MainActor (TranscriptionRuntimeConfiguration) async -> Void)?
     private var releaseTask: Task<Void, Never>?
 
-    init(timing: RecordingTimingTrace, codexPool: CodexPool = .shared) {
+    init(timing: RecordingTimingTrace, processing: DictationProcessing = .standard, codexPool: CodexPool = .shared) {
+        self.processing = processing
         self.codexPool = codexPool
         self.recordingID = timing.recordingID
         self.timing = timing

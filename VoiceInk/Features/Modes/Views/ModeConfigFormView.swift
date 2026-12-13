@@ -382,7 +382,7 @@ struct ModeConfigFormView: View {
                         }
                         if draft.selectedAIModel == nil,
                             let provider = configuredSelectedAIProvider,
-                            provider != .localCLI
+                            provider != .localCLI, provider != .codex
                         {
                             draft.selectedAIModel = warmupSnapshot.selectedModel(for: provider)
                         }
@@ -419,7 +419,8 @@ struct ModeConfigFormView: View {
                         if let provider = newValue.flatMap({ AIProvider(rawValue: $0) }) {
                             switch provider {
                             case .codex:
-                                draft.selectedAIModel = aiService.codexModels.isEmpty ? nil : aiService.selectedModel(for: .codex)
+                                draft.selectInitialCodexModel(available: aiService.availableModels(for: .codex),
+                                                               preferred: aiService.selectedModel(for: .codex))
                             case .localCLI:
                                 draft.selectedAIModel = nil
                             case .voiceInkRefine:
@@ -450,9 +451,10 @@ struct ModeConfigFormView: View {
                             .disabled(aiService.checkingCodex)
                             .task {
                                 if aiService.codexModels.isEmpty { await aiService.refreshCodex() }
-                                if draft.selectedAIProvider == AIProvider.codex.rawValue, draft.selectedAIModel == nil {
-                                    draft.selectedAIModel = aiService.selectedModel(for: .codex)
-                                }
+                            }
+                            .onChange(of: aiService.codexModels, initial: true) { _, models in
+                                draft.selectInitialCodexModel(available: models.map(\.name),
+                                                             preferred: aiService.selectedModel(for: .codex))
                             }
                         if let error = aiService.codexError { Text(error).foregroundStyle(.secondary) }
                     }
@@ -517,7 +519,11 @@ struct ModeConfigFormView: View {
                 } else {
                     Picker("AI Model", selection: modelBinding) {
                         ForEach(models, id: \.self) { model in
-                            Text(model).tag(model)
+                            if provider == .codex && !aiService.availableModels(for: .codex).contains(model) {
+                                Text("Unavailable — \(model)").tag(model)
+                            } else {
+                                Text(model).tag(model)
+                            }
                         }
                     }
                 }

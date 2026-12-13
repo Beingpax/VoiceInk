@@ -76,7 +76,12 @@ final class CodexServer {
     func connect(by deadline: CodexDeadline, refresh: Bool = false) throws {
         if sequence == 0 {
             do {
-                _ = try request("initialize", ["clientInfo": ["name": "voiceink", "version": "1"]], by: deadline)
+                let result = try request("initialize", [
+                    "clientInfo": ["name": "voiceink", "version": "1"],
+                    "capabilities": ["experimentalApi": true]
+                ], by: deadline)
+                guard let agent = result["userAgent"] as? String,
+                      agent.contains("/" + CodexToolPolicy.version + " (") else { throw CodexError.incompatible }
             } catch CodexError.disconnected { throw CodexError.incompatible }
             try transport.send(["method": "initialized", "params": [:]], by: deadline)
         }
@@ -91,7 +96,11 @@ final class CodexServer {
         repeat {
             let page = try request("model/list", params, by: deadline)
             guard let rows = page["data"] as? [CodexMessage] else { throw CodexError.incompatible }
-            catalog += rows.compactMap(CodexModel.init)
+            for row in rows {
+                guard let model = CodexModel(row) else { continue }
+                guard row["displayName"] as? String == "VoiceInk " + model.name else { throw CodexError.isolation }
+                catalog.append(model)
+            }
             guard let cursor = page["nextCursor"] as? String else { break }
             params["cursor"] = cursor
         } while true
@@ -109,11 +118,14 @@ final class CodexServer {
         var params = tier
         params["model"] = model.name
         params["ephemeral"] = true
+        params["environments"] = []
+        params["allowProviderModelFallback"] = false
         params["approvalPolicy"] = "never"
         params["sandbox"] = "read-only"
         params["baseInstructions"] = "Transform text according to SYSTEM_MESSAGE. Return only the result. Never use tools."
         let result = try request("thread/start", params, by: deadline)
         guard let thread = result["thread"] as? CodexMessage, thread["ephemeral"] as? Bool == true,
+              (thread["environments"] as? [Any])?.isEmpty == true,
               let id = thread["id"] as? String, !id.isEmpty, seen.insert(id).inserted,
               result["model"] as? String == model.name, result["modelProvider"] as? String == "openai",
               result["approvalPolicy"] as? String == "never",

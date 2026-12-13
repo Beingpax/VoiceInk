@@ -323,7 +323,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
                 !microphoneDiagnostic.isBusy, recordingState == .idle
             else { return }
 
-            let preparation = RecordingTranscriptionPreparation(timing: capturedDelivery.timing)
+            let preparation = RecordingTranscriptionPreparation(timing: capturedDelivery.timing, processing: processing)
             let startID = preparation.recordingID
             guard outputQueue.admit(startID) else {
                 logger.notice("admission=rejected pending=\(self.outputQueue.admittedCount, privacy: .public)")

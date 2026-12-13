@@ -11,19 +11,19 @@ final class CodexPool: @unchecked Sendable {
     private var generation = 0
     private var stopped = false
 
-    init(idleSeconds: Double = 300, launch: @escaping () throws -> CodexTransport = { try CodexProcess() }) {
+    init(idleSeconds: Double = 300, launch: @escaping () throws -> CodexTransport = { CodexProcess() }) {
         self.idleSeconds = idleSeconds
         self.launch = launch
     }
 
-    func acquire() throws -> CodexServer {
+    func acquire(refresh: Bool = false) throws -> CodexServer {
         if let server = lock.withLock({ () -> CodexServer? in
             guard let idle else { return nil }
             self.idle = nil
             active[ObjectIdentifier(idle)] = idle
             return idle
         }) {
-            if server.transport.running { return server }
+            if !refresh && server.transport.running { return server }
             release(server, reusable: false)
         }
         let server = CodexServer(transport: try launch())
@@ -68,7 +68,7 @@ final class CodexPool: @unchecked Sendable {
             try await withCheckedThrowingContinuation { continuation in
                 DispatchQueue.global().async {
                     continuation.resume(with: Result {
-                        let server = try self.acquire()
+                        let server = try self.acquire(refresh: true)
                         var reuse = false
                         defer { self.release(server, reusable: reuse) }
                         try server.connect(by: deadline, refresh: true)
@@ -98,6 +98,12 @@ final class CodexSession: @unchecked Sendable {
         self.recordingID = recordingID
         self.pool = pool
         queue.async { self.prepare() }
+    }
+
+    func waitUntilPrepared() async {
+        await withCheckedContinuation { continuation in
+            queue.async { continuation.resume() }
+        }
     }
 
     private func prepare() {

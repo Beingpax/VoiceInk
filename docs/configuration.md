@@ -185,7 +185,7 @@ separate from this configuration schema.
 
 ## Codex enhancement
 
-1. Install Codex CLI on your login PATH and run `codex login`. VoiceInk uses
+1. Install Codex CLI 0.177.4 on your login PATH and run `codex login`. VoiceInk uses
    the CLI's file-backed sign-in. Keychain-only CLI sessions and credentials
    supplied solely through environment variables are unsupported.
 2. In **Models > Enhancement Models > Local > Codex**, click **Check Connection**.
@@ -210,26 +210,30 @@ selections. Reasoning and Fast apply across Codex modes.
 
 With no overrides VoiceInk prefers gpt-6-luna, then the first compatible text
 model. Automatic reasoning prefers low, then the model default or first supported
-effort. Fast requests priority service and can increase usage. Refresh the
-catalog after changing accounts or updating Codex. If an explicit selection is
+effort. Fast requests priority service and can increase usage. Refresh the catalog
+after changing accounts or updating Codex. If an explicit selection is
 unavailable, choose a supported combination. A failed enhancement follows the
-usual failure and original-text fallback path. The enhancement timeout applies
-without resending a prompt.
+usual failure and original-text fallback path. VoiceInk sends one `turn/start` and
+applies the enhancement timeout. The CLI can retry transport failures internally.
 
-VoiceInk starts `codex app-server --stdio` in an empty working directory with
-a private temporary home. Only the CLI follows a symbolic link to the login
-file under `CODEX_HOME` (normally `~/.codex`). VoiceInk does not read, copy or
-serialize the credentials. Personal project instructions, MCP configuration
-and plugins are excluded. The CLI must report an ephemeral read-only thread,
-no sandbox network access, no instruction sources and no interactive approvals.
-VoiceInk disables shell and other tools and refuses server requests. This
-assumes a trusted CLI executable. A read-only policy alone permits file reads.
+VoiceInk starts `codex app-server --stdio` in an empty working directory with a
+private temporary home. The CLI uses links to its login file and shared refresh
+lock under `CODEX_HOME` (normally `~/.codex`). The CLI can refresh its login as
+usual. VoiceInk does not read, copy or serialize the credentials. Personal project
+instructions, MCP configuration and plugins are excluded. The CLI must report an
+ephemeral read-only thread, no sandbox network access, no instruction sources and
+no interactive approvals. VoiceInk removes model-supplied tools from a private
+copy of the CLI catalog, disables tool features, requires an empty environment
+list and refuses server requests. This assumes a trusted CLI executable. A
+read-only policy alone permits file reads.
 
-Recording can prepare an empty thread. Only the final enhancement starts
-inference. Concurrent recordings use separate processes. One process can stay
-warm for five idle minutes. Each dictation starts a new thread. Quitting closes
-owned processes. Tested with Codex CLI 0.177.4. If initialization fails, update
-the CLI and check the connection again.
+Dictate Without Processing skips Codex entirely. Other recordings can prepare an
+empty thread. Only the final enhancement starts inference. Concurrent recordings
+use separate processes. One process can stay warm for five idle minutes. Each
+dictation starts a new thread. Quitting closes owned processes. Only CLI 0.177.4
+is accepted because tool registration depends on the exact build. After a CLI
+upgrade, use another provider until the new version's effective tool list has been
+verified.
 
 For an optional live check, prefix the Xcode test command in `AGENTS.md` with
 `TEST_RUNNER_VOICEINK_CODEX_REPORT=/tmp/voiceink-codex-report.txt` and select

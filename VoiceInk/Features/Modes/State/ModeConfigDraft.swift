@@ -62,8 +62,9 @@ struct ModeConfigDraft {
             useClipboardContext = false
             useSelectedTextContext = false
             useScreenCapture = true
-            selectedAIProvider = inheritedConfig?.selectedAIProvider
-            selectedAIModel = inheritedConfig?.selectedAIModel
+            let inheritProvider = inheritedConfig?.selectedAIProvider != AIProvider.codex.rawValue
+            selectedAIProvider = inheritProvider ? inheritedConfig?.selectedAIProvider : nil
+            selectedAIModel = inheritProvider ? inheritedConfig?.selectedAIModel : nil
             outputMode = .paste
             autoSendKey = .none
             customCommand = inheritedConfig?.customCommand?.command ?? ""
@@ -110,7 +111,7 @@ struct ModeConfigDraft {
         let inheritedProvider = selectedAIProvider.flatMap(AIProvider.init(rawValue:))
         let provider =
             inheritedProvider.flatMap { provider in
-                provider == .codex || connectedProviders.contains(provider) ? provider : nil
+                provider != .codex && connectedProviders.contains(provider) ? provider : nil
             } ?? connectedProviders.first { $0 != .codex }
 
         selectedAIProvider = provider?.rawValue
@@ -127,12 +128,18 @@ struct ModeConfigDraft {
         let availableModels = snapshot.availableModels(for: provider)
         if let selectedAIModel,
             !selectedAIModel.isEmpty,
-            (provider == .codex || provider.supportsCustomModelID || availableModels.isEmpty || availableModels.contains(selectedAIModel))
+            (provider.supportsCustomModelID || availableModels.isEmpty || availableModels.contains(selectedAIModel))
         {
             return
         }
 
         selectedAIModel = snapshot.selectedModel(for: provider)
+    }
+
+    mutating func selectInitialCodexModel(available: [String], preferred: String) {
+        guard selectedAIProvider == AIProvider.codex.rawValue, selectedAIModel?.isEmpty != false,
+              let first = available.first else { return }
+        selectedAIModel = available.contains(preferred) ? preferred : first
     }
 
     mutating func inheritUsableTranscriptionModelSelection(from snapshot: ModeFormWarmupSnapshot) {
