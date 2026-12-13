@@ -62,8 +62,9 @@ struct ModeConfigDraft {
             useClipboardContext = false
             useSelectedTextContext = false
             useScreenCapture = true
-            selectedAIProvider = inheritedConfig?.selectedAIProvider
-            selectedAIModel = inheritedConfig?.selectedAIModel
+            let inheritProvider = inheritedConfig?.selectedAIProvider != AIProvider.codex.rawValue
+            selectedAIProvider = inheritProvider ? inheritedConfig?.selectedAIProvider : nil
+            selectedAIModel = inheritProvider ? inheritedConfig?.selectedAIModel : nil
             outputMode = .paste
             autoSendKey = .none
             customCommand = inheritedConfig?.customCommand?.command ?? ""
@@ -110,8 +111,8 @@ struct ModeConfigDraft {
         let inheritedProvider = selectedAIProvider.flatMap(AIProvider.init(rawValue:))
         let provider =
             inheritedProvider.flatMap { provider in
-                connectedProviders.contains(provider) ? provider : nil
-            } ?? connectedProviders.first
+                provider != .codex && connectedProviders.contains(provider) ? provider : nil
+            } ?? connectedProviders.first { $0 != .codex }
 
         selectedAIProvider = provider?.rawValue
         guard let provider, provider != .localCLI else {
@@ -133,6 +134,12 @@ struct ModeConfigDraft {
         }
 
         selectedAIModel = snapshot.selectedModel(for: provider)
+    }
+
+    mutating func selectInitialCodexModel(available: [String], preferred: String) {
+        guard selectedAIProvider == AIProvider.codex.rawValue, selectedAIModel?.isEmpty != false,
+              let first = available.first else { return }
+        selectedAIModel = available.contains(preferred) ? preferred : first
     }
 
     mutating func inheritUsableTranscriptionModelSelection(from snapshot: ModeFormWarmupSnapshot) {

@@ -13,6 +13,8 @@ extension AIService {
         messages: [ChatMessage],
         systemPrompt: String? = nil,
         localUserPrompt: String? = nil,
+        codexOptions: CodexOptions? = nil,
+        codexSession: CodexSession? = nil,
         timeout: TimeInterval = 30,
         retryOnTimeout: Bool = false
     ) async throws -> AIChatCompletionResult {
@@ -93,6 +95,12 @@ extension AIService {
                 model: resolvedModel,
                 timeout: timeout,
                 retryOnTimeout: retryOnTimeout
+            )
+        case .codex:
+            let options = codexOptions ?? .saved(model: resolvedModel)
+            let session = codexSession ?? CodexSession(options: options)
+            result = try await session.enhance(
+                system: systemPrompt ?? "", user: localUserPrompt ?? chatPrompt(from: messages), timeout: timeout
             )
         case .localCLI:
             result = try await enhanceWithLocalCLI(

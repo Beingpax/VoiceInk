@@ -131,7 +131,7 @@ struct APIKeyManagementView: View {
                         }
                     }
 
-                } else if !aiService.availableModels.isEmpty && aiService.selectedProvider != .ollama {
+                } else if !aiService.availableModels.isEmpty && aiService.selectedProvider != .ollama && aiService.selectedProvider != .codex {
                     Picker(
                         "Model",
                         selection: Binding(
@@ -186,6 +186,8 @@ struct APIKeyManagementView: View {
                         }
                     }
 
+                } else if aiService.selectedProvider == .codex {
+                    CodexSettingsView()
                 } else if aiService.selectedProvider == .localCLI {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {

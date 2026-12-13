@@ -18,6 +18,7 @@ enum AIProvider: String, CaseIterable {
     case voiceInkRefine = "VoiceInk Refine"
     case ollama = "Ollama"
     case localCLI = "Local CLI"
+    case codex = "Codex"
     case custom = "Custom"
 
     var baseURL: String {
@@ -50,7 +51,7 @@ enum AIProvider: String, CaseIterable {
             return ""
         case .ollama:
             return UserDefaults.standard.string(forKey: "ollamaBaseURL") ?? "http://localhost:11434"
-        case .localCLI:
+        case .localCLI, .codex:
             return ""
         case .custom:
             return UserDefaults.standard.string(forKey: "customProviderBaseURL") ?? ""
@@ -67,7 +68,7 @@ enum AIProvider: String, CaseIterable {
             return "gemini-3.8-flash"
         case .anthropic:
             return "claude-sonnet-5-5"
-        case .openAI:
+        case .openAI, .codex:
             return "gpt-6-luna"
         case .mistral:
             return "mistral-small-latest"
@@ -159,7 +160,7 @@ enum AIProvider: String, CaseIterable {
             return [VoiceInkRefineService.modelName]
         case .ollama:
             return []
-        case .localCLI:
+        case .localCLI, .codex:
             return []
         case .custom:
             return CustomAIProviderManager.shared.availableModelNames
@@ -170,7 +171,7 @@ enum AIProvider: String, CaseIterable {
 
     var requiresAPIKey: Bool {
         switch self {
-        case .voiceInkRefine, .ollama, .localCLI:
+        case .voiceInkRefine, .ollama, .localCLI, .codex:
             return false
         default:
             return true
@@ -227,7 +228,9 @@ class AIService: ObservableObject {
                 }
             } else {
                 self.apiKey = ""
-                if selectedProvider == .localCLI {
+                if selectedProvider == .codex {
+                    self.isAPIKeyValid = !codexModels.isEmpty
+                } else if selectedProvider == .localCLI {
                     self.isAPIKeyValid = localCLIService.isConfigured
                 } else if selectedProvider == .voiceInkRefine {
                     self.isAPIKeyValid = voiceInkRefineService.isAvailableInModes
@@ -257,6 +260,25 @@ class AIService: ObservableObject {
     private var isOpenRouterCatalogRefreshing = false
     @Published private(set) var isOllamaRefreshing = false
 
+    @Published private(set) var codexModels: [CodexModel] = []
+    @Published private(set) var codexError: String?
+    @Published private(set) var checkingCodex = false
+
+    @MainActor
+    func refreshCodex() async {
+        guard !checkingCodex else { return }
+        checkingCodex = true
+        defer { checkingCodex = false }
+        do {
+            codexModels = try await CodexPool.shared.catalog()
+            codexError = nil
+        } catch {
+            codexModels = []
+            codexError = error.localizedDescription
+        }
+        if selectedProvider == .codex { isAPIKeyValid = !codexModels.isEmpty }
+    }
+
     var connectedProviders: [AIProvider] {
         AIProvider.allCases.filter { provider in
             guard provider.supportsEnhancement else {
@@ -269,6 +291,8 @@ class AIService: ObservableObject {
                 return voiceInkRefineService.isAvailableInModes
             } else if provider == .ollama {
                 return ollamaService.isConnected
+            } else if provider == .codex {
+                return !codexModels.isEmpty
             } else if provider == .localCLI {
                 return localCLIService.isConfigured
             } else if provider.requiresAPIKey {
@@ -279,6 +303,7 @@ class AIService: ObservableObject {
     }
 
     var currentModel: String {
+        if selectedProvider == .codex { return selectedModel(for: .codex) }
         if selectedProvider == .voiceInkRefine {
             return selectedProvider.defaultModel
         }
@@ -301,6 +326,7 @@ class AIService: ObservableObject {
         if let selectedModel = selectedModels[provider], !selectedModel.isEmpty {
             return selectedModel
         }
+        if provider == .codex, let first = codexModels.first { return first.name }
         return provider.defaultModel
     }
 
@@ -331,6 +357,7 @@ class AIService: ObservableObject {
     }
 
     func availableModels(for provider: AIProvider) -> [String] {
+        if provider == .codex { return codexModels.map(\.name) }
         if provider == .ollama {
             return ollamaService.availableModels.map { $0.name }
         } else if provider == .openRouter {
@@ -360,7 +387,9 @@ class AIService: ObservableObject {
                 self.isAPIKeyValid = true
             }
         } else {
-            if selectedProvider == .localCLI {
+            if selectedProvider == .codex {
+                self.isAPIKeyValid = false
+            } else if selectedProvider == .localCLI {
                 self.isAPIKeyValid = localCLIService.isConfigured
             } else if selectedProvider == .voiceInkRefine {
                 self.isAPIKeyValid = voiceInkRefineService.isAvailableInModes
@@ -433,7 +462,9 @@ class AIService: ObservableObject {
             }
         } else {
             apiKey = ""
-            if selectedProvider == .localCLI {
+            if selectedProvider == .codex {
+                isAPIKeyValid = !codexModels.isEmpty
+            } else if selectedProvider == .localCLI {
                 isAPIKeyValid = localCLIService.isConfigured
             } else if selectedProvider == .voiceInkRefine {
                 isAPIKeyValid = voiceInkRefineService.isAvailableInModes

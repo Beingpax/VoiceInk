@@ -177,6 +177,9 @@ class TranscriptionPipeline {
 
             let formattingConfiguration = modeSnapshot.formatting
             let resolvedEnhancementConfiguration = modeSnapshot.enhancement
+            if preparation?.codexSession?.options != resolvedEnhancementConfiguration?.codexOptions {
+                preparation?.codexSession?.cancel()
+            }
             let resolvedOutputConfiguration = modeSnapshot.output
             let modeMetadata = metadata(for: modeSnapshot.mode ?? transcriptionConfiguration.mode)
 
@@ -245,10 +248,14 @@ class TranscriptionPipeline {
                             resolvedEnhancementConfiguration.modelName
                             ?? resolvedEnhancementConfiguration.provider?.defaultModel
                         transcription.promptName = resolvedEnhancementConfiguration.prompt?.title
-                        let enhancementResult = try await Self.performEnhancement(deliverySession: deliverySession) {
+                        var request = resolvedEnhancementConfiguration
+                        if let session = preparation?.codexSession, session.options == request.codexOptions {
+                            request.codexSession = session
+                        }
+                        let enhancementResult = try await Self.performEnhancement(deliverySession: deliverySession) { [request] in
                             try await enhancementService.enhance(
                                 textForAI,
-                                configuration: resolvedEnhancementConfiguration,
+                                configuration: request,
                                 contextSnapshot: contextSnapshot,
                                 vocabulary: vocabulary
                             )

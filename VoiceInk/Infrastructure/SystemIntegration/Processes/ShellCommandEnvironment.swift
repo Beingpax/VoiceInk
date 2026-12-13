@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 enum ShellCommandEnvironment {
-    private static let shellPathQueue = DispatchQueue(label: "com.prakashjoshipax.voiceink.shell.path")
+    private static let pathAccess = DispatchSemaphore(value: 1)
     private static var cachedPreferredPATH: String?
     private static let inheritedEnvironmentKeys = [
         "HOME",
@@ -16,37 +16,51 @@ enum ShellCommandEnvironment {
     ]
 
     static func preferredPATH(fallback: String?) -> String {
-        shellPathQueue.sync {
-            if let cachedPreferredPATH {
-                return cachedPreferredPATH
-            }
+        pathAccess.wait()
+        defer { pathAccess.signal() }
+        return resolvePATH(fallback: fallback) { discoverPATHFromShell(arguments: $0) }
+    }
 
-            let fallbackPATH = fallback?.isEmpty == false ? fallback! : defaultPATH
-            let loginShellPATH = discoverPATHFromShell(arguments: ["-lc", pathDiscoveryCommand])
-            if let loginShellPATH,
-                loginShellPATH != fallbackPATH || fallbackPATH != defaultPATH
-            {
-                cachedPreferredPATH = loginShellPATH
-                return loginShellPATH
-            }
+    static func preferredPATH(
+        fallback: String?, check: () throws -> Void, discover: ([String]) throws -> String?
+    ) throws -> String {
+        while pathAccess.wait(timeout: .now() + .milliseconds(5)) == .timedOut { try check() }
+        defer { pathAccess.signal() }
+        try check()
+        return try resolvePATH(fallback: fallback, discover: discover)
+    }
 
-            if let interactiveLoginShellPATH = discoverPATHFromShell(arguments: ["-ilc", pathDiscoveryCommand]) {
-                cachedPreferredPATH = interactiveLoginShellPATH
-                return interactiveLoginShellPATH
-            }
-
-            if let loginShellPATH {
-                cachedPreferredPATH = loginShellPATH
-                return loginShellPATH
-            }
-
-            return fallbackPATH
+    private static func resolvePATH(fallback: String?, discover: ([String]) throws -> String?) rethrows -> String {
+        if let cachedPreferredPATH {
+            return cachedPreferredPATH
         }
+
+        let fallbackPATH = fallback?.isEmpty == false ? fallback! : defaultPATH
+        let loginShellPATH = try discover(["-lc", pathDiscoveryCommand])
+        if let loginShellPATH,
+            loginShellPATH != fallbackPATH || fallbackPATH != defaultPATH
+        {
+            cachedPreferredPATH = loginShellPATH
+            return loginShellPATH
+        }
+
+        if let interactiveLoginShellPATH = try discover(["-ilc", pathDiscoveryCommand]) {
+            cachedPreferredPATH = interactiveLoginShellPATH
+            return interactiveLoginShellPATH
+        }
+
+        if let loginShellPATH {
+            cachedPreferredPATH = loginShellPATH
+            return loginShellPATH
+        }
+
+        return fallbackPATH
     }
 
     static func commandEnvironment(
         inheritedEnvironment: [String: String] = ProcessInfo.processInfo.environment,
-        additionalEnvironment: [String: String] = [:]
+        additionalEnvironment: [String: String] = [:],
+        resolvedPATH: String? = nil
     ) -> [String: String] {
         var environment = inheritedEnvironmentKeys.reduce(into: [String: String]()) { result, key in
             if let value = inheritedEnvironment[key], !value.isEmpty {
@@ -54,7 +68,7 @@ enum ShellCommandEnvironment {
             }
         }
 
-        environment["PATH"] = preferredPATH(fallback: inheritedEnvironment["PATH"])
+        environment["PATH"] = resolvedPATH ?? preferredPATH(fallback: inheritedEnvironment["PATH"])
         setDefault("HOME", NSHomeDirectory(), in: &environment)
         setDefault("USER", NSUserName(), in: &environment)
         setDefault("LOGNAME", NSUserName(), in: &environment)
@@ -114,7 +128,10 @@ enum ShellCommandEnvironment {
         }
 
         _ = drainGroup.wait(timeout: .now() + 1)
-        let output = stdoutBuffer.stringValue()
+        return parsePATH(stdoutBuffer.stringValue())
+    }
+
+    static func parsePATH(_ output: String) -> String? {
         let startMarker = "__VOICEINK_PATH_START__"
         let endMarker = "__VOICEINK_PATH_END__"
 

@@ -12,7 +12,7 @@ enum ConfigurationPreferences {
                 "enableAnnouncements", "VoiceInkChecksForUpdatesOnLaunch", "IsMenuBarOnly", "ShowMenuBarIcon", "ShowLiveTranscript",
                 "PinPasteTargetToRecordStart", "restoreClipboardAfterPaste", "isSystemMuteEnabled", "isSystemAudioLoweringEnabled",
                 "isPauseMediaEnabled", PlaybackController.pauseBrowserMediaKey, "IsTextFormattingEnabled", "IsVADEnabled", "AppendTrailingSpace",
-                "PrewarmModelOnWake", "SkipShortEnhancement", "EnhancementRetryOnTimeout",
+                "CodexFast", "PrewarmModelOnWake", "SkipShortEnhancement", "EnhancementRetryOnTimeout",
                 "IsAutoLearnDictionaryEnabled", "IsTranscriptionCleanupEnabled", "IsAudioCleanupEnabled",
                 "isExperimentalFeaturesEnabled", "useClipboardContext", "useSelectedTextContext",
                 "useScreenCaptureContext", "SmartPunctuationEnabled", "IsAutomaticVocabularyCorrectionEnabled",
@@ -29,7 +29,7 @@ enum ConfigurationPreferences {
                 "pasteMethod", "remoteClipboardPushCommand", "CurrentTranscriptionModel", "SelectedLanguage",
                 "selectedAIProvider", "selectedPromptId", "activeConfigurationId",
                 "ollamaBaseURL", "ollamaSelectedModel", "customProviderBaseURL", "customProviderModel",
-                "localCLICommandTemplate", "localCLISelectedTemplate",
+                "CodexReasoningEffort", "localCLICommandTemplate", "localCLISelectedTemplate",
                 "primaryRecordingShortcut", "secondaryRecordingShortcut",
                 "primaryRecordingShortcutMode", "secondaryRecordingShortcutMode",
                 "audioInputMode", "selectedAudioDeviceUID", "selectedAudioDeviceModelUID",
@@ -178,6 +178,8 @@ enum ConfigurationPreferences {
         if value == .null { return }
         let valid: Bool
         switch (kind, value) {
+        case (.string, .string(let effort)) where key == "CodexReasoningEffort":
+            valid = CodexOptions.efforts.contains(effort)
         case (.boolean, .bool), (.string, .string): valid = true
         case (.number, .number(let number)): valid = number.isFinite && (0...Double(Int32.max)).contains(number)
         case (.integer, .number(let number)):

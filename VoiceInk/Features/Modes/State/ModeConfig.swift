@@ -227,6 +227,26 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         try container.encode(isDefault, forKey: .isDefault)
     }
 
+    func duplicate(named name: String) -> ModeConfig {
+        var duplicate = self
+        duplicate.id = UUID()
+        duplicate.name = name
+        duplicate.isDefault = false
+
+        if selectedAIProvider == AIProvider.codex.rawValue {
+            duplicate.isAIEnhancementEnabled = false
+            duplicate.selectedAIProvider = nil
+            duplicate.selectedAIModel = nil
+        }
+
+        duplicate.appConfigs = nil
+        duplicate.urlConfigs = nil
+        duplicate.triggerGroups = nil
+        duplicate.triggerWords = []
+
+        return duplicate
+    }
+
     static func == (lhs: ModeConfig, rhs: ModeConfig) -> Bool {
         lhs.id == rhs.id
     }
@@ -328,16 +348,7 @@ class ModeManager: ObservableObject {
         guard let index = configurations.firstIndex(where: { $0.id == id }) else { return nil }
 
         let source = configurations[index]
-        var duplicate = source
-        duplicate.id = UUID()
-        duplicate.name = nextDuplicateName(for: source.name)
-        duplicate.isDefault = false
-
-        // The new mode keeps the settings, but claims no automatic triggers.
-        duplicate.appConfigs = nil
-        duplicate.urlConfigs = nil
-        duplicate.triggerGroups = nil
-        duplicate.triggerWords = []
+        let duplicate = source.duplicate(named: nextDuplicateName(for: source.name))
 
         // Shortcuts are keyed by mode ID, so the duplicate starts without a shortcut.
         let previousEnabledConfigIds = enabledConfigurationIds

@@ -93,7 +93,7 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
 
         guard configuration.prompt != nil else { return false }
 
-        if provider == .localCLI || provider == .ollama {
+        if provider == .codex || provider == .localCLI || provider == .ollama {
             return true
         }
 
@@ -231,7 +231,7 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
             vocabulary: vocabulary
         )
 
-        if provider != .openRouter, provider != .ollama, provider != .localCLI {
+        if provider != .openRouter, provider != .ollama, provider != .localCLI, provider != .codex {
             try await waitForRateLimit()
         }
 
@@ -242,6 +242,8 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
                 messages: [.user(formattedText)],
                 systemPrompt: systemMessage,
                 localUserPrompt: formattedText,
+                codexOptions: configuration.codexOptions,
+                codexSession: configuration.codexSession,
                 timeout: requestTimeout,
                 retryOnTimeout: EnhancementRequestSettings.retryOnTimeout
             )
@@ -264,6 +266,10 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
                 systemMessage,
                 formattedText
             )
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch CodexError.timeout {
+            throw EnhancementError.timeout
         } catch let error as LLMKitError {
             throw mapLLMKitError(error)
         } catch let error as LocalAIError {
