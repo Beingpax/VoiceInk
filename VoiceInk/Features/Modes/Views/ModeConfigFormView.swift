@@ -48,7 +48,7 @@ struct ModeConfigFormView: View {
     }
 
     private var aiProviderOptions: [AIProvider] {
-        warmupSnapshot.connectedAIProviders
+        warmupSnapshot.connectedAIProviders.filter { $0 != .codex } + [.codex]
     }
 
     private var configuredSelectedAIProvider: AIProvider? {
@@ -56,7 +56,7 @@ struct ModeConfigFormView: View {
         if let providerName = draft.selectedAIProvider {
             selectedProvider = AIProvider(rawValue: providerName)
         } else {
-            selectedProvider = aiProviderOptions.first
+            selectedProvider = aiProviderOptions.first { $0 != .codex }
         }
 
         guard let selectedProvider,
@@ -377,7 +377,7 @@ struct ModeConfigFormView: View {
                 .onChange(of: draft.isAIEnhancementEnabled) { _, newValue in
                     if newValue {
                         if configuredSelectedAIProvider == nil {
-                            draft.selectedAIProvider = aiProviderOptions.first?.rawValue
+                            draft.selectedAIProvider = aiProviderOptions.first { $0 != .codex }?.rawValue
                             draft.selectedAIModel = nil
                         }
                         if draft.selectedAIModel == nil,
@@ -397,34 +397,29 @@ struct ModeConfigFormView: View {
                     }
                 }
 
-            let providerBinding = Binding<AIProvider>(
+            let providerBinding = Binding<AIProvider?>(
                 get: {
-                    configuredSelectedAIProvider ?? aiProviderOptions.first ?? .gemini
+                    configuredSelectedAIProvider
                 },
                 set: { newValue in
-                    draft.selectedAIProvider = newValue.rawValue
+                    draft.selectedAIProvider = newValue?.rawValue
                     draft.selectedAIModel = nil
                 }
             )
 
             if draft.isAIEnhancementEnabled {
-                let providerOptions = aiProviderOptions
-
-                if providerOptions.isEmpty {
-                    LabeledContent("AI Provider") {
-                        Text("No providers connected")
-                            .foregroundColor(.secondary)
-                            .italic()
-                    }
-                } else {
+                Group {
                     Picker("AI Provider", selection: providerBinding) {
-                        ForEach(providerOptions, id: \.self) { provider in
-                            Text(provider.rawValue).tag(provider)
+                        if configuredSelectedAIProvider == nil { Text("Select a provider").tag(nil as AIProvider?) }
+                        ForEach(aiProviderOptions, id: \.self) { provider in
+                            Text(provider.rawValue).tag(Optional(provider))
                         }
                     }
                     .onChange(of: draft.selectedAIProvider) { _, newValue in
                         if let provider = newValue.flatMap({ AIProvider(rawValue: $0) }) {
                             switch provider {
+                            case .codex:
+                                draft.selectedAIModel = aiService.codexModels.isEmpty ? nil : aiService.selectedModel(for: .codex)
                             case .localCLI:
                                 draft.selectedAIModel = nil
                             case .voiceInkRefine:
@@ -448,6 +443,19 @@ struct ModeConfigFormView: View {
                 }
 
                 if let provider = configuredSelectedAIProvider {
+                    if provider == .codex {
+                        Text("Codex sends dictations and enabled context to OpenAI. Configure reasoning and Fast in Models.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Button("Refresh Codex Models") { Task { await aiService.refreshCodex() } }
+                            .disabled(aiService.checkingCodex)
+                            .task {
+                                if aiService.codexModels.isEmpty { await aiService.refreshCodex() }
+                                if draft.selectedAIProvider == AIProvider.codex.rawValue, draft.selectedAIModel == nil {
+                                    draft.selectedAIModel = aiService.selectedModel(for: .codex)
+                                }
+                            }
+                        if let error = aiService.codexError { Text(error).foregroundStyle(.secondary) }
+                    }
                     aiModelPicker(for: provider)
                     if provider != .voiceInkRefine {
                         promptPicker
@@ -525,7 +533,7 @@ struct ModeConfigFormView: View {
     }
 
     private func aiModelOptions(for provider: AIProvider) -> [String] {
-        var models = warmupSnapshot.availableModels(for: provider)
+        var models = provider == .codex ? aiService.availableModels(for: provider) : warmupSnapshot.availableModels(for: provider)
 
         if let selectedModel = draft.selectedAIModel,
             !selectedModel.isEmpty,

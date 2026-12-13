@@ -5,6 +5,7 @@ struct LocalEnhancementServiceManagementView: View {
     @EnvironmentObject private var aiService: AIService
 
     @State private var isOllamaExpanded = false
+    @State private var isCodexExpanded = false
     @State private var isLocalCLIExpanded = false
     @State private var ollamaBaseURL = UserDefaults.standard.string(forKey: "ollamaBaseURL") ?? "http://localhost:11434"
     @State private var selectedOllamaModel = UserDefaults.standard.string(forKey: "ollamaSelectedModel") ?? "mistral"
@@ -21,7 +22,7 @@ struct LocalEnhancementServiceManagementView: View {
         VStack(alignment: .leading, spacing: 10) {
             ProviderSectionHeader(
                 title: "Local Enhancement Services",
-                subtitle: "Connect Ollama or configure a CLI command for local enhancement."
+                subtitle: "Connect Ollama, Codex or a custom CLI command."
             )
             .padding(.top, 8)
 
@@ -38,6 +39,18 @@ struct LocalEnhancementServiceManagementView: View {
 
                 Divider()
                     .padding(.leading, 58)
+
+                LocalProviderDisclosureRow(
+                    title: Text(verbatim: "Codex"),
+                    subtitle: Text("OpenAI via Codex CLI"),
+                    systemImage: "cloud",
+                    statusTitle: aiService.codexModels.isEmpty ? Text("Not connected") : Text("Connected"),
+                    isExpanded: $isCodexExpanded
+                ) {
+                    CodexSettingsView()
+                }
+
+                Divider().padding(.leading, 58)
 
                 LocalProviderDisclosureRow(
                     title: Text("CLI Provider"),

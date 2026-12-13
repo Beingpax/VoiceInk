@@ -12,6 +12,17 @@ final class RecordingTranscriptionPreparation {
     private(set) var isCancelled = false
     /// Resolved with the recording's mode and refreshed once at Stop; trigger words replace it only in the pipeline.
     private(set) var modeSnapshot: DictationModeSnapshot?
+    private let codexPool: CodexPool
+    private(set) var codexSession: CodexSession?
+
+    private func prepareCodex() {
+        let config = modeSnapshot?.enhancement
+        let options = config?.isEnabled == true && config?.prompt != nil ? config?.codexOptions : nil
+        guard !isCancelled, options != codexSession?.options else { return }
+        codexSession?.cancel()
+        codexSession = options.map { CodexSession(options: $0, recordingID: recordingID, pool: codexPool) }
+    }
+
     /// The start tone playback observed when this recording stopped, for the no-speech gate.
     var startSoundPlayback: SoundPlayback?
     private var lookupModeID: UUID?
@@ -30,7 +41,8 @@ final class RecordingTranscriptionPreparation {
     private var releaseResources: (@MainActor (TranscriptionRuntimeConfiguration) async -> Void)?
     private var releaseTask: Task<Void, Never>?
 
-    init(timing: RecordingTimingTrace) {
+    init(timing: RecordingTimingTrace, codexPool: CodexPool = .shared) {
+        self.codexPool = codexPool
         self.recordingID = timing.recordingID
         self.timing = timing
     }
@@ -62,6 +74,7 @@ final class RecordingTranscriptionPreparation {
             return
         }
         modeSnapshot = resolveModeSnapshot?(frozenModeSelection ?? lookupModeID)
+        prepareCodex()
     }
 
     func start(
@@ -86,6 +99,7 @@ final class RecordingTranscriptionPreparation {
             self?.lookupModeID = lookupModeID
             let snapshot = self?.resolveModeSnapshot?(self?.selectedModeID ?? lookupModeID)
             self?.modeSnapshot = snapshot
+            self?.prepareCodex()
             let configuration = resolveConfiguration(snapshot)
             timing.mark(.modeResolved, outcome: configuration == nil ? .failed : .completed)
             return configuration
@@ -159,6 +173,7 @@ final class RecordingTranscriptionPreparation {
     func cancel() {
         guard !isCancelled else { return }
         isCancelled = true
+        codexSession?.cancel()
         modeTask?.cancel()
         configurationTask?.cancel()
         modelTask?.cancel()
@@ -183,6 +198,7 @@ final class RecordingTranscriptionPreparation {
     }
 
     deinit {
+        codexSession?.cancel()
         modeTask?.cancel()
         configurationTask?.cancel()
         modelTask?.cancel()

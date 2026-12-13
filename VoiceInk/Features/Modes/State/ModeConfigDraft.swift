@@ -110,8 +110,8 @@ struct ModeConfigDraft {
         let inheritedProvider = selectedAIProvider.flatMap(AIProvider.init(rawValue:))
         let provider =
             inheritedProvider.flatMap { provider in
-                connectedProviders.contains(provider) ? provider : nil
-            } ?? connectedProviders.first
+                provider == .codex || connectedProviders.contains(provider) ? provider : nil
+            } ?? connectedProviders.first { $0 != .codex }
 
         selectedAIProvider = provider?.rawValue
         guard let provider, provider != .localCLI else {
@@ -127,7 +127,7 @@ struct ModeConfigDraft {
         let availableModels = snapshot.availableModels(for: provider)
         if let selectedAIModel,
             !selectedAIModel.isEmpty,
-            (provider.supportsCustomModelID || availableModels.isEmpty || availableModels.contains(selectedAIModel))
+            (provider == .codex || provider.supportsCustomModelID || availableModels.isEmpty || availableModels.contains(selectedAIModel))
         {
             return
         }

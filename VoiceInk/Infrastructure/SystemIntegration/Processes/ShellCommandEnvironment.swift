@@ -77,9 +77,17 @@ enum ShellCommandEnvironment {
     private static let pathDiscoveryCommand =
         "echo __VOICEINK_PATH_START__; print -r -- $PATH; echo __VOICEINK_PATH_END__"
 
-    private static func discoverPATHFromShell(arguments: [String]) -> String? {
+    static func accountLoginPATH() -> String? {
+        guard let shell = getpwuid(getuid())?.pointee.pw_shell else { return nil }
+        return discoverPATHFromShell(
+            executable: String(cString: shell),
+            arguments: ["-ilc", "echo __VOICEINK_PATH_START__; /usr/bin/printenv PATH; echo __VOICEINK_PATH_END__"]
+        )
+    }
+
+    private static func discoverPATHFromShell(executable: String = "/bin/zsh", arguments: [String]) -> String? {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        process.executableURL = URL(fileURLWithPath: executable)
         process.arguments = arguments
 
         let stdoutPipe = Pipe()

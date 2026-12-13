@@ -33,6 +33,9 @@ struct EnhancementRuntimeConfiguration {
     let useSelectedTextContext: Bool
     let useScreenCaptureContext: Bool
 
+    var codexOptions: CodexOptions?
+    var codexSession: CodexSession?
+
     func replacingPrompt(_ prompt: CustomPrompt) -> EnhancementRuntimeConfiguration {
         EnhancementRuntimeConfiguration(
             mode: mode,
@@ -42,7 +45,8 @@ struct EnhancementRuntimeConfiguration {
             modelName: modelName,
             useClipboardContext: useClipboardContext,
             useSelectedTextContext: useSelectedTextContext,
-            useScreenCaptureContext: useScreenCaptureContext
+            useScreenCaptureContext: useScreenCaptureContext,
+            codexOptions: codexOptions, codexSession: codexSession
         )
     }
 }
@@ -245,7 +249,8 @@ enum ModeRuntimeResolver {
             modelName: modelName,
             useClipboardContext: provider == .voiceInkRefine ? false : mode?.useClipboardContext ?? false,
             useSelectedTextContext: provider == .voiceInkRefine ? false : mode?.useSelectedTextContext ?? true,
-            useScreenCaptureContext: provider == .voiceInkRefine ? false : mode?.useScreenCapture ?? false
+            useScreenCaptureContext: provider == .voiceInkRefine ? false : mode?.useScreenCapture ?? false,
+            codexOptions: provider == .codex ? .saved(model: modelName ?? AIProvider.codex.defaultModel) : nil
         )
     }
 
@@ -281,10 +286,11 @@ enum ModeRuntimeResolver {
             guard let provider = AIProvider(rawValue: providerName) else {
                 return nil
             }
+            if provider == .codex { return provider }
             return aiService.connectedProviders.contains(provider) ? provider : nil
         }
 
-        return aiService.connectedProviders.first
+        return aiService.connectedProviders.first { $0 != .codex }
     }
 
     private static func resolvedEnhancementModelName(
@@ -302,6 +308,10 @@ enum ModeRuntimeResolver {
             return provider.defaultModel
         }
 
+        if provider == .codex {
+            let name = configuredModelName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return name.isEmpty ? aiService.selectedModel(for: provider) : name
+        }
         let models = aiService.availableModels(for: provider)
         if let configuredModelName,
             !configuredModelName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
