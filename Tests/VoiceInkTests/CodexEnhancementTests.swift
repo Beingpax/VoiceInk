@@ -221,6 +221,28 @@ final class CodexEnhancementTests: XCTestCase {
         XCTAssertEqual(replacement.prompts.count, 1)
     }
 
+    func testRefreshRetiresOlderLeasesOnlyAfterTheirRecordingsFinish() throws {
+        let pool = CodexPool { FakeCodex() }
+        defer { pool.shutdown() }
+        let first = try pool.acquire()
+        let second = try pool.acquire()
+
+        let refreshed = try pool.acquire(refresh: true)
+        XCTAssertTrue(first.transport.running)
+        pool.release(first, reusable: true)
+        XCTAssertFalse(first.transport.running)
+        let concurrent = try pool.acquire()
+        pool.release(concurrent, reusable: true)
+        pool.release(refreshed, reusable: true, refreshed: true)
+
+        let next = try pool.acquire()
+        XCTAssertTrue(next === refreshed)
+        XCTAssertTrue(second.transport.running)
+        pool.release(second, reusable: true)
+        XCTAssertFalse(second.transport.running)
+        XCTAssertTrue(next.transport.running)
+    }
+
     func testCatalogAndConfiguration() async throws {
         let wire = FakeCodex()
         let pool = CodexPool { wire }

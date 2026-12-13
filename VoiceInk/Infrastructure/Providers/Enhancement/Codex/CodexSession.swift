@@ -6,9 +6,10 @@ final class CodexPool: @unchecked Sendable {
     private let lock = NSLock()
     private let launch: () throws -> CodexTransport
     private let idleSeconds: Double
-    private var active: [ObjectIdentifier: CodexServer] = [:]
+    private var active: [ObjectIdentifier: (server: CodexServer, catalog: Int)] = [:]
+    private var catalogGeneration = 0
     private var idle: CodexServer?
-    private var generation = 0
+    private var idleGeneration = 0
     private var stopped = false
 
     init(idleSeconds: Double = 300, launch: @escaping () throws -> CodexTransport = { CodexProcess() }) {
@@ -17,33 +18,42 @@ final class CodexPool: @unchecked Sendable {
     }
 
     func acquire(refresh: Bool = false) throws -> CodexServer {
-        if let server = lock.withLock({ () -> CodexServer? in
-            guard let idle else { return nil }
-            self.idle = nil
-            active[ObjectIdentifier(idle)] = idle
-            return idle
-        }) {
-            if !refresh && server.transport.running { return server }
-            release(server, reusable: false)
+        let (candidate, catalog) = try lock.withLock { () throws -> (CodexServer?, Int) in
+            guard !stopped else { throw CancellationError() }
+            if refresh { catalogGeneration += 1 }
+            let candidate = idle
+            idle = nil
+            if let candidate {
+                active[ObjectIdentifier(candidate)] = (candidate, catalogGeneration)
+            }
+            return (candidate, catalogGeneration)
+        }
+        if let candidate {
+            if !refresh && candidate.transport.running { return candidate }
+            release(candidate, reusable: false)
         }
         let server = CodexServer(transport: try launch())
         return try lock.withLock {
             guard !stopped else { server.transport.close(); throw CancellationError() }
-            active[ObjectIdentifier(server)] = server
+            active[ObjectIdentifier(server)] = (server, catalog)
             return server
         }
     }
 
-    func release(_ server: CodexServer, reusable: Bool) {
+    func release(_ server: CodexServer, reusable: Bool, refreshed: Bool = false) {
         lock.withLock {
-            active.removeValue(forKey: ObjectIdentifier(server))
-            guard reusable, !stopped, idle == nil else { server.transport.close(); return }
+            guard let lease = active.removeValue(forKey: ObjectIdentifier(server)) else { return }
+            guard reusable, !stopped, lease.catalog == catalogGeneration, refreshed || idle == nil else {
+                server.transport.close()
+                return
+            }
+            idle?.transport.close()
             idle = server
-            generation += 1
-            DispatchQueue.global().asyncAfter(deadline: .now() + idleSeconds) { [weak self, generation] in
+            idleGeneration += 1
+            DispatchQueue.global().asyncAfter(deadline: .now() + idleSeconds) { [weak self, idleGeneration] in
                 guard let self else { return }
                 self.lock.withLock {
-                    if self.generation == generation {
+                    if self.idleGeneration == idleGeneration {
                         self.idle?.transport.close()
                         self.idle = nil
                     }
@@ -57,7 +67,7 @@ final class CodexPool: @unchecked Sendable {
             stopped = true
             idle?.transport.close()
             idle = nil
-            for server in active.values { server.transport.close() }
+            for lease in active.values { lease.server.transport.close() }
             active.removeAll()
         }
     }
@@ -70,7 +80,7 @@ final class CodexPool: @unchecked Sendable {
                     continuation.resume(with: Result {
                         let server = try self.acquire(refresh: true)
                         var reuse = false
-                        defer { self.release(server, reusable: reuse) }
+                        defer { self.release(server, reusable: reuse, refreshed: true) }
                         try server.connect(by: deadline, refresh: true)
                         reuse = true
                         return server.models
