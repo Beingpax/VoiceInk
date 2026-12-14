@@ -88,7 +88,8 @@ class CursorPaster {
     @MainActor
     @discardableResult
     static func startPasteAtCursor(
-        _ text: String, deliverySession: RecordingDeliverySession? = nil, sendKey: FinishAndSendKey = .none
+        _ text: String, deliverySession: RecordingDeliverySession? = nil, sendKey: FinishAndSendKey = .none,
+        isRecovery: Bool = false
     ) -> Task<PasteOutcome, Never> {
         let task = Task { @MainActor in
             await session.paste(
@@ -99,6 +100,7 @@ class CursorPaster {
                 preferredMethod: PasteMethod.current(),
                 remotePushCommand: UserDefaults.standard.string(forKey: PasteTargetSettings.remoteClipboardPushCommandKey),
                 sendKey: sendKey,
+                isRecovery: isRecovery,
                 timing: deliverySession?.timing,
                 shouldCancel: { deliverySession?.isCancelled == true },
                 commitOutput: { deliverySession?.commitOutput() ?? true }

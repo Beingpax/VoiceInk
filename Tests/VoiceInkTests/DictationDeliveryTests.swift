@@ -440,6 +440,21 @@ final class DictationDeliveryTests: XCTestCase {
         }
     }
 
+    func testRecoveryNeverTypesPhysicalLineBreaksRemotely() async {
+        let fixture = Fixture()
+        fixture.board.setString("untouched", forType: .string)
+        for text in ["first\nsecond", "first\rsecond", "first\r\nsecond"] {
+            let outcome = await fixture.paste(text: text, method: .remoteTyping, isRecovery: true)
+            XCTAssertEqual(outcome.result, .commandNotPosted)
+        }
+        XCTAssertTrue(fixture.typedTexts.isEmpty)
+        XCTAssertEqual(fixture.board.string(forType: .string), "untouched")
+
+        _ = await fixture.paste(text: "single", method: .remoteTyping, isRecovery: true)
+        _ = await fixture.paste(text: "normal\ndictation", method: .remoteTyping)
+        XCTAssertEqual(fixture.typedTexts, ["single", "normal\ndictation"])
+    }
+
     func testChromiumPasteRaceKeepsTypingPreferencesAndOtherDestinationsPaste() {
         let directTyping = PastePolicy.resolve(for: Fixture.chromium, preferredMethod: .directTyping, losesSyntheticPaste: true)
         let remoteTyping = PastePolicy.resolve(for: Fixture.chromium, preferredMethod: .remoteTyping, losesSyntheticPaste: true)
@@ -670,12 +685,12 @@ final class DictationDeliveryTests: XCTestCase {
         func paste(
             text: String = "transcript", destination: PasteDestination = .currentApplication,
             restore: Bool = false, method: PasteMethod = .standard, command: String? = nil,
-            sendKey: FinishAndSendKey = .none, timing: RecordingTimingTrace? = nil,
+            sendKey: FinishAndSendKey = .none, isRecovery: Bool = false, timing: RecordingTimingTrace? = nil,
             shouldCancel: @escaping () -> Bool = { false }
         ) async -> CursorPaster.PasteOutcome {
             await session.paste(
                 text, destination: destination, restoreClipboard: restore, restoreDelay: 0.25,
-                preferredMethod: method, remotePushCommand: command, sendKey: sendKey, timing: timing,
+                preferredMethod: method, remotePushCommand: command, sendKey: sendKey, isRecovery: isRecovery, timing: timing,
                 shouldCancel: shouldCancel
             )
         }

@@ -89,6 +89,7 @@ private struct RecoveryView: View {
     let configuration: TranscriptionRuntimeConfiguration?
     let enhancement: EnhancementRuntimeConfiguration?
     let close: () -> Void
+    @State private var copyFallback: String?
     @State private var recovered: String?
     @State private var work: Task<Void, Never>?
     @State private var message: String?
@@ -133,7 +134,7 @@ private struct RecoveryView: View {
                         Button(model.displayName) { retry(model) }
                     }
                 }.fixedSize()
-                if let text = recovered ?? offer.text {
+                if let text = copyFallback ?? recovered ?? offer.text {
                     Button("Copy") {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(text, forType: .string)
@@ -165,6 +166,7 @@ private struct RecoveryView: View {
 
     private func run(_ operation: @escaping @MainActor () async throws -> String) {
         message = nil
+        copyFallback = nil
         work = Task { @MainActor in
             defer { work = nil }
             do {
@@ -189,9 +191,12 @@ private struct RecoveryView: View {
         work = Task { @MainActor in
             defer { work = nil }
             guard !Task.isCancelled else { return }
-            let result = await CursorPaster.startPasteAtCursor(text, deliverySession: session).value
+            let result = await CursorPaster.startPasteAtCursor(text, deliverySession: session, isRecovery: true).value
             if result.result.didPostPasteCommand { close() }
-            else { message = String(localized: "Could not paste. Copy the text instead.") }
+            else {
+                copyFallback = text
+                message = String(localized: "Could not paste. Copy the text instead.")
+            }
         }
     }
 }

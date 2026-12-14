@@ -71,6 +71,7 @@ final class PasteSession {
         preferredMethod: PasteMethod,
         remotePushCommand: String?,
         sendKey: FinishAndSendKey = .none,
+        isRecovery: Bool = false,
         timing: RecordingTimingTrace? = nil,
         shouldCancel: @escaping () -> Bool = { false },
         commitOutput: @escaping () -> Bool = { true }
@@ -175,6 +176,11 @@ final class PasteSession {
             }
             let deliveredText = await environment.adjustText(text, target, policy.method)
             guard mayContinue() else { return fail(.cancelled) }
+            // Remote Typing translates newlines to physical Return keys, which can submit a message.
+            if isRecovery, policy.method == .remoteTyping,
+                text.contains(where: \.isNewline) || deliveredText.contains(where: \.isNewline) {
+                return finish(.commandNotPosted)
+            }
             if deliveredText != text, owner != nil {
                 guard takeClipboard(deliveredText) else { return fail(.commandNotPosted, cause: copyFailure) }
             }

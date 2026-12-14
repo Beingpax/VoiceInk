@@ -282,7 +282,8 @@ minutes or until the next recording. Retry uses the original recognition
 model if it accepts saved audio. For streaming-only Cartesia, choose a local model. Retry AI uses the original transcript without
 the captured field context. Change Model runs local recognition on the saved
 audio. Copy or paste a recovered result explicitly. A posted or partially
-posted paste disables another paste from the panel.
+posted paste disables another paste from the panel. With Remote Typing,
+use Copy for multiline results to avoid submitting a line with Return.
 
 In History, open an entry with retained audio and choose Compare Models.
 Select at least two local models. Apple Speech requires a downloaded locale.
