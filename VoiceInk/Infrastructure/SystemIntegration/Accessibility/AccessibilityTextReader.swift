@@ -475,31 +475,45 @@ struct CursorExcerpt: Sendable, Equatable {
     }
 }
 
+// The AX handle crosses tasks only as an immutable identity for CFEqual.
+struct CursorField: @unchecked Sendable {
+    let element: AXUIElement
+
+    static func focused(in pid: pid_t) -> CursorField? {
+        let app = AXUIElementCreateApplication(pid)
+        AXUIElementSetMessagingTimeout(app, 0.05)
+        guard let field = AccessibilityFocusReader.focusedElement(in: app).element,
+            AccessibilityFocusReader.processID(of: field) == pid else { return nil }
+        return CursorField(element: field)
+    }
+
+    static func allows(_ attribute: String, status: AXError, value: CFTypeRef?) -> Bool {
+        if status == .attributeUnsupported || status == .noValue { return true }
+        guard status == .success else { return false }
+        if attribute == "AXProtectedContent" { return (value as? NSNumber)?.boolValue == false }
+        guard let role = value as? String else { return false }
+        return role != kAXSecureTextFieldSubrole
+    }
+}
+
 extension AccessibilityTextReader {
-    // A timeout or malformed privacy attribute must not be treated as an unprotected field.
     private func permitsCursorRead(_ field: AXUIElement) -> Bool {
         guard AccessibilityFocusReader.editableState(of: field) == true else { return false }
         for attribute in [kAXSubroleAttribute as String, "AXProtectedContent"] {
             var value: CFTypeRef?
             let status = AXUIElementCopyAttributeValue(field, attribute as CFString, &value)
-            if status == .attributeUnsupported || status == .noValue { continue }
-            guard status == .success else { return false }
-            if attribute == "AXProtectedContent" {
-                guard (value as? NSNumber)?.boolValue == false else { return false }
-            } else {
-                guard let role = value as? String, role != kAXSecureTextFieldSubrole else { return false }
-            }
+            guard CursorField.allows(attribute, status: status, value: value) else { return false }
         }
         return true
     }
 
-    func cursorExcerpt(processID: pid_t) -> CursorExcerpt? {
-        let app = AXUIElementCreateApplication(processID)
-        AXUIElementSetMessagingTimeout(app, messagingTimeout)
-        guard let field = AccessibilityFocusReader.focusedElement(in: app).element,
-            AccessibilityFocusReader.processID(of: field) == processID else { return nil }
+    func cursorExcerpt(processID: pid_t, original: CursorField,
+                       focused: (pid_t) -> CursorField? = CursorField.focused,
+                       permitted: ((AXUIElement) -> Bool)? = nil) -> CursorExcerpt? {
+        guard let field = focused(processID)?.element, CFEqual(original.element, field) else { return nil }
+        let allow = permitted ?? permitsCursorRead
         AXUIElementSetMessagingTimeout(field, messagingTimeout)
-        guard permitsCursorRead(field),
+        guard allow(field),
             let selection = copyRange(kAXSelectedTextRangeAttribute as CFString, from: field),
             let count = copyInteger(kAXNumberOfCharactersAttribute as CFString, from: field),
             let (left, right) = CursorExcerpt.ranges(selection: selection, length: count) else { return nil }
@@ -509,8 +523,8 @@ extension AccessibilityTextReader {
             return text
         }
         guard let before = read(left), let after = read(right), !before.isEmpty || !after.isEmpty,
-            let current = AccessibilityFocusReader.focusedElement(in: app).element, CFEqual(current, field),
-            permitsCursorRead(field), copyRange(kAXSelectedTextRangeAttribute as CFString, from: field) == selection
+            let current = focused(processID)?.element, CFEqual(current, field),
+            allow(field), copyRange(kAXSelectedTextRangeAttribute as CFString, from: field) == selection
         else { return nil }
         return CursorExcerpt(before: before, after: after)
     }

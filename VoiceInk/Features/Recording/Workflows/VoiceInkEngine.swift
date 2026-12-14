@@ -346,6 +346,14 @@ class VoiceInkEngine: NSObject, ObservableObject {
             capturedDelivery.preventIdleSleep(idleSleepPrevention.begin())
             capturedDelivery.holdModelUse(serviceRegistry.beginModelUse())
             let modeManager = ModeManager.shared
+            let initialField: Task<CursorField?, Never>?
+            if processing == .standard, case .originalApplication(let app?) = capturedDelivery.destination,
+                app == .frontmost, modeManager.configurations.contains(where: { $0.editing.cursorContext && $0.isAIEnhancementEnabled }) {
+                let pid = app.processID
+                initialField = Task.detached(priority: .userInitiated) { CursorField.focused(in: pid) }
+            } else {
+                initialField = nil
+            }
             let activeModeTask = ActiveWindowService.shared.beginApplyingConfiguration(modeId: modeId) {
                 [weak self] in
                 guard let self else { return false }
@@ -423,9 +431,9 @@ class VoiceInkEngine: NSObject, ObservableObject {
                     resolveConfiguration: { snapshot in
                         if processing == .standard, let enhancement = snapshot?.enhancement,
                             enhancement.isEnabled, enhancement.provider != .voiceInkRefine,
-                            let mode = enhancement.mode,
+                            let mode = enhancement.mode, let initialField,
                             case .originalApplication(let target?) = capturedDelivery.destination {
-                            context.captureCursor(for: mode, target: target)
+                            context.captureCursor(for: mode, target: target, initialField: initialField)
                         }
                         let configuration = ModeRuntimeResolver.transcriptionConfiguration(
                             mode: snapshot?.mode, transcriptionModelManager: models

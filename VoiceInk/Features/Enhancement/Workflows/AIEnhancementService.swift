@@ -115,6 +115,12 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
         lastRequestTime = Date()
     }
 
+    // History and assistant follow-ups keep the reusable prompt without the one-turn excerpt.
+    static func providerPrompt(_ base: String, snapshot: RecordingContextSnapshot?, mode: ModeConfig?) -> String {
+        guard let cursor = snapshot?.cursorPrompt(for: mode) else { return base }
+        return base + "\n\n" + cursor
+    }
+
     private func getSystemMessage(
         prompt: CustomPrompt,
         configuration: EnhancementRuntimeConfiguration,
@@ -161,8 +167,7 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
         let customVocabularySection = vocabulary.enhancementSection
 
         let editing = configuration.mode?.editing ?? DictationEditing()
-        let cursor = contextSnapshot?.cursorPrompt(for: configuration.mode) ?? ""
-        let contextBlocks = [selectedTextContext, clipboardContext, screenCaptureContext, cursor]
+        let contextBlocks = [selectedTextContext, clipboardContext, screenCaptureContext]
             .filter { !$0.isEmpty }
 
         let contextSection =
@@ -242,7 +247,7 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
                 provider: provider,
                 modelName: modelName,
                 messages: [.user(formattedText)],
-                systemPrompt: systemMessage,
+                systemPrompt: Self.providerPrompt(systemMessage, snapshot: contextSnapshot, mode: configuration.mode),
                 localUserPrompt: formattedText,
                 codexOptions: configuration.codexOptions,
                 codexSession: configuration.codexSession,
@@ -265,7 +270,7 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
             }
             return (
                 filteredResult,
-                contextSnapshot?.cursorPrompt(for: configuration.mode) == nil ? systemMessage : nil,
+                systemMessage,
                 formattedText
             )
         } catch is CancellationError {

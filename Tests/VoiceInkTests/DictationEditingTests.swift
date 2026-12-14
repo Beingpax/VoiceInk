@@ -1,3 +1,4 @@
+import ApplicationServices
 import XCTest
 @testable import VoiceInk
 
@@ -46,6 +47,27 @@ final class DictationEditingTests: XCTestCase {
         XCTAssertNil(snapshot.cursorPrompt(for: other))
         mode.editing.cursorContext = false
         XCTAssertNil(snapshot.cursorPrompt(for: mode))
+    }
+
+    @MainActor
+    func testCursorIsOnlyAddedToTheInitialProviderMessage() {
+        let mode = ModeConfig(name: "Editor", isAIEnhancementEnabled: true, editing: .init(cursorContext: true))
+        let snapshot = RecordingContextSnapshot(cursor: CursorExcerpt(before: "private", after: "draft"), cursorModeID: mode.id)
+        let stored = "Use the vocabulary"
+        XCTAssertTrue(AIEnhancementService.providerPrompt(stored, snapshot: snapshot, mode: mode).contains("private"))
+        XCTAssertEqual(AIEnhancementService.providerPrompt(stored, snapshot: nil, mode: mode), stored)
+    }
+
+    func testFieldChangeAndProtectionFailuresStopBeforeReadingText() {
+        let field = CursorField(element: AXUIElementCreateSystemWide())
+        let other = CursorField(element: AXUIElementCreateApplication(getpid()))
+        let reader = AccessibilityTextReader()
+        XCTAssertNil(reader.cursorExcerpt(processID: getpid(), original: field, focused: { _ in other },
+            permitted: { _ in XCTFail("Reached the new field"); return false }))
+        XCTAssertFalse(CursorField.allows("AXProtectedContent", status: .cannotComplete, value: nil))
+        XCTAssertFalse(CursorField.allows("AXProtectedContent", status: .success, value: kCFBooleanTrue))
+        XCTAssertFalse(CursorField.allows("AXSubrole", status: .success, value: kAXSecureTextFieldSubrole as CFString))
+        XCTAssertTrue(CursorField.allows("AXProtectedContent", status: .attributeUnsupported, value: nil))
     }
 
     func testCursorExcludesSelectionAndBoundsEachSide() throws {
