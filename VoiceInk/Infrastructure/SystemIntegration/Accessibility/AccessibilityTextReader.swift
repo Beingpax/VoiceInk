@@ -487,6 +487,12 @@ struct CursorField: @unchecked Sendable {
         return CursorField(element: field)
     }
 
+    static func editable(status: AXError, value: CFTypeRef?, writable: () -> Bool) -> Bool {
+        if status == .attributeUnsupported || status == .noValue { return writable() }
+        guard status == .success, let value, CFGetTypeID(value) == CFBooleanGetTypeID() else { return false }
+        return CFEqual(value, kCFBooleanTrue)
+    }
+
     static func allows(_ attribute: String, status: AXError, value: CFTypeRef?) -> Bool {
         if status == .attributeUnsupported || status == .noValue { return true }
         guard status == .success else { return false }
@@ -498,7 +504,17 @@ struct CursorField: @unchecked Sendable {
 
 extension AccessibilityTextReader {
     private func permitsCursorRead(_ field: AXUIElement) -> Bool {
-        guard AccessibilityFocusReader.editableState(of: field) == true else { return false }
+        var editable: CFTypeRef?
+        let status = AXUIElementCopyAttributeValue(field, "AXEditable" as CFString, &editable)
+        let canEdit = CursorField.editable(status: status, value: editable) {
+            for attribute in [kAXValueAttribute, kAXSelectedTextAttribute] {
+                var settable = DarwinBoolean(false)
+                if AXUIElementIsAttributeSettable(field, attribute as CFString, &settable) == .success,
+                    settable.boolValue { return true }
+            }
+            return false
+        }
+        guard canEdit else { return false }
         for attribute in [kAXSubroleAttribute as String, "AXProtectedContent"] {
             var value: CFTypeRef?
             let status = AXUIElementCopyAttributeValue(field, attribute as CFString, &value)

@@ -141,6 +141,15 @@ final class DictationEditingTests: XCTestCase {
         }
     }
 
+    func testCursorRequiresPositiveEditabilityEvidence() {
+        XCTAssertFalse(CursorField.editable(status: .attributeUnsupported, value: nil) { false })
+        XCTAssertFalse(CursorField.editable(status: .success, value: kCFBooleanFalse) { true })
+        XCTAssertFalse(CursorField.editable(status: .success, value: "true" as CFString) { true })
+        XCTAssertFalse(CursorField.editable(status: .cannotComplete, value: nil) { true })
+        XCTAssertTrue(CursorField.editable(status: .success, value: kCFBooleanTrue) { false })
+        XCTAssertTrue(CursorField.editable(status: .attributeUnsupported, value: nil) { true })
+    }
+
     func testFieldChangeAndProtectionFailuresStopBeforeReadingText() {
         let field = CursorField(element: AXUIElementCreateSystemWide())
         let other = CursorField(element: AXUIElementCreateApplication(getpid()))
