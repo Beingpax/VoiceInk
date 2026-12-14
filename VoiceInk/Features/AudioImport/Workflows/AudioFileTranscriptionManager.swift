@@ -178,7 +178,7 @@ class AudioTranscriptionManager: ObservableObject {
                 context: transcriptionConfiguration.requestContext.withVocabulary(vocabulary)
             )
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
-            text = TranscriptionOutputFilter.filter(text)
+            text = TranscriptionOutputFilter.filter(text, editing: mode.editing, vocabulary: vocabulary.terms)
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
             text = try await vocabulary.correctTranscription(text)
             text = mode.editing.apply(text, vocabulary: vocabulary.terms)

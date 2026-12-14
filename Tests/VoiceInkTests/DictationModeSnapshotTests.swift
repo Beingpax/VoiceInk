@@ -38,6 +38,32 @@ final class DictationModeSnapshotTests: XCTestCase {
         XCTAssertNil(fixture.offer?.text)
     }
 
+    func testGlobalFillersPreserveCorrectionInSelectedAndTriggeredModes() async throws {
+        let saved = FillerWordManager.shared.fillerWords
+        defer { FillerWordManager.shared.fillerWords = saved }
+        FillerWordManager.shared.fillerWords = FillerWordManager.defaultFillerWords
+        let plain = ModeConfig(name: "Plain", isAIEnhancementEnabled: false)
+        let editing = DictationEditing(smart: true, correctionCue: "umm I mean")
+        let mode = ModeConfig(name: "Smart", triggerWords: ["beta"], isAIEnhancementEnabled: false, editing: editing)
+        ModeManager.shared.configurations = [plain, mode]
+
+        for (start, input) in [(mode, "uh 3 umm I mean 4"), (plain, "Beta 3 umm I mean 4")] {
+            ModeManager.shared.activeConfiguration = start
+            let snapshot = DictationModeSnapshot.resolve(modeID: start.id, resolveEnhancement: Self.enhancement)
+            let fixture = try PipelineFixture(transcript: input)
+            fixture.session.release()
+
+            let result = await fixture.run(mode: start, snapshot: snapshot, triggerWordModeSelection: {
+                DictationModeSnapshot.triggerWordSelection(in: $0, resolveEnhancement: { _ in nil })
+            })
+
+            XCTAssertEqual(result.text, "4")
+        }
+        let text = "um hmm umm I mean umm"
+        XCTAssertEqual(TranscriptionOutputFilter.filter(text, editing: editing, vocabulary: ["Hmm"]), "hmm umm I mean")
+        XCTAssertEqual(TranscriptionOutputFilter.filter(text, editing: .init(), vocabulary: ["Hmm"]), "I mean")
+    }
+
     func testFailedPasteOffersProcessedTextWithoutResending() async throws {
         let mode = ModeConfig(name: "Code", isAIEnhancementEnabled: false, editing: .init(smart: true, code: true))
         ModeManager.shared.configurations = [mode]

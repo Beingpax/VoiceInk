@@ -14,9 +14,35 @@ struct DictationEditing: Codable, Equatable {
         word.lowercased().trimmingCharacters(in: .punctuationCharacters)
     }
 
+    private var cueTokens: [String] {
+        String(cue.prefix(80)).split(whereSeparator: \.isWhitespace).map { Self.token(String($0)) }.filter { !$0.isEmpty }
+    }
+
+    private static func protectedWords(_ vocabulary: [String]) -> Set<String> {
+        Set(vocabulary.flatMap { $0.split(whereSeparator: \.isWhitespace).map { Self.token(String($0)) }.filter { !$0.isEmpty } })
+    }
+
+    func protectedFillerRanges(in text: String, vocabulary: [String]) -> IndexSet {
+        let signal = smart ? cueTokens : []
+        let protected = Self.protectedWords(vocabulary)
+        guard !protected.isEmpty || !signal.isEmpty else { return [] }
+        let words = text.split(whereSeparator: \.isWhitespace)
+        let keys = words.map { Self.token(String($0)) }
+        var ranges = IndexSet()
+        for i in words.indices {
+            let end = i + signal.count
+            let matches = !signal.isEmpty && signal.count <= 8 && end <= words.count && keys[i..<end].elementsEqual(signal)
+            guard matches || protected.contains(keys[i]) else { continue }
+            let span = words[i].startIndex..<words[matches ? end - 1 : i].endIndex
+            let range = NSRange(span, in: text)
+            ranges.insert(integersIn: range.location..<NSMaxRange(range))
+        }
+        return ranges
+    }
+
     func apply(_ input: String, vocabulary: [String]) -> String {
         guard smart || code else { return input }
-        let protected = Set(vocabulary.flatMap { $0.split(whereSeparator: \.isWhitespace).map { Self.token(String($0)) }.filter { !$0.isEmpty } })
+        let protected = Self.protectedWords(vocabulary)
         let lines = input.components(separatedBy: .newlines).map { line in
             var words = line.components(separatedBy: " ")
             if smart {
@@ -71,7 +97,7 @@ struct DictationEditing: Codable, Equatable {
     }
 
     private func normalizeSpeech(_ input: [String], protected: Set<String>) -> [String] {
-        let signal = String(cue.prefix(80)).split(whereSeparator: \.isWhitespace).map { Self.token(String($0)) }.filter { !$0.isEmpty }
+        let signal = cueTokens
         let words = removeFillers(input, protected: protected, signal: signal)
         let numbers = ["cero", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho",
                        "nueve", "diez", "once", "doce"]

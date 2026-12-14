@@ -148,9 +148,8 @@ class TranscriptionPipeline {
                 text = try await transcribe()
             }
             let vocabulary = vocabularyPreparation.finish()
-            if !isRaw {
-                text = TranscriptionOutputFilter.filter(text)
-            }
+            let recognizedText = text
+            if !isRaw { text = TranscriptionOutputFilter.filter(text) }
             deliverySession?.timing.mark(.asrFinished)
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
 
@@ -167,6 +166,13 @@ class TranscriptionPipeline {
                 {
                     text = selection.text
                     modeSnapshot = selection.modeSnapshot
+                    // Resolve triggers with the usual filter, then recover any cue it removed for the selected mode.
+                    if let mode = modeSnapshot.mode, mode.editing.smart || mode.editing.code {
+                        let filtered = TranscriptionOutputFilter.filter(recognizedText, editing: mode.editing, vocabulary: vocabulary.terms)
+                        text = ModeTriggerWordDetectionService.detect(in: filtered, configurations: [mode])?.processedText ?? text
+                    }
+                } else if let editing = modeSnapshot.mode?.editing, editing.smart || editing.code {
+                    text = TranscriptionOutputFilter.filter(recognizedText, editing: editing, vocabulary: vocabulary.terms)
                 }
 
                 text = try await vocabulary.correctTranscription(text)

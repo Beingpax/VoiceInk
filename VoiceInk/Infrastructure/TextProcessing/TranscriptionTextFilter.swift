@@ -7,7 +7,8 @@ public enum TranscriptionTextFilter {
         #"\{.*?\}"#,  // {}
     ]
 
-    public static func filter(_ text: String, fillerWords: [String]) -> String {
+    public static func filter(_ text: String, fillerWords: [String],
+                              protecting: ((String) -> IndexSet)? = nil) -> String {
         var filteredText = text
 
         // Remove <TAG>...</TAG> blocks
@@ -27,12 +28,23 @@ public enum TranscriptionTextFilter {
         }
 
         // Remove configured filler words. An empty list is naturally a no-op.
+        let protected = protecting?(filteredText) ?? []
         for fillerWord in fillerWords {
             let pattern = "\\b\(NSRegularExpression.escapedPattern(for: fillerWord))\\b[,.]?"
             if let regex = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) {
                 let range = NSRange(filteredText.startIndex..., in: filteredText)
-                filteredText = regex.stringByReplacingMatches(
-                    in: filteredText, options: [], range: range, withTemplate: "")
+                if protected.isEmpty {
+                    filteredText = regex.stringByReplacingMatches(in: filteredText, range: range, withTemplate: "")
+                } else {
+                    // Preserve UTF-16 offsets across successive filler rules.
+                    let matches = regex.matches(in: filteredText, range: range)
+                    guard !matches.isEmpty else { continue }
+                    let buffer = NSMutableString(string: filteredText)
+                    for match in matches where !protected.intersects(integersIn: match.range.location..<NSMaxRange(match.range)) {
+                        buffer.replaceCharacters(in: match.range, with: String(repeating: " ", count: match.range.length))
+                    }
+                    filteredText = buffer as String
+                }
             }
         }
 
