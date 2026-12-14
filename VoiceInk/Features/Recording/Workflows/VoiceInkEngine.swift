@@ -822,6 +822,13 @@ class VoiceInkEngine: NSObject, ObservableObject {
                 transcription.text = String(localized: "Transcription Failed: No model selected")
                 transcription.transcriptionStatus = TranscriptionStatus.failed.rawValue
                 deliverySession?.dictationFailed()
+                if latestRecordingID == job.dictationID, !Task.isCancelled, !job.useCase.isAssistantFollowUp,
+                    transcription.isRawDictation || modeSnapshot(for: preparation).output.outputMode == .paste,
+                    let deliverySession, !deliverySession.isCancelled,
+                    let offer = RecoveryOffer(failed: true, enhancementFailed: false, paste: nil,
+                                              original: "", result: nil, destination: deliverySession.destination) {
+                    recoveryPanel.show(offer, engine: self, url: audioURL, configuration: nil, enhancement: nil)
+                }
             }
             try? modelContext.save()
             await finishPipeline(job, transcription, preparation: preparation)
@@ -1452,8 +1459,10 @@ extension VoiceInkEngine {
         guard url.isFileURL, FileManager.default.isReadableFile(atPath: url.path) else {
             throw CocoaError(.fileReadNoSuchFile)
         }
-        return try await pipeline.lane.run(sequence: .max, provider: model.provider) { [serviceRegistry] in
-            try await serviceRegistry.transcribe(audioURL: url, model: model, context: context)
+        return try await residency.withRetainedAudio {
+            try await pipeline.lane.run(sequence: .max, provider: model.provider) { [serviceRegistry] in
+                try await serviceRegistry.transcribe(audioURL: url, model: model, context: context)
+            }
         }
     }
 }

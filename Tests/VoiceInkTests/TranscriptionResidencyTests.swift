@@ -6,6 +6,26 @@ import XCTest
 
 @MainActor
 final class TranscriptionResidencyTests: XCTestCase {
+    func testRetainedWorkSurvivesRecordingTeardownAndReleasesOnCancellation() async throws {
+        var releases = 0
+        let residency = TranscriptionResidency { releases += 1 }
+        let recording = UUID()
+        residency.acquire(recording)
+
+        do {
+            try await residency.withRetainedAudio {
+                await residency.release([recording])
+                XCTAssertEqual(releases, 0)
+                XCTAssertEqual(residency.ownerCount, 1)
+                throw CancellationError()
+            }
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {}
+
+        XCTAssertEqual(releases, 1)
+        XCTAssertFalse(residency.isOwned)
+    }
+
     // MARK: - Residency
 
     func testFinishingOneOwnerKeepsTheOtherOwnersModelAndVADLease() async throws {

@@ -11,6 +11,7 @@ struct RecoveryOffer {
     init?(failed: Bool, enhancementFailed: Bool, paste: CursorPaster.PasteResult?,
           original: String, result: String?, destination: PasteDestination) {
         guard paste != .cancelled else { return nil }
+        let failed = failed || (result ?? original).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if failed { reason = .recognition }
         else if enhancementFailed { reason = .enhancement }
         else if paste == .commandNotPosted || paste == .targetUnavailable || paste == .commandPartiallyPosted {
@@ -44,7 +45,7 @@ final class DictationRecovery {
     }
 
     func show(_ offer: RecoveryOffer, engine: VoiceInkEngine, url: URL,
-              configuration: TranscriptionRuntimeConfiguration, enhancement: EnhancementRuntimeConfiguration?) {
+              configuration: TranscriptionRuntimeConfiguration?, enhancement: EnhancementRuntimeConfiguration?) {
         dismiss()
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 430, height: 190),
                             styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView], backing: .buffered, defer: false)
@@ -74,7 +75,7 @@ private struct RecoveryView: View {
     let offer: RecoveryOffer
     let engine: VoiceInkEngine
     let url: URL
-    let configuration: TranscriptionRuntimeConfiguration
+    let configuration: TranscriptionRuntimeConfiguration?
     let enhancement: EnhancementRuntimeConfiguration?
     let close: () -> Void
     @State private var recovered: String?
@@ -99,7 +100,7 @@ private struct RecoveryView: View {
                 if work != nil { ProgressView().controlSize(.small) }
                 Button("Dismiss", systemImage: "xmark", action: close).labelStyle(.iconOnly)
             }
-            Text(message ?? recovered ?? offer.text ?? configuration.model.displayName)
+            Text(message ?? recovered ?? offer.text ?? configuration?.model.displayName ?? String(localized: "Choose a model to transcribe this recording."))
                 .lineLimit(3).foregroundStyle(.secondary)
             Spacer()
             HStack {
@@ -107,10 +108,12 @@ private struct RecoveryView: View {
                     let service = engine.enhancementService {
                     Button("Retry AI") {
                         run {
-                            try await service.enhance(original, configuration: enhancement).text
+                            try await engine.residency.withRetainedAudio {
+                                try await service.enhance(original, configuration: enhancement).text
+                            }
                         }
                     }.help("Retry with the same provider without captured context")
-                } else if offer.reason == .recognition {
+                } else if offer.reason == .recognition, let configuration {
                     Button("Retry") { retry(configuration.model) }
                         .help(configuration.model.displayName)
                 }
@@ -147,7 +150,7 @@ private struct RecoveryView: View {
     }
 
     private func retry(_ model: any TranscriptionModel) {
-        run { try await engine.transcribeRetainedAudio(url, model: model, context: configuration.requestContext) }
+        run { try await engine.transcribeRetainedAudio(url, model: model, context: configuration?.requestContext ?? .currentDefaults) }
     }
 
     private func run(_ operation: @escaping @MainActor () async throws -> String) {

@@ -24,6 +24,20 @@ final class DictationModeSnapshotTests: XCTestCase {
         UserDefaults.standard.set(originalActiveConfigurationID, forKey: activeConfigurationKey)
     }
 
+    func testBlankRecognitionOffersRetryWithoutCopyingWhitespace() async throws {
+        let mode = ModeConfig(name: "Blank", isAIEnhancementEnabled: false)
+        ModeManager.shared.configurations = [mode]
+        ModeManager.shared.activeConfiguration = mode
+        let snapshot = DictationModeSnapshot.resolve(modeID: mode.id, resolveEnhancement: Self.enhancement)
+        let fixture = try PipelineFixture(transcript: "  ")
+        fixture.session.release()
+
+        _ = await fixture.run(mode: mode, snapshot: snapshot)
+
+        XCTAssertEqual(fixture.offer?.reason, .recognition)
+        XCTAssertNil(fixture.offer?.text)
+    }
+
     func testFailedPasteOffersProcessedTextWithoutResending() async throws {
         let mode = ModeConfig(name: "Code", isAIEnhancementEnabled: false, editing: .init(smart: true, code: true))
         ModeManager.shared.configurations = [mode]

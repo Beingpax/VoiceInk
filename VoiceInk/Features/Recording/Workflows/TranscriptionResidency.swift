@@ -21,6 +21,21 @@ final class TranscriptionResidency {
     var isOwned: Bool { !owners.isEmpty }
     var ownerCount: Int { owners.count }
 
+    func withRetainedAudio<Value>(_ operation: @MainActor () async throws -> Value) async throws -> Value {
+        let owner = UUID()
+        acquire(owner)
+        await waitForPendingRelease()
+        do {
+            try Task.checkCancellation()
+            let result = try await operation()
+            await release([owner])
+            return result
+        } catch {
+            await release([owner])
+            throw error
+        }
+    }
+
     func acquire(_ owner: UUID) {
         owners.insert(owner)
     }
