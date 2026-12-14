@@ -131,7 +131,7 @@ struct ModelComparisonView: View {
         let vocabulary = CustomVocabularyService.shared.loadSavedVocabulary(from: engine.modelContext)
         let expected = reference
         results.removeAll()
-        running = Task { @MainActor in
+        running = engine.residency.startComparison {
             defer { running = nil }
             await ModelTrial.compare(candidates, reference: expected, transcribe: { model in
                 guard let code = effectiveLanguage(model) else { throw CocoaError(.featureUnsupported) }

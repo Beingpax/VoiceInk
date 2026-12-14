@@ -84,6 +84,46 @@ final class ModelComparisonTests: XCTestCase {
         XCTAssertEqual(results.map(\.text), ["first"])
     }
 
+    @MainActor
+    func testProviderAbortAfterRecordingStartsIsCancellation() async {
+        let residency = TranscriptionResidency {}
+        let recording = UUID()
+        do {
+            _ = try await residency.transcribeRetained {
+                residency.acquire(recording)
+                throw CocoaError(.fileReadUnknown)
+            }
+            XCTFail("Expected cancellation")
+        } catch {
+            XCTAssertTrue(error is CancellationError)
+        }
+        await residency.release([recording])
+    }
+
+    @MainActor
+    func testRecordingBetweenTrialsStopsComparisonEvenAfterRelease() async {
+        let residency = TranscriptionResidency {}
+        let model = ImportedWhisperModel(fileBaseName: "test")
+        var count = 0
+        var results = [ModelTrial]()
+
+        let task = residency.startComparison {
+            await ModelTrial.compare([model, model, model], reference: "", transcribe: { _ in
+                count += 1
+                return "first"
+            }, publish: { result in
+                results.append(result)
+                let recording = UUID()
+                residency.acquire(recording)
+                residency.relinquish(recording)
+            })
+        }
+        await task.value
+
+        XCTAssertEqual(count, 1)
+        XCTAssertEqual(results.map(\.text), ["first"])
+    }
+
     func testChanges() {
         XCTAssertEqual(ModelTrial.changes(from: "el viernes", to: "el jueves"), "−viernes +jueves")
     }
