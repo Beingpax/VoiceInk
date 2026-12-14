@@ -8,6 +8,12 @@ struct RecordingContextSnapshot {
     var screenText: String?
     var cursor: CursorExcerpt?
     var cursorModeID: UUID?
+
+    func cursorPrompt(for mode: ModeConfig?) -> String? {
+        guard let mode, mode.isAIEnhancementEnabled, mode.editing.cursorContext,
+            cursorModeID == mode.id else { return nil }
+        return cursor?.prompt
+    }
 }
 
 @MainActor

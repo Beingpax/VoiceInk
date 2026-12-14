@@ -476,13 +476,30 @@ struct CursorExcerpt: Sendable, Equatable {
 }
 
 extension AccessibilityTextReader {
+    // A timeout or malformed privacy attribute must not be treated as an unprotected field.
+    private func permitsCursorRead(_ field: AXUIElement) -> Bool {
+        guard AccessibilityFocusReader.editableState(of: field) == true else { return false }
+        for attribute in [kAXSubroleAttribute as String, "AXProtectedContent"] {
+            var value: CFTypeRef?
+            let status = AXUIElementCopyAttributeValue(field, attribute as CFString, &value)
+            if status == .attributeUnsupported || status == .noValue { continue }
+            guard status == .success else { return false }
+            if attribute == "AXProtectedContent" {
+                guard (value as? NSNumber)?.boolValue == false else { return false }
+            } else {
+                guard let role = value as? String, role != kAXSecureTextFieldSubrole else { return false }
+            }
+        }
+        return true
+    }
+
     func cursorExcerpt(processID: pid_t) -> CursorExcerpt? {
         let app = AXUIElementCreateApplication(processID)
         AXUIElementSetMessagingTimeout(app, messagingTimeout)
         guard let field = AccessibilityFocusReader.focusedElement(in: app).element,
             AccessibilityFocusReader.processID(of: field) == processID else { return nil }
         AXUIElementSetMessagingTimeout(field, messagingTimeout)
-        guard isEditable(field),
+        guard permitsCursorRead(field),
             let selection = copyRange(kAXSelectedTextRangeAttribute as CFString, from: field),
             let count = copyInteger(kAXNumberOfCharactersAttribute as CFString, from: field),
             let (left, right) = CursorExcerpt.ranges(selection: selection, length: count) else { return nil }
@@ -493,7 +510,7 @@ extension AccessibilityTextReader {
         }
         guard let before = read(left), let after = read(right), !before.isEmpty || !after.isEmpty,
             let current = AccessibilityFocusReader.focusedElement(in: app).element, CFEqual(current, field),
-            isEditable(field), copyRange(kAXSelectedTextRangeAttribute as CFString, from: field) == selection
+            permitsCursorRead(field), copyRange(kAXSelectedTextRangeAttribute as CFString, from: field) == selection
         else { return nil }
         return CursorExcerpt(before: before, after: after)
     }

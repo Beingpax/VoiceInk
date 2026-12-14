@@ -161,8 +161,7 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
         let customVocabularySection = vocabulary.enhancementSection
 
         let editing = configuration.mode?.editing ?? DictationEditing()
-        let cursor = editing.cursorContext && configuration.mode?.id == contextSnapshot?.cursorModeID
-            ? contextSnapshot?.cursor?.prompt ?? "" : ""
+        let cursor = contextSnapshot?.cursorPrompt(for: configuration.mode) ?? ""
         let contextBlocks = [selectedTextContext, clipboardContext, screenCaptureContext, cursor]
             .filter { !$0.isEmpty }
 
@@ -266,7 +265,7 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
             }
             return (
                 filteredResult,
-                contextSnapshot?.cursor == nil ? systemMessage : nil,
+                contextSnapshot?.cursorPrompt(for: configuration.mode) == nil ? systemMessage : nil,
                 formattedText
             )
         } catch is CancellationError {

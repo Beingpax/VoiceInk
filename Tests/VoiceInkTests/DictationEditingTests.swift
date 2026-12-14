@@ -35,6 +35,19 @@ final class DictationEditingTests: XCTestCase {
         XCTAssertEqual(editing.apply("hoy rectifico el documento", vocabulary: []), "hoy rectifico el documento")
     }
 
+    func testCursorContextRequiresTheOptedInRecordingMode() {
+        var mode = ModeConfig(name: "Work", isAIEnhancementEnabled: true, editing: .init(cursorContext: true))
+        let snapshot = RecordingContextSnapshot(cursor: CursorExcerpt(before: "left", after: "right"), cursorModeID: mode.id)
+
+        XCTAssertTrue(snapshot.cursorPrompt(for: mode)?.contains("left") == true)
+        XCTAssertNil(snapshot.cursorPrompt(for: nil))
+        var other = mode
+        other.id = UUID()
+        XCTAssertNil(snapshot.cursorPrompt(for: other))
+        mode.editing.cursorContext = false
+        XCTAssertNil(snapshot.cursorPrompt(for: mode))
+    }
+
     func testCursorExcludesSelectionAndBoundsEachSide() throws {
         let (left, right) = try XCTUnwrap(CursorExcerpt.ranges(selection: .init(location: 200, length: 10), length: 1000))
         XCTAssertEqual(left, NSRange(location: 40, length: 160))
