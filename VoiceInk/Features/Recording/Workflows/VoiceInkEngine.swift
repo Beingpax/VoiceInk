@@ -172,13 +172,22 @@ class VoiceInkEngine: NSObject, ObservableObject {
 
     // MARK: - Toggle Record
 
+    func captureDelivery(processing: DictationProcessing = .standard, press: UInt64? = nil) -> RecordingDeliverySession {
+        let pinField = recordingState == .idle && processing == .standard
+            && ModeManager.shared.configurations.contains { $0.editing.cursorContext && $0.isAIEnhancementEnabled }
+        return RecordingDeliverySession.capture(cursorLookup: { pid in
+            guard pinField else { return nil }
+            return CursorField.focused(in: pid)
+        }, shortcutPressNanoseconds: press)
+    }
+
     func toggleRecord(
         modeId: UUID? = nil, processing: DictationProcessing = .standard, isAssistantFollowUp: Bool = false,
         sendAfterPaste: Bool = false,
         deliverySession: RecordingDeliverySession? = nil, releaseTail: RecordingReleaseTail? = nil,
         preRollPressNanoseconds: UInt64? = nil
     ) async {
-        let capturedDelivery = deliverySession ?? RecordingDeliverySession.capture()
+        let capturedDelivery = deliverySession ?? captureDelivery(processing: processing)
         await finalization.waitUntilFinished()
         guard !Task.isCancelled else { return }
         guard !microphoneDiagnostic.isBusy else {
@@ -346,14 +355,6 @@ class VoiceInkEngine: NSObject, ObservableObject {
             capturedDelivery.preventIdleSleep(idleSleepPrevention.begin())
             capturedDelivery.holdModelUse(serviceRegistry.beginModelUse())
             let modeManager = ModeManager.shared
-            let initialField: Task<CursorField?, Never>?
-            if processing == .standard, case .originalApplication(let app?) = capturedDelivery.destination,
-                app == .frontmost, modeManager.configurations.contains(where: { $0.editing.cursorContext && $0.isAIEnhancementEnabled }) {
-                let pid = app.processID
-                initialField = Task.detached(priority: .userInitiated) { CursorField.focused(in: pid) }
-            } else {
-                initialField = nil
-            }
             let activeModeTask = ActiveWindowService.shared.beginApplyingConfiguration(modeId: modeId) {
                 [weak self] in
                 guard let self else { return false }
@@ -431,7 +432,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
                     resolveConfiguration: { snapshot in
                         if processing == .standard, let enhancement = snapshot?.enhancement,
                             enhancement.isEnabled, enhancement.provider != .voiceInkRefine,
-                            let mode = enhancement.mode, let initialField,
+                            let mode = enhancement.mode, let initialField = capturedDelivery.initialField,
                             case .originalApplication(let target?) = capturedDelivery.destination {
                             context.captureCursor(for: mode, target: target, initialField: initialField)
                         }
@@ -449,13 +450,13 @@ class VoiceInkEngine: NSObject, ObservableObject {
                         }
                     },
                     prepareModel: { [residency] configuration in
-                        await residency.waitForPendingRelease()
+                        try await residency.waitForRecordingPreparation()
                         try await registry.prepareForRecording(
                             configuration, recordingID: startID, whisperModelManager: whisper
                         )
                     },
                     prepareSession: { [weak self, residency] configuration in
-                        await residency.waitForPendingRelease()
+                        try await residency.waitForRecordingPreparation()
                         guard let session = await registry.makeRealtimeSession(
                             for: configuration,
                             onPartialTranscript: { [weak self] partial in
@@ -1459,7 +1460,7 @@ extension VoiceInkEngine {
         guard url.isFileURL, FileManager.default.isReadableFile(atPath: url.path) else {
             throw CocoaError(.fileReadNoSuchFile)
         }
-        return try await residency.withRetainedAudio {
+        return try await residency.transcribeRetained { [pipeline, serviceRegistry] in
             try await pipeline.lane.run(sequence: .max, provider: model.provider) { [serviceRegistry] in
                 try await serviceRegistry.transcribe(audioURL: url, model: model, context: context)
             }

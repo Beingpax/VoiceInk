@@ -4,6 +4,20 @@ import XCTest
 
 @MainActor
 final class DictationDeliveryTests: XCTestCase {
+    func testCursorIdentityIsPinnedBeforePreflight() async throws {
+        let original = CursorField(element: AXUIElementCreateSystemWide())
+        var focused = original
+        let session = RecordingDeliverySession.capture(defaults: makeDefaults(), cursorLookup: { _ in focused },
+                                                        frontmost: { Fixture.local })
+        focused = CursorField(element: AXUIElementCreateApplication(getpid()))
+        await Task.yield()
+
+        let pinned = try XCTUnwrap(session.initialField)
+        XCTAssertTrue(CFEqual(pinned.element, original.element))
+        XCTAssertNil(AccessibilityTextReader().cursorExcerpt(processID: getpid(), original: pinned,
+            focused: { _ in focused }, permitted: { _ in XCTFail("Read a later field"); return false }))
+    }
+
     func testCaptureFreezesOriginalApplicationBeforeModeOrFocusChanges() {
         let defaults = makeDefaults()
         var focused = Fixture.local

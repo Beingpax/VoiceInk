@@ -239,7 +239,7 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
             ShortcutDiagnostics.error("recorder-toggle result=rejected reason=engine-unavailable")
             return
         }
-        let deliverySession = RecordingDeliverySession.capture(shortcutPressNanoseconds: preRollPressNanoseconds)
+        let deliverySession = engine.captureDelivery(processing: processing, press: preRollPressNanoseconds)
         ShortcutDiagnostics.notice("recorder-toggle state=\(engine.recordingState) visible=\(isRecorderPanelVisible) processing=\(processing) modeID=\(modeId?.uuidString ?? "none") followUpAvailable=\(engine.assistantSession.canSendFollowUp)")
 
         if isRecorderPanelVisible {
@@ -275,7 +275,7 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
 
     func toggleRecordingFromSetup() async {
         guard let engine, !engine.microphoneDiagnostic.isBusy else { return }
-        let deliverySession = RecordingDeliverySession.capture()
+        let deliverySession = engine.captureDelivery()
         if engine.recordingState == .idle {
             SoundManager.shared.scheduleStartSound()
             isRecorderPanelVisible = true

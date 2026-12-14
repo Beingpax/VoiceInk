@@ -105,13 +105,13 @@ final class RecordingContextCapture {
             tasks = capture(store)
         }
 
-        func captureCursor(for mode: ModeConfig, target: PasteApplication, initialField: Task<CursorField?, Never>) {
+        func captureCursor(for mode: ModeConfig, target: PasteApplication, initialField: CursorField) {
             guard mode.editing.cursorContext, target == .frontmost else { return }
             captureCursor(for: mode, isCurrent: { target == .frontmost }) {
-                guard let original = await initialField.value, !Task.isCancelled, target == .frontmost else { return nil }
+                guard !Task.isCancelled, target == .frontmost else { return nil }
                 let pid = target.processID
                 return await Task.detached(priority: .utility) {
-                    AccessibilityTextReader(messagingTimeout: 0.05).cursorExcerpt(processID: pid, original: original)
+                    AccessibilityTextReader(messagingTimeout: 0.05).cursorExcerpt(processID: pid, original: initialField)
                 }.value
             }
         }

@@ -6,6 +6,38 @@ import XCTest
 
 @MainActor
 final class TranscriptionResidencyTests: XCTestCase {
+    func testLiveRecordingPreemptsHeldTrialBeforePreparingAndBlocksNewTrials() async throws {
+        let residency = TranscriptionResidency {}
+        let recording = UUID()
+        var started = false
+        var finished = false
+        let trial = Task {
+            try await residency.transcribeRetained {
+                started = true
+                defer { finished = true }
+                try await Task.sleep(for: .seconds(5))
+                return "late"
+            }
+        }
+        while !started { await Task.yield() }
+
+        residency.acquire(recording)
+        try await residency.waitForRecordingPreparation()
+
+        XCTAssertTrue(finished)
+        do {
+            _ = try await trial.value
+            XCTFail("Expected preemption")
+        } catch is CancellationError {}
+        do {
+            _ = try await residency.transcribeRetained { XCTFail("Overlapping inference"); return "" }
+            XCTFail("Expected busy")
+        } catch TranscriptionResidency.TrialError.busy {}
+        await residency.release([recording])
+        let result = try await residency.transcribeRetained { "ready" }
+        XCTAssertEqual(result, "ready")
+    }
+
     func testRetainedWorkSurvivesRecordingTeardownAndReleasesOnCancellation() async throws {
         var releases = 0
         let residency = TranscriptionResidency { releases += 1 }
