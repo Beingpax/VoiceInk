@@ -59,6 +59,8 @@ struct ModelTrial: Identifiable {
                 if baseline == nil { baseline = text }
                 publish(ModelTrial(name: model.displayName, text: text, seconds: elapsed,
                                    footprint: memory, errorRate: score, failure: nil, differences: differences))
+            } catch is CancellationError {
+                return
             } catch {
                 guard !Task.isCancelled else { return }
                 publish(ModelTrial(name: model.displayName, text: "",

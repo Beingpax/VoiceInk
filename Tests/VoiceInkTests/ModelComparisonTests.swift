@@ -68,6 +68,22 @@ final class ModelComparisonTests: XCTestCase {
         XCTAssertEqual(count, 1)
     }
 
+    @MainActor
+    func testRecordingPreemptionKeepsEarlierResultsAndStopsRemainingModels() async {
+        let model = ImportedWhisperModel(fileBaseName: "test")
+        var count = 0
+        var results = [ModelTrial]()
+
+        await ModelTrial.compare([model, model, model], reference: "", transcribe: { _ in
+            count += 1
+            if count == 2 { throw CancellationError() }
+            return "first"
+        }, publish: { results.append($0) })
+
+        XCTAssertEqual(count, 2)
+        XCTAssertEqual(results.map(\.text), ["first"])
+    }
+
     func testChanges() {
         XCTAssertEqual(ModelTrial.changes(from: "el viernes", to: "el jueves"), "−viernes +jueves")
     }
