@@ -1,6 +1,17 @@
 import Foundation
 
 struct ModelTrial: Identifiable {
+    static func language(_ requested: String, supported: [String]) -> String? {
+        func base(_ code: String) -> String {
+            String(code.lowercased().prefix { $0 != "-" && $0 != "_" })
+        }
+        if supported.contains(requested) { return requested }
+        let key = base(requested)
+        guard !key.isEmpty else { return nil }
+        if supported.contains(key) { return key }
+        return supported.sorted().first { base($0) == key }
+    }
+
     let id = UUID()
     let name: String
     let text: String

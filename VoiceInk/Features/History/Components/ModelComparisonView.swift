@@ -16,8 +16,16 @@ struct ModelComparisonView: View {
         models.installedTranscriptionModels
     }
 
+    private var languages: [String] {
+        Array(Set(installed.flatMap { $0.supportedLanguages.keys })).sorted()
+    }
+
+    private func effectiveLanguage(_ model: any TranscriptionModel) -> String? {
+        ModelTrial.language(language, supported: Array(model.supportedLanguages.keys))
+    }
+
     private var eligible: [any TranscriptionModel] {
-        installed.filter { language.isEmpty || $0.supportedLanguages[language] != nil }
+        installed.filter { effectiveLanguage($0) != nil }
     }
 
     var body: some View {
@@ -28,20 +36,24 @@ struct ModelComparisonView: View {
             Form {
                 Section("Available models") {
                     Picker("Language", selection: $language) {
-                        Text("Current settings").tag("")
-                        ForEach(Array(Set(installed.flatMap { $0.supportedLanguages.keys })).sorted(), id: \.self) { code in
-                            Text(Locale.current.localizedString(forLanguageCode: code) ?? code).tag(code)
+                        if language.isEmpty { Text("Select a language").tag("") }
+                        ForEach(languages, id: \.self) { code in
+                            Text(Locale.current.localizedString(forIdentifier: code) ?? code).tag(code)
                         }
                     }
                     ForEach(eligible, id: \.selectionKey) { model in
-                        Toggle(model.displayName, isOn: Binding(
+                        Toggle(model.displayName + " (" + (effectiveLanguage(model) ?? "") + ")", isOn: Binding(
                             get: { selected.contains(model.selectionKey) },
                             set: { enabled in
                                 if enabled { selected.insert(model.selectionKey) }
                                 else { selected.remove(model.selectionKey) }
                             }))
                     }
-                    if eligible.count < 2 { Text("Install at least two local models in Models.") }
+                    if installed.count < 2 {
+                        Text("Install at least two local models in Models.")
+                    } else if eligible.count < 2 {
+                        Text("Choose a language supported by at least two models.")
+                    }
                 }
                 .disabled(running != nil)
                 Section("Reference transcript (optional)") {
@@ -90,19 +102,27 @@ struct ModelComparisonView: View {
         }
         .padding(20)
         .frame(width: 580, height: 560)
+        .onAppear {
+            let preferred = UserDefaults.standard.selectedTranscriptionLanguages
+            language = preferred.compactMap { ModelTrial.language($0, supported: languages) }.first
+                ?? languages.first ?? ""
+        }
+        .onChange(of: language) { results.removeAll() }
+        .onChange(of: reference) { results.removeAll() }
+        .onChange(of: selected) { results.removeAll() }
         .onDisappear { running?.cancel() }
     }
 
     private func compare() {
         let candidates = eligible.filter { selected.contains($0.selectionKey) }
-        let languages = language.isEmpty ? UserDefaults.standard.selectedTranscriptionLanguages : [language]
-        let context = TranscriptionRequestContext(languages: languages).withVocabulary(
-            CustomVocabularyService.shared.loadSavedVocabulary(from: engine.modelContext))
+        let vocabulary = CustomVocabularyService.shared.loadSavedVocabulary(from: engine.modelContext)
         let expected = reference
         results.removeAll()
         running = Task { @MainActor in
             defer { running = nil }
             await ModelTrial.compare(candidates, reference: expected, transcribe: { model in
+                guard let code = effectiveLanguage(model) else { throw CocoaError(.featureUnsupported) }
+                let context = TranscriptionRequestContext(languages: [code]).withVocabulary(vocabulary)
                 progress = model.displayName
                 return try await engine.transcribeRetainedAudio(audio, model: model, context: context)
             }, publish: { results.append($0) })

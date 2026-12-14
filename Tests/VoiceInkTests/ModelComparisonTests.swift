@@ -2,6 +2,13 @@ import XCTest
 @testable import VoiceInk
 
 final class ModelComparisonTests: XCTestCase {
+    func testRegionalLanguageSelection() {
+        XCTAssertEqual(ModelTrial.language("es", supported: ["en-US", "es-US"]), "es-US")
+        XCTAssertEqual(ModelTrial.language("es-US", supported: ["es"]), "es")
+        XCTAssertEqual(ModelTrial.language("es-US", supported: ["es", "es-US"]), "es-US")
+        XCTAssertNil(ModelTrial.language("es", supported: ["en-US"]))
+    }
+
     func testWordErrorRate() {
         XCTAssertEqual(ModelTrial.wordErrorRate(reference: "Qué tal", result: "¿QUÉ tal?"), 0)
         XCTAssertEqual(ModelTrial.wordErrorRate(reference: "a b", result: "a c"), 0.5)
