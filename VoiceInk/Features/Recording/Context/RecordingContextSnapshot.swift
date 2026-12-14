@@ -107,15 +107,26 @@ final class RecordingContextCapture {
 
         func captureCursor(for mode: ModeConfig, target: PasteApplication, initialField: Task<CursorField?, Never>) {
             guard mode.editing.cursorContext, target == .frontmost else { return }
-            let pid = target.processID
-            tasks.append(Task { @MainActor [weak store] in
-                guard let original = await initialField.value, !Task.isCancelled, target == .frontmost else { return }
-                let excerpt = await Task.detached(priority: .utility) {
+            captureCursor(for: mode, isCurrent: { target == .frontmost }) {
+                guard let original = await initialField.value, !Task.isCancelled, target == .frontmost else { return nil }
+                let pid = target.processID
+                return await Task.detached(priority: .utility) {
                     AccessibilityTextReader(messagingTimeout: 0.05).cursorExcerpt(processID: pid, original: original)
                 }.value
-                guard !Task.isCancelled, target == .frontmost else { return }
+            }
+        }
+
+        @discardableResult
+        func captureCursor(for mode: ModeConfig, isCurrent: @escaping @MainActor () -> Bool,
+                           read: @escaping @MainActor () async -> CursorExcerpt?) -> Task<Void, Never> {
+            let task = Task { @MainActor [weak store] in
+                guard mode.editing.cursorContext, !Task.isCancelled, isCurrent() else { return }
+                let excerpt = await read()
+                guard !Task.isCancelled, isCurrent() else { return }
                 store?.setCursor(excerpt, modeID: mode.id)
-            })
+            }
+            tasks.append(task)
+            return task
         }
 
         /// Stops unfinished capture while keeping already prepared vocabulary usable.

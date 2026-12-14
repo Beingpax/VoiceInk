@@ -1,5 +1,6 @@
 import ApplicationServices
 import XCTest
+import SwiftData
 @testable import VoiceInk
 
 final class DictationEditingTests: XCTestCase {
@@ -66,6 +67,57 @@ final class DictationEditingTests: XCTestCase {
         let stored = "Use the vocabulary"
         XCTAssertTrue(AIEnhancementService.providerPrompt(stored, snapshot: snapshot, mode: mode).contains("private"))
         XCTAssertEqual(AIEnhancementService.providerPrompt(stored, snapshot: nil, mode: mode), stored)
+    }
+
+    @MainActor
+    func testCursorIsEphemeralAcrossLocalCLIAndAssistantHistory() async throws {
+        let container = try ModelContainer(for: Transcription.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let ai = AIService()
+        let previous = UserDefaults.standard.object(forKey: LocalCLIService.commandTemplateKey)
+        defer { UserDefaults.standard.set(previous, forKey: LocalCLIService.commandTemplateKey) }
+        ai.updateLocalCLICommandTemplate(#"case "$VOICEINK_SYSTEM_PROMPT" in *cursorCanary*) echo initial;; *keepInstruction*) echo followup;; *) echo missing;; esac"#)
+        let service = AIEnhancementService(aiService: ai, modelContext: container.mainContext)
+        let mode = ModeConfig(name: "Respond", isAIEnhancementEnabled: true, editing: .init(cursorContext: true))
+        let session = RecordingContextCapture { _ in [] }.makeSession(recordingID: UUID())
+        await session.captureCursor(for: mode, isCurrent: { true }) {
+            CursorExcerpt(before: "cursorCanary", after: "")
+        }.value
+        let prompt = CustomPrompt(title: "Test", promptText: "keepInstruction", useSystemInstructions: false)
+        let configuration = EnhancementRuntimeConfiguration(
+            mode: mode, isEnabled: true, prompt: prompt, provider: .localCLI, modelName: nil,
+            useClipboardContext: false, useSelectedTextContext: false, useScreenCaptureContext: false)
+        let chat = AssistantChatService(modelContext: container.mainContext, aiService: ai)
+
+        let first = try await service.enhance("first", configuration: configuration,
+                                              contextSnapshot: session.store.snapshot, vocabulary: RecordingVocabulary())
+        let second = try await chat.requestAssistantReply(provider: .localCLI, modelName: nil, systemPrompt: first.systemMessage,
+            messages: [.init(id: UUID(), role: .user, content: "again", createdAt: Date())])
+        try chat.saveTypedAssistantTurn(input: "again", response: second, provider: .localCLI,
+                                        modelName: nil, promptName: nil, modeName: nil, modeEmoji: nil)
+        let saved = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<Transcription>()).first)
+
+        XCTAssertEqual(first.text, "initial")
+        XCTAssertEqual(second.text, "followup")
+        XCTAssertEqual(saved.aiRequestSystemMessage, first.systemMessage)
+        for value in [first.systemMessage, first.userMessage, saved.aiRequestSystemMessage, saved.aiRequestUserMessage] {
+            XCTAssertFalse(try XCTUnwrap(value).contains("cursorCanary"))
+        }
+    }
+
+    @MainActor
+    func testLateCursorCaptureCannotPublishAfterCancellationOrFocusLoss() async {
+        let mode = ModeConfig(name: "Respond", isAIEnhancementEnabled: true, editing: .init(cursorContext: true))
+        for cancel in [true, false] {
+            let session = RecordingContextCapture { _ in [] }.makeSession(recordingID: UUID())
+            var current = true
+
+            await session.captureCursor(for: mode, isCurrent: { current }) {
+                if cancel { session.cancel() } else { current = false }
+                return CursorExcerpt(before: "late", after: "")
+            }.value
+
+            XCTAssertNil(session.store.snapshot.cursor)
+        }
     }
 
     func testFieldChangeAndProtectionFailuresStopBeforeReadingText() {
