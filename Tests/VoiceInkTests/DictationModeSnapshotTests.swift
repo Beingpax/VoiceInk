@@ -24,6 +24,23 @@ final class DictationModeSnapshotTests: XCTestCase {
         UserDefaults.standard.set(originalActiveConfigurationID, forKey: activeConfigurationKey)
     }
 
+    func testFailedPasteOffersProcessedTextWithoutResending() async throws {
+        let mode = ModeConfig(name: "Code", isAIEnhancementEnabled: false, editing: .init(smart: true, code: true))
+        ModeManager.shared.configurations = [mode]
+        ModeManager.shared.activeConfiguration = mode
+        let snapshot = DictationModeSnapshot.resolve(modeID: mode.id, resolveEnhancement: Self.enhancement)
+        let fixture = try PipelineFixture(transcript: "ehh el el user guion bajo id")
+        fixture.pasteResult = .targetUnavailable
+        fixture.session.release()
+
+        let result = await fixture.run(mode: mode, snapshot: snapshot)
+
+        XCTAssertEqual(result.text, "el user_id")
+        XCTAssertEqual(fixture.pastes.count, 1)
+        XCTAssertEqual(fixture.offer?.text, "el user_id")
+        XCTAssertEqual(fixture.offer?.reason, .paste)
+    }
+
     func testModeChangesDuringTranscriptionAndEnhancementDoNotReachTheDictation() async throws {
         let dictationMode = ModeConfig(
             name: "Dictation", isAIEnhancementEnabled: true, isTextFormattingEnabled: true, autoSendKey: .none
@@ -253,6 +270,8 @@ private final class PipelineFixture {
     let session: HeldTranscriptionSession
     let enhancer = HeldEnhancer(text: "Enhanced dictation text")
     private(set) var pastes: [(text: String, sendKey: FinishAndSendKey)] = []
+    var pasteResult = CursorPaster.PasteResult.commandPosted
+    var offer: RecoveryOffer?
     private(set) var pipeline: TranscriptionPipeline!
 
     init(transcript: String) throws {
@@ -282,7 +301,8 @@ private final class PipelineFixture {
             enhancementService: enhancer,
             delivery: TranscriptionDelivery(startPaste: { [weak self] text, _, sendKey in
                 self?.pastes.append((text.trimmingCharacters(in: .whitespaces), sendKey))
-                return Task { CursorPaster.PasteOutcome(result: .commandPosted, autoLearnGeneration: nil, target: nil) }
+                let result = self?.pasteResult ?? .cancelled
+                return Task { CursorPaster.PasteOutcome(result: result, autoLearnGeneration: nil, target: nil) }
             })
         )
     }
@@ -304,7 +324,9 @@ private final class PipelineFixture {
             session: session,
             triggerWordModeSelection: triggerWordModeSelection,
             vocabularyPreparation: RecordingVocabularyPreparation(savedVocabulary: RecordingVocabulary()),
-            onStateChange: { _ in }, shouldCancel: { false }, onCancel: {}, onDismiss: {}
+            deliverySession: RecordingDeliverySession(destination: .currentApplication, playFeedback: { _ in }),
+            onStateChange: { _ in }, shouldCancel: { false }, onCancel: {}, onDismiss: {},
+            recovery: { offer, _ in self.offer = offer }
         )
         return transcription
     }

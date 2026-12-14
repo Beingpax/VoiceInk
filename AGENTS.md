@@ -517,3 +517,8 @@ When local packaging is requested, inspect `make local` first: it builds increme
 
 - Request: Compare installed local models on a retained History recording, with a language choice, transcript differences, elapsed time, process footprint and optional word error rate. Never send comparison audio to cloud providers or mutate History, default settings or the recording. Keep transcription serialized with local dictation.
 - Regression: ModelComparisonTests, HistoryPaginationTests and TranscriptionResidencyTests in VoiceInkTests. In VoiceInk Dev compare a synthetic recording with two installed models, cancel and inspect the unchanged History entry.
+
+### Immediate dictation recovery
+
+- Request: Offer an independent floating retry for the latest failed paste-mode dictation. Keep the saved recording and History row unchanged, reuse the original model or select a local one, and require explicit copy or paste after retry. Do not retry AI with a new field context, send Return or paste to another application. Suppress duplicate paste after posted or partial output and close the offer on the next recording.
+- Regression: DictationRecoveryTests, DictationModeSnapshotTests, DictationDeliveryTests and RecordingEnhancementCancellationTests in VoiceInkTests. Verify dismissal, failed target, retry and copy in VoiceInk Dev.

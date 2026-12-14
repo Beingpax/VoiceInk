@@ -52,6 +52,7 @@ final class RecordingDeliverySession {
     let timing: RecordingTimingTrace
     private(set) var isCancelled = false
     /// Set at the first clipboard write or typed chunk, after which a user cancellation is refused.
+    private(set) var pasteResult: CursorPaster.PasteResult?
     private(set) var hasCommittedOutput = false
     private(set) var feedback = DictationFeedback()
     private var completedPipeline = false
@@ -146,6 +147,7 @@ final class RecordingDeliverySession {
     }
 
     func pasteFinished(_ result: CursorPaster.PasteResult) {
+        pasteResult = result
         guard !isCancelled, let tone = feedback.pasteFinished(result, at: now()) else { return }
         playFeedback(tone)
     }

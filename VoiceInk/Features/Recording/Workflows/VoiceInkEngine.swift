@@ -78,6 +78,8 @@ class VoiceInkEngine: NSObject, ObservableObject {
     let enhancementService: AIEnhancementService?
     let assistantSession = AssistantSession()
     let assistantChat: AssistantChatService?
+    private let recoveryPanel = DictationRecovery()
+    private var latestRecordingID: UUID?
     private let pipeline: TranscriptionPipeline
     private let speechDetector: SpeechDetecting?
     private let isNoSpeechGateEnabled: () -> Bool
@@ -331,6 +333,8 @@ class VoiceInkEngine: NSObject, ObservableObject {
                 await recorderUIManager?.dismissRecorderPanel()
                 return
             }
+            recoveryPanel.dismiss()
+            latestRecordingID = startID
             let realtimeAudioGate = RealtimeAudioChunkGate()
             let capture = DictationCapture(
                 startID: startID, delivery: capturedDelivery, preparation: preparation,
@@ -861,6 +865,11 @@ class VoiceInkEngine: NSObject, ObservableObject {
             onDismiss: { [weak self] in
                 guard let self, self.isActive(transcriptionID) else { return }
                 await self.recorderUIManager?.dismissRecorderPanel()
+            },
+            recovery: { [weak self] offer, enhancement in
+                guard let self, self.latestRecordingID == job.dictationID, !job.cancelRequested else { return }
+                self.recoveryPanel.show(offer, engine: self, url: audioURL,
+                                        configuration: transcriptionConfiguration, enhancement: enhancement)
             },
             assistant: TranscriptionPipeline.AssistantHooks(
                 isFollowUp: job.useCase.isAssistantFollowUp,

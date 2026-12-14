@@ -79,6 +79,7 @@ class TranscriptionPipeline {
         shouldCancel: () -> Bool,
         onCancel: @escaping () async -> Void,
         onDismiss: @escaping () async -> Void,
+        recovery: (RecoveryOffer, EnhancementRuntimeConfiguration?) -> Void = { _, _ in },
         assistant: AssistantHooks = .inactive
     ) async {
         defer {
@@ -396,6 +397,15 @@ class TranscriptionPipeline {
         deliverySession?.timing.mark(.deliveryFinished, outcome: shouldCancel() ? .canceled : .completed)
 
         saveTranscriptionAndPostCompletion()
+        if !shouldCancel(), !Task.isCancelled, !assistant.isFollowUp,
+            request.output.outputMode == .paste, let deliverySession, !deliverySession.isCancelled,
+            let offer = RecoveryOffer(
+                failed: transcription.transcriptionStatus == TranscriptionStatus.failed.rawValue,
+                enhancementFailed: responseError != nil, paste: deliverySession.pasteResult,
+                original: transcription.text, result: finalText, destination: deliverySession.destination
+            ) {
+            recovery(offer, modeSnapshot.enhancement)
+        }
     }
 
     static func performEnhancement<Result>(
