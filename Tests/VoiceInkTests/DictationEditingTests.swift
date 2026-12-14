@@ -41,6 +41,16 @@ final class DictationEditingTests: XCTestCase {
         XCTAssertEqual(editing.apply("please scratch that itch", vocabulary: []), "please scratch that itch")
     }
 
+    @MainActor
+    func testPunctuatedCueMatchesLocallyAndReachesRefine() {
+        let editing = DictationEditing(smart: true, correctionCue: "rectifico,")
+        XCTAssertEqual(editing.apply("martes rectifico jueves", vocabulary: []), "jueves")
+        XCTAssertEqual(editing.apply("yo rectifico, el texto", vocabulary: []), "yo rectifico, el texto")
+        let prompt = VoiceInkRefineService.prompt(vocabulary: RecordingVocabulary(), cue: editing.cueInstruction)
+        XCTAssertTrue(prompt.contains("rectifico,"))
+        XCTAssertTrue(prompt.hasPrefix(VoiceInkRefineService.systemPrompt))
+    }
+
     func testLocalTimeAndExplicitCorrection() {
         let editing = DictationEditing(smart: true, correctionCue: "rectifico")
         XCTAssertEqual(editing.apply("el martes, rectifico, jueves a las tres y media", vocabulary: []), "el jueves a las 3:30")

@@ -60,7 +60,7 @@ struct DictationEditing: Codable, Equatable {
                        "nueve", "diez", "once", "doce"]
         let spanish = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
         let english = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-        let signal = String(cue.prefix(80)).lowercased().split(separator: " ").map(String.init)
+        let signal = String(cue.prefix(80)).split(whereSeparator: \.isWhitespace).map { Self.token(String($0)) }.filter { !$0.isEmpty }
         var output = [String]()
         var i = 0
         while i < words.count {

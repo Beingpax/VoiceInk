@@ -206,7 +206,8 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
 
         if provider == .voiceInkRefine {
             do {
-                let result = try await aiService.enhanceWithVoiceInkRefine(transcript: text, vocabulary: vocabulary)
+                let result = try await aiService.enhanceWithVoiceInkRefine(
+                    transcript: text, vocabulary: vocabulary, cue: configuration.mode?.editing.cueInstruction ?? "")
                 let filteredResult = AIEnhancementOutputFilter.filter(
                     result.trimmingCharacters(in: .whitespacesAndNewlines)
                 )
