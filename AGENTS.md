@@ -507,3 +507,8 @@ When local packaging is requested, inspect `make local` first: it builds increme
 - Request: Adapt T3 Code's local cleanup, spoken identifiers, correction cue and cursor context. Keep all four opt-in. Preserve raw bypass, protected vocabulary and old mode files. Smart cleanup and code rules run before replacements. Local correction recognizes explicit weekday and integer revisions. AI receives a cue instruction when configured.
 - Read only the bounded ranges around the selection of an editable, unprotected pinned target. Bind the excerpt to the recording and mode, omit the system prompt containing it from History and discard unavailable or canceled reads.
 - Regression: DictationEditingTests, RecordingContextTests and DictationModeSnapshotTests in VoiceInkTests. Verify editing and reopening modes, supported and protected fields and unrelated navigation in VoiceInk Dev.
+
+### Codex protocol replay
+
+- Request: Detect incompatible Codex protocol changes using synthetic traffic. Never record private requests or automatically widen the supported CLI versions.
+- Regression: CodexReplayTests replays outbound and inbound frames including late and early messages and failure cases. Keep CodexEnhancementTests and CodexProcessTests. When Codex is installed, scripts/check-codex-protocol.py checks the installed version and required experimental schema fields. This does not replace effective tool isolation verification.
