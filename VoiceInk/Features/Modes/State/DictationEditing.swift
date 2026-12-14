@@ -20,16 +20,7 @@ struct DictationEditing: Codable, Equatable {
         let lines = input.components(separatedBy: .newlines).map { line in
             var words = line.components(separatedBy: " ")
             if smart {
-                var kept = [String]()
-                for word in words {
-                    let key = word.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ","))
-                    let locked = protected.contains(Self.token(word))
-                    if !locked && ["umm", "uhh", "ehh", "mmm", "emmm"].contains(key) { continue }
-                    if !locked && ["el", "la", "los", "las", "the", "de", "para", "to", "and", "con"].contains(key),
-                        kept.last?.lowercased() == key, word.lowercased() == key { continue }
-                    kept.append(word)
-                }
-                words = normalizeSpeech(kept, protected: protected)
+                words = normalizeSpeech(words, protected: protected)
             }
             if code {
                 var i = 0
@@ -55,12 +46,37 @@ struct DictationEditing: Codable, Equatable {
         return output.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? input : output
     }
 
-    private func normalizeSpeech(_ words: [String], protected: Set<String>) -> [String] {
+    private func removeFillers(_ words: [String], protected: Set<String>, signal: [String]) -> [String] {
+        var output = [String]()
+        var i = 0
+        while i < words.count {
+            // Preserve a literal or vocabulary-protected cue even when it contains filler words.
+            if !signal.isEmpty, signal.count <= 8, i + signal.count <= words.count,
+                words[i..<(i + signal.count)].map(Self.token) == signal {
+                output.append(contentsOf: words[i..<(i + signal.count)])
+                i += signal.count
+                continue
+            }
+            let word = words[i]
+            i += 1
+            if !protected.contains(Self.token(word)) {
+                let filler = word.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ","))
+                if ["umm", "uhh", "ehh", "mmm", "emmm"].contains(filler) { continue }
+                if ["el", "la", "los", "las", "the", "de", "para", "to", "and", "con"].contains(filler),
+                    output.last?.lowercased() == filler, word.lowercased() == filler { continue }
+            }
+            output.append(word)
+        }
+        return output
+    }
+
+    private func normalizeSpeech(_ input: [String], protected: Set<String>) -> [String] {
+        let signal = String(cue.prefix(80)).split(whereSeparator: \.isWhitespace).map { Self.token(String($0)) }.filter { !$0.isEmpty }
+        let words = removeFillers(input, protected: protected, signal: signal)
         let numbers = ["cero", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho",
                        "nueve", "diez", "once", "doce"]
         let spanish = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
         let english = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
-        let signal = String(cue.prefix(80)).split(whereSeparator: \.isWhitespace).map { Self.token(String($0)) }.filter { !$0.isEmpty }
         var output = [String]()
         var i = 0
         while i < words.count {

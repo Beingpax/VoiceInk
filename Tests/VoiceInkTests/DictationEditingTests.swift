@@ -51,6 +51,17 @@ final class DictationEditingTests: XCTestCase {
         XCTAssertTrue(prompt.hasPrefix(VoiceInkRefineService.systemPrompt))
     }
 
+    func testCorrectionCueSurvivesFillerAndDuplicateCleanup() {
+        let editing = DictationEditing(smart: true, correctionCue: "umm I mean")
+        XCTAssertEqual(editing.apply("3 umm I mean 4", vocabulary: []), "4")
+        XCTAssertEqual(editing.apply("3 umm I mean 4", vocabulary: ["mean"]), "3 umm I mean 4")
+        XCTAssertEqual(editing.apply("say umm I mean literally", vocabulary: []), "say umm I mean literally")
+        XCTAssertEqual(editing.apply("umm el el dato", vocabulary: []), "el dato")
+        XCTAssertEqual(editing.apply("a las umm tres y media", vocabulary: []), "a las 3:30")
+        let repeated = DictationEditing(smart: true, correctionCue: "the the")
+        XCTAssertEqual(repeated.apply("Tuesday the the Friday", vocabulary: []), "Friday")
+    }
+
     func testLocalTimeAndExplicitCorrection() {
         let editing = DictationEditing(smart: true, correctionCue: "rectifico")
         XCTAssertEqual(editing.apply("el martes, rectifico, jueves a las tres y media", vocabulary: []), "el jueves a las 3:30")
