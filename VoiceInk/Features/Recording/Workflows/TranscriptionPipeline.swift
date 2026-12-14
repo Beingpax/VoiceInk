@@ -175,6 +175,9 @@ class TranscriptionPipeline {
                 }
             }
 
+            if !isRaw, let editing = modeSnapshot.mode?.editing {
+                text = editing.apply(text, vocabulary: vocabulary.terms)
+            }
             let formattingConfiguration = modeSnapshot.formatting
             let resolvedEnhancementConfiguration = modeSnapshot.enhancement
             if preparation?.codexSession?.options != resolvedEnhancementConfiguration?.codexOptions {

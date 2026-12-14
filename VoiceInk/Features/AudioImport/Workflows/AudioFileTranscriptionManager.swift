@@ -181,6 +181,7 @@ class AudioTranscriptionManager: ObservableObject {
             text = TranscriptionOutputFilter.filter(text)
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
             text = try await vocabulary.correctTranscription(text)
+            text = mode.editing.apply(text, vocabulary: vocabulary.terms)
 
             let modeMetadata = transcriptionConfiguration.metadata
             let formattingConfiguration = ModeRuntimeResolver.transcriptionFormattingConfiguration(mode: mode)

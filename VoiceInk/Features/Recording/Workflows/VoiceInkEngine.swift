@@ -417,6 +417,12 @@ class VoiceInkEngine: NSObject, ObservableObject {
                     },
                     userModeSelection: { modeManager.selectedConfigurationID(since: initialSelectionGeneration) },
                     resolveConfiguration: { snapshot in
+                        if processing == .standard, let enhancement = snapshot?.enhancement,
+                            enhancement.isEnabled, enhancement.provider != .voiceInkRefine,
+                            let mode = enhancement.mode,
+                            case .originalApplication(let target?) = capturedDelivery.destination {
+                            context.captureCursor(for: mode, target: target)
+                        }
                         let configuration = ModeRuntimeResolver.transcriptionConfiguration(
                             mode: snapshot?.mode, transcriptionModelManager: models
                         )
