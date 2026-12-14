@@ -140,7 +140,8 @@ struct ModelComparisonView: View {
                     appleLocale = nil
                     throw NativeAppleTranscriptionService.ServiceError.assetDownloadRequired(code)
                 }
-                let context = TranscriptionRequestContext(languages: [code]).withVocabulary(vocabulary)
+                var context = TranscriptionRequestContext(languages: [code]).withVocabulary(vocabulary)
+                context.isModelComparison = true
                 progress = model.displayName
                 return try await engine.transcribeRetainedAudio(audio, model: model, context: context)
             }, publish: { results.append($0) })

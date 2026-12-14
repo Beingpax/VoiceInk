@@ -124,6 +124,27 @@ final class ModelComparisonTests: XCTestCase {
         XCTAssertEqual(results.map(\.text), ["first"])
     }
 
+    func testComparisonStopsBeforeNextAudioChunkAndPreservesTailOnSuccess() async throws {
+        let samples: [Float] = [1, 2, 3, 4, 5]
+        var chunks = [[Float]]()
+        try await FluidAudioTranscriptionService.feedComparison(samples, chunkSize: 2) { chunks.append($0) }
+        XCTAssertEqual(chunks, [[1, 2], [3, 4], [5]])
+
+        let interrupted = Task {
+            var count = 0
+            do {
+                try await FluidAudioTranscriptionService.feedComparison(samples, chunkSize: 2) { _ in
+                    count += 1
+                    withUnsafeCurrentTask { $0?.cancel() }
+                }
+                XCTFail("Expected cancellation")
+            } catch is CancellationError {}
+            return count
+        }
+        let count = try await interrupted.value
+        XCTAssertEqual(count, 1)
+    }
+
     func testChanges() {
         XCTAssertEqual(ModelTrial.changes(from: "el viernes", to: "el jueves"), "−viernes +jueves")
     }
