@@ -1428,3 +1428,15 @@ enum AudioFileMetadata {
         return seconds.isFinite ? seconds : 0
     }
 }
+
+@MainActor
+extension VoiceInkEngine {
+    func transcribeRetainedAudio(_ url: URL, model: any TranscriptionModel, context: TranscriptionRequestContext) async throws -> String {
+        guard url.isFileURL, FileManager.default.isReadableFile(atPath: url.path) else {
+            throw CocoaError(.fileReadNoSuchFile)
+        }
+        return try await pipeline.lane.run(sequence: .max, provider: model.provider) { [serviceRegistry] in
+            try await serviceRegistry.transcribe(audioURL: url, model: model, context: context)
+        }
+    }
+}

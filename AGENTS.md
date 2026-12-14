@@ -512,3 +512,8 @@ When local packaging is requested, inspect `make local` first: it builds increme
 
 - Request: Detect incompatible Codex protocol changes using synthetic traffic. Never record private requests or automatically widen the supported CLI versions.
 - Regression: CodexReplayTests replays outbound and inbound frames including late and early messages and failure cases. Keep CodexEnhancementTests and CodexProcessTests. When Codex is installed, scripts/check-codex-protocol.py checks the installed version and required experimental schema fields. This does not replace effective tool isolation verification.
+
+### Local model comparison
+
+- Request: Compare installed local models on a retained History recording, with a language choice, transcript differences, elapsed time, process footprint and optional word error rate. Never send comparison audio to cloud providers or mutate History, default settings or the recording. Keep transcription serialized with local dictation.
+- Regression: ModelComparisonTests, HistoryPaginationTests and TranscriptionResidencyTests in VoiceInkTests. In VoiceInk Dev compare a synthetic recording with two installed models, cancel and inspect the unchanged History entry.
