@@ -440,6 +440,31 @@ final class DictationDeliveryTests: XCTestCase {
         }
     }
 
+    func testRecoveryCanRetryAfterFocusReturnsOnlyBeforeCommit() async throws {
+        let fixture = Fixture()
+        let offer = try XCTUnwrap(RecoveryOffer(failed: false, enhancementFailed: false, paste: .commandNotPosted,
+            original: "text", result: "text", destination: .originalApplication(Fixture.local)))
+        var attempt = RecoveryPaste()
+        let first = try XCTUnwrap(attempt.begin(target: Fixture.local))
+        fixture.frontmost = Fixture.remote
+        fixture.activationAllowed = false
+
+        let lost = await fixture.paste(destination: first.destination, isRecovery: true, delivery: first)
+        attempt.finish(lost.result)
+
+        XCTAssertEqual(lost.result, .targetUnavailable)
+        XCTAssertNil(attempt.session)
+        XCTAssertFalse(offer.canPaste(frontmost: fixture.frontmost))
+        XCTAssertTrue(fixture.methods.isEmpty)
+        fixture.frontmost = Fixture.local
+        XCTAssertTrue(offer.canPaste(frontmost: fixture.frontmost))
+        let retry = try XCTUnwrap(attempt.begin(target: Fixture.local))
+        let pasted = await fixture.paste(destination: retry.destination, isRecovery: true, delivery: retry)
+        XCTAssertEqual(pasted.result, .commandPosted)
+        attempt.finish(.targetUnavailable)
+        XCTAssertNil(attempt.begin(target: Fixture.local))
+    }
+
     func testRecoveryNeverTypesPhysicalLineBreaksRemotely() async throws {
         var attempt = RecoveryPaste()
         let fixture = Fixture()

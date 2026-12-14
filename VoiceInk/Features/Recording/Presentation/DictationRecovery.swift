@@ -13,7 +13,8 @@ struct RecoveryPaste {
     }
 
     mutating func finish(_ result: CursorPaster.PasteResult) {
-        if result == .commandNotPosted, session?.hasCommittedOutput == false { session = nil }
+        guard session?.hasCommittedOutput == false else { return }
+        if result == .commandNotPosted || result == .targetUnavailable { session = nil }
     }
 }
 
