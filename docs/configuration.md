@@ -241,3 +241,53 @@ For an optional live check, prefix the Xcode test command in `AGENTS.md` with
 `-only-testing:VoiceInkTests/CodexLiveTests`. This uses the signed-in account,
 including one priority request. It sends synthetic text only and measures the
 enhancement call after a simulated wait, excluding microphone, ASR and delivery.
+
+## Dictation editing by mode
+
+In Modes, expand Transcription Formatting to enable Smart cleanup or Spoken
+code. Both run locally before saved replacements. Turn off AI Enhancement for
+a local cleanup pass without an enhancement provider. Dictate Without Processing
+bypasses these controls. The optional `editing` object in each
+`modeConfigurationsV2` entry contains all four fields.
+
+```json
+{
+  "smart": true,
+  "code": true,
+  "correctionCue": "rectifico",
+  "cursorContext": false
+}
+```
+
+Omit the object to keep these features off. Smart cleanup uses conservative
+English and Spanish rules for hesitation sounds and repeated function words.
+It recognizes Spanish times such as “a las tres y media” and a configured cue
+between Spanish weekdays or integers. AI Enhancement can apply the cue to
+more general revisions. Spoken code recognizes forms such as “user underscore
+id”, “src barra main punto swift” and “use state”. Check the result before
+using a command or file path.
+
+Under AI Enhancement, expand Context Awareness to enable Text around cursor.
+This shares up to 160 UTF-16 units on each side of the selection with the
+mode's provider. It needs Accessibility access, the original app as the pinned
+paste target and a supported editable field. VoiceInk excludes the selection
+from these ranges. Selected Text, Clipboard and screen capture are independent
+settings. The system prompt containing the excerpt is omitted from History.
+
+## Recover and compare
+
+A failed paste-mode dictation can offer a floating recovery panel for two
+minutes or until the next recording. Retry uses the original recognition
+model on a recognition failure. Retry AI uses the original transcript without
+the captured field context. Change Model runs local recognition on the saved
+audio. Copy or paste a recovered result explicitly. A posted or partially
+posted paste disables another paste from the panel.
+
+In History, open an entry with retained audio and choose Compare Models.
+Select at least two local models. You can choose a language and provide a
+reference transcript. Timings include queueing and loading. Memory measures
+the entire app after each run. Word error rate counts substitutions, insertions
+and deletions divided by the reference word count, ignoring case and punctuation.
+The word comparison skips inputs above four million word pairs. The changes
+list compares each output with the first successful result and skips pairs above
+1,200 words combined. Closing the comparison discards its results.
