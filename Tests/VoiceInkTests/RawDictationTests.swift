@@ -282,7 +282,7 @@ final class RawDictationTests: XCTestCase {
     }
 
     func testRawDictationSkipsEnabledFormattingCorrectionAndEnhancement() async throws {
-        let text = Self.longTranscript + " We deploy to kubernetis today."
+        let text = Self.longTranscript + " We deploy to kubernetis today. ehh el el user guion bajo id"
         let raw = try await PipelineRun(
             rawText: text, isRaw: true, formatting: true, vocabulary: ["Kubernetes"], enhancer: EnhancerFixture()
         )
@@ -554,7 +554,8 @@ final class RawDictationTests: XCTestCase {
             let pipeline = TranscriptionPipeline(
                 modelContext: context, serviceRegistry: registry, enhancementService: enhancer, delivery: delivery
             )
-            let mode = ModeConfig(name: "Raw fixture", isAIEnhancementEnabled: enhancer != nil)
+            let mode = ModeConfig(name: "Raw fixture", isAIEnhancementEnabled: enhancer != nil,
+                                  editing: .init(smart: true, code: true, correctionCue: "rectifico", cursorContext: true))
             let enhancement = enhancer.map { _ in
                 EnhancementRuntimeConfiguration(
                     mode: mode, isEnabled: true, prompt: nil, provider: .ollama, modelName: "fixture",

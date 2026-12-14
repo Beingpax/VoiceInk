@@ -49,8 +49,10 @@ enum PasteTargetSettings {
 @MainActor
 final class RecordingDeliverySession {
     let destination: PasteDestination
+    private(set) var initialField: CursorField?
     let timing: RecordingTimingTrace
     private(set) var isCancelled = false
+    private(set) var pasteResult: CursorPaster.PasteResult?
     /// Set at the first clipboard write or typed chunk, after which a user cancellation is refused.
     private(set) var hasCommittedOutput = false
     private(set) var feedback = DictationFeedback()
@@ -75,11 +77,12 @@ final class RecordingDeliverySession {
 
     static func capture(
         defaults: UserDefaults = .standard,
+        cursorLookup: (@MainActor (pid_t) -> CursorField?)? = nil,
         frontmost: @MainActor () -> PasteApplication? = { .frontmost },
         shortcutPressNanoseconds: UInt64? = nil
     ) -> RecordingDeliverySession {
         let receivedAt = DispatchTime.now().uptimeNanoseconds
-        return RecordingDeliverySession(
+        let session = RecordingDeliverySession(
             destination: PasteTargetSettings.isEnabled(in: defaults)
                 ? .originalApplication(frontmost()) : .currentApplication,
             timing: RecordingTimingTrace(
@@ -87,6 +90,11 @@ final class RecordingDeliverySession {
                 requestReceivedNanoseconds: receivedAt
             )
         )
+        // Pin identity before any async preflight. Never substitute a later focused field.
+        if case .originalApplication(let app?) = session.destination, let cursorLookup {
+            session.initialField = cursorLookup(app.processID)
+        }
+        return session
     }
 
     func own<Result, Failure: Error>(_ task: Task<Result, Failure>) {
@@ -146,6 +154,7 @@ final class RecordingDeliverySession {
     }
 
     func pasteFinished(_ result: CursorPaster.PasteResult) {
+        pasteResult = result
         guard !isCancelled, let tone = feedback.pasteFinished(result, at: now()) else { return }
         playFeedback(tone)
     }

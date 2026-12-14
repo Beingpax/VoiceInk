@@ -78,6 +78,8 @@ class VoiceInkEngine: NSObject, ObservableObject {
     let enhancementService: AIEnhancementService?
     let assistantSession = AssistantSession()
     let assistantChat: AssistantChatService?
+    private let recoveryPanel = DictationRecovery()
+    private var latestRecordingID: UUID?
     private let pipeline: TranscriptionPipeline
     private let speechDetector: SpeechDetecting?
     private let isNoSpeechGateEnabled: () -> Bool
@@ -170,13 +172,22 @@ class VoiceInkEngine: NSObject, ObservableObject {
 
     // MARK: - Toggle Record
 
+    func captureDelivery(processing: DictationProcessing = .standard, press: UInt64? = nil) -> RecordingDeliverySession {
+        let pinField = recordingState == .idle && processing == .standard
+            && ModeManager.shared.configurations.contains { $0.editing.cursorContext && $0.isAIEnhancementEnabled }
+        return RecordingDeliverySession.capture(cursorLookup: { pid in
+            guard pinField else { return nil }
+            return CursorField.focused(in: pid)
+        }, shortcutPressNanoseconds: press)
+    }
+
     func toggleRecord(
         modeId: UUID? = nil, processing: DictationProcessing = .standard, isAssistantFollowUp: Bool = false,
         sendAfterPaste: Bool = false,
         deliverySession: RecordingDeliverySession? = nil, releaseTail: RecordingReleaseTail? = nil,
         preRollPressNanoseconds: UInt64? = nil
     ) async {
-        let capturedDelivery = deliverySession ?? RecordingDeliverySession.capture()
+        let capturedDelivery = deliverySession ?? captureDelivery(processing: processing)
         await finalization.waitUntilFinished()
         guard !Task.isCancelled else { return }
         guard !microphoneDiagnostic.isBusy else {
@@ -331,6 +342,8 @@ class VoiceInkEngine: NSObject, ObservableObject {
                 await recorderUIManager?.dismissRecorderPanel()
                 return
             }
+            recoveryPanel.dismiss()
+            latestRecordingID = startID
             let realtimeAudioGate = RealtimeAudioChunkGate()
             let capture = DictationCapture(
                 startID: startID, delivery: capturedDelivery, preparation: preparation,
@@ -417,6 +430,12 @@ class VoiceInkEngine: NSObject, ObservableObject {
                     },
                     userModeSelection: { modeManager.selectedConfigurationID(since: initialSelectionGeneration) },
                     resolveConfiguration: { snapshot in
+                        if processing == .standard, let enhancement = snapshot?.enhancement,
+                            enhancement.isEnabled, enhancement.provider != .voiceInkRefine,
+                            let mode = enhancement.mode, let initialField = capturedDelivery.initialField,
+                            case .originalApplication(let target?) = capturedDelivery.destination {
+                            context.captureCursor(for: mode, target: target, initialField: initialField)
+                        }
                         let configuration = ModeRuntimeResolver.transcriptionConfiguration(
                             mode: snapshot?.mode, transcriptionModelManager: models
                         )
@@ -431,13 +450,13 @@ class VoiceInkEngine: NSObject, ObservableObject {
                         }
                     },
                     prepareModel: { [residency] configuration in
-                        await residency.waitForPendingRelease()
+                        try await residency.waitForRecordingPreparation()
                         try await registry.prepareForRecording(
                             configuration, recordingID: startID, whisperModelManager: whisper
                         )
                     },
                     prepareSession: { [weak self, residency] configuration in
-                        await residency.waitForPendingRelease()
+                        try await residency.waitForRecordingPreparation()
                         guard let session = await registry.makeRealtimeSession(
                             for: configuration,
                             onPartialTranscript: { [weak self] partial in
@@ -804,6 +823,13 @@ class VoiceInkEngine: NSObject, ObservableObject {
                 transcription.text = String(localized: "Transcription Failed: No model selected")
                 transcription.transcriptionStatus = TranscriptionStatus.failed.rawValue
                 deliverySession?.dictationFailed()
+                if latestRecordingID == job.dictationID, !Task.isCancelled, !job.useCase.isAssistantFollowUp,
+                    transcription.isRawDictation || modeSnapshot(for: preparation).output.outputMode == .paste,
+                    let deliverySession, !deliverySession.isCancelled,
+                    let offer = RecoveryOffer(failed: true, enhancementFailed: false, paste: nil,
+                                              original: "", result: nil, destination: deliverySession.destination) {
+                    recoveryPanel.show(offer, engine: self, url: audioURL, configuration: nil, enhancement: nil)
+                }
             }
             try? modelContext.save()
             await finishPipeline(job, transcription, preparation: preparation)
@@ -855,6 +881,11 @@ class VoiceInkEngine: NSObject, ObservableObject {
             onDismiss: { [weak self] in
                 guard let self, self.isActive(transcriptionID) else { return }
                 await self.recorderUIManager?.dismissRecorderPanel()
+            },
+            recovery: { [weak self] offer, enhancement in
+                guard let self, self.latestRecordingID == job.dictationID, !job.cancelRequested else { return }
+                self.recoveryPanel.show(offer, engine: self, url: audioURL,
+                                        configuration: transcriptionConfiguration, enhancement: enhancement)
             },
             assistant: TranscriptionPipeline.AssistantHooks(
                 isFollowUp: job.useCase.isAssistantFollowUp,
@@ -1420,5 +1451,19 @@ enum AudioFileMetadata {
         guard let duration = try? await asset.load(.duration) else { return 0 }
         let seconds = CMTimeGetSeconds(duration)
         return seconds.isFinite ? seconds : 0
+    }
+}
+
+@MainActor
+extension VoiceInkEngine {
+    func transcribeRetainedAudio(_ url: URL, model: any TranscriptionModel, context: TranscriptionRequestContext) async throws -> String {
+        guard url.isFileURL, FileManager.default.isReadableFile(atPath: url.path) else {
+            throw CocoaError(.fileReadNoSuchFile)
+        }
+        return try await residency.transcribeRetained { [pipeline, serviceRegistry] in
+            try await pipeline.lane.run(sequence: .max, provider: model.provider) { [serviceRegistry] in
+                try await serviceRegistry.transcribe(audioURL: url, model: model, context: context)
+            }
+        }
     }
 }

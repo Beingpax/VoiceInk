@@ -241,3 +241,60 @@ For an optional live check, prefix the Xcode test command in `AGENTS.md` with
 `-only-testing:VoiceInkTests/CodexLiveTests`. This uses the signed-in account,
 including one priority request. It sends synthetic text only and measures the
 enhancement call after a simulated wait, excluding microphone, ASR and delivery.
+
+## Dictation editing by mode
+
+In Modes, expand Transcription Formatting to enable Smart cleanup or Spoken
+code. Both run locally before saved replacements. Turn off AI Enhancement for
+a local cleanup pass without an enhancement provider. Dictate Without Processing
+bypasses these controls. The optional `editing` object in each
+`modeConfigurationsV2` entry contains all four fields.
+
+```json
+{
+  "smart": true,
+  "code": true,
+  "correctionCue": "rectifico",
+  "cursorContext": false
+}
+```
+
+Omit the object to keep these features off. Smart cleanup uses conservative
+English and Spanish rules for hesitation sounds and repeated function words.
+It recognizes Spanish times such as “a las tres y media” and a configured cue
+between two weekdays in English or Spanish, or between two integers. AI Enhancement can apply the cue to
+more general revisions. Spoken code recognizes forms such as “user underscore
+id”, “src barra main punto swift” and “use state”. Check the result before
+using a command or file path.
+
+Under AI Enhancement, expand Context Awareness to enable Text around cursor.
+This shares up to 160 UTF-16 units on each side of the selection with the
+mode's provider. It needs Accessibility access, the original app as the pinned
+paste target and a supported editable field. VoiceInk excludes the selection
+from these ranges. Selected Text, Clipboard and screen capture are independent
+settings. Only the initial request receives the excerpt. History and follow-ups
+keep the prompt without it. VoiceInk Refine does not receive cursor text.
+
+## Recover and compare
+
+A failed paste-mode dictation can offer a floating recovery panel for two
+minutes or until the next recording. Retry uses the original recognition
+model if it accepts saved audio. For streaming-only Cartesia, choose a local model. Retry AI uses the original transcript without
+the captured field context. Change Model runs local recognition on the saved
+audio. Copy or paste a recovered result explicitly. A posted or partially
+posted paste disables another paste from the panel. With Remote Typing,
+use Copy for multiline results to avoid submitting a line with Return.
+
+In History, open an entry with retained audio and choose Compare Models.
+Select at least two local models. Apple Speech requires a downloaded locale.
+Compare Models uses streaming for Parakeet Unified, labeled “streaming” in
+the picker and results. Its text, timing and word error rate can differ from
+batch transcription. This does not change the mode used for dictation or retries.
+Starting dictation interrupts an active local trial at a supported cancellation boundary. Wait for dictation to finish
+before comparing again. You can choose a language and provide a
+reference transcript. Timings include queueing and loading. Memory measures
+the entire app after each run. Word error rate counts substitutions, insertions
+and deletions divided by the reference word count, ignoring case and punctuation.
+The word comparison skips inputs above four million word pairs. The changes
+list compares each output with the first successful result and skips pairs above
+1,200 words combined. Closing the comparison discards its results.

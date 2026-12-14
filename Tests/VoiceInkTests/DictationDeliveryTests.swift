@@ -4,6 +4,20 @@ import XCTest
 
 @MainActor
 final class DictationDeliveryTests: XCTestCase {
+    func testCursorIdentityIsPinnedBeforePreflight() async throws {
+        let original = CursorField(element: AXUIElementCreateSystemWide())
+        var focused = original
+        let session = RecordingDeliverySession.capture(defaults: makeDefaults(), cursorLookup: { _ in focused },
+                                                        frontmost: { Fixture.local })
+        focused = CursorField(element: AXUIElementCreateApplication(getpid()))
+        await Task.yield()
+
+        let pinned = try XCTUnwrap(session.initialField)
+        XCTAssertTrue(CFEqual(pinned.element, original.element))
+        XCTAssertNil(AccessibilityTextReader().cursorExcerpt(processID: getpid(), original: pinned,
+            focused: { _ in focused }, permitted: { _ in XCTFail("Read a later field"); return false }))
+    }
+
     func testCaptureFreezesOriginalApplicationBeforeModeOrFocusChanges() {
         let defaults = makeDefaults()
         var focused = Fixture.local
@@ -426,6 +440,59 @@ final class DictationDeliveryTests: XCTestCase {
         }
     }
 
+    func testRecoveryCanRetryAfterFocusReturnsOnlyBeforeCommit() async throws {
+        let fixture = Fixture()
+        let offer = try XCTUnwrap(RecoveryOffer(failed: false, enhancementFailed: false, paste: .commandNotPosted,
+            original: "text", result: "text", destination: .originalApplication(Fixture.local)))
+        var attempt = RecoveryPaste()
+        let first = try XCTUnwrap(attempt.begin(target: Fixture.local))
+        fixture.frontmost = Fixture.remote
+        fixture.activationAllowed = false
+
+        let lost = await fixture.paste(destination: first.destination, isRecovery: true, delivery: first)
+        attempt.finish(lost.result)
+
+        XCTAssertEqual(lost.result, .targetUnavailable)
+        XCTAssertNil(attempt.session)
+        XCTAssertFalse(offer.canPaste(frontmost: fixture.frontmost))
+        XCTAssertTrue(fixture.methods.isEmpty)
+        fixture.frontmost = Fixture.local
+        XCTAssertTrue(offer.canPaste(frontmost: fixture.frontmost))
+        let retry = try XCTUnwrap(attempt.begin(target: Fixture.local))
+        let pasted = await fixture.paste(destination: retry.destination, isRecovery: true, delivery: retry)
+        XCTAssertEqual(pasted.result, .commandPosted)
+        attempt.finish(.targetUnavailable)
+        XCTAssertNil(attempt.begin(target: Fixture.local))
+    }
+
+    func testRecoveryNeverTypesPhysicalLineBreaksRemotely() async throws {
+        var attempt = RecoveryPaste()
+        let fixture = Fixture()
+        fixture.board.setString("untouched", forType: .string)
+        for text in ["first\nsecond", "first\rsecond", "first\r\nsecond"] {
+            let session = try XCTUnwrap(attempt.begin(target: Fixture.remote))
+            let outcome = await fixture.paste(text: text, method: .remoteTyping, isRecovery: true,
+                                              delivery: session)
+            XCTAssertEqual(outcome.result, .commandNotPosted)
+            attempt.finish(outcome.result)
+            XCTAssertNil(attempt.session)
+        }
+        XCTAssertTrue(fixture.typedTexts.isEmpty)
+        XCTAssertEqual(fixture.board.string(forType: .string), "untouched")
+
+        let next = try XCTUnwrap(attempt.begin(target: Fixture.remote))
+        let single = await fixture.paste(text: "single", method: .remoteTyping, isRecovery: true,
+                                         delivery: next)
+        attempt.finish(single.result)
+        XCTAssertNil(attempt.begin(target: Fixture.remote))
+        attempt.finish(.commandPartiallyPosted)
+        XCTAssertNil(attempt.begin(target: Fixture.remote))
+        attempt.finish(.commandNotPosted)
+        XCTAssertNil(attempt.begin(target: Fixture.remote))
+        _ = await fixture.paste(text: "normal\ndictation", method: .remoteTyping)
+        XCTAssertEqual(fixture.typedTexts, ["single", "normal\ndictation"])
+    }
+
     func testChromiumPasteRaceKeepsTypingPreferencesAndOtherDestinationsPaste() {
         let directTyping = PastePolicy.resolve(for: Fixture.chromium, preferredMethod: .directTyping, losesSyntheticPaste: true)
         let remoteTyping = PastePolicy.resolve(for: Fixture.chromium, preferredMethod: .remoteTyping, losesSyntheticPaste: true)
@@ -656,13 +723,14 @@ final class DictationDeliveryTests: XCTestCase {
         func paste(
             text: String = "transcript", destination: PasteDestination = .currentApplication,
             restore: Bool = false, method: PasteMethod = .standard, command: String? = nil,
-            sendKey: FinishAndSendKey = .none, timing: RecordingTimingTrace? = nil,
+            sendKey: FinishAndSendKey = .none, isRecovery: Bool = false, timing: RecordingTimingTrace? = nil,
+            delivery: RecordingDeliverySession? = nil,
             shouldCancel: @escaping () -> Bool = { false }
         ) async -> CursorPaster.PasteOutcome {
             await session.paste(
                 text, destination: destination, restoreClipboard: restore, restoreDelay: 0.25,
-                preferredMethod: method, remotePushCommand: command, sendKey: sendKey, timing: timing,
-                shouldCancel: shouldCancel
+                preferredMethod: method, remotePushCommand: command, sendKey: sendKey, isRecovery: isRecovery, timing: timing,
+                shouldCancel: shouldCancel, commitOutput: { delivery?.commitOutput() ?? true }
             )
         }
     }

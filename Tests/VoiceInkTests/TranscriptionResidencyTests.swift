@@ -6,6 +6,58 @@ import XCTest
 
 @MainActor
 final class TranscriptionResidencyTests: XCTestCase {
+    func testLiveRecordingPreemptsHeldTrialBeforePreparingAndBlocksNewTrials() async throws {
+        let residency = TranscriptionResidency {}
+        let recording = UUID()
+        var started = false
+        var finished = false
+        let trial = Task {
+            try await residency.transcribeRetained {
+                started = true
+                defer { finished = true }
+                try await Task.sleep(for: .seconds(5))
+                return "late"
+            }
+        }
+        while !started { await Task.yield() }
+
+        residency.acquire(recording)
+        try await residency.waitForRecordingPreparation()
+
+        XCTAssertTrue(finished)
+        do {
+            _ = try await trial.value
+            XCTFail("Expected preemption")
+        } catch is CancellationError {}
+        do {
+            _ = try await residency.transcribeRetained { XCTFail("Overlapping inference"); return "" }
+            XCTFail("Expected busy")
+        } catch TranscriptionResidency.TrialError.busy {}
+        await residency.release([recording])
+        let result = try await residency.transcribeRetained { "ready" }
+        XCTAssertEqual(result, "ready")
+    }
+
+    func testRetainedWorkSurvivesRecordingTeardownAndReleasesOnCancellation() async throws {
+        var releases = 0
+        let residency = TranscriptionResidency { releases += 1 }
+        let recording = UUID()
+        residency.acquire(recording)
+
+        do {
+            try await residency.withRetainedAudio {
+                await residency.release([recording])
+                XCTAssertEqual(releases, 0)
+                XCTAssertEqual(residency.ownerCount, 1)
+                throw CancellationError()
+            }
+            XCTFail("Expected cancellation")
+        } catch is CancellationError {}
+
+        XCTAssertEqual(releases, 1)
+        XCTAssertFalse(residency.isOwned)
+    }
+
     // MARK: - Residency
 
     func testFinishingOneOwnerKeepsTheOtherOwnersModelAndVADLease() async throws {

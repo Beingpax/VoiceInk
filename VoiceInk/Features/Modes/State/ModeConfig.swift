@@ -61,6 +61,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
     }
     var isTextFormattingEnabled: Bool = false
     var useClipboardContext: Bool
+    var editing = DictationEditing()
     var useSelectedTextContext: Bool
     var useScreenCapture: Bool
     var selectedAIProvider: String?
@@ -72,7 +73,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
     var isDefault: Bool = false
 
     enum CodingKeys: String, CodingKey {
-        case id, name, icon, appConfigs, urlConfigs, triggerGroups, triggerWords, isAIEnhancementEnabled,
+        case editing, id, name, icon, appConfigs, urlConfigs, triggerGroups, triggerWords, isAIEnhancementEnabled,
             selectedPrompt, isRealtimeTranscriptionEnabled, selectedLanguage, selectedLanguages, isTextFormattingEnabled,
             useClipboardContext, useSelectedTextContext, useScreenCapture, selectedAIProvider, selectedAIModel,
             outputMode, autoSendKey, isAutoSendEnabled, customCommand, isEnabled, isDefault
@@ -87,7 +88,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         isAIEnhancementEnabled: Bool, selectedPrompt: String? = nil,
         selectedTranscriptionModelName: String? = nil, isRealtimeTranscriptionEnabled: Bool = true,
         selectedLanguage: String? = nil, selectedLanguages: [String]? = nil,
-        useClipboardContext: Bool = false, useSelectedTextContext: Bool = true,
+        editing: DictationEditing = .init(), useClipboardContext: Bool = false, useSelectedTextContext: Bool = true,
         useScreenCapture: Bool = false,
         isTextFormattingEnabled: Bool = false, selectedAIProvider: String? = nil, selectedAIModel: String? = nil,
         outputMode: ModeOutputMode = .paste, autoSendKey: FinishAndSendKey = .none,
@@ -104,6 +105,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         self.isAIEnhancementEnabled = isAIEnhancementEnabled
         self.selectedPrompt = selectedPrompt
         self.useClipboardContext = useClipboardContext
+        self.editing = editing
         self.useSelectedTextContext = useSelectedTextContext
         self.useScreenCapture = useScreenCapture
         self.outputMode = outputMode
@@ -163,6 +165,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         useClipboardContext =
             try container.decodeIfPresent(Bool.self, forKey: .useClipboardContext)
             ?? UserDefaults.standard.bool(forKey: "useClipboardContext")
+        editing = try container.decodeIfPresent(DictationEditing.self, forKey: .editing) ?? .init()
         if let decodedSelectedTextContext = try container.decodeIfPresent(Bool.self, forKey: .useSelectedTextContext) {
             useSelectedTextContext = decodedSelectedTextContext
         } else if UserDefaults.standard.object(forKey: "useSelectedTextContext") == nil {
@@ -215,6 +218,7 @@ struct ModeConfig: Codable, Identifiable, Equatable {
         try container.encodeIfPresent(selectedLanguages, forKey: .selectedLanguages)
         try container.encode(isTextFormattingEnabled, forKey: .isTextFormattingEnabled)
         try container.encode(useClipboardContext, forKey: .useClipboardContext)
+        if editing != DictationEditing() { try container.encode(editing, forKey: .editing) }
         try container.encode(useSelectedTextContext, forKey: .useSelectedTextContext)
         try container.encode(useScreenCapture, forKey: .useScreenCapture)
         try container.encodeIfPresent(selectedAIProvider, forKey: .selectedAIProvider)
@@ -632,14 +636,8 @@ class ModeManager: ObservableObject {
         }
     }
 
-    func getConfigurationForTriggerWord(_ text: String) -> (mode: ModeConfig, processedText: String)? {
-        guard
-            let detection = ModeTriggerWordDetectionService.detect(
-                in: text,
-                configurations: configurations.filter { $0.isEnabled }
-            )
-        else { return nil }
-        return (detection.mode, detection.processedText)
+    func getConfigurationForTriggerWord(_ text: String) -> ModeTriggerWordDetectionService.Detection? {
+        ModeTriggerWordDetectionService.detect(in: text, configurations: configurations.filter { $0.isEnabled })
     }
 
     func cleanURL(_ url: String) -> String {

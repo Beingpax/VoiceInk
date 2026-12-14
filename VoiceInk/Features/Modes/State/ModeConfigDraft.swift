@@ -28,6 +28,7 @@ struct ModeConfigDraft {
     }
     var isTextFormattingEnabled: Bool
     var useClipboardContext: Bool
+    var editing = DictationEditing()
     var useSelectedTextContext: Bool
     var useScreenCapture: Bool
     var selectedAIProvider: String?
@@ -89,6 +90,7 @@ struct ModeConfigDraft {
             selectedLanguages = latestConfig.selectedLanguages
             isTextFormattingEnabled = latestConfig.isTextFormattingEnabled
             useClipboardContext = latestConfig.useClipboardContext
+            editing = latestConfig.editing
             useSelectedTextContext = latestConfig.useSelectedTextContext
             useScreenCapture = latestConfig.useScreenCapture
             selectedAIProvider = latestConfig.selectedAIProvider
@@ -211,6 +213,7 @@ struct ModeConfigDraft {
                 isRealtimeTranscriptionEnabled: isRealtimeTranscriptionEnabled,
                 selectedLanguage: selectedLanguage,
                 selectedLanguages: selectedLanguages,
+                editing: editing,
                 useClipboardContext: useClipboardContext,
                 useSelectedTextContext: useSelectedTextContext,
                 useScreenCapture: useScreenCapture,
@@ -239,6 +242,7 @@ struct ModeConfigDraft {
             updatedConfig.selectedLanguages = selectedLanguages
             updatedConfig.isTextFormattingEnabled = isTextFormattingEnabled
             updatedConfig.useClipboardContext = useClipboardContext
+            updatedConfig.editing = editing
             updatedConfig.useSelectedTextContext = useSelectedTextContext
             updatedConfig.useScreenCapture = useScreenCapture
             updatedConfig.selectedAIProvider = selectedAIProvider

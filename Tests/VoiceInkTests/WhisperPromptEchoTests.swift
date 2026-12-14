@@ -157,6 +157,46 @@ struct WhisperPromptEchoIntegrationTests {
         #expect(termList.isEmpty)
     }
 
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["VOICEINK_WHISPER_MODEL"] != nil))
+    @MainActor
+    func recordingInterruptsActiveWhisperDecode() async throws {
+        let path = try #require(ProcessInfo.processInfo.environment["VOICEINK_WHISPER_MODEL"])
+        let context = try await WhisperContext.createContext(path: path)
+        let clip = try speech("This is a test of the local speech recognition system.")
+        let samples = Array(repeating: clip, count: 60).flatMap { $0 }
+        let request = TranscriptionRequestContext(languages: ["en"])
+        let control = WhisperDecodeControl()
+        let residency = TranscriptionResidency {}
+        var decoding = false
+        let trial = Task {
+            try await residency.transcribeRetained {
+                decoding = true
+                defer { decoding = false }
+                return try await context.transcribeCancellable(samples: samples, request: request, control: control)
+            }
+        }
+        defer { trial.cancel() }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(10))
+        while !control.hasPolled && ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(5))
+        }
+        try #require(control.hasPolled && decoding)
+
+        let recording = UUID()
+        let start = ContinuousClock.now
+        residency.acquire(recording)
+        try await residency.waitForRecordingPreparation()
+
+        print("Whisper preemption for \(samples.count / 16000)s of audio took \(start.duration(to: .now))")
+        #expect(control.didAbort)
+        #expect(!decoding)
+        await #expect(throws: CancellationError.self) { try await trial.value }
+        let next = try await context.transcribeCancellable(samples: clip, request: request)
+        #expect(!next.isEmpty)
+        await residency.release([recording])
+        await context.releaseResources()
+    }
+
     private func speech(_ text: String) throws -> [Float] {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("whisper-echo-\(UUID().uuidString).wav")
         defer { try? FileManager.default.removeItem(at: url) }

@@ -61,7 +61,7 @@ class WhisperTranscriptionService: TranscriptionService {
         // recordings/imports from overwriting each other's language, hints or output.
         let text: String
         do {
-            text = try await whisperContext.transcribe(samples: data, request: context)
+            text = try await whisperContext.transcribeCancellable(samples: data, request: context)
         } catch {
             await releaseUnsharedContext(whisperContext)
             throw error

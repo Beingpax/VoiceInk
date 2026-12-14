@@ -5,6 +5,7 @@ struct TranscriptionRequestContext {
     let language: String?
     let prompt: String?
     var vocabulary: RecordingVocabulary? = nil
+    var isModelComparison = false
 
     init(languages: [String], model: (any TranscriptionModel)? = nil) {
         let selection = model.map { TranscriptionLanguageSupport.validLanguagesOrFallback(languages, for: $0) }
@@ -30,6 +31,7 @@ struct TranscriptionRequestContext {
             ? (selection == languages ? prompt : WhisperPrompt.resolvedPrompt(for: selection)) : nil
         var context = TranscriptionRequestContext(languages: selection, prompt: scopedPrompt)
         context.vocabulary = vocabulary
+        context.isModelComparison = isModelComparison
         return context
     }
 

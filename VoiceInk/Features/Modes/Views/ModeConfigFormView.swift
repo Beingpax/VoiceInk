@@ -270,6 +270,12 @@ struct ModeConfigFormView: View {
                 title: "Transcription Formatting",
                 isExpanded: $draft.isTranscriptionFormattingExpanded
             ) {
+                Toggle("Smart cleanup", isOn: $draft.editing.smart)
+                    .help("Remove common hesitation sounds and repeated function words locally in English and Spanish.")
+                TextField("Correction cue", text: $draft.editing.correctionCue, prompt: Text("e.g. rectifico"))
+                    .help("Use this phrase for AI corrections or to revise a weekday or number in Smart cleanup.")
+                Toggle("Spoken code", isOn: $draft.editing.code)
+                    .help("Format spoken identifiers, flags and paths, such as user underscore id and src barra main punto swift.")
                 Toggle(isOn: $draft.isTextFormattingEnabled) {
                     HStack(spacing: 4) {
                         Text("Paragraph breaks")
@@ -607,6 +613,8 @@ struct ModeConfigFormView: View {
 
     private var contextToggles: some View {
         Group {
+            Toggle("Text around cursor", isOn: $draft.editing.cursorContext)
+                .help("Share up to 160 UTF-16 units on each side with the selected AI provider in supported fields. Requires a pinned target.")
             Toggle(isOn: $draft.useSelectedTextContext) {
                 HStack(spacing: 4) {
                     Text("Selected Text")

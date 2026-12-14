@@ -1,3 +1,4 @@
+import Atomics
 import Foundation
 import os
 
@@ -6,6 +7,26 @@ import os
 #else
     #error("Unable to import whisper module. Please check your project configuration.")
 #endif
+
+// whisper.cpp can poll from a worker thread without Swift task context.
+final class WhisperDecodeControl: Sendable {
+    private let cancelled = ManagedAtomic(false)
+    private let polled = ManagedAtomic(false)
+    private let aborted = ManagedAtomic(false)
+
+    var didAbort: Bool { aborted.load(ordering: .acquiring) }
+
+    var hasPolled: Bool { polled.load(ordering: .acquiring) }
+
+    func cancel() { cancelled.store(true, ordering: .releasing) }
+
+    func shouldAbort() -> Bool {
+        if !hasPolled { polled.store(true, ordering: .releasing) }
+        guard cancelled.load(ordering: .acquiring) else { return false }
+        aborted.store(true, ordering: .releasing)
+        return true
+    }
+}
 
 // Meet Whisper C++ constraint: Don't access from more than one thread at a time.
 actor WhisperContext {
@@ -32,7 +53,15 @@ actor WhisperContext {
     }
 
     /// Keep request settings, inference and result retrieval in one actor operation.
-    func transcribe(samples: [Float], request: TranscriptionRequestContext) throws -> String {
+    nonisolated func transcribeCancellable(
+        samples: [Float], request: TranscriptionRequestContext, control: WhisperDecodeControl = .init()
+    ) async throws -> String {
+        try await withTaskCancellationHandler {
+            try await transcribe(samples: samples, request: request, control: control)
+        } onCancel: { control.cancel() }
+    }
+
+    func transcribe(samples: [Float], request: TranscriptionRequestContext, control: WhisperDecodeControl? = nil) throws -> String {
         try Task.checkCancellation()
         let previousLanguage = language
         let previousPrompt = prompt
@@ -44,8 +73,9 @@ actor WhisperContext {
         // whisper.cpp tokenizes the prompt and retains its trailing tokens within its own context limit.
         let promptEcho = WhisperPromptEcho(languagePrompt: request.prompt, hints: request.vocabulary?.terms ?? [])
         prompt = promptEcho.prompt
-        guard fullTranscribe(samples: samples) else { throw VoiceInkEngineError.whisperCoreFailed }
+        let success = fullTranscribe(samples: samples, control: control)
         try Task.checkCancellation()
+        guard success else { throw VoiceInkEngineError.whisperCoreFailed }
         return promptEcho.removingEcho(from: segmentTexts()).joined()
     }
 
@@ -75,7 +105,7 @@ actor WhisperContext {
         return segments.filter { !$0.text.isEmpty && !promptEcho.removingEcho(from: [$0.text]).isEmpty }
     }
 
-    func fullTranscribe(samples: [Float], allowsVAD: Bool = true) -> Bool {
+    func fullTranscribe(samples: [Float], allowsVAD: Bool = true, control: WhisperDecodeControl? = nil) -> Bool {
         guard let context = context else { return false }
 
         var params = decodingParameters()
@@ -121,12 +151,20 @@ actor WhisperContext {
             params.vad = false
         }
 
-        var success = true
-        samples.withUnsafeBufferPointer { samplesBuffer in
-            if whisper_full(context, params, samplesBuffer.baseAddress, Int32(samplesBuffer.count)) != 0 {
-                logger.error("❌ Failed to run whisper_full. VAD enabled: \(params.vad, privacy: .public)")
-                success = false
+        if let control {
+            params.abort_callback_user_data = Unmanaged.passUnretained(control).toOpaque()
+            params.abort_callback = { pointer in
+                guard let pointer else { return false }
+                return Unmanaged<WhisperDecodeControl>.fromOpaque(pointer).takeUnretainedValue().shouldAbort()
             }
+        }
+        let success = withExtendedLifetime(control) {
+            samples.withUnsafeBufferPointer { buffer in
+                whisper_full(context, params, buffer.baseAddress, Int32(buffer.count)) == 0
+            }
+        }
+        if !success && control?.didAbort != true {
+            logger.error("❌ Failed to run whisper_full. VAD enabled: \(params.vad, privacy: .public)")
         }
 
         languageCString = nil

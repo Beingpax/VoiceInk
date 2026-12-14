@@ -6,6 +6,14 @@ struct RecordingContextSnapshot {
     var selectedText: String?
     var clipboardText: String?
     var screenText: String?
+    var cursor: CursorExcerpt?
+    var cursorModeID: UUID?
+
+    func cursorPrompt(for mode: ModeConfig?) -> String? {
+        guard let mode, mode.isAIEnhancementEnabled, mode.editing.cursorContext,
+            cursorModeID == mode.id else { return nil }
+        return cursor?.prompt
+    }
 }
 
 @MainActor
@@ -17,6 +25,11 @@ final class RecordingContextSnapshotStore {
 
     init(savedVocabulary: RecordingVocabulary = RecordingVocabulary()) {
         vocabularyPreparation = RecordingVocabularyPreparation(savedVocabulary: savedVocabulary)
+    }
+
+    func setCursor(_ excerpt: CursorExcerpt?, modeID: UUID) {
+        snapshot.cursor = excerpt
+        snapshot.cursorModeID = modeID
     }
 
     func updateSelectedText(_ text: String?) {
@@ -81,7 +94,7 @@ final class RecordingContextCapture {
     final class Session {
         let recordingID: UUID
         let store: RecordingContextSnapshotStore
-        private let tasks: [Task<Void, Never>]
+        private var tasks: [Task<Void, Never>]
 
         init(
             recordingID: UUID, store: RecordingContextSnapshotStore,
@@ -90,6 +103,30 @@ final class RecordingContextCapture {
             self.recordingID = recordingID
             self.store = store
             tasks = capture(store)
+        }
+
+        func captureCursor(for mode: ModeConfig, target: PasteApplication, initialField: CursorField) {
+            guard mode.editing.cursorContext, target == .frontmost else { return }
+            captureCursor(for: mode, isCurrent: { target == .frontmost }) {
+                guard !Task.isCancelled, target == .frontmost else { return nil }
+                let pid = target.processID
+                return await Task.detached(priority: .utility) {
+                    AccessibilityTextReader(messagingTimeout: 0.05).cursorExcerpt(processID: pid, original: initialField)
+                }.value
+            }
+        }
+
+        @discardableResult
+        func captureCursor(for mode: ModeConfig, isCurrent: @escaping @MainActor () -> Bool,
+                           read: @escaping @MainActor () async -> CursorExcerpt?) -> Task<Void, Never> {
+            let task = Task { @MainActor [weak store] in
+                guard mode.editing.cursorContext, !Task.isCancelled, isCurrent() else { return }
+                let excerpt = await read()
+                guard !Task.isCancelled, isCurrent() else { return }
+                store?.setCursor(excerpt, modeID: mode.id)
+            }
+            tasks.append(task)
+            return task
         }
 
         /// Stops unfinished capture while keeping already prepared vocabulary usable.

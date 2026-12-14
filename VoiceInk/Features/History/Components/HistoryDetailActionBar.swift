@@ -15,6 +15,7 @@ struct HistoryDetailActionBar: View {
     @Environment(\.modelContext) private var modelContext
     @ObservedObject private var modeManager = ModeManager.shared
 
+    @State private var comparing = false
     @State private var didCopy = false
     @State private var isShowingModes = false
     @State private var isShowingPrompts = false
@@ -46,6 +47,16 @@ struct HistoryDetailActionBar: View {
             modeButton
             promptButton
             retryButton
+            if let audioURL {
+                Button("Compare Models", systemImage: "chart.bar.xaxis") { comparing = true }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.plain)
+                    .help("Compare local models on this recording")
+                    .disabled(isWorking)
+                    .sheet(isPresented: $comparing) {
+                        ModelComparisonView(audio: audioURL, engine: engine, models: engine.transcriptionModelManager)
+                    }
+            }
             finderButton
             infoButton
             Spacer(minLength: 8)

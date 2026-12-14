@@ -115,6 +115,12 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
         lastRequestTime = Date()
     }
 
+    // History and assistant follow-ups keep the reusable prompt without the one-turn excerpt.
+    static func providerPrompt(_ base: String, snapshot: RecordingContextSnapshot?, mode: ModeConfig?) -> String {
+        guard let cursor = snapshot?.cursorPrompt(for: mode) else { return base }
+        return base + "\n\n" + cursor
+    }
+
     private func getSystemMessage(
         prompt: CustomPrompt,
         configuration: EnhancementRuntimeConfiguration,
@@ -160,6 +166,7 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
 
         let customVocabularySection = vocabulary.enhancementSection
 
+        let editing = configuration.mode?.editing ?? DictationEditing()
         let contextBlocks = [selectedTextContext, clipboardContext, screenCaptureContext]
             .filter { !$0.isEmpty }
 
@@ -174,7 +181,7 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
                 ""
             }
 
-        return [prompt.finalPromptText, customVocabularySection, contextSection]
+        return [prompt.finalPromptText, editing.cueInstruction, customVocabularySection, contextSection]
             .filter { !$0.isEmpty }
             .joined(separator: "\n\n")
     }
@@ -199,7 +206,8 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
 
         if provider == .voiceInkRefine {
             do {
-                let result = try await aiService.enhanceWithVoiceInkRefine(transcript: text, vocabulary: vocabulary)
+                let result = try await aiService.enhanceWithVoiceInkRefine(
+                    transcript: text, vocabulary: vocabulary, cue: configuration.mode?.editing.cueInstruction ?? "")
                 let filteredResult = AIEnhancementOutputFilter.filter(
                     result.trimmingCharacters(in: .whitespacesAndNewlines)
                 )
@@ -240,7 +248,7 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
                 provider: provider,
                 modelName: modelName,
                 messages: [.user(formattedText)],
-                systemPrompt: systemMessage,
+                systemPrompt: Self.providerPrompt(systemMessage, snapshot: contextSnapshot, mode: configuration.mode),
                 localUserPrompt: formattedText,
                 codexOptions: configuration.codexOptions,
                 codexSession: configuration.codexSession,

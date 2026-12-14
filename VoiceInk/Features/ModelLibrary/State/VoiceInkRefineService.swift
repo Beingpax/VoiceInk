@@ -137,7 +137,11 @@ final class VoiceInkRefineService: ObservableObject {
         }
     }
 
-    func enhance(transcript: String, vocabulary: RecordingVocabulary) async throws -> String {
+    static func prompt(vocabulary: RecordingVocabulary, cue: String) -> String {
+        [systemPrompt, vocabulary.enhancementSection, cue].filter { !$0.isEmpty }.joined(separator: "\n\n")
+    }
+
+    func enhance(transcript: String, vocabulary: RecordingVocabulary, cue: String = "") async throws -> String {
         guard availability == .available else {
             throw VoiceInkRefineError.unavailable
         }
@@ -148,8 +152,7 @@ final class VoiceInkRefineService: ObservableObject {
         return try await inferenceClient.enhance(
             transcript: transcript,
             modelDirectory: snapshotURL,
-            systemPrompt: [Self.systemPrompt, vocabulary.enhancementSection]
-                .filter { !$0.isEmpty }.joined(separator: "\n\n")
+            systemPrompt: Self.prompt(vocabulary: vocabulary, cue: cue)
         )
     }
 

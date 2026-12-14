@@ -759,8 +759,8 @@ class AIService: ObservableObject {
         )
     }
 
-    func enhanceWithVoiceInkRefine(transcript: String, vocabulary: RecordingVocabulary) async throws -> String {
-        try await voiceInkRefineService.enhance(transcript: transcript, vocabulary: vocabulary)
+    func enhanceWithVoiceInkRefine(transcript: String, vocabulary: RecordingVocabulary, cue: String = "") async throws -> String {
+        try await voiceInkRefineService.enhance(transcript: transcript, vocabulary: vocabulary, cue: cue)
     }
 
     func updateOllamaBaseURL(_ newURL: String) {

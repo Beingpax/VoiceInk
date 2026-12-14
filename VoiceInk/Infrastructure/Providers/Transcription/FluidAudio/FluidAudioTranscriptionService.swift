@@ -187,6 +187,23 @@ class FluidAudioTranscriptionService: TranscriptionService {
         -> String
     {
         if FluidAudioModelManager.isParakeetUnifiedModel(named: model.name) {
+            if context.isModelComparison {
+                return try await unifiedStreamingModels.withModel { manager in
+                    let samples = try await preparedSpeechAudio(from: audioURL)
+                    try Task.checkCancellation()
+                    guard !samples.isEmpty else { return "" }
+                    let size = FluidAudioModelManager.parakeetUnifiedStreamingConfig.chunkSamples
+                    try await Self.feedComparison(samples, chunkSize: size) { chunk in
+                        guard let buffer = PCMAudioConverter.pcmBuffer(from: chunk) else {
+                            throw StreamingTranscriptionError.audioConversionFailed
+                        }
+                        try await manager.appendAudio(buffer)
+                        try Task.checkCancellation()
+                        try await manager.processBufferedAudio()
+                    }
+                    return try await manager.finish()
+                }
+            }
             return try await unifiedBatchModels.withModel { manager in
                 let samples = try await preparedSpeechAudio(from: audioURL)
                 try Task.checkCancellation()
@@ -216,7 +233,14 @@ class FluidAudioTranscriptionService: TranscriptionService {
                 speechAudio += [Float](repeating: 0, count: trailingSilenceSamples)
             }
 
-            _ = try await nemotronAsrManager.process(samples: speechAudio)
+            if context.isModelComparison {
+                let size = await nemotronAsrManager.config.chunkSamples
+                try await Self.feedComparison(speechAudio, chunkSize: size) { chunk in
+                    _ = try await nemotronAsrManager.process(samples: chunk)
+                }
+            } else {
+                _ = try await nemotronAsrManager.process(samples: speechAudio)
+            }
             let text = try await nemotronAsrManager.finish()
             return text
         }
@@ -251,6 +275,14 @@ class FluidAudioTranscriptionService: TranscriptionService {
         }
 
         return result.text
+    }
+
+    static func feedComparison(_ samples: [Float], chunkSize: Int, process: ([Float]) async throws -> Void) async throws {
+        for start in stride(from: 0, to: samples.count, by: chunkSize) {
+            try Task.checkCancellation()
+            try await process(Array(samples[start..<min(start + chunkSize, samples.count)]))
+        }
+        try Task.checkCancellation()
     }
 
     private func loadAudioSamples(from audioURL: URL) throws -> [Float] {

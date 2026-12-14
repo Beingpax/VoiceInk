@@ -11,6 +11,8 @@ import Foundation
 final class TranscriptionResidency {
     private let releaseResources: @MainActor () async -> Void
     private var owners: Set<UUID> = []
+    private var comparisons: [UUID: Task<Void, Never>] = [:]
+    private var trial: Task<String, Error>?
     private var isReleasing = false
     private var releaseWaiters: [CheckedContinuation<Void, Never>] = []
 
@@ -21,7 +23,69 @@ final class TranscriptionResidency {
     var isOwned: Bool { !owners.isEmpty }
     var ownerCount: Int { owners.count }
 
+    enum TrialError: LocalizedError {
+        case busy
+        var errorDescription: String? { String(localized: "Wait for dictation to finish and try again.") }
+    }
+
+    // A recording can arrive while a comparison is scoring, with no inference task to cancel.
+    func startComparison(_ operation: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        let id = UUID()
+        let task = Task { @MainActor in
+            defer { comparisons[id] = nil }
+            await operation()
+        }
+        comparisons[id] = task
+        return task
+    }
+
+    func transcribeRetained(_ operation: @escaping @MainActor () async throws -> String) async throws -> String {
+        guard owners.isEmpty, trial == nil else { throw TrialError.busy }
+        return try await withRetainedAudio {
+            guard owners.count == 1 else { throw TrialError.busy }
+            let task = Task { @MainActor in
+                try Task.checkCancellation()
+                do {
+                    let result = try await operation()
+                    try Task.checkCancellation()
+                    return result
+                } catch {
+                    try Task.checkCancellation()
+                    throw error
+                }
+            }
+            trial = task
+            defer { trial = nil }
+            return try await withTaskCancellationHandler {
+                try await task.value
+            } onCancel: { task.cancel() }
+        }
+    }
+
+    func waitForRecordingPreparation() async throws {
+        if let trial { _ = await trial.result }
+        await waitForPendingRelease()
+        try Task.checkCancellation()
+    }
+
+    func withRetainedAudio<Value>(_ operation: @MainActor () async throws -> Value) async throws -> Value {
+        let owner = UUID()
+        owners.insert(owner)
+        await waitForPendingRelease()
+        do {
+            try Task.checkCancellation()
+            let result = try await operation()
+            await release([owner])
+            return result
+        } catch {
+            await release([owner])
+            throw error
+        }
+    }
+
     func acquire(_ owner: UUID) {
+        comparisons.values.forEach { $0.cancel() }
+        trial?.cancel()
         owners.insert(owner)
     }
 
