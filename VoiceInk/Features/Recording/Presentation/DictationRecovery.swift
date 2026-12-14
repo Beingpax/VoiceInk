@@ -1,12 +1,23 @@
 import AppKit
 import SwiftUI
 
-struct RecoveryOffer {
-    @MainActor
-    static func canRetryPaste(_ result: CursorPaster.PasteResult, session: RecordingDeliverySession) -> Bool {
-        result == .commandNotPosted && !session.hasCommittedOutput
+@MainActor
+struct RecoveryPaste {
+    private(set) var session: RecordingDeliverySession?
+
+    mutating func begin(target: PasteApplication) -> RecordingDeliverySession? {
+        guard session == nil else { return nil }
+        let attempt = RecordingDeliverySession(destination: .originalApplication(target))
+        session = attempt
+        return attempt
     }
 
+    mutating func finish(_ result: CursorPaster.PasteResult) {
+        if result == .commandNotPosted, session?.hasCommittedOutput == false { session = nil }
+    }
+}
+
+struct RecoveryOffer {
     enum Reason { case recognition, enhancement, paste }
     let reason: Reason
     let original: String?
@@ -98,7 +109,7 @@ private struct RecoveryView: View {
     @State private var recovered: String?
     @State private var work: Task<Void, Never>?
     @State private var message: String?
-    @State private var pasteSession: RecordingDeliverySession?
+    @State private var pasteAttempt = RecoveryPaste()
 
     private var title: String {
         if recovered != nil { return String(localized: "Recovered text") }
@@ -147,7 +158,7 @@ private struct RecoveryView: View {
                     }
                 }
             }.disabled(work != nil)
-            if offer.target != nil && pasteSession == nil {
+            if offer.target != nil && pasteAttempt.session == nil {
                 HStack {
                     if let original = offer.original {
                         Button("Paste Original") { paste(original) }
@@ -161,7 +172,7 @@ private struct RecoveryView: View {
         .padding(16)
         .onDisappear {
             work?.cancel()
-            pasteSession?.cancelBeforeOutput()
+            pasteAttempt.session?.cancelBeforeOutput()
         }
     }
 
@@ -187,19 +198,18 @@ private struct RecoveryView: View {
     }
 
     private func paste(_ text: String) {
-        guard pasteSession == nil, offer.canPaste(frontmost: .frontmost), let target = offer.target else {
+        guard offer.canPaste(frontmost: .frontmost), let target = offer.target,
+            let session = pasteAttempt.begin(target: target) else {
             message = String(localized: "Return to the original app first.")
             return
         }
-        let session = RecordingDeliverySession(destination: .originalApplication(target))
-        pasteSession = session
         work = Task { @MainActor in
             defer { work = nil }
             guard !Task.isCancelled else { return }
             let result = await CursorPaster.startPasteAtCursor(text, deliverySession: session, isRecovery: true).value
             if result.result.didPostPasteCommand { close() }
             else {
-                if RecoveryOffer.canRetryPaste(result.result, session: session) { pasteSession = nil }
+                pasteAttempt.finish(result.result)
                 copyFallback = text
                 message = String(localized: "Could not paste. Copy the text instead.")
             }

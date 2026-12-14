@@ -440,24 +440,30 @@ final class DictationDeliveryTests: XCTestCase {
         }
     }
 
-    func testRecoveryNeverTypesPhysicalLineBreaksRemotely() async {
+    func testRecoveryNeverTypesPhysicalLineBreaksRemotely() async throws {
+        var attempt = RecoveryPaste()
         let fixture = Fixture()
         fixture.board.setString("untouched", forType: .string)
         for text in ["first\nsecond", "first\rsecond", "first\r\nsecond"] {
-            let session = RecordingDeliverySession(destination: .currentApplication)
+            let session = try XCTUnwrap(attempt.begin(target: Fixture.remote))
             let outcome = await fixture.paste(text: text, method: .remoteTyping, isRecovery: true,
                                               delivery: session)
-            XCTAssertTrue(RecoveryOffer.canRetryPaste(outcome.result, session: session))
+            XCTAssertEqual(outcome.result, .commandNotPosted)
+            attempt.finish(outcome.result)
+            XCTAssertNil(attempt.session)
         }
         XCTAssertTrue(fixture.typedTexts.isEmpty)
         XCTAssertEqual(fixture.board.string(forType: .string), "untouched")
 
-        let next = RecordingDeliverySession(destination: .currentApplication)
+        let next = try XCTUnwrap(attempt.begin(target: Fixture.remote))
         let single = await fixture.paste(text: "single", method: .remoteTyping, isRecovery: true,
                                          delivery: next)
-        XCTAssertFalse(RecoveryOffer.canRetryPaste(single.result, session: next))
-        XCTAssertFalse(RecoveryOffer.canRetryPaste(.commandPartiallyPosted, session: next))
-        XCTAssertFalse(RecoveryOffer.canRetryPaste(.commandNotPosted, session: next))
+        attempt.finish(single.result)
+        XCTAssertNil(attempt.begin(target: Fixture.remote))
+        attempt.finish(.commandPartiallyPosted)
+        XCTAssertNil(attempt.begin(target: Fixture.remote))
+        attempt.finish(.commandNotPosted)
+        XCTAssertNil(attempt.begin(target: Fixture.remote))
         _ = await fixture.paste(text: "normal\ndictation", method: .remoteTyping)
         XCTAssertEqual(fixture.typedTexts, ["single", "normal\ndictation"])
     }
