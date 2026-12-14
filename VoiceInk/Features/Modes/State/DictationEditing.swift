@@ -10,16 +10,20 @@ struct DictationEditing: Codable, Equatable {
         correctionCue.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    private static func token(_ word: String) -> String {
+        word.lowercased().trimmingCharacters(in: .punctuationCharacters)
+    }
+
     func apply(_ input: String, vocabulary: [String]) -> String {
         guard smart || code else { return input }
-        let protected = Set(vocabulary.flatMap { $0.lowercased().split(whereSeparator: \.isWhitespace).map(String.init) })
+        let protected = Set(vocabulary.flatMap { $0.split(whereSeparator: \.isWhitespace).map { Self.token(String($0)) }.filter { !$0.isEmpty } })
         let lines = input.components(separatedBy: .newlines).map { line in
             var words = line.components(separatedBy: " ")
             if smart {
                 var kept = [String]()
                 for word in words {
                     let key = word.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ","))
-                    let locked = protected.contains(key)
+                    let locked = protected.contains(Self.token(word))
                     if !locked && ["umm", "uhh", "ehh", "mmm", "emmm"].contains(key) { continue }
                     if !locked && ["el", "la", "los", "las", "the", "de", "para", "to", "and", "con"].contains(key),
                         kept.last?.lowercased() == key, word.lowercased() == key { continue }
@@ -37,7 +41,7 @@ struct DictationEditing: Codable, Equatable {
                         let phrase = span.joined(separator: " ")
                         let suffix = String(phrase.reversed().prefix { ".,;:!?".contains($0) }.reversed())
                         let key = String(phrase.dropLast(suffix.count))
-                        guard !span.contains(where: { protected.contains($0.lowercased()) }),
+                        guard !span.contains(where: { protected.contains(Self.token($0)) }),
                             let replacement = Self.identifier(key) else { continue }
                         words.replaceSubrange(i..<(i + length), with: [replacement + suffix])
                         break
@@ -54,17 +58,18 @@ struct DictationEditing: Codable, Equatable {
     private func normalizeSpeech(_ words: [String], protected: Set<String>) -> [String] {
         let numbers = ["cero", "una", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho",
                        "nueve", "diez", "once", "doce"]
-        let days = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+        let spanish = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+        let english = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
         let signal = String(cue.prefix(80)).lowercased().split(separator: " ").map(String.init)
         var output = [String]()
         var i = 0
         while i < words.count {
-            let key = words[i].lowercased().trimmingCharacters(in: .punctuationCharacters)
+            let key = Self.token(words[i])
+            let days = spanish.contains(key) ? spanish : english
             if !signal.isEmpty, signal.count <= 8, i + signal.count + 1 < words.count,
                 days.contains(key) || Int(key) != nil,
-                !protected.contains(key), words[i + 1...i + signal.count].map({
-                    $0.lowercased().trimmingCharacters(in: .punctuationCharacters)
-                }) == signal {
+                !words[i...i + signal.count + 1].contains(where: { protected.contains(Self.token($0)) }),
+                words[i + 1...i + signal.count].map(Self.token) == signal {
                 let next = words[i + signal.count + 1].lowercased().trimmingCharacters(in: .punctuationCharacters)
                 if (days.contains(key) && days.contains(next)) || (Int(key) != nil && Int(next) != nil) {
                     i += signal.count + 1
@@ -73,7 +78,7 @@ struct DictationEditing: Codable, Equatable {
             }
             if i >= 2, words[i - 2].lowercased() == "a", ["la", "las"].contains(words[i - 1].lowercased()),
                 let hour = numbers.firstIndex(of: words[i].lowercased()), hour > 0, i + 2 < words.count,
-                words[i + 1] == "y", !protected.contains(key),
+                words[i + 1] == "y", !words[i...i + 2].contains(where: { protected.contains(Self.token($0)) }),
                 let minutes = ["media": "30", "cuarto": "15"][words[i + 2].lowercased()] {
                 output.append("\(hour):\(minutes)")
                 i += 3

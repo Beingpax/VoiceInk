@@ -262,7 +262,7 @@ bypasses these controls. The optional `editing` object in each
 Omit the object to keep these features off. Smart cleanup uses conservative
 English and Spanish rules for hesitation sounds and repeated function words.
 It recognizes Spanish times such as “a las tres y media” and a configured cue
-between Spanish weekdays or integers. AI Enhancement can apply the cue to
+between two weekdays in English or Spanish, or between two integers. AI Enhancement can apply the cue to
 more general revisions. Spoken code recognizes forms such as “user underscore
 id”, “src barra main punto swift” and “use state”. Check the result before
 using a command or file path.

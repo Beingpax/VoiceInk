@@ -30,6 +30,16 @@ final class DictationEditingTests: XCTestCase {
         XCTAssertEqual(editing.apply("uhh", vocabulary: []), "uhh")
     }
 
+    func testProtectedSpansAndBilingualCorrections() {
+        let editing = DictationEditing(smart: true, code: true, correctionCue: "scratch that")
+        for (text, term) in [("punto env,", "env"), ("a las tres y media", "media"),
+                             ("Tuesday, scratch that, Thursday", "that")] {
+            XCTAssertEqual(editing.apply(text, vocabulary: [term]), text)
+        }
+        XCTAssertEqual(editing.apply("Tuesday, scratch that, Thursday", vocabulary: []), "Thursday")
+        XCTAssertEqual(editing.apply("please scratch that itch", vocabulary: []), "please scratch that itch")
+    }
+
     func testLocalTimeAndExplicitCorrection() {
         let editing = DictationEditing(smart: true, correctionCue: "rectifico")
         XCTAssertEqual(editing.apply("el martes, rectifico, jueves a las tres y media", vocabulary: []), "el jueves a las 3:30")
