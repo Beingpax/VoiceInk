@@ -1,6 +1,18 @@
 import Foundation
 
 struct ModelTrial: Identifiable {
+    @MainActor
+    static func installedAppleLanguage(_ requested: String, supported: [String],
+        state: (String) async -> NativeAppleSpeechAssetState) async -> String? {
+        var candidates = supported
+        while let code = language(requested, supported: candidates) {
+            guard !Task.isCancelled else { return nil }
+            if await state(code) == .downloaded { return code }
+            candidates.removeAll { $0 == code }
+        }
+        return nil
+    }
+
     static func language(_ requested: String, supported: [String]) -> String? {
         func base(_ code: String) -> String {
             String(code.lowercased().prefix { $0 != "-" && $0 != "_" })

@@ -7,6 +7,7 @@ struct ModelComparisonView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var selected = Set<String>()
     @State private var language = ""
+    @State private var appleLocale: (requested: String, installed: String)?
     @State private var reference = ""
     @State private var results = [ModelTrial]()
     @State private var running: Task<Void, Never>?
@@ -21,7 +22,10 @@ struct ModelComparisonView: View {
     }
 
     private func effectiveLanguage(_ model: any TranscriptionModel) -> String? {
-        ModelTrial.language(language, supported: Array(model.supportedLanguages.keys))
+        if model.provider == .nativeApple {
+            return appleLocale?.requested == language ? appleLocale?.installed : nil
+        }
+        return ModelTrial.language(language, supported: Array(model.supportedLanguages.keys))
     }
 
     private var eligible: [any TranscriptionModel] {
@@ -107,6 +111,15 @@ struct ModelComparisonView: View {
             language = preferred.compactMap { ModelTrial.language($0, supported: languages) }.first
                 ?? languages.first ?? ""
         }
+        .task(id: language) {
+            appleLocale = nil
+            let requested = language
+            guard let apple = installed.first(where: { $0.provider == .nativeApple }),
+                let code = await ModelTrial.installedAppleLanguage(requested,
+                    supported: Array(apple.supportedLanguages.keys), state: NativeAppleSpeechAssetManager.assetState),
+                !Task.isCancelled else { return }
+            appleLocale = (requested, code)
+        }
         .onChange(of: language) { results.removeAll() }
         .onChange(of: reference) { results.removeAll() }
         .onChange(of: selected) { results.removeAll() }
@@ -122,6 +135,11 @@ struct ModelComparisonView: View {
             defer { running = nil }
             await ModelTrial.compare(candidates, reference: expected, transcribe: { model in
                 guard let code = effectiveLanguage(model) else { throw CocoaError(.featureUnsupported) }
+                if model.provider == .nativeApple,
+                    await NativeAppleSpeechAssetManager.assetState(for: code) != .downloaded {
+                    appleLocale = nil
+                    throw NativeAppleTranscriptionService.ServiceError.assetDownloadRequired(code)
+                }
                 let context = TranscriptionRequestContext(languages: [code]).withVocabulary(vocabulary)
                 progress = model.displayName
                 return try await engine.transcribeRetainedAudio(audio, model: model, context: context)

@@ -2,6 +2,18 @@ import XCTest
 @testable import VoiceInk
 
 final class ModelComparisonTests: XCTestCase {
+    @MainActor
+    func testOnlyInstalledAppleLocalesAreEligible() async {
+        let locales = ["es-ES", "es-US", "en-US"]
+        let missing = await ModelTrial.installedAppleLanguage("es", supported: locales) { _ in .needsDownload }
+        let ready = await ModelTrial.installedAppleLanguage("es", supported: locales) {
+            $0 == "es-US" ? .downloaded : .needsDownload
+        }
+
+        XCTAssertNil(missing)
+        XCTAssertEqual(ready, "es-US")
+    }
+
     func testRegionalLanguageSelection() {
         XCTAssertEqual(ModelTrial.language("es", supported: ["en-US", "es-US"]), "es-US")
         XCTAssertEqual(ModelTrial.language("es-US", supported: ["es"]), "es")
