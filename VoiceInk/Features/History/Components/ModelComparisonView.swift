@@ -13,7 +13,7 @@ struct ModelComparisonView: View {
     @State private var progress = ""
 
     private var installed: [any TranscriptionModel] {
-        models.usableModels.filter { $0.provider.transcribesLocally }
+        models.installedTranscriptionModels
     }
 
     private var eligible: [any TranscriptionModel] {
@@ -102,29 +102,10 @@ struct ModelComparisonView: View {
         results.removeAll()
         running = Task { @MainActor in
             defer { running = nil }
-            for model in candidates {
-                guard !Task.isCancelled else { return }
+            await ModelTrial.compare(candidates, reference: expected, transcribe: { model in
                 progress = model.displayName
-                let start = ProcessInfo.processInfo.systemUptime
-                do {
-                    let text = try await engine.transcribeRetainedAudio(audio, model: model, context: context)
-                    let elapsed = ProcessInfo.processInfo.systemUptime - start
-                    let memory = ModelTrial.footprintMiB()
-                    let baseline = results.first(where: { $0.failure == nil })?.text
-                    let (score, differences) = await Task.detached(priority: .utility) {
-                        (ModelTrial.wordErrorRate(reference: expected, result: text),
-                         baseline.flatMap { ModelTrial.changes(from: $0, to: text) })
-                    }.value
-                    guard !Task.isCancelled else { return }
-                    results.append(ModelTrial(name: model.displayName, text: text, seconds: elapsed,
-                                              footprint: memory, errorRate: score, failure: nil, differences: differences))
-                } catch {
-                    guard !Task.isCancelled else { return }
-                    results.append(ModelTrial(name: model.displayName, text: "",
-                                              seconds: ProcessInfo.processInfo.systemUptime - start,
-                                              footprint: nil, errorRate: nil, failure: error.localizedDescription))
-                }
-            }
+                return try await engine.transcribeRetainedAudio(audio, model: model, context: context)
+            }, publish: { results.append($0) })
         }
     }
 }

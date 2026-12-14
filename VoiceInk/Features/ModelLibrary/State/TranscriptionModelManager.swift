@@ -50,6 +50,12 @@ class TranscriptionModelManager: ObservableObject {
 
     // MARK: - Computed: usable models
 
+    var installedTranscriptionModels: [any TranscriptionModel] {
+        allAvailableModels.filter {
+            $0.provider.transcribesLocally && installedLocalModelNames.contains($0.name) && isAvailableOnCurrentOS($0)
+        }
+    }
+
     var usableModels: [any TranscriptionModel] {
         allAvailableModels.filter { model in
             switch model.provider {

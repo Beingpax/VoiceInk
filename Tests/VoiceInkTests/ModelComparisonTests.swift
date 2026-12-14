@@ -13,6 +13,42 @@ final class ModelComparisonTests: XCTestCase {
         XCTAssertNil(ModelTrial.wordErrorRate(reference: long, result: long))
     }
 
+    @MainActor
+    func testSequentialComparisonSkipsCloudAndKeepsGoingAfterFailure() async throws {
+        let cloud = try XCTUnwrap(TranscriptionModelRegistry.models.first { !$0.provider.transcribesLocally })
+        let models: [any TranscriptionModel] = [cloud, ImportedWhisperModel(fileBaseName: "one"),
+            ImportedWhisperModel(fileBaseName: "two"), ImportedWhisperModel(fileBaseName: "three")]
+        var results = [ModelTrial]()
+        var calls = [String]()
+
+        await ModelTrial.compare(models, reference: "el jueves", transcribe: { model in
+            calls.append(model.name)
+            if calls.count == 1 { throw CocoaError(.fileReadUnknown) }
+            return calls.count == 2 ? "el viernes" : "el jueves"
+        }, publish: { results.append($0) })
+
+        XCTAssertEqual(calls, models.dropFirst().map(\.name))
+        XCTAssertEqual(results.count, 3)
+        XCTAssertNotNil(results.first?.failure)
+        XCTAssertEqual(results.last?.differences, "−viernes +jueves")
+        XCTAssertEqual(results.last?.errorRate, 0)
+    }
+
+    @MainActor
+    func testCancelledTrialCannotPublishOrStartAnotherModel() async {
+        let model = ImportedWhisperModel(fileBaseName: "test")
+        var count = 0
+        let task = Task { @MainActor in
+            await ModelTrial.compare([model, model], reference: "", transcribe: { _ in
+                count += 1
+                withUnsafeCurrentTask { $0?.cancel() }
+                return "late"
+            }, publish: { _ in XCTFail("Published after cancellation") })
+        }
+        await task.value
+        XCTAssertEqual(count, 1)
+    }
+
     func testChanges() {
         XCTAssertEqual(ModelTrial.changes(from: "el viernes", to: "el jueves"), "−viernes +jueves")
     }

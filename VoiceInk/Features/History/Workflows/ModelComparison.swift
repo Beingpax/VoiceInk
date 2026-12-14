@@ -10,6 +10,41 @@ struct ModelTrial: Identifiable {
     let failure: String?
     var differences: String?
 
+    @MainActor
+    static func compare(
+        _ models: [any TranscriptionModel], reference: String,
+        transcribe: @MainActor (any TranscriptionModel) async throws -> String,
+        publish: (ModelTrial) -> Void
+    ) async {
+        var baseline: String?
+        for model in models where model.provider.transcribesLocally {
+            guard !Task.isCancelled else { return }
+            let start = ProcessInfo.processInfo.systemUptime
+            do {
+                let text = try await transcribe(model)
+                guard !Task.isCancelled else { return }
+                let elapsed = ProcessInfo.processInfo.systemUptime - start
+                let memory = footprintMiB()
+                let analysis = Task.detached(priority: .utility) { [baseline] in
+                    (wordErrorRate(reference: reference, result: text),
+                     baseline.flatMap { changes(from: $0, to: text) })
+                }
+                let (score, differences) = await withTaskCancellationHandler {
+                    await analysis.value
+                } onCancel: { analysis.cancel() }
+                guard !Task.isCancelled else { return }
+                if baseline == nil { baseline = text }
+                publish(ModelTrial(name: model.displayName, text: text, seconds: elapsed,
+                                   footprint: memory, errorRate: score, failure: nil, differences: differences))
+            } catch {
+                guard !Task.isCancelled else { return }
+                publish(ModelTrial(name: model.displayName, text: "",
+                                   seconds: ProcessInfo.processInfo.systemUptime - start,
+                                   footprint: nil, errorRate: nil, failure: error.localizedDescription))
+            }
+        }
+    }
+
     static func changes(from baseline: String, to result: String) -> String? {
         let old = baseline.split(whereSeparator: \.isWhitespace)
         let new = result.split(whereSeparator: \.isWhitespace)

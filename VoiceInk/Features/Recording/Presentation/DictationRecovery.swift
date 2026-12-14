@@ -115,7 +115,7 @@ private struct RecoveryView: View {
                         .help(configuration.model.displayName)
                 }
                 Menu("Change Model") {
-                    ForEach(engine.transcriptionModelManager.usableModels.filter { $0.provider.transcribesLocally },
+                    ForEach(engine.transcriptionModelManager.installedTranscriptionModels,
                             id: \.selectionKey) { model in
                         Button(model.displayName) { retry(model) }
                     }
