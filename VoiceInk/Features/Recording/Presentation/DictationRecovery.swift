@@ -2,6 +2,11 @@ import AppKit
 import SwiftUI
 
 struct RecoveryOffer {
+    @MainActor
+    static func canRetryPaste(_ result: CursorPaster.PasteResult, session: RecordingDeliverySession) -> Bool {
+        result == .commandNotPosted && !session.hasCommittedOutput
+    }
+
     enum Reason { case recognition, enhancement, paste }
     let reason: Reason
     let original: String?
@@ -194,6 +199,7 @@ private struct RecoveryView: View {
             let result = await CursorPaster.startPasteAtCursor(text, deliverySession: session, isRecovery: true).value
             if result.result.didPostPasteCommand { close() }
             else {
+                if RecoveryOffer.canRetryPaste(result.result, session: session) { pasteSession = nil }
                 copyFallback = text
                 message = String(localized: "Could not paste. Copy the text instead.")
             }

@@ -444,13 +444,20 @@ final class DictationDeliveryTests: XCTestCase {
         let fixture = Fixture()
         fixture.board.setString("untouched", forType: .string)
         for text in ["first\nsecond", "first\rsecond", "first\r\nsecond"] {
-            let outcome = await fixture.paste(text: text, method: .remoteTyping, isRecovery: true)
-            XCTAssertEqual(outcome.result, .commandNotPosted)
+            let session = RecordingDeliverySession(destination: .currentApplication)
+            let outcome = await fixture.paste(text: text, method: .remoteTyping, isRecovery: true,
+                                              delivery: session)
+            XCTAssertTrue(RecoveryOffer.canRetryPaste(outcome.result, session: session))
         }
         XCTAssertTrue(fixture.typedTexts.isEmpty)
         XCTAssertEqual(fixture.board.string(forType: .string), "untouched")
 
-        _ = await fixture.paste(text: "single", method: .remoteTyping, isRecovery: true)
+        let next = RecordingDeliverySession(destination: .currentApplication)
+        let single = await fixture.paste(text: "single", method: .remoteTyping, isRecovery: true,
+                                         delivery: next)
+        XCTAssertFalse(RecoveryOffer.canRetryPaste(single.result, session: next))
+        XCTAssertFalse(RecoveryOffer.canRetryPaste(.commandPartiallyPosted, session: next))
+        XCTAssertFalse(RecoveryOffer.canRetryPaste(.commandNotPosted, session: next))
         _ = await fixture.paste(text: "normal\ndictation", method: .remoteTyping)
         XCTAssertEqual(fixture.typedTexts, ["single", "normal\ndictation"])
     }
@@ -686,12 +693,13 @@ final class DictationDeliveryTests: XCTestCase {
             text: String = "transcript", destination: PasteDestination = .currentApplication,
             restore: Bool = false, method: PasteMethod = .standard, command: String? = nil,
             sendKey: FinishAndSendKey = .none, isRecovery: Bool = false, timing: RecordingTimingTrace? = nil,
+            delivery: RecordingDeliverySession? = nil,
             shouldCancel: @escaping () -> Bool = { false }
         ) async -> CursorPaster.PasteOutcome {
             await session.paste(
                 text, destination: destination, restoreClipboard: restore, restoreDelay: 0.25,
                 preferredMethod: method, remotePushCommand: command, sendKey: sendKey, isRecovery: isRecovery, timing: timing,
-                shouldCancel: shouldCancel
+                shouldCancel: shouldCancel, commitOutput: { delivery?.commitOutput() ?? true }
             )
         }
     }
