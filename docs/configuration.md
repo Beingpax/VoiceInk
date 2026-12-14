@@ -287,7 +287,10 @@ use Copy for multiline results to avoid submitting a line with Return.
 
 In History, open an entry with retained audio and choose Compare Models.
 Select at least two local models. Apple Speech requires a downloaded locale.
-Starting dictation interrupts an active local trial. Wait for dictation to finish
+Compare Models uses streaming for Parakeet Unified, labeled “streaming” in
+the picker and results. Its text, timing and word error rate can differ from
+batch transcription. This does not change the mode used for dictation or retries.
+Starting dictation interrupts an active local trial at a supported cancellation boundary. Wait for dictation to finish
 before comparing again. You can choose a language and provide a
 reference transcript. Timings include queueing and loading. Memory measures
 the entire app after each run. Word error rate counts substitutions, insertions

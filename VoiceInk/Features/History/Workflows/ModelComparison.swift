@@ -24,6 +24,14 @@ struct ModelTrial: Identifiable {
         return supported.sorted().first { base($0) == key }
     }
 
+    static func usesStreaming(_ model: any TranscriptionModel) -> Bool {
+        model.provider == .fluidAudio && FluidAudioModelManager.isParakeetUnifiedModel(named: model.name)
+    }
+
+    static func displayName(_ model: any TranscriptionModel) -> String {
+        usesStreaming(model) ? String(localized: "\(model.displayName) (streaming)") : model.displayName
+    }
+
     let id = UUID()
     let name: String
     let text: String
@@ -57,13 +65,13 @@ struct ModelTrial: Identifiable {
                 } onCancel: { analysis.cancel() }
                 guard !Task.isCancelled else { return }
                 if baseline == nil { baseline = text }
-                publish(ModelTrial(name: model.displayName, text: text, seconds: elapsed,
+                publish(ModelTrial(name: displayName(model), text: text, seconds: elapsed,
                                    footprint: memory, errorRate: score, failure: nil, differences: differences))
             } catch is CancellationError {
                 return
             } catch {
                 guard !Task.isCancelled else { return }
-                publish(ModelTrial(name: model.displayName, text: "",
+                publish(ModelTrial(name: displayName(model), text: "",
                                    seconds: ProcessInfo.processInfo.systemUptime - start,
                                    footprint: nil, errorRate: nil, failure: error.localizedDescription))
             }

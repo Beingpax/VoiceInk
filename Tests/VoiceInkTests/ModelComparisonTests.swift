@@ -1,7 +1,78 @@
+import FluidAudio
+import os
 import XCTest
 @testable import VoiceInk
 
 final class ModelComparisonTests: XCTestCase {
+    @MainActor
+    func testOnlyUnifiedComparisonUsesStreamingLabel() async throws {
+        let unified = try XCTUnwrap(TranscriptionModelRegistry.models.first { $0.name == "parakeet-unified-0.6b" })
+        let whisper = ImportedWhisperModel(fileBaseName: unified.name)
+        var context = TranscriptionRequestContext(languages: ["en"])
+        XCTAssertFalse(context.scoped(to: unified).isModelComparison)
+        context.isModelComparison = true
+        XCTAssertTrue(context.scoped(to: unified).isModelComparison)
+        var rows = [ModelTrial]()
+
+        await ModelTrial.compare([unified, whisper], reference: "", transcribe: { _ in "test" }, publish: { rows.append($0) })
+
+        XCTAssertEqual(rows.map(\.name), [ModelTrial.displayName(unified), whisper.displayName])
+        XCTAssertTrue(ModelTrial.displayName(unified).contains("streaming"))
+    }
+
+    @MainActor
+    func testRecordingInterruptsUnifiedComparisonAndReusesStream() async throws {
+        guard let directory = ProcessInfo.processInfo.environment["VOICEINK_UNIFIED_STREAM_DIR"] else {
+            throw XCTSkip("Set TEST_RUNNER_VOICEINK_UNIFIED_STREAM_DIR to exercise the Unified streaming encoder")
+        }
+        let audio = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).wav")
+        defer { try? FileManager.default.removeItem(at: audio) }
+        let speech = Process()
+        speech.executableURL = URL(fileURLWithPath: "/usr/bin/say")
+        speech.arguments = ["-o", audio.path, "--file-format=WAVE", "--data-format=LEI16@16000",
+                            String(repeating: "We can finish the review on Friday. ", count: 12)]
+        try speech.run()
+        speech.waitUntilExit()
+        XCTAssertEqual(speech.terminationStatus, 0)
+        let model = try XCTUnwrap(TranscriptionModelRegistry.models.first { $0.name == "parakeet-unified-0.6b" })
+        var runtime = FluidAudioTranscriptionService.ModelRuntime.installed
+        runtime.loadUnifiedModel = { try await $0.loadModels(from: URL(fileURLWithPath: directory)) }
+        let service = FluidAudioTranscriptionService(vadCache: FluidAudioVADCache(isEnabled: { false }), runtime: runtime)
+        let manager = try await service.unifiedStreamingModels.getOrLoad()
+        let started = expectation(description: "First streaming emission")
+        let interrupted = OSAllocatedUnfairLock(initialState: 0)
+        await manager.setPartialTranscriptCallback { _ in
+            if interrupted.withLock({ $0 += 1; return $0 == 1 }) { started.fulfill() }
+        }
+        var context = TranscriptionRequestContext(languages: ["en"])
+        context.isModelComparison = true
+        let residency = TranscriptionResidency {}
+        let recording = UUID()
+
+        let trial = Task { @MainActor in
+            try await residency.transcribeRetained {
+                try await service.transcribe(audioURL: audio, model: model, context: context)
+            }
+        }
+        await fulfillment(of: [started], timeout: 30)
+        residency.acquire(recording)
+        try await residency.waitForRecordingPreparation()
+        do {
+            _ = try await trial.value
+            XCTFail("Expected recording to interrupt the comparison")
+        } catch is CancellationError {}
+        await residency.release([recording])
+        let complete = OSAllocatedUnfairLock(initialState: 0)
+        await manager.setPartialTranscriptCallback { _ in complete.withLock { $0 += 1 } }
+        let text = try await service.transcribe(audioURL: audio, model: model, context: context)
+        XCTAssertFalse(text.isEmpty)
+        XCTAssertLessThan(interrupted.withLock { $0 }, complete.withLock { $0 })
+        await manager.setPartialTranscriptCallback { _ in }
+        let reused = try await service.unifiedStreamingModels.getOrLoad()
+        XCTAssertTrue(reused === manager)
+        await service.cleanup()
+    }
+
     @MainActor
     func testOnlyInstalledAppleLocalesAreEligible() async {
         let locales = ["es-ES", "es-US", "en-US"]

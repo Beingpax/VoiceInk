@@ -46,12 +46,16 @@ struct ModelComparisonView: View {
                         }
                     }
                     ForEach(eligible, id: \.selectionKey) { model in
-                        Toggle(model.displayName + " (" + (effectiveLanguage(model) ?? "") + ")", isOn: Binding(
+                        Toggle(ModelTrial.displayName(model) + " (" + (effectiveLanguage(model) ?? "") + ")", isOn: Binding(
                             get: { selected.contains(model.selectionKey) },
                             set: { enabled in
                                 if enabled { selected.insert(model.selectionKey) }
                                 else { selected.remove(model.selectionKey) }
                             }))
+                    }
+                    if eligible.contains(where: ModelTrial.usesStreaming) {
+                        Text("Parakeet Unified uses streaming for comparisons. Its text and metrics may differ from batch transcription.")
+                            .foregroundStyle(.secondary)
                     }
                     if installed.count < 2 {
                         Text("Install at least two local models in Models.")
@@ -142,7 +146,7 @@ struct ModelComparisonView: View {
                 }
                 var context = TranscriptionRequestContext(languages: [code]).withVocabulary(vocabulary)
                 context.isModelComparison = true
-                progress = model.displayName
+                progress = ModelTrial.displayName(model)
                 return try await engine.transcribeRetainedAudio(audio, model: model, context: context)
             }, publish: { results.append($0) })
         }

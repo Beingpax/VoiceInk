@@ -187,6 +187,23 @@ class FluidAudioTranscriptionService: TranscriptionService {
         -> String
     {
         if FluidAudioModelManager.isParakeetUnifiedModel(named: model.name) {
+            if context.isModelComparison {
+                return try await unifiedStreamingModels.withModel { manager in
+                    let samples = try await preparedSpeechAudio(from: audioURL)
+                    try Task.checkCancellation()
+                    guard !samples.isEmpty else { return "" }
+                    let size = FluidAudioModelManager.parakeetUnifiedStreamingConfig.chunkSamples
+                    try await Self.feedComparison(samples, chunkSize: size) { chunk in
+                        guard let buffer = PCMAudioConverter.pcmBuffer(from: chunk) else {
+                            throw StreamingTranscriptionError.audioConversionFailed
+                        }
+                        try await manager.appendAudio(buffer)
+                        try Task.checkCancellation()
+                        try await manager.processBufferedAudio()
+                    }
+                    return try await manager.finish()
+                }
+            }
             return try await unifiedBatchModels.withModel { manager in
                 let samples = try await preparedSpeechAudio(from: audioURL)
                 try Task.checkCancellation()
