@@ -4,6 +4,19 @@ import XCTest
 final class DictationRecoveryTests: XCTestCase {
     let target = PasteApplication(processID: 2, bundleIdentifier: "test")
 
+    func testEmptyEnhancementPreservesOriginalAndStreamingOnlyRetryIsHidden() throws {
+        let empty = try XCTUnwrap(RecoveryOffer(failed: false, enhancementFailed: false, paste: .commandNotPosted,
+            original: "usable", result: "  ", destination: .originalApplication(target)))
+        let failure = try XCTUnwrap(RecoveryOffer(failed: true, enhancementFailed: false, paste: nil,
+            original: "", result: nil, destination: .originalApplication(target)))
+
+        XCTAssertEqual(empty.reason, .enhancement)
+        XCTAssertEqual(empty.text, "usable")
+        XCTAssertEqual(empty.original, "usable")
+        XCTAssertFalse(failure.canRetryRecognition(.cartesia))
+        XCTAssertTrue(failure.canRetryRecognition(.whisper))
+    }
+
     func testFailedRecognitionDoesNotOfferErrorText() throws {
         let offer = try XCTUnwrap(RecoveryOffer(failed: true, enhancementFailed: false, paste: nil,
                                               original: "error", result: nil, destination: .originalApplication(target)))

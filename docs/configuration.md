@@ -272,19 +272,22 @@ This shares up to 160 UTF-16 units on each side of the selection with the
 mode's provider. It needs Accessibility access, the original app as the pinned
 paste target and a supported editable field. VoiceInk excludes the selection
 from these ranges. Selected Text, Clipboard and screen capture are independent
-settings. The system prompt containing the excerpt is omitted from History.
+settings. Only the initial request receives the excerpt. History and follow-ups
+keep the prompt without it. VoiceInk Refine does not receive cursor text.
 
 ## Recover and compare
 
 A failed paste-mode dictation can offer a floating recovery panel for two
 minutes or until the next recording. Retry uses the original recognition
-model on a recognition failure. Retry AI uses the original transcript without
+model if it accepts saved audio. For streaming-only Cartesia, choose a local model. Retry AI uses the original transcript without
 the captured field context. Change Model runs local recognition on the saved
 audio. Copy or paste a recovered result explicitly. A posted or partially
 posted paste disables another paste from the panel.
 
 In History, open an entry with retained audio and choose Compare Models.
-Select at least two local models. You can choose a language and provide a
+Select at least two local models. Apple Speech requires a downloaded locale.
+Starting dictation interrupts an active local trial. Wait for dictation to finish
+before comparing again. You can choose a language and provide a
 reference transcript. Timings include queueing and loading. Memory measures
 the entire app after each run. Word error rate counts substitutions, insertions
 and deletions divided by the reference word count, ignoring case and punctuation.

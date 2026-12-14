@@ -11,19 +11,24 @@ struct RecoveryOffer {
     init?(failed: Bool, enhancementFailed: Bool, paste: CursorPaster.PasteResult?,
           original: String, result: String?, destination: PasteDestination) {
         guard paste != .cancelled else { return nil }
-        let failed = failed || (result ?? original).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let failed = failed || original.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let usableResult = result.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         if failed { reason = .recognition }
-        else if enhancementFailed { reason = .enhancement }
+        else if enhancementFailed || (result != nil && usableResult == nil) { reason = .enhancement }
         else if paste == .commandNotPosted || paste == .targetUnavailable || paste == .commandPartiallyPosted {
             reason = .paste
         } else { return nil }
         self.original = failed || original.isEmpty ? nil : original
-        text = failed ? nil : result ?? self.original
+        text = failed ? nil : usableResult ?? self.original
         if case .originalApplication(let app) = destination, paste != .commandPosted, paste != .commandPartiallyPosted {
             target = app
         } else {
             target = nil
         }
+    }
+
+    func canRetryRecognition(_ provider: ModelProvider) -> Bool {
+        reason == .recognition && provider != .cartesia
     }
 
     func canPaste(frontmost: PasteApplication?) -> Bool {
@@ -32,11 +37,11 @@ struct RecoveryOffer {
 }
 
 @MainActor
-final class DictationRecovery {
+final class DictationRecovery: NSObject {
     private var panel: NSPanel?
     private var expiry: Task<Void, Never>?
 
-    func dismiss() {
+    @objc func dismiss() {
         expiry?.cancel()
         expiry = nil
         panel?.orderOut(nil)
@@ -48,10 +53,16 @@ final class DictationRecovery {
               configuration: TranscriptionRuntimeConfiguration?, enhancement: EnhancementRuntimeConfiguration?) {
         dismiss()
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 430, height: 190),
-                            styleMask: [.nonactivatingPanel, .titled, .fullSizeContentView], backing: .buffered, defer: false)
+                            styleMask: [.nonactivatingPanel, .titled, .closable], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
-        panel.titleVisibility = .hidden
-        panel.titlebarAppearsTransparent = true
+        panel.title = String(localized: "Recover Dictation")
+        if let button = panel.standardWindowButton(.closeButton) {
+            button.target = self
+            button.action = #selector(dismiss)
+            button.setAccessibilityLabel(String(localized: "Dismiss"))
+            button.keyEquivalent = "\u{1b}"
+            button.keyEquivalentModifierMask = []
+        }
         panel.isMovableByWindowBackground = true
         panel.level = .floating
         panel.hidesOnDeactivate = false
@@ -98,7 +109,6 @@ private struct RecoveryView: View {
                 Text(title).font(.headline)
                 Spacer()
                 if work != nil { ProgressView().controlSize(.small) }
-                Button("Dismiss", systemImage: "xmark", action: close).labelStyle(.iconOnly)
             }
             Text(message ?? recovered ?? offer.text ?? configuration?.model.displayName ?? String(localized: "Choose a model to transcribe this recording."))
                 .lineLimit(3).foregroundStyle(.secondary)
@@ -113,7 +123,7 @@ private struct RecoveryView: View {
                             }
                         }
                     }.help("Retry with the same provider without captured context")
-                } else if offer.reason == .recognition, let configuration {
+                } else if let configuration, offer.canRetryRecognition(configuration.model.provider) {
                     Button("Retry") { retry(configuration.model) }
                         .help(configuration.model.displayName)
                 }
