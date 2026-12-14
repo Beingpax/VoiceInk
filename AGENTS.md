@@ -504,8 +504,8 @@ When local packaging is requested, inspect `make local` first: it builds increme
 
 ### Per-mode dictation editing
 
-- Request: Adapt T3 Code's local cleanup, spoken identifiers, correction cue and cursor context. Keep all four opt-in. Preserve raw bypass, protected vocabulary and old mode files. Smart cleanup and code rules run before replacements. Local correction recognizes explicit weekday and integer revisions. AI receives a cue instruction when configured.
-- Read only the bounded ranges around the selection of an editable, unprotected pinned target. Bind the excerpt to the recording and mode, omit the system prompt containing it from History and discard unavailable or canceled reads.
+- Request: Adapt T3 Code's local cleanup, spoken identifiers, correction cue and cursor context. Keep all four opt-in. Preserve raw bypass, protected vocabulary and old mode files. Smart cleanup and code rules run before replacements. Local correction recognizes explicit weekday and integer revisions before filler or duplicate removal and preserves literal cues. AI receives a cue instruction when configured.
+- Read only the bounded ranges around the selection of an editable, unprotected pinned target. Require positive editability evidence from AXEditable or a writable text attribute when AXEditable is unavailable. Bind the excerpt to the recording and mode, omit the system prompt containing it from History and discard unavailable or canceled reads.
 - Regression: DictationEditingTests, RecordingContextTests and DictationModeSnapshotTests in VoiceInkTests. Verify editing and reopening modes, supported and protected fields and unrelated navigation in VoiceInk Dev.
 
 ### Codex protocol replay
@@ -515,10 +515,10 @@ When local packaging is requested, inspect `make local` first: it builds increme
 
 ### Local model comparison
 
-- Request: Compare installed local models on a retained History recording, with a language choice, transcript differences, elapsed time, process footprint and optional word error rate. Never send comparison audio to cloud providers or mutate History, default settings or the recording. Keep transcription serialized with local dictation.
-- Regression: ModelComparisonTests, HistoryPaginationTests and TranscriptionResidencyTests in VoiceInkTests. In VoiceInk Dev compare a synthetic recording with two installed models, cancel and inspect the unchanged History entry.
+- Request: Compare installed local models on a retained History recording, with a language choice, transcript differences, elapsed time, process footprint and optional word error rate. Never send comparison audio to cloud providers or mutate History, default settings or the recording. Keep transcription serialized with local dictation. A recording interrupts the active trial, waits for native decoding to stop and prevents later trials from starting. Preserve completed results.
+- Regression: ModelComparisonTests, HistoryPaginationTests and TranscriptionResidencyTests in VoiceInkTests. With TEST_RUNNER_VOICEINK_WHISPER_MODEL set to a local Whisper model path, run WhisperPromptEchoIntegrationTests/recordingInterruptsActiveWhisperDecode for native preemption and reuse. In VoiceInk Dev compare a synthetic recording with two installed models, cancel and inspect the unchanged History entry.
 
 ### Immediate dictation recovery
 
-- Request: Offer an independent floating retry for the latest failed paste-mode dictation. Keep the saved recording and History row unchanged, reuse the original model or select a local one, and require explicit copy or paste after retry. Do not retry AI with a new field context, send Return or paste to another application. Suppress duplicate paste after posted or partial output and close the offer on the next recording.
+- Request: Offer an independent floating retry for the latest failed paste-mode dictation. Keep the saved recording and History row unchanged, reuse the original model or select a local one, and require explicit copy or paste after retry. Do not retry AI with a new field context, send Return or paste to another application. For multiline Remote Typing, offer Copy without typing any keys. Suppress duplicate paste after posted or partial output and close the offer on the next recording.
 - Regression: DictationRecoveryTests, DictationModeSnapshotTests, DictationDeliveryTests and RecordingEnhancementCancellationTests in VoiceInkTests. Verify dismissal, failed target, retry and copy in VoiceInk Dev.
