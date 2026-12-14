@@ -67,7 +67,8 @@ class AudioTranscriptionService: ObservableObject {
             let transcriptionStart = Date()
             var text = try await serviceRegistry.transcribe(audioURL: url, model: model, context: requestContext)
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
-            text = TranscriptionOutputFilter.filter(text, editing: mode?.editing, vocabulary: vocabulary.terms)
+            text = TranscriptionOutputFilter.filter(text, editing: mode?.editing, vocabulary: vocabulary.terms,
+                                                    enhancing: mode?.isAIEnhancementEnabled == true)
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
             text = try await vocabulary.correctTranscription(text)
             text = mode?.editing.apply(text, vocabulary: vocabulary.terms) ?? text

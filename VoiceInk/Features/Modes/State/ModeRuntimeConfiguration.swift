@@ -60,6 +60,7 @@ struct OutputRuntimeConfiguration {
 
 /// One dictation's mode and the settings resolved from it, so later global mode changes cannot reach it.
 struct DictationModeSnapshot {
+    typealias TriggerSelection = (match: ModeTriggerWordDetectionService.Detection, modeSnapshot: DictationModeSnapshot)
     typealias EnhancementResolver = @MainActor (ModeConfig?) -> EnhancementRuntimeConfiguration?
 
     let mode: ModeConfig?
@@ -106,10 +107,10 @@ struct DictationModeSnapshot {
     @MainActor
     static func triggerWordSelection(
         in text: String, resolveEnhancement: @escaping EnhancementResolver, modeManager: ModeManager = .shared
-    ) -> (text: String, modeSnapshot: DictationModeSnapshot)? {
-        guard let (mode, processedText) = modeManager.getConfigurationForTriggerWord(text) else { return nil }
-        modeManager.setActiveConfiguration(mode, isTriggerWord: true)
-        return (processedText, resolve(mode: mode, resolveEnhancement: resolveEnhancement))
+    ) -> TriggerSelection? {
+        guard let match = modeManager.getConfigurationForTriggerWord(text) else { return nil }
+        modeManager.setActiveConfiguration(match.mode, isTriggerWord: true)
+        return (match, resolve(mode: match.mode, resolveEnhancement: resolveEnhancement))
     }
 
     @MainActor

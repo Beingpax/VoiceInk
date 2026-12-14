@@ -64,6 +64,45 @@ final class DictationModeSnapshotTests: XCTestCase {
         XCTAssertEqual(TranscriptionOutputFilter.filter(text, editing: .init(), vocabulary: ["Hmm"]), "I mean")
     }
 
+    func testProtectedVocabularyAroundTriggerDoesNotDiscardCorrection() async throws {
+        let plain = ModeConfig(name: "Plain", isAIEnhancementEnabled: false)
+        let mode = ModeConfig(name: "Smart", triggerWords: ["beta"], isAIEnhancementEnabled: false,
+                              editing: .init(smart: true, correctionCue: "umm I mean"))
+        ModeManager.shared.configurations = [plain, mode]
+        let snapshot = DictationModeSnapshot.resolve(modeID: plain.id, resolveEnhancement: Self.enhancement)
+        for (input, expected) in [("Hmm Beta 3 umm I mean 4", "Hmm 4"),
+                                  ("3 umm I mean 4 Beta Hmm", "4 Hmm"),
+                                  ("Hmm Beta 3 umm I mean 4 Beta Hmm", "Hmm 4 Hmm")] {
+            ModeManager.shared.activeConfiguration = plain
+            let fixture = try PipelineFixture(transcript: input)
+            fixture.session.release()
+
+            let result = await fixture.run(mode: plain, snapshot: snapshot, vocabulary: .init(savedTerms: ["Hmm"])) {
+                DictationModeSnapshot.triggerWordSelection(in: $0, resolveEnhancement: { _ in nil })
+            }
+
+            XCTAssertEqual(result.modeName, mode.name)
+            XCTAssertEqual(result.text, expected)
+        }
+    }
+
+    func testAIOnlyCueReachesEnhancerWithoutLocalRevision() async throws {
+        let editing = DictationEditing(correctionCue: "umm I mean")
+        let mode = ModeConfig(name: "AI", isAIEnhancementEnabled: true, editing: editing)
+        ModeManager.shared.configurations = [mode]
+        ModeManager.shared.activeConfiguration = mode
+        let snapshot = DictationModeSnapshot.resolve(modeID: mode.id, resolveEnhancement: Self.enhancement)
+        let input = "use red umm I mean use blue 3 umm I mean 4"
+        let fixture = try PipelineFixture(transcript: "uh " + input)
+        fixture.session.release()
+        fixture.enhancer.release()
+
+        _ = await fixture.run(mode: mode, snapshot: snapshot)
+
+        XCTAssertEqual(fixture.enhancer.inputs, [input])
+        XCTAssertEqual(TranscriptionOutputFilter.filter(input, editing: editing), "use red I mean use blue 3 I mean 4")
+    }
+
     func testFailedPasteOffersProcessedTextWithoutResending() async throws {
         let mode = ModeConfig(name: "Code", isAIEnhancementEnabled: false, editing: .init(smart: true, code: true))
         ModeManager.shared.configurations = [mode]
@@ -259,7 +298,7 @@ final class DictationModeSnapshotTests: XCTestCase {
         )
         capture.freezeModeSelection()
 
-        XCTAssertEqual(selection?.text, "Hello there")
+        XCTAssertEqual(selection?.match.processedText, "Hello there")
         XCTAssertEqual(selection?.modeSnapshot.mode?.id, triggeredMode.id)
         XCTAssertEqual(manager.currentEffectiveConfiguration?.id, triggeredMode.id)
         XCTAssertEqual(capture.modeSnapshot?.mode?.id, captureMode.id)
@@ -348,8 +387,8 @@ private final class PipelineFixture {
     }
 
     func run(
-        mode: ModeConfig, snapshot: DictationModeSnapshot,
-        triggerWordModeSelection: (String) -> (text: String, modeSnapshot: DictationModeSnapshot)? = { _ in nil }
+        mode: ModeConfig, snapshot: DictationModeSnapshot, vocabulary: RecordingVocabulary = .init(),
+        triggerWordModeSelection: (String) -> DictationModeSnapshot.TriggerSelection? = { _ in nil }
     ) async -> Transcription {
         let transcription = Transcription(text: "", duration: 0, transcriptionStatus: .pending)
         context.insert(transcription)
@@ -363,7 +402,7 @@ private final class PipelineFixture {
             modeSnapshot: snapshot,
             session: session,
             triggerWordModeSelection: triggerWordModeSelection,
-            vocabularyPreparation: RecordingVocabularyPreparation(savedVocabulary: RecordingVocabulary()),
+            vocabularyPreparation: RecordingVocabularyPreparation(savedVocabulary: vocabulary),
             deliverySession: RecordingDeliverySession(destination: .currentApplication, playFeedback: { _ in }),
             onStateChange: { _ in }, shouldCancel: { false }, onCancel: {}, onDismiss: {},
             recovery: { offer, _ in self.offer = offer }

@@ -636,14 +636,8 @@ class ModeManager: ObservableObject {
         }
     }
 
-    func getConfigurationForTriggerWord(_ text: String) -> (mode: ModeConfig, processedText: String)? {
-        guard
-            let detection = ModeTriggerWordDetectionService.detect(
-                in: text,
-                configurations: configurations.filter { $0.isEnabled }
-            )
-        else { return nil }
-        return (detection.mode, detection.processedText)
+    func getConfigurationForTriggerWord(_ text: String) -> ModeTriggerWordDetectionService.Detection? {
+        ModeTriggerWordDetectionService.detect(in: text, configurations: configurations.filter { $0.isEnabled })
     }
 
     func cleanURL(_ url: String) -> String {

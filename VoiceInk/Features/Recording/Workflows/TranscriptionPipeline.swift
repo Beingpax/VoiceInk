@@ -67,7 +67,7 @@ class TranscriptionPipeline {
         transcriptionConfiguration: TranscriptionRuntimeConfiguration,
         modeSnapshot initialModeSnapshot: DictationModeSnapshot,
         session: TranscriptionSession?,
-        triggerWordModeSelection: (String) -> (text: String, modeSnapshot: DictationModeSnapshot)? = { _ in nil },
+        triggerWordModeSelection: (String) -> DictationModeSnapshot.TriggerSelection? = { _ in nil },
         vocabularyPreparation: RecordingVocabularyPreparation,
         recordingContextSnapshot: () -> RecordingContextSnapshot? = { nil },
         cancelContextCapture: () -> Void = {},
@@ -161,18 +161,21 @@ class TranscriptionPipeline {
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
 
             if !isRaw {
-                if !assistant.isFollowUp,
-                    let selection = triggerWordModeSelection(text)
-                {
-                    text = selection.text
-                    modeSnapshot = selection.modeSnapshot
-                    // Resolve triggers with the usual filter, then recover any cue it removed for the selected mode.
-                    if let mode = modeSnapshot.mode, mode.editing.smart || mode.editing.code {
-                        let filtered = TranscriptionOutputFilter.filter(recognizedText, editing: mode.editing, vocabulary: vocabulary.terms)
-                        text = ModeTriggerWordDetectionService.detect(in: filtered, configurations: [mode])?.processedText ?? text
+                let selection = assistant.isFollowUp ? nil : triggerWordModeSelection(text)
+                if let selection { modeSnapshot = selection.modeSnapshot }
+                let enhancing = modeSnapshot.enhancement?.isEnabled == true
+                if let mode = modeSnapshot.mode,
+                    mode.editing.smart || mode.editing.code || (enhancing && !mode.editing.cue.isEmpty) {
+                    let protected = TranscriptionOutputFilter.filter(
+                        recognizedText, editing: mode.editing, vocabulary: vocabulary.terms, enhancing: enhancing)
+                    if let selection {
+                        text = ModeTriggerWordDetectionService.removingMatchedTrigger(
+                            in: protected, matchedIn: text, match: selection.match)
+                    } else {
+                        text = protected
                     }
-                } else if let editing = modeSnapshot.mode?.editing, editing.smart || editing.code {
-                    text = TranscriptionOutputFilter.filter(recognizedText, editing: editing, vocabulary: vocabulary.terms)
+                } else if let selection {
+                    text = selection.match.processedText
                 }
 
                 text = try await vocabulary.correctTranscription(text)

@@ -22,8 +22,8 @@ struct DictationEditing: Codable, Equatable {
         Set(vocabulary.flatMap { $0.split(whereSeparator: \.isWhitespace).map { Self.token(String($0)) }.filter { !$0.isEmpty } })
     }
 
-    func protectedFillerRanges(in text: String, vocabulary: [String]) -> IndexSet {
-        let signal = smart ? cueTokens : []
+    func protectedFillerRanges(in text: String, vocabulary: [String], enhancing: Bool) -> IndexSet {
+        let signal = smart || enhancing ? cueTokens : []
         let protected = Self.protectedWords(vocabulary)
         guard !protected.isEmpty || !signal.isEmpty else { return [] }
         let words = text.split(whereSeparator: \.isWhitespace)
@@ -31,7 +31,7 @@ struct DictationEditing: Codable, Equatable {
         var ranges = IndexSet()
         for i in words.indices {
             let end = i + signal.count
-            let matches = !signal.isEmpty && signal.count <= 8 && end <= words.count && keys[i..<end].elementsEqual(signal)
+            let matches = !signal.isEmpty && end <= words.count && keys[i..<end].elementsEqual(signal)
             guard matches || protected.contains(keys[i]) else { continue }
             let span = words[i].startIndex..<words[matches ? end - 1 : i].endIndex
             let range = NSRange(span, in: text)
@@ -77,7 +77,7 @@ struct DictationEditing: Codable, Equatable {
         var i = 0
         while i < words.count {
             // Preserve a literal or vocabulary-protected cue even when it contains filler words.
-            if !signal.isEmpty, signal.count <= 8, i + signal.count <= words.count,
+            if !signal.isEmpty, i + signal.count <= words.count,
                 words[i..<(i + signal.count)].map(Self.token) == signal {
                 output.append(contentsOf: words[i..<(i + signal.count)])
                 i += signal.count

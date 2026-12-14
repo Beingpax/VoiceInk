@@ -4,6 +4,7 @@ enum ModeTriggerWordDetectionService {
     struct Detection {
         let mode: ModeConfig
         let processedText: String
+        let triggerWord: String
     }
 
     static func detect(in text: String, configurations: [ModeConfig]) -> Detection? {
@@ -32,11 +33,31 @@ enum ModeTriggerWordDetectionService {
 
         for candidate in candidates {
             if let processedText = detectAndStrip(from: text, triggerWord: candidate.triggerWord) {
-                return Detection(mode: candidate.mode, processedText: processedText)
+                return Detection(mode: candidate.mode, processedText: processedText, triggerWord: candidate.triggerWord)
             }
         }
 
         return nil
+    }
+
+    // Restoring protected fillers can move a matched edge trigger inside the transcript.
+    static func removingMatchedTrigger(in protected: String, matchedIn original: String, match: Detection) -> String {
+        guard protected != original else { return match.processedText }
+        let trigger = match.triggerWord
+        var result = protected
+        if stripTrailing(from: original, triggerWord: trigger) != nil,
+            let range = result.range(of: trigger, options: [.caseInsensitive, .backwards]),
+            let before = stripTrailing(from: String(result[..<range.upperBound]), triggerWord: trigger) {
+            let suffix = String(result[range.upperBound...].drop { $0.isWhitespace || ",.!?;:".contains($0) })
+            result = [before, suffix].filter { !$0.isEmpty }.joined(separator: " ")
+        }
+        if stripLeading(from: original, triggerWord: trigger) != nil,
+            let range = result.range(of: trigger, options: .caseInsensitive),
+            let after = stripLeading(from: String(result[range.lowerBound...]), triggerWord: trigger) {
+            let prefix = result[..<range.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines)
+            result = [prefix, after].filter { !$0.isEmpty }.joined(separator: " ")
+        }
+        return result
     }
 
     private static func detectAndStrip(from text: String, triggerWord: String) -> String? {
