@@ -511,7 +511,7 @@ When local packaging is requested, inspect `make local` first: it builds increme
 ### Codex protocol replay
 
 - Request: Detect incompatible Codex protocol changes using synthetic traffic. Never record private requests or automatically widen the supported CLI versions.
-- Regression: CodexReplayTests replays outbound and inbound frames including late and early messages and failure cases. Keep CodexEnhancementTests and CodexProcessTests. When Codex is installed, scripts/check-codex-protocol.py checks the installed version and required experimental schema fields. This does not replace effective tool isolation verification.
+- Regression: CodexReplayTests replays outbound and inbound frames including late and early messages and failure cases. Keep CodexEnhancementTests and CodexProcessTests. When Codex is installed, scripts/check-codex-protocol.py checks the installed version and required experimental schema fields. It also runs the production policy against a temporary loopback provider and rejects tool declarations in the synthetic request.
 
 ### Local model comparison
 

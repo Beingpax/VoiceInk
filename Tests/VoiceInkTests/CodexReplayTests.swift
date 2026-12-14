@@ -77,6 +77,14 @@ final class CodexReplayTests: XCTestCase {
         }
     }
 
+    func testToolActivityInvalidatesAnOtherwiseValidAnswer() {
+        let marker = #"<{"method":"turn/completed""#
+        let tool = #"<{"method":"item/started","params":{"threadId":"t","turnId":"a","item":{"type":"commandExecution"}}}"#
+        XCTAssertThrowsError(try replay(fixture.replacingOccurrences(of: marker, with: tool + "\n" + marker))) {
+            guard case CodexError.isolation = $0 else { return XCTFail("Unexpected error: \($0)") }
+        }
+    }
+
     func testInterruptedReadAndFreshConnection() throws {
         XCTAssertThrowsError(try replay(fixture.components(separatedBy: "<{\"id\":6")[0]))
         XCTAssertEqual(try replay(fixture), "Hola.")
