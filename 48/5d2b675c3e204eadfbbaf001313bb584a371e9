@@ -1,0 +1,20 @@
+VoiceInk/DesignSystem/Native/LayerAnimations.swift
+  s_500d8e7e8c2687::t_a92ad4d330dd83 35-42,44-45,108-114,123,128-131,204-210,215,219-222,286-292,297,301-304
+  s_500d8e7e8c2687::t_9870264391f104 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "485d2b675c3e204eadfbbaf001313bb584a371e9",
+  "prompts": {},
+  "sessions": {
+    "s_500d8e7e8c2687": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a6116b4-b35e-4b68-8b41-e3661d733035",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
