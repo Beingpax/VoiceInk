@@ -1,0 +1,21 @@
+VoiceInk/Features/Recording/Presentation/NotchWindowManager.swift
+  s_bfc2ee7c700983::t_547d96fe419d26 74-79
+VoiceInk/Features/Recording/Presentation/MiniWindowManager.swift
+  s_bfc2ee7c700983::t_8e1528bb96055a 73-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "d5f7aab2d682ab3823fd30eb7b0eb97cc3b426d6",
+  "prompts": {},
+  "sessions": {
+    "s_bfc2ee7c700983": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5894efbd-ba4c-4002-9391-3f688bf6e91d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
