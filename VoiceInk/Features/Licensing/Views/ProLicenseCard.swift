@@ -315,16 +315,13 @@ private struct ProCardEdge: View {
         let shape = ProCardMetrics.shape(scale)
 
         if isLit && !reduceMotion && controlActiveState != .inactive {
-            Color.clear.keyframeAnimator(initialValue: 0.0, repeating: true) { _, angle in
-                shape.strokeBorder(
-                    AngularGradient(colors: ProLicenseStyle.focusEdge, center: .center, angle: .degrees(angle)),
-                    lineWidth: 1.5
-                )
-            } keyframes: { _ in
-                KeyframeTrack {
-                    LinearKeyframe(360.0, duration: 3.5)
-                }
-            }
+            LayerRotatingGradientStroke(
+                shape: shape,
+                colors: ProLicenseStyle.focusEdge,
+                lineWidth: 1.5,
+                insideShape: true,
+                period: 3.5
+            )
         } else {
             shape.strokeBorder(isLit ? ProLicenseStyle.accent : AppTheme.GroupedCard.border, lineWidth: 1.5)
         }
