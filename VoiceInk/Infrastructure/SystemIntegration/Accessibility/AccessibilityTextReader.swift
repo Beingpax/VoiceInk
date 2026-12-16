@@ -39,7 +39,6 @@ final class AccessibilityTextReader {
         let selection: NSRange
     }
 
-    private static let manualAccessibilityAttribute = "AXManualAccessibility" as CFString
     private static let selectedMarkerRangeAttribute = "AXSelectedTextMarkerRange" as CFString
     private static let documentStartMarkerAttribute = "AXStartTextMarker" as CFString
     private static let documentEndMarkerAttribute = "AXEndTextMarker" as CFString
@@ -94,10 +93,10 @@ final class AccessibilityTextReader {
 
     func restoreWebAccessibility(processID: pid_t, appElement: AXUIElement) {
         guard webAccessibilityProcesses.remove(processID) != nil else { return }
-        AccessibilityWebAccess.shared.release(processID: processID) { previous in
-            _ = AXUIElementSetAttributeValue(appElement, Self.manualAccessibilityAttribute,
-                previous ? kCFBooleanTrue : kCFBooleanFalse)
-        }
+        AccessibilityWebAccess.shared.releaseManualAccessibility(
+            processID: processID,
+            appElement: appElement
+        )
     }
 
     private func isEditable(_ element: AXUIElement) -> Bool {
@@ -242,15 +241,12 @@ final class AccessibilityTextReader {
 
     private func enableWebAccessibilityIfNeeded(processID: pid_t, appElement: AXUIElement) {
         guard !webAccessibilityProcesses.contains(processID) else { return }
-        let acquired = AccessibilityWebAccess.shared.acquire(processID: processID) {
-            var value: CFTypeRef?
-            let readError = AXUIElementCopyAttributeValue(appElement, Self.manualAccessibilityAttribute, &value)
-            guard readError == .success else { return .failed(readError) }
-            guard let previous = (value as? NSNumber)?.boolValue else { return .failed(.failure) }
-            let writeError = AXUIElementSetAttributeValue(appElement, Self.manualAccessibilityAttribute, kCFBooleanTrue)
-            return writeError == .success ? .enabled(previous: previous) : .failed(writeError)
+        if AccessibilityWebAccess.shared.acquireManualAccessibility(
+            processID: processID,
+            appElement: appElement
+        ) {
+            webAccessibilityProcesses.insert(processID)
         }
-        if acquired { webAccessibilityProcesses.insert(processID) }
     }
 
     private func appendUnique(
@@ -412,9 +408,33 @@ final class AccessibilityWebAccess: @unchecked Sendable {
     }
 
     static let shared = AccessibilityWebAccess()
+    private static let manualAccessibilityAttribute = "AXManualAccessibility" as CFString
     private let lock = NSLock()
     private var processes: [pid_t: (readers: Int, previous: Bool)] = [:]
     private var retryAfter: [pid_t: TimeInterval] = [:]
+
+    func acquireManualAccessibility(processID: pid_t, appElement: AXUIElement) -> Bool {
+        acquire(processID: processID) {
+            var value: CFTypeRef?
+            let readError = AXUIElementCopyAttributeValue(
+                appElement, Self.manualAccessibilityAttribute, &value)
+            guard readError == .success else { return .failed(readError) }
+            guard let previous = (value as? NSNumber)?.boolValue else { return .failed(.failure) }
+            let writeError = AXUIElementSetAttributeValue(
+                appElement, Self.manualAccessibilityAttribute, kCFBooleanTrue)
+            return writeError == .success ? .enabled(previous: previous) : .failed(writeError)
+        }
+    }
+
+    func releaseManualAccessibility(processID: pid_t, appElement: AXUIElement) {
+        release(processID: processID) { previous in
+            _ = AXUIElementSetAttributeValue(
+                appElement,
+                Self.manualAccessibilityAttribute,
+                previous ? kCFBooleanTrue : kCFBooleanFalse
+            )
+        }
+    }
 
     func acquire(processID: pid_t, enable: () -> EnableResult) -> Bool {
         lock.lock()

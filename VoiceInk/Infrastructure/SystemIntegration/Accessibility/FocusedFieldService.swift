@@ -58,6 +58,9 @@ enum FocusedFieldService {
         }
 
         if let text = normalizedFieldText(await environment.readFieldText(targetPID)) {
+            guard !Task.isCancelled, await environment.frontmostProcessID() == targetPID else {
+                return nil
+            }
             return text
         }
 
@@ -126,24 +129,39 @@ enum FocusedFieldService {
             let utf16 = text.utf16
             let rawStart = utf16.index(utf16.startIndex, offsetBy: startUTF16)
             let rawEnd = utf16.index(utf16.startIndex, offsetBy: endUTF16)
-            let startIndex = String.Index(rawStart, within: text) ?? text.startIndex
-            let endIndex = String.Index(rawEnd, within: text) ?? text.endIndex
+            let startIndex = alignedStartIndex(rawStart, in: text)
+            let endIndex = alignedEndIndex(rawEnd, in: text)
             if startIndex < endIndex {
                 let slice = text[startIndex..<endIndex].trimmingCharacters(in: .whitespacesAndNewlines)
                 if !slice.isEmpty {
-                    return slice
+                    return String(slice.prefix(maxLength))
                 }
             }
         }
 
         return String(trimmed.prefix(maxLength))
     }
+
+    private static func alignedStartIndex(_ utf16Index: String.UTF16View.Index, in text: String) -> String.Index {
+        if let exact = String.Index(utf16Index, within: text) {
+            return exact
+        }
+        let next = text.utf16.index(after: utf16Index)
+        return String.Index(next, within: text) ?? text.endIndex
+    }
+
+    private static func alignedEndIndex(_ utf16Index: String.UTF16View.Index, in text: String) -> String.Index {
+        if let exact = String.Index(utf16Index, within: text) {
+            return exact
+        }
+        let previous = text.utf16.index(before: utf16Index)
+        return String.Index(previous, within: text) ?? text.startIndex
+    }
 }
 
 private enum FocusedFieldAccessibility {
     private static let messagingTimeout: Float = 0.10
     private static let readBudget: TimeInterval = 0.35
-    private static let manualAccessibilityAttribute = "AXManualAccessibility" as CFString
 
     static func read(processID: pid_t) -> String? {
         let reader = AccessibilityTextReader(
@@ -183,27 +201,18 @@ private enum FocusedFieldAccessibility {
     static func acquireWebAccessibility(processID: pid_t) -> Bool {
         let appElement = AXUIElementCreateApplication(processID)
         AXUIElementSetMessagingTimeout(appElement, messagingTimeout)
-        return AccessibilityWebAccess.shared.acquire(processID: processID) {
-            var value: CFTypeRef?
-            let readError = AXUIElementCopyAttributeValue(
-                appElement, manualAccessibilityAttribute, &value)
-            guard readError == .success else { return .failed(readError) }
-            guard let previous = (value as? NSNumber)?.boolValue else { return .failed(.failure) }
-            let writeError = AXUIElementSetAttributeValue(
-                appElement, manualAccessibilityAttribute, kCFBooleanTrue)
-            return writeError == .success ? .enabled(previous: previous) : .failed(writeError)
-        }
+        return AccessibilityWebAccess.shared.acquireManualAccessibility(
+            processID: processID,
+            appElement: appElement
+        )
     }
 
     static func releaseWebAccessibility(processID: pid_t) {
         let appElement = AXUIElementCreateApplication(processID)
         AXUIElementSetMessagingTimeout(appElement, messagingTimeout)
-        AccessibilityWebAccess.shared.release(processID: processID) { previous in
-            _ = AXUIElementSetAttributeValue(
-                appElement,
-                manualAccessibilityAttribute,
-                previous ? kCFBooleanTrue : kCFBooleanFalse
-            )
-        }
+        AccessibilityWebAccess.shared.releaseManualAccessibility(
+            processID: processID,
+            appElement: appElement
+        )
     }
 }

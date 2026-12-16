@@ -226,12 +226,6 @@ class TranscriptionPipeline {
                         // without waiting for it. Clipboard text remains the recording-start snapshot.
                         var contextSnapshot = recordingContextSnapshot() ?? RecordingContextSnapshot()
                         contextSnapshot.selectedText = selectedText
-                        if resolvedEnhancementConfiguration.useFocusedFieldContext,
-                            contextSnapshot.focusedFieldText == nil
-                        {
-                            contextSnapshot.focusedFieldText =
-                                await FocusedFieldService.fetchFocusedFieldText(retryOnMiss: false)
-                        }
                         transcription.aiEnhancementModelName =
                             resolvedEnhancementConfiguration.modelName
                             ?? resolvedEnhancementConfiguration.provider?.defaultModel

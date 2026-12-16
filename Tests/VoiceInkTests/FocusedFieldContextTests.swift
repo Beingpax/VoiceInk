@@ -86,6 +86,46 @@ final class FocusedFieldContextTests: XCTestCase {
         XCTAssertEqual(sliced, "LMNOPQRSTUVW")
     }
 
+    func testSlicesLongFieldWithEmojiSurrogatePairsWithinCap() {
+        let text = String(repeating: "😀", count: 40)
+        let sliced = FocusedFieldService.normalizedFieldText(
+            text,
+            selection: NSRange(location: 21, length: 0),
+            maxLength: 10
+        )
+
+        XCTAssertNotNil(sliced)
+        XCTAssertLessThanOrEqual(sliced?.utf16.count ?? Int.max, 10)
+        XCTAssertGreaterThan(sliced?.count ?? 0, 0)
+    }
+
+    func testAbortsInitialReadWhenFrontmostAppChanges() async {
+        final class State: @unchecked Sendable {
+            var frontmostPID: pid_t = 100
+        }
+
+        let state = State()
+        let environment = FocusedFieldCaptureEnvironment(
+            hasAccessibilityPermission: { true },
+            frontmostProcessID: { state.frontmostPID },
+            currentProcessID: 999,
+            readFieldText: { _ in
+                state.frontmostPID = 200
+                return "Stale text from previous app"
+            },
+            acquireWebAccessibility: { _ in false },
+            releaseWebAccessibility: { _ in },
+            sleepBeforeRetry: {}
+        )
+
+        let result = await FocusedFieldService.fetchFocusedFieldText(
+            retryOnMiss: false,
+            environment: environment
+        )
+
+        XCTAssertNil(result)
+    }
+
     func testAbortsRetryWhenFrontmostAppChanges() async {
         final class State: @unchecked Sendable {
             var frontmostPID: pid_t = 100
