@@ -1,0 +1,25 @@
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/GeminiProvider.swift
+  s_0ece977d8ac9b1::t_4779a3980d7e8b 29-36,59
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/Streaming/GeminiStreamingProvider.swift
+  s_0ece977d8ac9b1::t_4779a3980d7e8b 39
+VoiceInk.xcodeproj/project.pbxproj
+  s_0ece977d8ac9b1::t_42b572e3275476 890
+VoiceInk.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+  s_0ece977d8ac9b1::t_42b572e3275476 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "d8674695086f9bcccf01a0f91ce4f312ca688510",
+  "prompts": {},
+  "sessions": {
+    "s_0ece977d8ac9b1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "001fc340-8afb-4109-b874-2e219a9d8786",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
