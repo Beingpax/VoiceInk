@@ -32,6 +32,17 @@ enum LayerMotion {
         return animation
     }
 
+    /// True when two loops would play identically, so a running one can be kept.
+    static func sameLoop(_ current: CABasicAnimation?, _ new: CABasicAnimation) -> Bool {
+        guard let current else { return false }
+        return current.keyPath == new.keyPath
+            && (current.fromValue as? NSNumber) == (new.fromValue as? NSNumber)
+            && (current.toValue as? NSNumber) == (new.toValue as? NSNumber)
+            && current.duration == new.duration
+            && current.autoreverses == new.autoreverses
+            && current.preferredFrameRateRange == new.preferredFrameRateRange
+    }
+
     static func cgColor(_ color: Color, in environment: EnvironmentValues) -> CGColor {
         color.resolve(in: environment).cgColor
     }
@@ -94,6 +105,13 @@ private struct LayerPulse<Content: View>: NSViewRepresentable {
             if window != nil { start() }
         }
 
+        /// Swaps in a new loop only when its timing changed, so updates don't restart the fade.
+        func setPulse(_ new: CABasicAnimation) {
+            guard !LayerMotion.sameLoop(pulse, new) else { return }
+            pulse = new
+            if window != nil { start() }
+        }
+
         func start() {
             guard let layer, let pulse else { return }
             layer.opacity = pulse.fromValue as? Float ?? 1
@@ -102,16 +120,15 @@ private struct LayerPulse<Content: View>: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> PulseView {
-        let view = PulseView(content: content)
-        view.pulse = LayerMotion.loop(
-            keyPath: "opacity", from: from, to: to, duration: duration,
-            autoreverses: true, timing: .easeInEaseOut, frameRate: frameRate
-        )
-        return view
+        PulseView(content: content)
     }
 
     func updateNSView(_ view: PulseView, context: Context) {
         view.host.rootView = content
+        view.setPulse(LayerMotion.loop(
+            keyPath: "opacity", from: from, to: to, duration: duration,
+            autoreverses: true, timing: .easeInEaseOut, frameRate: frameRate
+        ))
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView: PulseView, context: Context) -> CGSize? {
@@ -184,19 +201,25 @@ struct LayerRotatingGradientStroke<S: InsettableShape>: NSViewRepresentable {
             }
         }
 
+        /// Swaps in a new loop only when its timing changed, so updates don't restart the turn.
+        func setSpin(_ new: CABasicAnimation) {
+            guard !LayerMotion.sameLoop(spin, new) else { return }
+            spin = new
+            if window != nil { gradient.add(new, forKey: "spin") }
+        }
+
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 
     func makeNSView(context: Context) -> StrokeView {
-        let view = StrokeView(frame: .zero)
-        view.spin = LayerMotion.loop(
-            keyPath: "transform.rotation.z", from: 0, to: 2 * Double.pi, duration: period,
-            autoreverses: false, timing: .linear, frameRate: frameRate
-        )
-        return view
+        StrokeView(frame: .zero)
     }
 
     func updateNSView(_ view: StrokeView, context: Context) {
+        view.setSpin(LayerMotion.loop(
+            keyPath: "transform.rotation.z", from: 0, to: 2 * Double.pi, duration: period,
+            autoreverses: false, timing: .linear, frameRate: frameRate
+        ))
         if insideShape {
             let inset = shape.inset(by: lineWidth / 2)
             view.path = { inset.path(in: $0).cgPath }
@@ -260,19 +283,25 @@ struct LayerSpinner: NSViewRepresentable {
             }
         }
 
+        /// Swaps in a new loop only when its timing changed, so updates don't restart the turn.
+        func setSpin(_ new: CABasicAnimation) {
+            guard !LayerMotion.sameLoop(spin, new) else { return }
+            spin = new
+            if window != nil { arc.add(new, forKey: "spin") }
+        }
+
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
     }
 
     func makeNSView(context: Context) -> SpinnerView {
-        let view = SpinnerView(frame: .zero)
-        view.spin = LayerMotion.loop(
-            keyPath: "transform.rotation.z", from: 0, to: 2 * Double.pi, duration: period,
-            autoreverses: false, timing: .linear, frameRate: LayerMotion.smoothFrameRate
-        )
-        return view
+        SpinnerView(frame: .zero)
     }
 
     func updateNSView(_ view: SpinnerView, context: Context) {
+        view.setSpin(LayerMotion.loop(
+            keyPath: "transform.rotation.z", from: 0, to: 2 * Double.pi, duration: period,
+            autoreverses: false, timing: .linear, frameRate: LayerMotion.smoothFrameRate
+        ))
         LayerMotion.withoutActions {
             view.arc.strokeColor = LayerMotion.cgColor(color, in: context.environment)
             view.arc.lineWidth = lineWidth
