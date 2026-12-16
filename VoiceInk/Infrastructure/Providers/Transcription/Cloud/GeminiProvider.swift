@@ -26,6 +26,15 @@ struct GeminiProvider: CloudProvider {
     var models: [CloudModel] {
         [
             CloudModel(
+                name: "gemini-transcribe-1",
+                displayName: "Gemini Transcribe 1",
+                description: "Google's most accurate transcription model, using Gemini Transcribe Live 1 for real-time",
+                provider: .gemini,
+                isMultilingual: true,
+                supportsStreaming: true,
+                supportedLanguages: Self.transcribeSupportedLanguages
+            ),
+            CloudModel(
                 name: "gemini-3.5-transcribe",
                 displayName: "Gemini 3.5 Transcribe",
                 description: "Google's dedicated Verbatim transcription model with real-time support",
@@ -47,7 +56,7 @@ struct GeminiProvider: CloudProvider {
             model: model,
             fileName: fileName,
             language: language,
-            customVocabulary: customVocabulary,
+            customVocabulary: Array(customVocabulary.prefix(GeminiTranscriptionClient.maxVocabularyTerms)),
             mode: .verbatim,
             timeout: timeout
         )
