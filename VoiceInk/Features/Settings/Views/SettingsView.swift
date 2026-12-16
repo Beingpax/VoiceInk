@@ -267,6 +267,7 @@ struct SettingsView: View {
                         InfoTip("Shows the active microphone name in the mini recorder while recording.")
                     }
                 }
+                .searchAnchor(.activeMicrophoneDisplay)
             }
 
             SettingsSection("General") {
