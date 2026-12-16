@@ -3,6 +3,7 @@ import Foundation
 
 struct RecordingContextSnapshot {
     var selectedText: String?
+    var focusedFieldText: String?
     var clipboardText: String?
     var screenText: String?
 }
@@ -20,6 +21,10 @@ final class RecordingContextSnapshotStore {
         snapshot.clipboardText = Self.normalized(text)
     }
 
+    func updateFocusedFieldText(_ text: String?) {
+        snapshot.focusedFieldText = Self.normalized(text)
+    }
+
     func updateScreenText(_ text: String?) {
         snapshot.screenText = Self.normalized(text)
     }
@@ -35,7 +40,8 @@ final class RecordingContextSnapshotStore {
 enum RecordingContextCaptureService {
     static func startCapture(
         into store: RecordingContextSnapshotStore,
-        language: String?
+        language: String?,
+        captureFocusedField: Bool = false
     ) -> [Task<Void, Never>] {
         let screenCapture = Task { @MainActor in
             guard CGPreflightScreenCaptureAccess(), !Task.isCancelled else { return }
@@ -47,6 +53,15 @@ enum RecordingContextCaptureService {
                 store.vocabularyPreparation.prepareScreenNames(in: text, language: language)
             }
         }
-        return [screenCapture]
+        var tasks = [screenCapture]
+        if captureFocusedField {
+            let focusedFieldCapture = Task { @MainActor in
+                let fieldText = await FocusedFieldService.fetchFocusedFieldText()
+                guard !Task.isCancelled else { return }
+                store.updateFocusedFieldText(fieldText)
+            }
+            tasks.append(focusedFieldCapture)
+        }
+        return tasks
     }
 }

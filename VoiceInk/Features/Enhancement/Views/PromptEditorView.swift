@@ -190,16 +190,18 @@ struct PromptEditorView: View {
                 )
             }
 
-            ForEach(PromptVariable.allCases) { variable in
-                PromptAddButton(
-                    variable: variable,
-                    isAdded: usedVariables.contains(variable)
-                ) {
-                    editorController.toggle(variable)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(PromptVariable.allCases) { variable in
+                        PromptAddButton(
+                            variable: variable,
+                            isAdded: usedVariables.contains(variable)
+                        ) {
+                            editorController.toggle(variable)
+                        }
+                    }
                 }
             }
-
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, 18)
         .frame(height: 48)

@@ -36,6 +36,7 @@ struct EnhancementRuntimeConfiguration {
 
     // Selected text is read just before enhancement, only when the prompt has its placeholder.
     var useSelectedTextContext: Bool { prompt?.uses(.selectedText) ?? false }
+    var useFocusedFieldContext: Bool { prompt?.uses(.focusedField) ?? false }
 
     func replacingPrompt(_ prompt: CustomPrompt) -> EnhancementRuntimeConfiguration {
         EnhancementRuntimeConfiguration(

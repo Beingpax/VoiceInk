@@ -5,13 +5,14 @@ import Foundation
 enum PromptVariable: String, CaseIterable, Identifiable, Sendable {
     case transcript
     case selectedText = "selected_text"
+    case focusedField = "focused_field"
     case clipboard = "clipboard_context"
     case screen = "screen_context"
 
     var id: String { rawValue }
 
     /// Context that is captured from the Mac, in the order its boxes are sent.
-    static let contextCases: [PromptVariable] = [.selectedText, .clipboard, .screen]
+    static let contextCases: [PromptVariable] = [.selectedText, .focusedField, .clipboard, .screen]
 
     var placeholder: String { "{{\(rawValue)}}" }
 
@@ -19,6 +20,7 @@ enum PromptVariable: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .transcript: return String(localized: "Transcript")
         case .selectedText: return String(localized: "Selected Text")
+        case .focusedField: return String(localized: "Focused Field")
         case .clipboard: return String(localized: "Clipboard Context")
         case .screen: return String(localized: "Screen Context")
         }
@@ -28,6 +30,7 @@ enum PromptVariable: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .transcript: return "waveform"
         case .selectedText: return "text.cursor"
+        case .focusedField: return "character.textbox"
         case .clipboard: return "doc.on.clipboard"
         case .screen: return "macwindow"
         }
@@ -37,6 +40,7 @@ enum PromptVariable: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .transcript: return String(localized: "Adds what you said. It's always sent.")
         case .selectedText: return String(localized: "Adds the text selected in the active app.")
+        case .focusedField: return String(localized: "Adds the text in the field you're typing into.")
         case .clipboard: return String(localized: "Adds the text on the clipboard when recording started.")
         case .screen: return String(localized: "Adds text read from the active window.")
         }
@@ -47,13 +51,14 @@ enum PromptVariable: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .transcript: return "TRANSCRIPT"
         case .selectedText: return "SELECTED_TEXT"
+        case .focusedField: return "FOCUSED_FIELD"
         case .clipboard: return "CLIPBOARD"
         case .screen: return "SCREEN"
         }
     }
 
     private static let regex = try! NSRegularExpression(
-        pattern: "\\{\\{\\s*(transcript|selected_text|clipboard_context|screen_context)\\s*\\}\\}",
+        pattern: "\\{\\{\\s*(transcript|selected_text|focused_field|clipboard_context|screen_context)\\s*\\}\\}",
         options: [.caseInsensitive]
     )
 

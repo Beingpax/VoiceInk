@@ -560,6 +560,27 @@ class VoiceInkEngine: NSObject, ObservableObject {
 
     // MARK: - Recording Context
 
+    private var shouldCaptureFocusedFieldContext: Bool {
+        guard let enhancementService, let aiService = enhancementService.getAIService() else { return false }
+        let current = ModeRuntimeResolver.currentEnhancementConfiguration(
+            enhancementService: enhancementService,
+            aiService: aiService
+        )
+        if current.isEnabled && current.useFocusedFieldContext {
+            return true
+        }
+        return ModeManager.shared.configurations.contains { mode in
+            guard mode.isEnabled, mode.isAIEnhancementEnabled, !mode.triggerWords.isEmpty else {
+                return false
+            }
+            return ModeRuntimeResolver.currentEnhancementConfiguration(
+                mode: mode,
+                enhancementService: enhancementService,
+                aiService: aiService
+            ).useFocusedFieldContext
+        }
+    }
+
     private func startRecordingContextCapture(language: String, clipboardText: String?) {
         clearActiveRecordingContext()
 
@@ -570,7 +591,8 @@ class VoiceInkEngine: NSObject, ObservableObject {
         activeRecordingContextStore = store
         activeRecordingContextTasks = RecordingContextCaptureService.startCapture(
             into: store,
-            language: language
+            language: language,
+            captureFocusedField: shouldCaptureFocusedFieldContext
         )
     }
 
