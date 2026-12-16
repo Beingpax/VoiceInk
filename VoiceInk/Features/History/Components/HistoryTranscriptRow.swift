@@ -43,15 +43,54 @@ struct HistoryDayHeading: View {
 
 // MARK: - Day Group
 
-/// Lazy, so only on-screen rows are built.
+/// A short run of rows in one card. Scrolling lists use `historyCardSlice` on each row instead.
 struct HistoryDayGroup<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        LazyVStack(spacing: 0) {
+        VStack(spacing: 0) {
             content()
         }
         .appGroupedCard()
+    }
+}
+
+/// One row's part of a day's card, so each row can be its own item in a lazy list.
+private struct HistoryCardSlice: ViewModifier {
+    let isFirst: Bool
+    let isLast: Bool
+
+    private let radius = AppTheme.Radius.xlarge
+
+    func body(content: Content) -> some View {
+        content
+            .clipShape(
+                UnevenRoundedRectangle(
+                    topLeadingRadius: isFirst ? radius : 0,
+                    bottomLeadingRadius: isLast ? radius : 0,
+                    bottomTrailingRadius: isLast ? radius : 0,
+                    topTrailingRadius: isFirst ? radius : 0,
+                    style: .continuous
+                )
+            )
+            .background {
+                // The whole card runs past the row's open edges and is cut to the row, so slices meet without seams.
+                AppGroupedCardBackground(cornerRadius: radius)
+                    .padding(.top, isFirst ? 0 : -radius * 2)
+                    .padding(.bottom, isLast ? 0 : -radius * 2)
+                    .mask {
+                        Rectangle()
+                            .padding(.horizontal, -6)
+                            .padding(.top, isFirst ? -6 : 0)
+                            .padding(.bottom, isLast ? -6 : 0)
+                    }
+            }
+    }
+}
+
+extension View {
+    func historyCardSlice(isFirst: Bool, isLast: Bool) -> some View {
+        modifier(HistoryCardSlice(isFirst: isFirst, isLast: isLast))
     }
 }
 

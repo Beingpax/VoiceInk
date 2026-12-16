@@ -39,6 +39,30 @@ struct HistoryDaySection: Identifiable {
     var title: String { HistoryFormat.dayTitle(for: day) }
 }
 
+/// A heading or a row; one flat ForEach of these keeps lazy-stack height estimates close to real.
+enum HistoryListEntry: Identifiable {
+    case heading(HistoryDaySection)
+    case row(Transcription, isFirst: Bool, isLast: Bool)
+
+    var id: AnyHashable {
+        switch self {
+        case .heading(let section): AnyHashable(section.id)
+        case .row(let transcription, _, _): AnyHashable(transcription.id)
+        }
+    }
+
+    static func entries(for transcriptions: [Transcription]) -> [HistoryListEntry] {
+        var entries: [HistoryListEntry] = []
+        for section in HistoryDaySection.sections(for: transcriptions) {
+            entries.append(.heading(section))
+            for (index, transcription) in section.items.enumerated() {
+                entries.append(.row(transcription, isFirst: index == 0, isLast: index == section.items.count - 1))
+            }
+        }
+        return entries
+    }
+}
+
 // MARK: - Entry State
 
 enum HistoryEntryState {

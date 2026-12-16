@@ -15,7 +15,7 @@ struct HistoryInboxList: View {
     let onLoadMore: () -> Void
 
     var body: some View {
-        let sections = HistoryDaySection.sections(for: transcriptions)
+        let entries = HistoryListEntry.entries(for: transcriptions)
         let isSelecting = !selectedTranscriptions.isEmpty
 
         ScrollView {
@@ -34,25 +34,25 @@ struct HistoryInboxList: View {
                     }
                 }
 
-                ForEach(sections) { section in
-                    HistoryDayHeading(section: section)
-
-                    HistoryDayGroup {
-                        ForEach(Array(section.items.enumerated()), id: \.element.id) { index, transcription in
-                            HistoryTranscriptRow(
-                                transcription: transcription,
-                                showsSeparator: index > 0,
-                                isSelected: selectedTranscriptions.contains(transcription),
-                                isSelecting: isSelecting,
-                                onToggleCheck: { onToggleCheck(transcription) },
-                                onDelete: { onDelete(transcription) },
-                                onTap: { onOpen(transcription) },
-                                onOpen: { onOpen(transcription) }
-                            )
-                            .id(transcription.id)
-                        }
+                ForEach(entries) { entry in
+                    switch entry {
+                    case .heading(let section):
+                        HistoryDayHeading(section: section)
+                    case .row(let transcription, let isFirst, let isLast):
+                        HistoryTranscriptRow(
+                            transcription: transcription,
+                            showsSeparator: !isFirst,
+                            isSelected: selectedTranscriptions.contains(transcription),
+                            isSelecting: isSelecting,
+                            onToggleCheck: { onToggleCheck(transcription) },
+                            onDelete: { onDelete(transcription) },
+                            onTap: { onOpen(transcription) },
+                            onOpen: { onOpen(transcription) }
+                        )
+                        .historyCardSlice(isFirst: isFirst, isLast: isLast)
+                        .padding(.bottom, isLast ? 20 : 0)
+                        .id(transcription.id)
                     }
-                    .padding(.bottom, 20)
                 }
 
                 if hasMoreContent && !transcriptions.isEmpty {
