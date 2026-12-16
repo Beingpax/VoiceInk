@@ -71,9 +71,12 @@ class NotchWindowManager {
             return
         }
         let newPanel = NotchRecorderPanel(contentRect: metrics.frame)
-        let view = makeView(newPanel.screenMetrics)
-        let hostingController = NotchRecorderHostingController(rootView: view)
-        newPanel.contentView = hostingController.view
+        let hostingView = NSHostingView(rootView: makeView(newPanel.screenMetrics))
+        // The panel frame is set explicitly; letting SwiftUI size the window can loop and crash AppKit.
+        hostingView.sizingOptions = []
+        hostingView.wantsLayer = true
+        hostingView.layer?.backgroundColor = NSColor.clear.cgColor
+        newPanel.contentView = hostingView
         panel = newPanel
         windowController = NSWindowController(window: newPanel)
     }
