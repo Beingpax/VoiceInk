@@ -1,0 +1,32 @@
+VoiceInk/Features/Onboarding/Views/OnboardingContextAwarenessScreen.swift
+  s_500d8e7e8c2687::t_4f85050b90bc03 160-168,192-199
+VoiceInk/Features/Licensing/Views/ProLicenseCard.swift
+  s_500d8e7e8c2687::t_4f85050b90bc03 318-324
+VoiceInk/Features/Dashboard/Components/DashboardHomeSkeleton.swift
+  s_500d8e7e8c2687::t_4de55c1a6e0a24 12-20
+VoiceInk/Features/Recording/Components/RecorderComponents.swift
+  s_500d8e7e8c2687::t_4f85050b90bc03 189
+VoiceInk/DesignSystem/Native/LayerAnimations.swift
+  s_500d8e7e8c2687::t_156fa3e691a955 1-38,45-161,163,169-199,207-224,226-231,234-235,238-244,246,252-256,258-283
+  s_500d8e7e8c2687::t_f9e679b389a437 200-206,225,232-233,236-237,257
+  s_500d8e7e8c2687::t_8cefb61ab60ed7 39-44,162,164-168,245,247-251
+VoiceInk/Features/Recording/Components/AudioVisualizerView.swift
+  s_500d8e7e8c2687::t_8cefb61ab60ed7 80,82-86
+  s_500d8e7e8c2687::t_2799ca738f5c36 1-2,5-6,11-20,22-24,26-29,32-37,40,50-79,81,87-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "adc74a9d25036d1b4a84fe5e58636a3de9f0454a",
+  "prompts": {},
+  "sessions": {
+    "s_500d8e7e8c2687": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5a6116b4-b35e-4b68-8b41-e3661d733035",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
