@@ -4,12 +4,20 @@ import SwiftUI
 struct DashboardHomeSkeleton: View {
     let width: CGFloat
 
-    @State private var isPulsing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let daypartHeights: [CGFloat] = [0.45, 0.85, 0.65, 0.3]
 
     var body: some View {
+        if reduceMotion {
+            tiles.opacity(0.85)
+        } else {
+            tiles.layerPulse(from: 0.85, to: 0.5, duration: 1.6)
+        }
+    }
+
+    @ViewBuilder
+    private var tiles: some View {
         let metrics = DashboardHomeGrid.Metrics(width: width)
 
         VStack(spacing: DashboardHomeGrid.gap) {
@@ -26,14 +34,7 @@ struct DashboardHomeSkeleton: View {
             }
         }
         .frame(width: width, alignment: .topLeading)
-        .opacity(isPulsing ? 0.5 : 0.85)
         .accessibilityHidden(true)
-        .onAppear {
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
-                isPulsing = true
-            }
-        }
     }
 
     // MARK: - Ghost tiles
