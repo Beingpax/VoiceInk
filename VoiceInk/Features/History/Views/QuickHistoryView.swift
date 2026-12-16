@@ -75,23 +75,23 @@ struct QuickHistoryView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(HistoryDaySection.sections(for: viewModel.filteredTranscriptions)) { section in
-                        HistoryDayHeading(section: section)
-
-                        HistoryDayGroup {
-                            ForEach(Array(section.items.enumerated()), id: \.element.id) { index, transcription in
-                                HistoryTranscriptRow(
-                                    transcription: transcription,
-                                    showsSeparator: index > 0,
-                                    isHighlighted: viewModel.selectedID == transcription.id,
-                                    onPaste: { onPaste(transcription) },
-                                    onTap: { viewModel.selectedID = transcription.id },
-                                    onOpen: { openDetail(transcription) }
-                                )
-                                .id(transcription.id)
-                            }
+                    ForEach(HistoryListEntry.entries(for: viewModel.filteredTranscriptions)) { entry in
+                        switch entry {
+                        case .heading(let section):
+                            HistoryDayHeading(section: section)
+                        case .row(let transcription, let isFirst, let isLast):
+                            HistoryTranscriptRow(
+                                transcription: transcription,
+                                showsSeparator: !isFirst,
+                                isHighlighted: viewModel.selectedID == transcription.id,
+                                onPaste: { onPaste(transcription) },
+                                onTap: { viewModel.selectedID = transcription.id },
+                                onOpen: { openDetail(transcription) }
+                            )
+                            .historyCardSlice(isFirst: isFirst, isLast: isLast)
+                            .padding(.bottom, isLast ? 16 : 0)
+                            .id(transcription.id)
                         }
-                        .padding(.bottom, 16)
                     }
                 }
                 .padding(.horizontal, 14)
