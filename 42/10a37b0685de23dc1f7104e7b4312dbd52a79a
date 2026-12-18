@@ -1,0 +1,19 @@
+VoiceInk/Infrastructure/Providers/Enhancement/ReasoningConfig.swift
+  s_1247e35a56f2a4::t_eefde6198fb7af 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "4210a37b0685de23dc1f7104e7b4312dbd52a79a",
+  "prompts": {},
+  "sessions": {
+    "s_1247e35a56f2a4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "03d648aa-db50-4874-8253-00c1d9998287",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
