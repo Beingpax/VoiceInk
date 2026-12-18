@@ -114,6 +114,8 @@ struct WordBackup: Codable {
 
 struct BackupFile: Codable {
     let version: String
+    /// Format of `customPrompts`; missing in backups made before it was recorded.
+    let promptFormat: Int?
     let customPrompts: [CustomPrompt]
     let modeConfigs: [ModeConfig]
     let modeShortcuts: [String: ShortcutBackup]?
@@ -124,18 +126,19 @@ struct BackupFile: Codable {
     let customCloudModels: [CustomModelBackup]?
 
     private enum CodingKeys: String, CodingKey {
-        case version, customPrompts, modeConfigs, modeShortcuts, vocabularyWords, wordReplacements, generalSettings,
+        case version, promptFormat, customPrompts, modeConfigs, modeShortcuts, vocabularyWords, wordReplacements, generalSettings,
             customEmojis, customCloudModels
         case legacyModeConfigs = "powerModeConfigs"
         case legacyModeShortcuts = "powerModeShortcuts"
     }
 
     init(
-        version: String, customPrompts: [CustomPrompt], modeConfigs: [ModeConfig],
+        version: String, promptFormat: Int?, customPrompts: [CustomPrompt], modeConfigs: [ModeConfig],
         modeShortcuts: [String: ShortcutBackup]?, vocabularyWords: [WordBackup]?, wordReplacements: [String: String]?,
         generalSettings: GeneralBackup?, customEmojis: [String]?, customCloudModels: [CustomModelBackup]?
     ) {
         self.version = version
+        self.promptFormat = promptFormat
         self.customPrompts = customPrompts
         self.modeConfigs = modeConfigs
         self.modeShortcuts = modeShortcuts
@@ -149,6 +152,7 @@ struct BackupFile: Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         version = try container.decodeIfPresent(String.self, forKey: .version) ?? "0.0.0"
+        promptFormat = try container.decodeIfPresent(Int.self, forKey: .promptFormat)
         customPrompts = try container.decodeIfPresent([CustomPrompt].self, forKey: .customPrompts) ?? []
         modeConfigs =
             try container.decodeIfPresent([ModeConfig].self, forKey: .modeConfigs)
@@ -167,6 +171,7 @@ struct BackupFile: Codable {
     func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(version, forKey: .version)
+        try container.encodeIfPresent(promptFormat, forKey: .promptFormat)
         try container.encode(customPrompts, forKey: .customPrompts)
         try container.encode(modeConfigs, forKey: .modeConfigs)
         try container.encodeIfPresent(modeShortcuts, forKey: .modeShortcuts)

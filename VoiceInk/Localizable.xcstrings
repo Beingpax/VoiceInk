@@ -6380,6 +6380,35 @@
         }
       }
     },
+    "Adds your vocabulary words, when you have any." : {
+      "comment" : "Help for the vocabulary placeholder in the prompt editor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt deine Vokabular-Wörter hinzu, wenn du welche hast."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute les mots de votre vocabulaire, si vous en avez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録単語がある場合に追加します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加你的词汇（如有）。"
+          }
+        }
+      }
+    },
     "Adjust capitalization, punctuation, and spacing to fit the surrounding text when pasting. If context is unavailable, your text is pasted unchanged." : {
       "localizations" : {
         "de" : {

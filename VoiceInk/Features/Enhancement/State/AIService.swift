@@ -705,12 +705,11 @@ class AIService: ObservableObject {
 
     func enhanceWithVoiceInkRefine(
         transcript: String,
-        vocabulary: RecordingVocabulary,
         modelName: String?
     ) async throws -> String {
         let service = VoiceInkRefineService.service(named: VoiceInkRefineService.resolvedModelName(modelName))
             ?? VoiceInkRefineService.mini
-        return try await service.enhance(transcript: transcript, vocabulary: vocabulary)
+        return try await service.enhance(transcript: transcript)
     }
 
     func updateOllamaBaseURL(_ newURL: String) {

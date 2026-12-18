@@ -188,7 +188,8 @@ final class VoiceInkRefineService: ObservableObject {
         }
     }
 
-    func enhance(transcript: String, vocabulary: RecordingVocabulary) async throws -> String {
+    /// Refine models get only their fixed system prompt and the transcript, never vocabulary or context.
+    func enhance(transcript: String) async throws -> String {
         guard availability == .available else {
             throw VoiceInkRefineError.unavailable(model)
         }
@@ -199,8 +200,7 @@ final class VoiceInkRefineService: ObservableObject {
         return try await Self.inferenceClient.enhance(
             transcript: transcript,
             modelDirectory: snapshotURL,
-            systemPrompt: [model.systemPrompt, vocabulary.enhancementSection]
-                .filter { !$0.isEmpty }.joined(separator: "\n\n")
+            systemPrompt: model.systemPrompt
         )
     }
 

@@ -195,6 +195,7 @@ class ImportExportService {
 
         let exportedSettings = BackupFile(
             version: currentSettingsVersion,
+            promptFormat: AIEnhancementService.currentPromptFormat,
             customPrompts: enhancementService.customPrompts,
             modeConfigs: modeConfigs,
             modeShortcuts: modeShortcuts.isEmpty ? nil : modeShortcuts,
