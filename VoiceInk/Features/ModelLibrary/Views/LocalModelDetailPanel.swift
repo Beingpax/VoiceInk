@@ -50,7 +50,7 @@ struct LocalModelDetailPanel: View {
         case .refine(.v1):
             return String(
                 localized:
-                    "The original Refine model. It cleans up English dictation, but it's larger and slower than Refine Mini."
+                    "The VoiceInk Refine model. It's larger and slower, but better than Refine Mini."
             )
         }
     }
@@ -65,10 +65,6 @@ struct LocalModelDetailPanel: View {
                         .font(.callout)
                         .foregroundStyle(AppTheme.Text.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-
-                    if refineModel?.isRecommended == false {
-                        notRecommendedNote
-                    }
 
                     detailsSection
                 }
@@ -215,24 +211,6 @@ struct LocalModelDetailPanel: View {
     private var refineErrorNote: String? {
         guard state == .notDownloaded else { return nil }
         return refineService?.downloadError
-    }
-
-    private var notRecommendedNote: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.callout)
-                .foregroundStyle(AppTheme.Status.warningStrong)
-            Text("Use VoiceInk Refine Mini instead. It's twice as fast and uses half the memory.")
-            .font(.callout)
-            .foregroundStyle(AppTheme.Text.primary)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: AppTheme.Radius.medium, style: .continuous)
-                .fill(AppTheme.Status.warningStrong.opacity(0.1))
-        )
     }
 
     private func summaryText(_ title: String, detail: String?) -> some View {
