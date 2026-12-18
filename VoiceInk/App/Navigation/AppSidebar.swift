@@ -41,6 +41,7 @@ struct AppSidebar: View {
 
             navigation
         }
+        .defaultFocus($isNavigationFocused, true)
         .frame(width: SidebarLayout.width)
         .frame(maxHeight: .infinity)
         .background(SidebarBackground())
