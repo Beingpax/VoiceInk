@@ -6293,6 +6293,35 @@
         }
       }
     },
+    "Adds the text in the field you're typing into." : {
+      "comment" : "Help for the focused field placeholder in the prompt editor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt den Text aus dem Eingabefeld hinzu, in das du gerade schreibst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute le texte du champ dans lequel vous écrivez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "現在入力中のフィールドのテキストを追加します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加当前正在输入的文本框中的内容。"
+          }
+        }
+      }
+    },
     "Adds the text on the clipboard when recording started." : {
       "comment" : "Help for the clipboard placeholder in the prompt editor.",
       "localizations" : {
@@ -18187,6 +18216,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修正经常听错的词语，或将简短短语扩展为更长的文本。"
+          }
+        }
+      }
+    },
+    "Focused Field" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktives Eingabefeld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Champ actif"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入力中のフィールド"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前输入框"
           }
         }
       }

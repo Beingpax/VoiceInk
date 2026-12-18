@@ -112,6 +112,7 @@ class AIEnhancementService: ObservableObject {
     ) -> String {
         var context: [PromptVariable: String] = [:]
         context[.selectedText] = contextSnapshot?.selectedText
+        context[.focusedField] = contextSnapshot?.focusedFieldText
         context[.clipboard] = contextSnapshot?.clipboardText
         context[.screen] = contextSnapshot?.screenText
 
