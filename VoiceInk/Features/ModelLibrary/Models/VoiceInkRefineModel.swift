@@ -23,7 +23,7 @@ enum VoiceInkRefineModel: String, CaseIterable, Identifiable, Sendable {
 
     var revision: String {
         switch self {
-        case .mini: return "22e0136f997b3025e7b7d64cf7b8de2d757a8533"
+        case .mini: return "6e32a47630f8dd7639abd72388baff53ff050abd"
         case .v1: return "ad665418d3850e379e29236e66be3ddc0ac0bf04"
         }
     }
@@ -82,8 +82,60 @@ enum VoiceInkRefineModel: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    // Only the 4-bit folder is downloaded; its files are stored flat so the model loads from the folder root.
+    /// The previous release; an install of it stays usable while the current release downloads.
+    var previousFiles: [ModelFile]? {
+        switch self {
+        case .mini: return Self.miniBuild1201Files
+        case .v1: return nil
+        }
+    }
+
+    // Build 1218 (revision 6e32a47).
     private static let miniFiles: [ModelFile] = [
+        ModelFile(
+            path: "LICENSE",
+            size: 11_544,
+            sha256: "bbedc3fda3305820b977265f01b8619d87570a6739de3a5582c3464840f1e57a"
+        ),
+        ModelFile(
+            path: "README.md",
+            size: 4_033,
+            sha256: "13ede68a2b0dac17c85927dd073ff002a53c91b4ba424c6c2a3be1660b085aa8"
+        ),
+        ModelFile(
+            path: "chat_template.jinja",
+            size: 7_755,
+            sha256: "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80"
+        ),
+        ModelFile(
+            path: "config.json",
+            size: 2_625,
+            sha256: "919d818806acc6093475afcccc40b4c27deb509ef1508ba940c71c9b3ce83ab5"
+        ),
+        ModelFile(
+            path: "model.safetensors",
+            size: 424_027_104,
+            sha256: "4a3f6b886f942aa9c7a01ee2e85df8ea311e6a70e6e4d515592d631feae99262"
+        ),
+        ModelFile(
+            path: "model.safetensors.index.json",
+            size: 60_784,
+            sha256: "d95a2e17af08ab870498266088eccee4d0a012338c604465ae7df24b976c488e"
+        ),
+        ModelFile(
+            path: "tokenizer.json",
+            size: 19_989_343,
+            sha256: "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+        ),
+        ModelFile(
+            path: "tokenizer_config.json",
+            size: 1_176,
+            sha256: "253684edcbcae5b893442b7de203b7d48230f6eea05de71f2d8e1a0575007528"
+        ),
+    ]
+
+    // Build 1201 (revision 22e0136), downloaded from its 4-bit folder into a flat local folder.
+    private static let miniBuild1201Files: [ModelFile] = [
         ModelFile(
             path: "LICENSE",
             size: 11_544,

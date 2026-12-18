@@ -87,6 +87,8 @@ final class VoiceInkRefineService: ObservableObject {
     private(set) var totalDownloadBytes: Int64
     private(set) var isFinalizingDownload = false
     @Published private(set) var downloadError: String?
+    /// The previous release is installed and stays in use until the current one is downloaded.
+    private var needsUpdate = false
 
     let availability: VoiceInkRefineAvailability
 
@@ -114,6 +116,8 @@ final class VoiceInkRefineService: ObservableObject {
         category: "VoiceInkRefineService"
     )
     private let modelRootDirectory: URL
+    // Downloads land here and replace the install only once every file is verified.
+    private let stagingDirectory: URL
     private var downloadTask: Task<Void, Never>?
 
     private init(
@@ -134,13 +138,21 @@ final class VoiceInkRefineService: ObservableObject {
 
         modelRootDirectory = AppDirectories.downloads
             .appendingPathComponent(model.folderName)
+        stagingDirectory = AppDirectories.downloads
+            .appendingPathComponent("\(model.folderName)-download")
 
         refreshDownloadedState()
+
+        if needsUpdate {
+            Task { @MainActor [weak self] in
+                self?.startDownload()
+            }
+        }
     }
 
     @MainActor
     func startDownload() {
-        guard availability == .available, !isDownloaded, downloadTask == nil else {
+        guard availability == .available, !isDownloaded || needsUpdate, downloadTask == nil else {
             return
         }
 
@@ -163,6 +175,7 @@ final class VoiceInkRefineService: ObservableObject {
             if FileManager.default.fileExists(atPath: modelRootDirectory.path) {
                 try FileManager.default.removeItem(at: modelRootDirectory)
             }
+            try? FileManager.default.removeItem(at: stagingDirectory)
             downloadProgress = 0
             downloadedBytes = 0
             isFinalizingDownload = false
@@ -225,11 +238,14 @@ final class VoiceInkRefineService: ObservableObject {
         }
 
         #if arch(arm64)
+            let installDirectory = modelRootDirectory
+            let stagingDirectory = self.stagingDirectory
+            let files = model.files
             let downloader = VoiceInkRefineModelDownloader(
                 repositoryID: model.repositoryID,
                 revision: model.revision,
-                modelRootDirectory: modelRootDirectory,
-                files: model.files
+                modelRootDirectory: stagingDirectory,
+                files: files
             )
             let progressTask = Task { @MainActor [weak self, downloader] in
                 while !Task.isCancelled {
@@ -243,6 +259,11 @@ final class VoiceInkRefineService: ObservableObject {
 
             do {
                 let downloadOperation = Task.detached(priority: .utility) {
+                    try VoiceInkRefineModelDownloader.stageReusableFiles(
+                        from: installDirectory,
+                        to: stagingDirectory,
+                        files: files
+                    )
                     try await downloader.download()
                 }
                 defer {
@@ -256,6 +277,15 @@ final class VoiceInkRefineService: ObservableObject {
                 }
                 try Task.checkCancellation()
                 applyDownloadProgress(downloader.progress)
+                let replacesInstalledModel = isDownloaded
+                try VoiceInkRefineModelDownloader.installStagedSnapshot(
+                    from: stagingDirectory,
+                    to: installDirectory
+                )
+                if replacesInstalledModel {
+                    // The inference process still holds the old weights; the next request loads the new ones.
+                    await Self.inferenceClient.shutdown()
+                }
                 refreshDownloadedState()
                 downloadProgress = isDownloaded ? 1 : 0
                 NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
@@ -275,7 +305,7 @@ final class VoiceInkRefineService: ObservableObject {
     }
 
     private func cleanupCancelledDownload() {
-        try? FileManager.default.removeItem(at: modelRootDirectory)
+        try? FileManager.default.removeItem(at: stagingDirectory)
         downloadProgress = 0
         downloadedBytes = 0
         refreshDownloadedState()
@@ -297,13 +327,18 @@ final class VoiceInkRefineService: ObservableObject {
     private func refreshDownloadedState() {
         guard let snapshotURL else {
             isDownloaded = false
+            needsUpdate = false
             return
         }
 
-        isDownloaded = VoiceInkRefineModelDownloader.isSnapshotComplete(
+        let hasCurrentRelease = VoiceInkRefineModelDownloader.isSnapshotComplete(
             at: snapshotURL,
             files: model.files
         )
+        needsUpdate = !hasCurrentRelease && model.previousFiles.map {
+            VoiceInkRefineModelDownloader.isSnapshotComplete(at: snapshotURL, files: $0)
+        } == true
+        isDownloaded = hasCurrentRelease || needsUpdate
     }
 
     @MainActor
