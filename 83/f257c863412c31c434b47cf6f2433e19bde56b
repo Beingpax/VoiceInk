@@ -1,0 +1,29 @@
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/MistralProvider.swift
+  s_1e12858d8e41c2::t_488114440391ee 9,51,58
+VoiceInk/Features/Dictionary/Workflows/CustomVocabularyService.swift
+  s_1e12858d8e41c2::t_0490c9ba22e481 12-14
+  s_1e12858d8e41c2::t_045eee0291e2b2 11
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/SpeechmaticsProvider.swift
+  s_1e12858d8e41c2::t_488114440391ee 18,57,64
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/SonioxProvider.swift
+  s_1e12858d8e41c2::t_045eee0291e2b2 18
+  s_1e12858d8e41c2::t_488114440391ee 19-32,57,64
+VoiceInk/Features/Enhancement/Workflows/AIEnhancementService.swift
+  s_1e12858d8e41c2::t_95e8adc5d1443b 105-106,118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "83f257c863412c31c434b47cf6f2433e19bde56b",
+  "prompts": {},
+  "sessions": {
+    "s_1e12858d8e41c2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4f0f4d95-1444-49af-9fd7-ceb31d832eae",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
