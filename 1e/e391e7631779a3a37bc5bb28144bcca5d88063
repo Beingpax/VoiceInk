@@ -1,0 +1,19 @@
+VoiceInk/App/Navigation/AppSidebar.swift
+  s_1e12858d8e41c2::t_762b1e747b7bff 44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "1ee391e7631779a3a37bc5bb28144bcca5d88063",
+  "prompts": {},
+  "sessions": {
+    "s_1e12858d8e41c2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4f0f4d95-1444-49af-9fd7-ceb31d832eae",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
