@@ -102,6 +102,8 @@ class AIEnhancementService: ObservableObject {
         lastRequestTime = Date()
     }
 
+    private static let maxPromptVocabularyTerms = 500
+
     /// The data: a tagged box for each context the prompt refers to, then the transcript.
     private func getUserMessage(
         text: String,
@@ -113,7 +115,7 @@ class AIEnhancementService: ObservableObject {
         context[.selectedText] = contextSnapshot?.selectedText
         context[.clipboard] = contextSnapshot?.clipboardText
         context[.screen] = contextSnapshot?.screenText
-        context[.vocabulary] = vocabulary.terms.joined(separator: "\n")
+        context[.vocabulary] = vocabulary.terms.prefix(Self.maxPromptVocabularyTerms).joined(separator: "\n")
 
         return PromptVariable.userMessage(transcript: text, referencing: prompt.variables, context: context)
     }

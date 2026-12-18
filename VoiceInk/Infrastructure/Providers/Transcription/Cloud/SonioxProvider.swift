@@ -15,6 +15,21 @@ struct SonioxProvider: CloudProvider {
     ]
     let includesAutoDetect: Bool = true
 
+    // Soniox caps context at ~10,000 characters.
+    static let vocabularyCharacterBudget = 8_000
+
+    static func limitedVocabulary(_ terms: [String]) -> [String] {
+        var remaining = vocabularyCharacterBudget
+        var result: [String] = []
+        for term in terms {
+            let cost = term.count + 3
+            guard cost <= remaining else { break }
+            result.append(term)
+            remaining -= cost
+        }
+        return result
+    }
+
     var models: [CloudModel] {
         [
             CloudModel(
@@ -39,14 +54,14 @@ struct SonioxProvider: CloudProvider {
             apiKey: apiKey,
             model: model,
             language: language,
-            customVocabulary: customVocabulary,
+            customVocabulary: Self.limitedVocabulary(customVocabulary),
             maxWaitSeconds: timeout,
             timeout: timeout
         )
     }
 
     func makeStreamingProvider(vocabulary: RecordingVocabulary) -> (any StreamingTranscriptionProvider)? {
-        SonioxStreamingProvider(customVocabulary: vocabulary.terms)
+        SonioxStreamingProvider(customVocabulary: Self.limitedVocabulary(vocabulary.terms))
     }
 
     func verifyAPIKey(_ key: String) async -> (isValid: Bool, errorMessage: String?) {
