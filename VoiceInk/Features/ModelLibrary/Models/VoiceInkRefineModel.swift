@@ -11,7 +11,7 @@ enum VoiceInkRefineModel: String, CaseIterable, Identifiable, Sendable {
 
     var displayName: String { rawValue }
 
-    /// V1 is kept for people who already use it; new users should pick Mini.
+    /// Mini is the default; V1 gives the best quality on Macs with 16 GB or more.
     var isRecommended: Bool { self == .mini }
 
     var repositoryID: String {

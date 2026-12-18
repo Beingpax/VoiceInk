@@ -479,7 +479,7 @@ struct ModelManagementView: View {
             title: model.displayName,
             subtitle: model.isRecommended
                 ? String(localized: "VoiceInk · Turns raw dictation into clean text")
-                : String(localized: "VoiceInk · The first Refine model, replaced by Mini"),
+                : String(localized: "VoiceInk · Best quality, for Macs with 16 GB or more"),
             isRecommended: model.isRecommended,
             size: LocalModelSpecs.refine(model).sizeText,
             isSelected: isSelected,
