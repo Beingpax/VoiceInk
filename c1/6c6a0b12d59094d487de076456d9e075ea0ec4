@@ -1,0 +1,52 @@
+VoiceInk/Features/Enhancement/State/AIService.swift
+  s_d1b26ab79a816b::t_c7ae4be570fb01 712
+VoiceInk/Features/Enhancement/Workflows/PromptMigration.swift
+  s_d1b26ab79a816b::t_21a23535abf857 4,7,47-48
+  s_d1b26ab79a816b::t_aab9e220592ec9 8,10-11,13-14
+VoiceInk/Features/Settings/Backup/ImportExportService.swift
+  s_d1b26ab79a816b::t_aab9e220592ec9 198
+VoiceInk/Features/ModelLibrary/State/VoiceInkRefineService.swift
+  s_d1b26ab79a816b::t_c7ae4be570fb01 191-192,203
+VoiceInk/Features/Enhancement/Views/PromptTextEditor.swift
+  s_d1b26ab79a816b::t_f06e36061b24e9 173-174
+  s_d1b26ab79a816b::t_055fcb7bf7819f 161-172,175-181
+  s_d1b26ab79a816b::t_4eb29b2756d93c 33-34,44,66,97-100,211
+  s_d1b26ab79a816b::t_6875e6888113cb 148-153
+VoiceInk/Features/Enhancement/Templates/PromptTemplates.swift
+  s_d1b26ab79a816b::t_21a23535abf857 43
+  s_d1b26ab79a816b::t_e002f7966722ec 44,47-51,65,81,98,124
+  s_d1b26ab79a816b::t_18e505ea4c80a0 45-46
+VoiceInk/Features/Enhancement/Workflows/AIEnhancementService.swift
+  s_d1b26ab79a816b::t_c7ae4be570fb01 105,116,118
+VoiceInk/Features/Settings/Backup/BackupImporter.swift
+  s_d1b26ab79a816b::t_aab9e220592ec9 33-34
+VoiceInk/Features/Enhancement/Views/PromptEditorView.swift
+  s_d1b26ab79a816b::t_275435190e28e7 199-209
+  s_d1b26ab79a816b::t_4eb29b2756d93c 57-62,64,72,88,108-109
+  s_d1b26ab79a816b::t_0bf7e9c15ff921 212
+VoiceInk/Features/Enhancement/Models/PromptVariable.swift
+  s_d1b26ab79a816b::t_31a61099c6f848 10,14-15,25,35,45,56,61,89-90,96,98
+VoiceInk/Localizable.xcstrings
+  s_d1b26ab79a816b::t_8f535469d13128 6383-6411
+VoiceInk/Features/Settings/Backup/BackupTypes.swift
+  s_d1b26ab79a816b::t_aab9e220592ec9 117-118,129,136,141,155,174
+VoiceInk/Features/Enhancement/Workflows/LegacyBuiltInPrompts.swift
+  s_d1b26ab79a816b::t_4e84483a6ace0c 3,13,355,357-398
+  s_d1b26ab79a816b::t_ae23b47e6248fa 356
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "c16c6a0b12d59094d487de076456d9e075ea0ec4",
+  "prompts": {},
+  "sessions": {
+    "s_d1b26ab79a816b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8da97890-8660-4194-95fb-c1a4f9cac63d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
