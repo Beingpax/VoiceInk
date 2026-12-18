@@ -27,13 +27,15 @@ struct RecordingVocabulary: Sendable {
         }.joined(separator: "\n")
     }
 
+    static let enhancementHeading = "Important Vocabulary:"
+
     /// Appended to VoiceInk Refine's fixed system prompt.
     var enhancementSection: String {
         guard !terms.isEmpty else { return "" }
         return """
         Use these entries as preferred spellings for clearly matching words, names, and phonetic transcription mistakes.
         <CUSTOM_VOCABULARY>
-        Important Vocabulary:
+        \(Self.enhancementHeading)
         \(escapedEntries)
         </CUSTOM_VOCABULARY>
         """

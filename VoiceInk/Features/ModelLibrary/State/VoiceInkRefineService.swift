@@ -183,12 +183,22 @@ final class VoiceInkRefineService: ObservableObject {
             throw VoiceInkRefineError.modelNotDownloaded(model)
         }
 
-        return try await Self.inferenceClient.enhance(
+        let cleanedText = try await Self.inferenceClient.enhance(
             transcript: transcript,
             modelDirectory: snapshotURL,
             systemPrompt: [model.systemPrompt, vocabulary.enhancementSection]
                 .filter { !$0.isEmpty }.joined(separator: "\n\n")
         )
+        // Mini sometimes answers a short transcript with its own prompt. Formatting can split
+        // a word ("530pm" to "5:30 PM"), but an answer over three times as long, or one with
+        // the vocabulary heading, is not the transcript.
+        if WordCounter.count(in: cleanedText) > 3 * WordCounter.count(in: transcript)
+            || cleanedText.localizedCaseInsensitiveContains(RecordingVocabulary.enhancementHeading)
+        {
+            logger.warning("Discarded \(self.modelName, privacy: .public) output that looks like its prompt; keeping the transcript")
+            return transcript
+        }
+        return cleanedText
     }
 
     func prepareForRecording() async {
