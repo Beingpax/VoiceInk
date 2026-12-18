@@ -1,0 +1,23 @@
+VoiceInk/Features/ModelLibrary/Models/VoiceInkRefineModel.swift
+  s_b4020b5545fc13::t_f93bdc72399da4 26,85-93,95-138
+VoiceInk/Features/ModelLibrary/State/VoiceInkRefineService.swift
+  s_b4020b5545fc13::t_f93bdc72399da4 90-91,119-120,141-142,145-150,155,178,241-243,247-248,262-266,280-288,308,330,334,338-341
+VoiceInk/Infrastructure/Providers/Enhancement/VoiceInkRefine/VoiceInkRefineModelDownloader.swift
+  s_b4020b5545fc13::t_f93bdc72399da4 116-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "2922875755e9a7bf0198a0f215c0d87d1da29d2e",
+  "prompts": {},
+  "sessions": {
+    "s_b4020b5545fc13": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5fed4506-9ac2-49d7-acfb-987eb2ab91fd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
