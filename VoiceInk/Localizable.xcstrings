@@ -37514,34 +37514,6 @@
         }
       }
     },
-    "The original Refine model. It cleans up English dictation, but it's larger and slower than Refine Mini." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das ursprüngliche Refine-Modell. Es bereinigt englische Diktate, ist aber größer und langsamer als Refine Mini."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le modèle Refine d’origine. Il nettoie les dictées en anglais, mais il est plus lourd et plus lent que Refine Mini."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最初のRefineモデルです。英語の音声入力を整えますが、Refine Miniより大きく、動作も遅くなります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最初的 Refine 模型。它可以整理英文口述，但比 Refine Mini 更大、更慢。"
-          }
-        }
-      }
-    },
     "the Oxford English Dictionary" : {
       "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
       "localizations" : {
@@ -37739,6 +37711,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "为“%@”模式选择的转写模型不可用"
+          }
+        }
+      }
+    },
+    "The VoiceInk Refine model. It's larger and slower, but better than Refine Mini." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das VoiceInk-Refine-Modell. Es ist größer und langsamer, aber besser als Refine Mini."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modèle VoiceInk Refine. Il est plus lourd et plus lent, mais meilleur que Refine Mini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk Refineモデルです。Refine Miniより大きく動作も遅いですが、より高品質です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk Refine 模型。它比 Refine Mini 更大、更慢，但效果更好。"
           }
         }
       }

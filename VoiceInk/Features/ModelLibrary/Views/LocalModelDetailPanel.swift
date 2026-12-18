@@ -50,7 +50,7 @@ struct LocalModelDetailPanel: View {
         case .refine(.v1):
             return String(
                 localized:
-                    "The original Refine model. It cleans up English dictation, but it's larger and slower than Refine Mini."
+                    "The VoiceInk Refine model. It's larger and slower, but better than Refine Mini."
             )
         }
     }
