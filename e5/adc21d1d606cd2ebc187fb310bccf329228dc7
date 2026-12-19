@@ -1,0 +1,25 @@
+VoiceInk/Features/Dictionary/Views/DictionarySettingsPanel.swift
+  s_5593ec374befc6::t_344d78b93067ce 200-203,205-208
+  s_5593ec374befc6::t_7cd3c3fdba030c 204
+VoiceInk/Localizable.xcstrings
+  s_5593ec374befc6::t_1bdcf4bfff371e 18223,18230,18236,18242,18248
+  s_5593ec374befc6::t_49c6c4c11c6b5d 18224-18229,18231-18235,18237-18241,18243-18247,18249-18251,40775-40801
+VoiceInk/App/Navigation/Search/AppSearch.swift
+  s_5593ec374befc6::t_357fabd7de3f64 257
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "e5adc21d1d606cd2ebc187fb310bccf329228dc7",
+  "prompts": {},
+  "sessions": {
+    "s_5593ec374befc6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5864a9e-3248-4f22-96e6-362671d0af9f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
