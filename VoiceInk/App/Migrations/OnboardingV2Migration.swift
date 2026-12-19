@@ -8,56 +8,35 @@ enum OnboardingV2Migration {
     private static let modeConfigurationsKey = "modeConfigurationsV2"
     private static let activeConfigurationIdKey = "activeConfigurationId"
 
-    static func prepareIfNeeded(defaults: UserDefaults = .standard) {
-        defaults.removeObject(forKey: legacyCompletedKey)
-
+    static func prepareIfNeeded(storeDirectory: URL, defaults: UserDefaults = .standard) {
         guard !defaults.bool(forKey: completedKey),
             !defaults.bool(forKey: preparedKey)
         else {
             return
         }
 
-        clearModeStorage(defaults: defaults)
-        OnboardingStorageKeys.onboardingKeys.forEach {
-            defaults.removeObject(forKey: $0)
+        let profileKeys = [
+            legacyCompletedKey, legacyModeConfigurationsKey, modeConfigurationsKey, activeConfigurationIdKey,
+        ]
+        let hasSavedPreferences = profileKeys.contains { defaults.object(forKey: $0) != nil }
+        let hasSavedStore = ["default.store", "dictionary.store"].contains {
+            FileManager.default.fileExists(atPath: storeDirectory.appendingPathComponent($0).path)
+        }
+
+        if !hasSavedPreferences && !hasSavedStore {
+            clearModeStorage(defaults: defaults)
+            OnboardingStorageKeys.onboardingKeys.forEach {
+                defaults.removeObject(forKey: $0)
+            }
         }
         defaults.set(true, forKey: preparedKey)
     }
 
     private static func clearModeStorage(defaults: UserDefaults) {
-        let modeIds = modeConfigurationIds(forKey: modeConfigurationsKey, defaults: defaults)
-            .union(modeConfigurationIds(forKey: legacyModeConfigurationsKey, defaults: defaults))
-            .union(StarterModeCatalog.ids)
-
-        for id in modeIds {
+        for id in StarterModeCatalog.ids {
             ShortcutStore.removeShortcutStorage(for: .mode(id))
             removeLegacyPowerModeShortcutStorage(for: id, defaults: defaults)
         }
-
-        defaults.removeObject(forKey: modeConfigurationsKey)
-        defaults.removeObject(forKey: legacyModeConfigurationsKey)
-        defaults.removeObject(forKey: activeConfigurationIdKey)
-    }
-
-    private static func modeConfigurationIds(forKey key: String, defaults: UserDefaults) -> Set<UUID> {
-        guard let data = defaults.data(forKey: key) else {
-            return []
-        }
-
-        if let configs = try? JSONDecoder().decode([ModeConfig].self, from: data) {
-            return Set(configs.map(\.id))
-        }
-
-        guard
-            let objects = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]
-        else {
-            return []
-        }
-
-        return Set(
-            objects.compactMap { object in
-                (object["id"] as? String).flatMap(UUID.init(uuidString:))
-            })
     }
 
     private static func removeLegacyPowerModeShortcutStorage(for id: UUID, defaults: UserDefaults) {
