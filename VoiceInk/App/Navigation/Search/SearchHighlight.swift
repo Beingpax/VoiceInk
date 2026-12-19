@@ -50,6 +50,7 @@ struct SearchAnchor: Hashable {
     static let requestTimeout = SearchAnchor("requestTimeout")
 
     static let quickAddToDictionary = SearchAnchor("quickAddToDictionary")
+    static let screenVocabulary = SearchAnchor("screenVocabulary")
     static let autoLearnDictionary = SearchAnchor("autoLearnDictionary")
     static let aiReview = SearchAnchor("aiReview")
     static let exportDictionary = SearchAnchor("exportDictionary")

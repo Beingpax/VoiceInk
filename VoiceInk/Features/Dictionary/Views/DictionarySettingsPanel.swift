@@ -32,6 +32,7 @@ struct DictionarySettingsPanel: View {
     @AppStorage(AutoLearnSettings.reviewerProviderKey) private var reviewerProvider = ""
     @AppStorage(AutoLearnSettings.reviewerModelKey) private var reviewerModel = ""
     @AppStorage(AutoLearnSettings.aiReviewModeKey) private var aiReviewMode = AutoLearnSettings.AIReviewMode.automatic
+    @AppStorage(ScreenVocabularySettings.isEnabledKey) private var isScreenVocabularyEnabled = true
     @StateObject private var reviewerAIService = AIService()
     @State private var pendingReviewCount = 0
     @State private var isBackgroundReviewing = false
@@ -61,6 +62,16 @@ struct DictionarySettingsPanel: View {
                     .searchAnchor(.quickAddToDictionary)
                 } header: {
                     Text("Shortcut")
+                }
+
+                SettingsSection("Vocabulary") {
+                    Toggle(isOn: $isScreenVocabularyEnabled) {
+                        HStack(spacing: 4) {
+                            Text("Use Names on Screen")
+                            InfoTip("Fixes the spelling of names visible on screen while you record. Turn off if it changes ordinary words.")
+                        }
+                    }
+                    .searchAnchor(.screenVocabulary)
                 }
 
                 autoLearnSection

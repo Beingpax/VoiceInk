@@ -102,6 +102,7 @@ struct GeneralBackup: Codable {
     let isAutoLearnDictionaryEnabled: Bool?
     let autoLearnMinimumCorrections: Int?
     let autoLearnAIReviewMode: String?
+    let isScreenVocabularyEnabled: Bool?
 }
 
 struct WordBackup: Codable {

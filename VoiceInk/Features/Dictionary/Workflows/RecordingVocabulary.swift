@@ -7,30 +7,38 @@ struct RecordingVocabulary: Sendable {
     private static let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "VocabularyCorrection")
 
     let terms: [String]
+    /// Saved terms come first in `terms`; the rest are names read from the screen.
+    private let savedTermCount: Int
 
     init(savedTerms: [String] = [], screenNames: [String] = []) {
         var seen = Set<String>()
-        // Saved spellings win collisions and retain priority when providers limit hints.
-        terms = (savedTerms + screenNames).compactMap { value in
-            let term = value.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
-            let key = term.precomposedStringWithCanonicalMapping.lowercased()
-            guard !term.isEmpty, seen.insert(key).inserted else { return nil }
-            return term
+        func unique(_ values: [String]) -> [String] {
+            values.compactMap { value in
+                let term = value.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+                let key = term.precomposedStringWithCanonicalMapping.lowercased()
+                guard !term.isEmpty, seen.insert(key).inserted else { return nil }
+                return term
+            }
         }
+        // Saved spellings win collisions and retain priority when providers limit hints.
+        let saved = unique(savedTerms)
+        terms = saved + unique(screenNames)
+        savedTermCount = saved.count
     }
 
     /// Correct the final model output off the main actor using this run's prepared terms.
     func correctTranscription(_ text: String) async throws -> String {
         try Task.checkCancellation()
         guard !terms.isEmpty, !text.isEmpty else { return text }
-        let vocabulary = terms
+        let saved = Array(terms.prefix(savedTermCount))
+        let screen = Array(terms.dropFirst(savedTermCount))
         let correction = Task.detached(priority: .userInitiated) {
             try Task.checkCancellation()
             let started = Date()
-            let output = PhoneticVocabularyMatcher(vocabulary: vocabulary).correct(text)
+            let output = PhoneticVocabularyMatcher(vocabulary: saved, screenNames: screen).correct(text)
             try Task.checkCancellation()
             Self.logger.debug(
-                "Phonetic correction changed=\(output != text, privacy: .public) terms=\(vocabulary.count, privacy: .public) elapsed=\(Date().timeIntervalSince(started), format: .fixed(precision: 3), privacy: .public)s"
+                "Phonetic correction changed=\(output != text, privacy: .public) terms=\(saved.count + screen.count, privacy: .public) elapsed=\(Date().timeIntervalSince(started), format: .fixed(precision: 3), privacy: .public)s"
             )
             return output
         }

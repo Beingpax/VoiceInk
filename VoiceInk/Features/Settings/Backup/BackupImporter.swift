@@ -203,6 +203,9 @@ enum BackupImporter {
         if let finishAndSendKey = general.finishAndSendKey.flatMap(FinishAndSendKey.init(rawValue:)) {
             UserDefaults.standard.set(finishAndSendKey.rawValue, forKey: FinishAndSendSettings.key)
         }
+        if let screenVocabularyEnabled = general.isScreenVocabularyEnabled {
+            UserDefaults.standard.set(screenVocabularyEnabled, forKey: ScreenVocabularySettings.isEnabledKey)
+        }
         if let autoLearnEnabled = general.isAutoLearnDictionaryEnabled {
             UserDefaults.standard.set(autoLearnEnabled, forKey: AutoLearnSettings.isEnabledKey)
         }

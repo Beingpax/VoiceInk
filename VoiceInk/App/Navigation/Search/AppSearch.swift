@@ -252,6 +252,7 @@ enum AppSearchIndex {
         return [
             Entry(String(localized: "Vocabulary"), nil, .dictionary, "words names terms spelling", destination: .dictionaryTab(.spellings)),
             Entry(String(localized: "Word Replacements"), nil, .dictionary, "replace replacement abbreviation", destination: .dictionaryTab(.replacements)),
+            Entry(String(localized: "Use Names on Screen"), dictionarySettings, .dictionary, "screen names vocabulary ocr capitalization", destination: .dictionarySettings, anchor: .screenVocabulary),
             Entry(String(localized: "Auto-Learn Dictionary"), dictionarySettings, .dictionary, "auto learn corrections", destination: .dictionarySettings, anchor: .autoLearnDictionary),
             Entry(String(localized: "AI review"), dictionarySettings, .dictionary, "auto learn review suggestions", destination: .dictionarySettings, anchor: .aiReview),
             Entry(String(localized: "Quick Add to Dictionary"), dictionarySettings, .dictionary, "shortcut hotkey add word", destination: .dictionarySettings, anchor: .quickAddToDictionary),
