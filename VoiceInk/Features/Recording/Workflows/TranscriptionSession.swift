@@ -181,7 +181,10 @@ final class StreamingTranscriptionSession: TranscriptionSession {
             }
         }
 
-        stopStreaming()
+        let pendingStartup = startupTask
+        cancelStartup()
+        await pendingStartup?.value
+        await streamingService.cancelAndWait()
         try checkCancellation()
 
         let fallbackStart = Date()
