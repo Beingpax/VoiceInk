@@ -281,7 +281,12 @@ struct SettingsView: View {
                         get: { updaterViewModel.automaticallyChecksForUpdates },
                         set: { updaterViewModel.setAutomaticallyChecksForUpdates($0) }
                     ))
-                    .help("Checks for updates in the background while VoiceInk is running.")
+                    .help(
+                        UpdaterViewModel.isSupported
+                            ? Text("Checks for updates in the background while VoiceInk is running.")
+                            : Text("Builds from source don't update themselves. Pull the new code and rebuild.")
+                    )
+                    .disabled(!UpdaterViewModel.isSupported)
                     .searchAnchor(.automaticUpdates)
 
                 Toggle("Show Announcements", isOn: $enableAnnouncements)
