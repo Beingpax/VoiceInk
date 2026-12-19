@@ -64,16 +64,6 @@ struct DictionarySettingsPanel: View {
                     Text("Shortcut")
                 }
 
-                SettingsSection("Vocabulary") {
-                    Toggle(isOn: $isScreenVocabularyEnabled) {
-                        HStack(spacing: 4) {
-                            Text("Use Names on Screen")
-                            InfoTip("Fixes the spelling of names visible on screen while you record. Turn off if it changes ordinary words.")
-                        }
-                    }
-                    .searchAnchor(.screenVocabulary)
-                }
-
                 autoLearnSection
 
                 SettingsSection {
@@ -206,6 +196,15 @@ struct DictionarySettingsPanel: View {
                     suggestionThresholdPicker
                 }
             }
+
+            // Independent of Auto-Learn: screen names are used per recording and never saved.
+            Toggle(isOn: $isScreenVocabularyEnabled) {
+                HStack(spacing: 4) {
+                    Text("Use Names on Screen")
+                    InfoTip("Fixes misheard names using the names visible on screen while you record.")
+                }
+            }
+            .searchAnchor(.screenVocabulary)
 
             if dataHealth.needsRepair {
                 Label("Auto-Learn data needs repair.", systemImage: "exclamationmark.triangle")
