@@ -669,6 +669,28 @@ class AudioDeviceManager: ObservableObject {
         return uid == "BuiltInMicrophoneDevice"
     }
 
+    static func resolveActiveRecordingDeviceName(
+        activeDeviceID: AudioDeviceID?,
+        fallbackDeviceID: @autoclosure () -> AudioDeviceID?,
+        availableDevices: [(id: AudioDeviceID, uid: String, name: String)],
+        nameLookup: (AudioDeviceID) -> String?
+    ) -> String? {
+        guard let deviceID = activeDeviceID ?? fallbackDeviceID() else { return nil }
+        let rawName = availableDevices.first(where: { $0.id == deviceID })?.name
+            ?? nameLookup(deviceID)
+        let trimmed = rawName?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? nil : trimmed
+    }
+
+    var activeRecordingDeviceName: String? {
+        Self.resolveActiveRecordingDeviceName(
+            activeDeviceID: activeRecordingDeviceID,
+            fallbackDeviceID: resolveCurrentRecordingDevice().deviceID,
+            availableDevices: availableDevices,
+            nameLookup: { getDeviceName(deviceID: $0) }
+        )
+    }
+
     func notifyDeviceChange() {
         NotificationCenter.default.post(name: NSNotification.Name("AudioDeviceChanged"), object: nil)
     }

@@ -26,6 +26,7 @@ struct SettingsView: View {
     @AppStorage(AppLanguagePreference.userDefaultsKey) private var appLanguagePreference = AppLanguagePreference
         .systemValue
     @AppStorage(RecorderDisplaySettingsKeys.showLiveTranscript) private var showLiveTranscript = true
+    @AppStorage(RecorderDisplaySettingsKeys.showActiveMicrophone) private var showActiveMicrophone = true
     @AppStorage(FinishAndSendSettings.key) private var finishAndSendKey = FinishAndSendKey.none.rawValue
     @State private var showResetOnboardingAlert = false
     @State private var showLanguageRestartAlert = false
@@ -259,6 +260,14 @@ struct SettingsView: View {
                     }
                 }
                 .searchAnchor(.liveTextDisplay)
+
+                Toggle(isOn: $showActiveMicrophone) {
+                    HStack(spacing: 4) {
+                        Text("Active Microphone Display")
+                        InfoTip("Shows the active microphone name in the mini recorder while recording.")
+                    }
+                }
+                .searchAnchor(.activeMicrophoneDisplay)
             }
 
             SettingsSection("General") {
