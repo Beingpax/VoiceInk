@@ -1,0 +1,26 @@
+VoiceInk/Features/History/Presentation/QuickHistoryController.swift
+  s_5593ec374befc6::t_a0422b830d0615 76
+  s_5593ec374befc6::t_0d3ed8f0c1a408 77-78
+VoiceInk/App/Windows/PersistentQuickPanel.swift
+  s_5593ec374befc6::t_0b284d3fa23448 105
+  s_5593ec374befc6::t_30016040eaab01 137-138
+  s_5593ec374befc6::t_901ac04a978160 9-10,17
+VoiceInk/Features/History/Views/QuickHistoryView.swift
+  s_5593ec374befc6::t_a0422b830d0615 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "7c13327fe63c81e4afdc40612e5c021a7b7498f7",
+  "prompts": {},
+  "sessions": {
+    "s_5593ec374befc6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5864a9e-3248-4f22-96e6-362671d0af9f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
