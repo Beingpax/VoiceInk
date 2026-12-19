@@ -1,0 +1,53 @@
+VoiceInk/Localizable.xcstrings
+  s_5593ec374befc6::t_2858685e2e4761 18223-18225
+  s_d369cadc76bffc::t_c8f380086ecd10 18226
+VoiceInk/Features/Dictionary/Workflows/PhoneticVocabularyMatcher.swift
+  s_5593ec374befc6::t_83e82eae77f0aa 72-75
+  s_5593ec374befc6::t_bc5de526c8d69a 60,62-63,82
+VoiceInk/Features/Dictionary/Workflows/RecordingVocabulary.swift
+  s_5593ec374befc6::t_21583a35a3744a 10-11,15-21,23-26,33-34,38
+  s_5593ec374befc6::t_ca63ff2eb026ed 41
+VoiceInk/Features/Settings/Backup/BackupImporter.swift
+  s_5593ec374befc6::t_bd9cbb327a6f83 206-208
+VoiceInk/Features/Recording/Context/RecordingContextSnapshot.swift
+  s_5593ec374befc6::t_8a3473d9006589 46
+VoiceInk/App/Configuration/AppDefaults.swift
+  s_5593ec374befc6::t_e534ac4e6f71d8 25-30
+  s_5593ec374befc6::t_31faf292946e70 68
+VoiceInk/Features/Dictionary/Views/DictionarySettingsPanel.swift
+  s_5593ec374befc6::t_52b8d4c082c989 67-74
+  s_5593ec374befc6::t_bd7d7b1033acc5 35
+  s_5593ec374befc6::t_e274c85d42a503 75-76
+VoiceInk/App/Navigation/Search/AppSearch.swift
+  s_5593ec374befc6::t_736551764092dd 255
+VoiceInk/App/Navigation/Search/SearchHighlight.swift
+  s_5593ec374befc6::t_833ea67eeeec25 53
+VoiceInk/Features/Settings/Backup/ImportExportService.swift
+  s_5593ec374befc6::t_c4bf0e181830d1 193-194
+VoiceInk/Features/Settings/Backup/BackupTypes.swift
+  s_5593ec374befc6::t_6e0a05ef5a8e51 105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "c884c308406fc5471ba9b0714dadb51343567a1e",
+  "prompts": {},
+  "sessions": {
+    "s_5593ec374befc6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a5864a9e-3248-4f22-96e6-362671d0af9f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    },
+    "s_d369cadc76bffc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7da422d-3209-4449-80ca-d84e0e456443",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
