@@ -6,14 +6,15 @@ final class PersistentQuickPanel: NSPanel {
     var onKeyDown: ((NSEvent) -> Bool)?
     var onDismissRequest: (() -> Void)?
 
-    private let positionDefaultsKey: String
+    // nil means the panel always opens centered and never saves its position.
+    private let positionDefaultsKey: String?
 
     override var canBecomeKey: Bool { true }
     override var canBecomeMain: Bool { false }
 
     init(
         size: NSSize,
-        positionDefaultsKey: String,
+        positionDefaultsKey: String?,
         defaultVerticalOffset: CGFloat = 48
     ) {
         self.positionDefaultsKey = positionDefaultsKey
@@ -101,6 +102,7 @@ final class PersistentQuickPanel: NSPanel {
     }
 
     func persistPosition() {
+        guard let positionDefaultsKey else { return }
         UserDefaults.standard.set(NSStringFromPoint(frame.origin), forKey: positionDefaultsKey)
     }
 
@@ -132,7 +134,8 @@ final class PersistentQuickPanel: NSPanel {
     }
 
     private func restorePosition(orCenterWithVerticalOffset verticalOffset: CGFloat) {
-        if let storedOrigin = UserDefaults.standard.string(forKey: positionDefaultsKey) {
+        if let positionDefaultsKey,
+           let storedOrigin = UserDefaults.standard.string(forKey: positionDefaultsKey) {
             let origin = NSPointFromString(storedOrigin)
             let proposedFrame = NSRect(origin: origin, size: frame.size)
 

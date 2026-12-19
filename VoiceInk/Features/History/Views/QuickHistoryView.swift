@@ -20,7 +20,7 @@ struct QuickHistoryView: View {
                 historyView
             }
         }
-        .frame(width: 680, height: 470)
+        .frame(width: 760, height: 530)
         .background(AppSurfaceBackground())
         .clipShape(RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous))
         .overlay {

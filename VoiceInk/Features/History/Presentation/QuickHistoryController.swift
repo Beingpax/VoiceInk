@@ -73,8 +73,9 @@ final class QuickHistoryController: NSObject {
 
         let hostingController = NSHostingController(rootView: rootView)
         let panel = PersistentQuickPanel(
-            size: NSSize(width: 680, height: 470),
-            positionDefaultsKey: "VoiceInkHistoryQuickAccessOrigin"
+            size: NSSize(width: 760, height: 530),
+            positionDefaultsKey: nil,
+            defaultVerticalOffset: 0
         )
         panel.onEscape = { [weak self] in
             self?.handleEscape()
@@ -96,7 +97,6 @@ final class QuickHistoryController: NSObject {
     func dismiss() {
         guard let panel else { return }
 
-        panel.persistPosition()
         panel.onEscape = nil
         panel.onKeyDown = nil
         panel.onDismissRequest = nil
