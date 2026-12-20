@@ -176,6 +176,28 @@ enum TranscriptionModelRegistry {
                 publisher: "FunAudioLLM / Alibaba",
                 supportedLanguages: LanguageDictionary.senseVoiceSmall
             ),
+            TranscribeCppModel(
+                name: "qwen3-asr-1.7b",
+                displayName: "Qwen3-ASR 1.7B",
+                description: "Alibaba's Qwen model for 30 languages with auto-detect. No real-time",
+                size: "1.32 GB",
+                speed: 0.75,
+                accuracy: 0.95,
+                ramUsage: 1.8,
+                publisher: "Qwen / Alibaba",
+                supportedLanguages: LanguageDictionary.qwen3ASR
+            ),
+            TranscribeCppModel(
+                name: "qwen3-asr-0.6b",
+                displayName: "Qwen3-ASR 0.6B",
+                description: "Compact Qwen3-ASR. About 2x faster, less accurate",
+                size: "590 MB",
+                speed: 0.88,
+                accuracy: 0.92,
+                ramUsage: 0.8,
+                publisher: "Qwen / Alibaba",
+                supportedLanguages: LanguageDictionary.qwen3ASR
+            ),
 
             // Local Models
             WhisperModel(

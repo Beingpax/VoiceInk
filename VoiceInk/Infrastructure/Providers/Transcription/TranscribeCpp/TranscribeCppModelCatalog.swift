@@ -153,6 +153,34 @@ enum TranscribeCppModelCatalog {
         boundaryEnergyWindowSamples: 1_600
     )
 
+    static let qwen3ASR06B = TranscribeCppModelArtifact(
+        modelName: "qwen3-asr-0.6b",
+        fileName: "Qwen3-ASR-0.6B-Q4_K_M.gguf",
+        repository: "handy-computer/Qwen3-ASR-0.6B-gguf",
+        repositoryRevision: "7e7c69a577fa2725dfedbe34b5e999336e30a19b",
+        expectedFileSize: 589_560_480,
+        expectedSHA256: "5b58f32a58ffa2c8783e0b0963485623e286e6272d953dfc9e28bc3447dee0c0",
+        architectureHint: "qwen3_asr",
+        enablesInverseTextNormalization: false,
+        maximumChunkSeconds: 30,
+        boundarySearchSeconds: 3,
+        boundaryEnergyWindowSamples: 1_600
+    )
+
+    static let qwen3ASR17B = TranscribeCppModelArtifact(
+        modelName: "qwen3-asr-1.7b",
+        fileName: "Qwen3-ASR-1.7B-Q4_K_M.gguf",
+        repository: "handy-computer/Qwen3-ASR-1.7B-gguf",
+        repositoryRevision: "0e0a596e3959c3f3f2ab7d443a5b6f0f4a4bba6f",
+        expectedFileSize: 1_319_830_496,
+        expectedSHA256: "b7afe3674f653fa84f712ed2440353c6e7cf7f93697fef76b05a26538b24844e",
+        architectureHint: "qwen3_asr",
+        enablesInverseTextNormalization: false,
+        maximumChunkSeconds: 30,
+        boundarySearchSeconds: 3,
+        boundaryEnergyWindowSamples: 1_600
+    )
+
     private static let artifactsByModelName = [
         cohereTranscribe.modelName: cohereTranscribe,
         cohereTranscribe2Nano.modelName: cohereTranscribe2Nano,
@@ -160,6 +188,8 @@ enum TranscribeCppModelCatalog {
         gigaAMMultilingual.modelName: gigaAMMultilingual,
         graniteSpeech5.modelName: graniteSpeech5,
         senseVoiceSmall.modelName: senseVoiceSmall,
+        qwen3ASR06B.modelName: qwen3ASR06B,
+        qwen3ASR17B.modelName: qwen3ASR17B,
     ]
 
     static func artifact(for modelName: String) -> TranscribeCppModelArtifact? {

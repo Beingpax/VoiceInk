@@ -158,6 +158,14 @@ enum LanguageDictionary {
         includesAutoDetect: true
     )
 
+    static let qwen3ASR = forCodes(
+        [
+            "ar", "cs", "da", "de", "el", "en", "es", "fa", "fi", "fil", "fr", "hi", "hu", "id", "it",
+            "ja", "ko", "mk", "ms", "nl", "pl", "pt", "ro", "ru", "sv", "th", "tr", "vi", "yue", "zh",
+        ],
+        includesAutoDetect: true
+    )
+
     private static func languages(matching codes: Set<String>) -> [String: String] {
         all.filter { codes.contains($0.key) }
     }
