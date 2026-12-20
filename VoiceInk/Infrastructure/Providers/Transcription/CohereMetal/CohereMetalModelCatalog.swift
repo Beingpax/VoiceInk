@@ -186,8 +186,9 @@ enum CohereMetalSupport {
         UserDefaults.standard.string(forKey: engineKey(modelName)) != nil
     }
 
-    static func setPreferredEngine(_ engine: CohereEngine, for modelName: String) {
-        UserDefaults.standard.set(engine.rawValue, forKey: engineKey(modelName))
+    /// nil clears the choice, so the engine follows the files on disk again.
+    static func setPreferredEngine(_ engine: CohereEngine?, for modelName: String) {
+        UserDefaults.standard.set(engine?.rawValue, forKey: engineKey(modelName))
     }
 
     static func hasStandardFiles(_ modelName: String) -> Bool {

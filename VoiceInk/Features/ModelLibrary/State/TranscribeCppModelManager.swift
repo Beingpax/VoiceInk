@@ -342,7 +342,7 @@ final class TranscribeCppModelManager: ObservableObject {
         logger.notice("\(model.displayName, privacy: .public) switched to the \(engine.rawValue, privacy: .public) engine")
     }
 
-    private func didSwitchEngine(_ engine: CohereEngine, for model: TranscribeCppModel) {
+    private func didSwitchEngine(_ engine: CohereEngine?, for model: TranscribeCppModel) {
         objectWillChange.send()
         CohereMetalSupport.setPreferredEngine(engine, for: model.name)
         installedStates[model.name] = nil
@@ -372,7 +372,8 @@ final class TranscribeCppModelManager: ObservableObject {
             {
                 let outcome = await self.installMetalBundle(bundle, for: model)
                 if outcome == .unavailable, !Task.isCancelled {
-                    self.didSwitchEngine(.standard, for: model)
+                    // No stored choice, so Upgrade comes back once the GPU files can be fetched.
+                    self.didSwitchEngine(nil, for: model)
                     await self.downloadModel(model)
                 }
             } else {
@@ -468,7 +469,8 @@ final class TranscribeCppModelManager: ObservableObject {
     /// The GPU engine stopped working here: say so, and show the model as missing when there's nothing to fall back to.
     func metalEngineDidFail(_ model: TranscribeCppModel, hasFallback: Bool) {
         objectWillChange.send()
-        installedStates[model.name] = nil
+        // The GPU engine is now off for every model, not just this one.
+        installedStates.removeAll()
         if !hasFallback {
             CohereMetalModelCatalog.bundle(for: model.name)?.removeInstalledFiles()
         }
