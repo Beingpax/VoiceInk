@@ -1,0 +1,21 @@
+VoiceInk/Features/ModelLibrary/State/TranscribeCppModelManager.swift
+  s_c6827052687ad6::t_80f7ec5f5f2c1a 345,375-376,472-473
+VoiceInk/Infrastructure/Providers/Transcription/CohereMetal/CohereMetalModelCatalog.swift
+  s_c6827052687ad6::t_80f7ec5f5f2c1a 189-191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "6a3ba1d7feefad9a2b7bfa0b39a226d6408ce3ac",
+  "prompts": {},
+  "sessions": {
+    "s_c6827052687ad6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "68236372-ed7a-42ec-ad3a-e86d843326a0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
