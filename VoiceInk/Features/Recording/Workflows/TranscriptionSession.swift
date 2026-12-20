@@ -26,6 +26,7 @@ final class FileTranscriptionSession: TranscriptionSession {
     private let service: TranscriptionService
     private var model: (any TranscriptionModel)?
     private var context: TranscriptionRequestContext = .currentDefaults
+    private var prepareTask: Task<Void, Never>?
 
     init(service: TranscriptionService) {
         self.service = service
@@ -37,6 +38,10 @@ final class FileTranscriptionSession: TranscriptionSession {
     ) async throws -> ((Data) -> Void)? {
         self.model = configuration.model
         self.context = configuration.requestContext.withVocabulary(vocabulary).scoped(to: configuration.model)
+        // The GPU engine loads and keeps its clocks up while the user speaks.
+        if let service = service as? TranscribeCppTranscriptionService, let model = configuration.model as? TranscribeCppModel {
+            prepareTask = Task { await service.prepareForRecording(model) }
+        }
         return nil
     }
 
@@ -44,13 +49,24 @@ final class FileTranscriptionSession: TranscriptionSession {
         guard let model = model else {
             throw VoiceInkEngineError.transcriptionFailed
         }
+        // Let prepare finish first, or it could start keep-warm after this transcription ends it.
+        await prepareTask?.value
+        prepareTask = nil
         return try await service.transcribe(
             audioURL: audioURL, model: model, context: context.withVocabulary(vocabulary)
         )
     }
 
     func cancel() {
-        // No-op for file-based transcription
+        if let service = service as? TranscribeCppTranscriptionService {
+            let prepareTask = prepareTask
+            self.prepareTask = nil
+            // End only after prepare has run, so a quick cancel can't be overtaken by it.
+            Task {
+                await prepareTask?.value
+                await service.endRecording()
+            }
+        }
     }
 }
 

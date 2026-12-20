@@ -463,11 +463,21 @@ struct ModelManagementView: View {
             isSelected: isSelected,
             onOpen: { activePanel = .localModel(name: model.name) }
         ) {
-            localStatus(
-                controller.state(for: model),
-                download: { controller.download(model) },
-                cancel: { controller.cancelDownload(model) }
-            )
+            if let upgradable = model as? TranscribeCppModel,
+                controller.state(for: model) == .downloaded,
+                controller.transcribeCppModelManager.metalUpgrade(for: upgradable) != nil
+            {
+                CatalogRowButton(title: "Upgrade") {
+                    controller.transcribeCppModelManager.startMetalUpgrade(upgradable)
+                }
+                .help("A faster engine for this model runs on your Mac's GPU")
+            } else {
+                localStatus(
+                    controller.state(for: model),
+                    download: { controller.download(model) },
+                    cancel: { controller.cancelDownload(model) }
+                )
+            }
         }
     }
 

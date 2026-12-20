@@ -88,6 +88,6 @@ class TranscriptionServiceRegistry {
 
     func cleanup() async {
         await fluidAudioTranscriptionService.cleanup()
-        cachedTranscribeCppTranscriptionService?.cleanup()
+        await cachedTranscribeCppTranscriptionService?.cleanup()
     }
 }

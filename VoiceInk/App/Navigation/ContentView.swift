@@ -92,6 +92,7 @@ struct ContentView: View {
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "ContentView")
     @EnvironmentObject private var navigation: MainWindowNavigation
     @EnvironmentObject private var transcriptionModelManager: TranscriptionModelManager
+    @ObservedObject private var metalUpgradePrompt = CohereMetalUpgradePromptCoordinator.shared
     @State private var displayOptionsRevision = 0
     @State private var searchText = ""
     @State private var searchFocusRequest = 0
@@ -120,6 +121,14 @@ struct ContentView: View {
             .zIndex(1)
 
             detailContent
+        }
+        .sheet(
+            isPresented: Binding(
+                get: { metalUpgradePrompt.isVisible },
+                set: { if !$0 { metalUpgradePrompt.dismiss() } }
+            )
+        ) {
+            CohereMetalUpgradeSheet(coordinator: metalUpgradePrompt)
         }
         // Behind everything, so it also shows under the sidebar's rounded trailing corners.
         .background(AppWindowBackground())

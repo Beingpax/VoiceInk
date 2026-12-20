@@ -218,14 +218,24 @@ struct LocalModelSpecs {
     let sizeInMB: Double?
     let ramInGB: Double?
 
-    init(model: any TranscriptionModel, importedFileURL: URL? = nil) {
+    /// gpuBundle sizes a Cohere model by its GPU build when that's the engine shown.
+    init(model: any TranscriptionModel, importedFileURL: URL? = nil, gpuBundle: CohereMetalBundle? = nil) {
         switch model {
         case let model as WhisperModel:
             self.init(registrySize: model.size, ram: model.ramUsage)
         case let model as FluidAudioModel:
             self.init(registrySize: model.size, ram: model.ramUsage)
         case let model as TranscribeCppModel:
-            self.init(registrySize: model.size, ram: model.ramUsage)
+            if let bundle = gpuBundle {
+                let megabytes = Double(bundle.totalSize) / 1_000_000
+                self.init(
+                    sizeText: ByteCountFormatter.string(fromByteCount: bundle.totalSize, countStyle: .file),
+                    sizeInMB: megabytes,
+                    ramInGB: model.ramUsage
+                )
+            } else {
+                self.init(registrySize: model.size, ram: model.ramUsage)
+            }
         default:
             let bytes = importedFileURL.flatMap(Self.fileSize(at:))
             self.init(
@@ -367,7 +377,11 @@ struct LocalModelController {
     }
 
     func specs(for model: any TranscriptionModel) -> LocalModelSpecs {
-        LocalModelSpecs(model: model, importedFileURL: model is ImportedWhisperModel ? fileURL(for: model) : nil)
+        LocalModelSpecs(
+            model: model,
+            importedFileURL: model is ImportedWhisperModel ? fileURL(for: model) : nil,
+            gpuBundle: (model as? TranscribeCppModel).flatMap(transcribeCppModelManager.displayedGPUBundle(for:))
+        )
     }
 
     // MARK: Actions
