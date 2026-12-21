@@ -30,9 +30,39 @@ struct TemperatureFallbackTests {
         #expect(TemperatureFallback.isRejectedTemperature(statusCode: 400, message: "Unsupported parameter: Temperature"))
     }
 
+    // Wordings that say the value is refused, without an OpenAI-style error object.
+    @Test(arguments: [
+        "Unsupported parameter: 'temperature' is not supported with this model.",
+        "litellm.UnsupportedParamsError: O-series models don't support temperature=0.3. Only temperature=1 is supported.",
+        "invalid temperature: only 1 is allowed for this model",
+    ])
+    func detectsARejectionInPlainText(message: String) {
+        #expect(TemperatureFallback.isRejectedTemperature(statusCode: 400, message: message))
+    }
+
+    @Test func trustsTheParameterAnErrorObjectNames() {
+        let namesTemperature = #"{ "error": { "message": "The value must be 1 for this model.", "param": "temperature" } }"#
+        #expect(TemperatureFallback.isRejectedTemperature(statusCode: 400, message: namesTemperature))
+    }
+
+    // An echo of the request carries the word without saying anything about it.
+    @Test(arguments: [
+        #"Could not parse the request body: {"model": "m", "temperature": 0.3, "messages": []}"#,
+        #"{ "error": { "message": "messages: field required", "param": "messages" }, "request": { "temperature": 0.3 } }"#,
+        #"{ "error": { "message": "Tool 'get_temperature' was not found", "param": null } }"#,
+    ])
+    func ignoresABodyThatOnlyMentionsTemperature(message: String) {
+        #expect(!TemperatureFallback.isRejectedTemperature(statusCode: 400, message: message))
+    }
+
     @Test func ignoresOtherBadRequests() {
         let unknownModel = #"{ "error": { "message": "The model `gpt-x` does not exist", "param": "model" } }"#
+        let otherParameter = """
+            { "error": { "message": "Unsupported parameter: 'max_tokens' is not supported with this model. \
+            Use 'max_completion_tokens' instead.", "param": "max_tokens", "code": "unsupported_parameter" } }
+            """
         #expect(!TemperatureFallback.isRejectedTemperature(statusCode: 400, message: unknownModel))
+        #expect(!TemperatureFallback.isRejectedTemperature(statusCode: 400, message: otherParameter))
         #expect(!TemperatureFallback.isRejectedTemperature(statusCode: 400, message: ""))
     }
 

@@ -8,9 +8,27 @@ enum TemperatureFallback {
     static let preferred = 0.3
     static let serverDefault = 1.0
 
-    /// True for the "unsupported temperature" answer of an OpenAI-compatible endpoint.
+    /// Words an endpoint uses to say that a value is refused: "unsupported", "does not support",
+    /// "only the default (1) value is supported", "only 1 is allowed".
+    private static let rejectionWords = ["support", "only"]
+
+    /// True for the "unsupported temperature" answer of an OpenAI-compatible endpoint: an HTTP 400
+    /// whose error names `temperature` as its parameter, or whose text names it and says that the
+    /// value is refused. A body that only mentions the word, such as an echo of the request, is not one.
     static func isRejectedTemperature(statusCode: Int, message: String) -> Bool {
-        statusCode == 400 && message.range(of: "temperature", options: .caseInsensitive) != nil
+        guard statusCode == 400 else { return false }
+        if errorParameter(in: message)?.lowercased() == "temperature" { return true }
+
+        let text = message.lowercased()
+        return text.contains("temperature") && rejectionWords.contains { text.contains($0) }
+    }
+
+    /// `error.param` of an OpenAI-style error body.
+    private static func errorParameter(in message: String) -> String? {
+        guard let body = try? JSONSerialization.jsonObject(with: Data(message.utf8)) as? [String: Any],
+            let error = body["error"] as? [String: Any]
+        else { return nil }
+        return error["param"] as? String
     }
 
     /// Sends `request` with the preferred temperature and, when `isRejected` recognises the failure,
