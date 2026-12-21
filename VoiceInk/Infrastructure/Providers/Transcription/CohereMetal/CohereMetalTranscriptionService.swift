@@ -16,6 +16,8 @@ final class CohereMetalTranscriptionService: @unchecked Sendable {
 
     private let lock = NSLock()
     private var loaded: Loaded?
+    // A load in progress, so callers that arrive meanwhile share it instead of loading again.
+    private var pendingLoad: (modelName: String, task: Task<CohereTranscriber, Error>)?
     private var activeCount = 0
     // A recording holds the engine from start to transcription, so it stays loaded and warm.
     private var recordingHold = false
@@ -159,34 +161,56 @@ final class CohereMetalTranscriptionService: @unchecked Sendable {
     }
 
     private func acquire(_ bundle: CohereMetalBundle) async throws -> CohereTranscriber {
-        let existing: CohereTranscriber? = lock.withLock {
+        let startedAt = ContinuousClock.now
+        enum Source {
+            case ready(CohereTranscriber)
+            case loading(Task<CohereTranscriber, Error>)
+        }
+        let source: Source = lock.withLock {
             idleUnloadTask?.cancel()
             idleUnloadTask = nil
-            guard let loaded, loaded.modelName == bundle.modelName else { return nil }
-            activeCount += 1
-            return loaded.transcriber
-        }
-        if let existing { return existing }
-
-        let startedAt = ContinuousClock.now
-        let folder = bundle.directory
-        let transcriber = try await Task.detached(priority: .userInitiated) {
-            try CohereTranscriber(folder: folder)
-        }.value
-        logger.notice(
-            "\(bundle.modelName, privacy: .public) loaded on GPU in \(startedAt.duration(to: .now).formatted(.units(allowed: [.milliseconds], width: .narrow)), privacy: .public)"
-        )
-
-        let (winner, replaced): (CohereTranscriber, CohereTranscriber?) = lock.withLock {
             if let loaded, loaded.modelName == bundle.modelName {
                 activeCount += 1
-                return (loaded.transcriber, nil)
+                return .ready(loaded.transcriber)
+            }
+            if let pendingLoad, pendingLoad.modelName == bundle.modelName {
+                return .loading(pendingLoad.task)
+            }
+            let folder = bundle.directory
+            let task = Task.detached(priority: .userInitiated) { try CohereTranscriber(folder: folder) }
+            pendingLoad = (bundle.modelName, task)
+            return .loading(task)
+        }
+        let load: Task<CohereTranscriber, Error>
+        switch source {
+        case .ready(let transcriber): return transcriber
+        case .loading(let task): load = task
+        }
+
+        let transcriber: CohereTranscriber
+        do {
+            transcriber = try await load.value
+        } catch {
+            lock.withLock { if pendingLoad?.task == load { pendingLoad = nil } }
+            throw error
+        }
+
+        let (winner, replaced, isNew): (CohereTranscriber, CohereTranscriber?, Bool) = lock.withLock {
+            if pendingLoad?.task == load { pendingLoad = nil }
+            if let loaded, loaded.modelName == bundle.modelName {
+                activeCount += 1
+                return (loaded.transcriber, nil, false)
             }
             // A different model only replaces an idle one; otherwise both stay until it is released.
             let replaced = activeCount == 0 ? loaded?.transcriber : nil
             loaded = Loaded(modelName: bundle.modelName, transcriber: transcriber)
             activeCount += 1
-            return (transcriber, replaced)
+            return (transcriber, replaced, true)
+        }
+        if isNew {
+            logger.notice(
+                "\(bundle.modelName, privacy: .public) loaded on GPU in \(startedAt.duration(to: .now).formatted(.units(allowed: [.milliseconds], width: .narrow)), privacy: .public)"
+            )
         }
         if let replaced { Task { await replaced.unload() } }
         return winner
