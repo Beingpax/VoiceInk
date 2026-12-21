@@ -145,7 +145,7 @@ struct LicenseManagementView: View {
             .frame(maxWidth: 400, alignment: .leading)
         }
         .padding(.vertical, 12)
-        .frame(maxWidth: .infinity)
+        .frame(minWidth: 0, maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.size.width
         } action: { newWidth in
