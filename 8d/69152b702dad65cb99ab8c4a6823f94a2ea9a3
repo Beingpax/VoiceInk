@@ -1,0 +1,19 @@
+VoiceInk/Features/Licensing/Views/LicenseManagementView.swift
+  s_58ef7d68ff59b6::t_df391189163e20 148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "8d69152b702dad65cb99ab8c4a6823f94a2ea9a3",
+  "prompts": {},
+  "sessions": {
+    "s_58ef7d68ff59b6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98881d56-b60b-4c11-a274-c1a6c5fbee21",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
