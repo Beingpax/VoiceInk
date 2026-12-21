@@ -72,7 +72,8 @@ final class CohereMetalUpgradePromptCoordinator: ObservableObject {
             if manager.usesMetalEngine(item.model) {
                 fraction = 1
             } else if let status = manager.downloadStatus(for: item.model) {
-                fraction = status.isIndeterminate ? 1 : status.fractionCompleted
+                // Verifying keeps the last fraction, so the bar doesn't jump to 100% between files.
+                fraction = status.fractionCompleted
             } else {
                 fraction = 0
             }
