@@ -208,6 +208,10 @@ class TranscriptionPipeline {
                         promptUsesSelectedText: resolvedEnhancementConfiguration.useSelectedTextContext,
                         readSelection: { await SelectedTextService.readSelectedText() }
                     )
+                    if Task.isCancelled || shouldCancel() {
+                        await finishCanceledTranscription()
+                        return
+                    }
                 }
                 let shouldSkipEnhancement = isShortTranscription && selectedTextOfShortTranscription == nil
 
