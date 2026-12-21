@@ -185,14 +185,35 @@ class TranscriptionPipeline {
                 let isSkipShortEnhancementEnabled = UserDefaults.standard.bool(forKey: "SkipShortEnhancement")
                 let savedThreshold = UserDefaults.standard.integer(forKey: "ShortEnhancementWordThreshold")
                 let shortEnhancementWordThreshold = savedThreshold > 0 ? savedThreshold : 3
-                let shouldSkipEnhancement =
-                    !shouldRespondInRecorder && isSkipShortEnhancementEnabled
-                    && WordCounter.count(in: text) <= shortEnhancementWordThreshold
+                let isShortTranscription =
+                    !shouldRespondInRecorder
+                    && ShortTranscriptionSkip.isShort(
+                        text, isEnabled: isSkipShortEnhancementEnabled, wordThreshold: shortEnhancementWordThreshold)
+
+                // Checked once: it reads the provider's key.
+                let canEnhance =
+                    resolvedEnhancementConfiguration.map { configuration in
+                        configuration.isEnabled && enhancementService?.isConfigured(for: configuration) == true
+                    } ?? false
+
+                // A few words spoken over selected text are an instruction for it, so a short
+                // transcript is skipped only when Accessibility reports no selection.
+                var selectedTextOfShortTranscription: String?
+                if isShortTranscription, canEnhance,
+                    let resolvedEnhancementConfiguration,
+                    !Task.isCancelled, !shouldCancel()
+                {
+                    selectedTextOfShortTranscription = await ShortTranscriptionSkip.selectionToRewrite(
+                        with: text,
+                        promptUsesSelectedText: resolvedEnhancementConfiguration.useSelectedTextContext,
+                        readSelection: { await SelectedTextService.readSelectedText() }
+                    )
+                }
+                let shouldSkipEnhancement = isShortTranscription && selectedTextOfShortTranscription == nil
 
                 if let enhancementService,
                     let resolvedEnhancementConfiguration,
-                    resolvedEnhancementConfiguration.isEnabled,
-                    enhancementService.isConfigured(for: resolvedEnhancementConfiguration),
+                    canEnhance,
                     !shouldSkipEnhancement
                 {
                     if shouldCancel() {
@@ -208,9 +229,12 @@ class TranscriptionPipeline {
                             await finishCanceledTranscription()
                             return
                         }
-                        let selectedText = await SelectedTextService.fetchSelectedText(
-                            isEnabled: resolvedEnhancementConfiguration.useSelectedTextContext
-                        )
+                        var selectedText = selectedTextOfShortTranscription
+                        if selectedText == nil {
+                            selectedText = await SelectedTextService.fetchSelectedText(
+                                isEnabled: resolvedEnhancementConfiguration.useSelectedTextContext
+                            )
+                        }
                         if Task.isCancelled || shouldCancel() {
                             await finishCanceledTranscription()
                             return
