@@ -101,8 +101,12 @@ struct CustomModelConnectionTester {
             "messages": [["role": "user", "content": "test"]],
         ])
 
+        // An ephemeral session, as for the enhancement requests themselves and the transcription probe.
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+
         do {
-            let (data, response) = try await URLSession.shared.data(for: request)
+            let (data, response) = try await session.data(for: request)
 
             guard let httpResponse = response as? HTTPURLResponse else {
                 return (.failure(message: String(localized: "Could not verify this API key")), nil)
@@ -112,9 +116,8 @@ struct CustomModelConnectionTester {
                 return (.success, httpResponse.statusCode)
             }
 
-            let body = String(data: data, encoding: .utf8) ?? ""
             return (
-                .failure(message: body.isEmpty ? "HTTP \(httpResponse.statusCode)" : body),
+                .failure(message: data.isEmpty ? "HTTP \(httpResponse.statusCode)" : Self.serverMessage(from: data)),
                 httpResponse.statusCode
             )
         } catch {
