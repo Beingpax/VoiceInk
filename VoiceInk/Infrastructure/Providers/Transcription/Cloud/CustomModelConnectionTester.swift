@@ -116,8 +116,11 @@ struct CustomModelConnectionTester {
                 return (.success, httpResponse.statusCode)
             }
 
+            // An empty or unreadable body says nothing: show the status. A long one is cut
+            // as `serverMessage(from:)` cuts it.
+            let body = String(data: data, encoding: .utf8) ?? ""
             return (
-                .failure(message: data.isEmpty ? "HTTP \(httpResponse.statusCode)" : Self.serverMessage(from: data)),
+                .failure(message: body.isEmpty ? "HTTP \(httpResponse.statusCode)" : String(body.prefix(120))),
                 httpResponse.statusCode
             )
         } catch {
