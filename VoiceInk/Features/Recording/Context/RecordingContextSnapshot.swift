@@ -53,7 +53,7 @@ final class RecordingContextSnapshotStore {
     }
 
     private func prepareScreenNamesIfReady() {
-        guard isRecognitionLanguageResolved, let text = snapshot.screenText else { return }
+        guard ScreenVocabularySettings.isEnabled, isRecognitionLanguageResolved, let text = snapshot.screenText else { return }
         vocabularyPreparation.prepareScreenNames(in: text, language: recognitionLanguage)
     }
 

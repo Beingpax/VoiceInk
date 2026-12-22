@@ -97,11 +97,3 @@ class NotchRecorderPanel: KeyablePanel {
         logger.debug("Notch panel deallocated")
     }
 }
-
-class NotchRecorderHostingController<Content: View>: NSHostingController<Content> {
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.wantsLayer = true
-        view.layer?.backgroundColor = NSColor.clear.cgColor
-    }
-}

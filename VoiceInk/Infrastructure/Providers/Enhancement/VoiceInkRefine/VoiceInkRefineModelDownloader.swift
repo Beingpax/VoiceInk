@@ -113,6 +113,42 @@ final class VoiceInkRefineModelDownloader: @unchecked Sendable {
         }
     }
 
+    /// Copies files an existing install shares with the release into the staging folder, so only changed files download.
+    static func stageReusableFiles(
+        from installDirectory: URL,
+        to stagingDirectory: URL,
+        files: [ModelFile]
+    ) throws {
+        let fileManager = FileManager.default
+        try fileManager.createDirectory(at: stagingDirectory, withIntermediateDirectories: true)
+
+        for file in files {
+            let source = installDirectory.appendingPathComponent(file.path)
+            let destination = stagingDirectory.appendingPathComponent(file.path)
+            guard fileManager.fileExists(atPath: source.path),
+                  !fileManager.fileExists(atPath: destination.path)
+            else {
+                continue
+            }
+
+            try fileManager.createDirectory(
+                at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try fileManager.copyItem(at: source, to: destination)
+        }
+    }
+
+    /// Replaces the install with the verified staging folder in one step, so a usable model is always on disk.
+    static func installStagedSnapshot(from stagingDirectory: URL, to installDirectory: URL) throws {
+        let fileManager = FileManager.default
+        if fileManager.fileExists(atPath: installDirectory.path) {
+            _ = try fileManager.replaceItemAt(installDirectory, withItemAt: stagingDirectory)
+        } else {
+            try fileManager.moveItem(at: stagingDirectory, to: installDirectory)
+        }
+    }
+
     private let repositoryID: String
     private let revision: String
     private let snapshotDirectory: URL

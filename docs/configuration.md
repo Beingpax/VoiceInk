@@ -139,7 +139,7 @@ generated file to keep the complete structure and stable UUIDs.
 - **Other settings:** appearance/language, Dock/menu-bar visibility, recorder
   style/live text, paste method and original target, clipboard restoration,
   smart punctuation and remote push command, Auto Send, Auto Learn and its
-  minimum corrections, automatic vocabulary correction, dictionary sorting, retention preferences, automatic update checks, announcements and playback rate.
+  minimum corrections, automatic vocabulary correction, names on screen (`UseScreenNamesInVocabulary`), dictionary sorting, retention preferences, automatic update checks, announcements and playback rate.
 - **Labs:** one `labs.<feature>` boolean per feature listed in the Labs page,
   `false` until you turn it on.
 - **Meetings:** `MeetingsOutputFolder` (an absolute folder path for transcripts;
@@ -190,10 +190,11 @@ separate from this configuration schema.
    supplied solely through environment variables are unsupported.
 2. In **Models > Enhancement Models > Local > Codex**, click **Check Connection**.
    Local refers to the CLI process. **OpenAI receives the final prompt, transcript,
-   vocabulary and any context enabled in the mode.** Existing History rules still
+   and the vocabulary and context the prompt uses.** Existing History rules still
    apply. A connection check sends no dictation.
 3. In **Modes**, enable AI Enhancement and explicitly select **Codex**, a model
-   and a prompt. Check the selection, clipboard and screen context switches.
+   and a prompt. Check which variables the prompt uses: selected text, clipboard,
+   screen and vocabulary are sent only when it names them.
    A copy of a Codex mode starts with enhancement off and no provider or model.
    Checking the connection leaves the current provider and CLI commands alone.
 

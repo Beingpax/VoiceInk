@@ -136,4 +136,29 @@ final class RecordingContextTests: XCTestCase {
         XCTAssertEqual(store.snapshot.selectedText, "Selected text")
         XCTAssertEqual(store.snapshot.screenText, "Window text")
     }
+
+    @MainActor
+    func testScreenNamesJoinTheVocabularyOnlyWhileTheirSettingIsOn() async {
+        let key = ScreenVocabularySettings.isEnabledKey
+        let previous = UserDefaults.standard.object(forKey: key)
+        defer { UserDefaults.standard.set(previous, forKey: key) }
+
+        func terms(enabled: Bool) async -> [String] {
+            UserDefaults.standard.set(enabled, forKey: key)
+            let store = RecordingContextSnapshotStore(savedVocabulary: RecordingVocabulary(savedTerms: ["VoiceInk"]))
+            store.updateScreenText("Yesterday Barack Obama met Angela Merkel in Berlin.")
+            store.resolveRecognitionLanguage("en")
+            for _ in 0..<200 where enabled && store.vocabularyPreparation.current.terms.count == 1 {
+                try? await Task.sleep(for: .milliseconds(10))
+            }
+            return store.vocabularyPreparation.finish().terms
+        }
+
+        let disabled = await terms(enabled: false)
+        let enabled = await terms(enabled: true)
+
+        XCTAssertEqual(disabled, ["VoiceInk"])
+        XCTAssertEqual(enabled.first, "VoiceInk")
+        XCTAssertGreaterThan(enabled.count, 1)
+    }
 }

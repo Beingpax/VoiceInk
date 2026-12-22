@@ -15,6 +15,7 @@ enum ConfigurationPreferences {
                 "CodexFast", "PrewarmModelOnWake", "SkipShortEnhancement", "EnhancementRetryOnTimeout",
                 "IsAutoLearnDictionaryEnabled", "IsTranscriptionCleanupEnabled", "IsAudioCleanupEnabled",
                 "isExperimentalFeaturesEnabled", "SmartPunctuationEnabled", "IsAutomaticVocabularyCorrectionEnabled",
+                ScreenVocabularySettings.isEnabledKey,
                 ZoomScribeProvider.textPolishingKey,
                 NoSpeechGateSettings.isEnabledKey,
                 UserDefaults.Keys.keepMicrophoneReady,

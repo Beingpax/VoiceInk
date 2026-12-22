@@ -70,9 +70,10 @@ class MiniWindowManager {
             return
         }
         let newPanel = MiniRecorderPanel(contentRect: metrics)
-        let view = makeView()
-        let hostingController = NSHostingController(rootView: view)
-        newPanel.contentView = hostingController.view
+        let hostingView = NSHostingView(rootView: makeView())
+        // The panel frame is set explicitly; letting SwiftUI size the window can loop and crash AppKit.
+        hostingView.sizingOptions = []
+        newPanel.contentView = hostingView
         panel = newPanel
         windowController = NSWindowController(window: newPanel)
     }

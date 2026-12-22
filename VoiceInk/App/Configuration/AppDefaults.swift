@@ -22,6 +22,12 @@ enum CloudTranscriptionSettings {
     }
 }
 
+enum ScreenVocabularySettings {
+    static let isEnabledKey = "UseScreenNamesInVocabulary"
+
+    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: isEnabledKey) }
+}
+
 enum OnboardingSettings {
     static let completedV2Key = "hasCompletedOnboardingV2"
     static let preparedV2Key = "hasPreparedOnboardingV2"
@@ -79,6 +85,7 @@ enum AppDefaults {
             "RecorderType": "mini",
             RecorderDisplaySettingsKeys.showLiveTranscript: true,
             CloudTranscriptionSettings.timeoutKey: CloudTranscriptionSettings.defaultTimeout,
+            ScreenVocabularySettings.isEnabledKey: true,
 
             // Cleanup
             CleanupSettingsKeys.isTranscriptionCleanupEnabled: false,

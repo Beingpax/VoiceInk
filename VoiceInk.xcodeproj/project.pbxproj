@@ -14,6 +14,7 @@
 		E1ADD45F2CC544F100303ECB /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = E1ADD45E2CC544F100303ECB /* Sparkle */; };
 		E1AF669B3031B7AA006D50FA /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = E1AF669A3031B7AA006D50FA /* FluidAudio */; };
 		E1C0A0022FA8000000000001 /* TranscribeCpp in Frameworks */ = {isa = PBXBuildFile; productRef = E1C0A0012FA8000000000001 /* TranscribeCpp */; };
+		E1C0B0022FA8000000000001 /* CohereMetal in Frameworks */ = {isa = PBXBuildFile; productRef = E1C0B0012FA8000000000001 /* CohereMetal */; };
 		E1D7EF992E35E16C00640029 /* MediaRemoteAdapter in Frameworks */ = {isa = PBXBuildFile; productRef = E1D7EF982E35E16C00640029 /* MediaRemoteAdapter */; };
 		E1D7EF9A2E35E19B00640029 /* MediaRemoteAdapter in Embed Frameworks */ = {isa = PBXBuildFile; productRef = E1D7EF982E35E16C00640029 /* MediaRemoteAdapter */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		E1DD1EE12FA1D7D30020AF3B /* ZIPFoundation in Frameworks */ = {isa = PBXBuildFile; productRef = E1DD1EE02FA1D7D30020AF3B /* ZIPFoundation */; };
@@ -148,6 +149,7 @@
 				E161D4A12F41ECB90086F83D /* CloudKit.framework in Frameworks */,
 				E1ADD45F2CC544F100303ECB /* Sparkle in Frameworks */,
 				E1C0A0022FA8000000000001 /* TranscribeCpp in Frameworks */,
+				E1C0B0022FA8000000000001 /* CohereMetal in Frameworks */,
 				E1AF669B3031B7AA006D50FA /* FluidAudio in Frameworks */,
 				E1DD1EE12FA1D7D30020AF3B /* ZIPFoundation in Frameworks */,
 				E1701E75305E77220098872B /* LLMkit in Frameworks */,
@@ -263,6 +265,7 @@
 				E1342C1E2EB4844800CED8A2 /* Atomics */,
 				E1DD1EE02FA1D7D30020AF3B /* ZIPFoundation */,
 				E1C0A0012FA8000000000001 /* TranscribeCpp */,
+				E1C0B0012FA8000000000001 /* CohereMetal */,
 				E13461EC2FD1CCCD005B6A81 /* MarkdownUI */,
 				E1AF669A3031B7AA006D50FA /* FluidAudio */,
 				E1701E74305E77220098872B /* LLMkit */,
@@ -393,6 +396,7 @@
 				E1F900022FA6000000000001 /* XCRemoteSwiftPackageReference "swift-huggingface" */,
 				E1F900032FA6000000000001 /* XCRemoteSwiftPackageReference "swift-transformers" */,
 				E1C0A0002FA8000000000001 /* XCRemoteSwiftPackageReference "Transcribe-cpp-swift" */,
+				E1C0B0002FA8000000000001 /* XCRemoteSwiftPackageReference "cohere-metal" */,
 				E1AF66993031B7AA006D50FA /* XCRemoteSwiftPackageReference "FluidAudio" */,
 				E1701E73305E77220098872B /* XCRemoteSwiftPackageReference "LLMkit" */,
 			);
@@ -887,7 +891,7 @@
 			repositoryURL = "https://github.com/Beingpax/LLMkit.git";
 			requirement = {
 				kind = revision;
-				revision = cffb54e3fccacf168acd06adca2f6261eda1571f;
+				revision = 4d71bc81653eb9e5e0f76979a18fb803d2f4d202;
 			};
 		};
 		E1ADD45D2CC544F100303ECB /* XCRemoteSwiftPackageReference "Sparkle" */ = {
@@ -914,6 +918,14 @@
 			requirement = {
 				kind = revision;
 				revision = c959ad39cf4e5a40bdcf56f1d53c7615f828b59d;
+			};
+		};
+		E1C0B0002FA8000000000001 /* XCRemoteSwiftPackageReference "cohere-metal" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/Beingpax/cohere-metal";
+			requirement = {
+				kind = revision;
+				revision = c5268d09677365681505fe7d9c9167e6d38d8045;
 			};
 		};
 		E1D7EF972E35E16C00640029 /* XCRemoteSwiftPackageReference "mediaremote-adapter" */ = {
@@ -990,6 +1002,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = E1C0A0002FA8000000000001 /* XCRemoteSwiftPackageReference "Transcribe-cpp-swift" */;
 			productName = TranscribeCpp;
+		};
+		E1C0B0012FA8000000000001 /* CohereMetal */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E1C0B0002FA8000000000001 /* XCRemoteSwiftPackageReference "cohere-metal" */;
+			productName = CohereMetal;
 		};
 		E1D7EF982E35E16C00640029 /* MediaRemoteAdapter */ = {
 			isa = XCSwiftPackageProductDependency;

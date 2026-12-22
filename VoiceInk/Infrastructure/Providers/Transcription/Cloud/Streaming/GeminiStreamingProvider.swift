@@ -36,7 +36,7 @@ final class GeminiStreamingProvider: StreamingTranscriptionProvider {
                 apiKey: apiKey,
                 model: model.name,
                 language: language,
-                customVocabulary: Array(customVocabulary.prefix(1_000))
+                customVocabulary: Array(customVocabulary.prefix(GeminiTranscriptionClient.maxVocabularyTerms))
             )
         } catch {
             forwardingTask?.cancel()

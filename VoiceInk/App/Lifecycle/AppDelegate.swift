@@ -11,6 +11,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         launchedAsLoginItem = Self.isLoginItemLaunch(NSAppleEventManager.shared().currentAppleEvent)
         WindowManager.shared.configureLaunch(isLoginItem: launchedAsLoginItem)
     }
+    weak var engine: VoiceInkEngine?
+
+    private static let terminationCleanupTimeout: Duration = .seconds(3)
+    private var terminationTask: Task<Void, Never>?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if launchedAsLoginItem {
@@ -31,17 +35,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         !WindowManager.shared.requestMainWindow()
     }
 
-    /// A running annotation agent is stopped first: its timeout and process group belong to this process.
-    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let processor = AnnotationProcessor.shared
-        guard !processor.agentIDs.isEmpty else { return .terminateNow }
-        Task { @MainActor in
-            await processor.stopAllAgents()
-            sender.reply(toApplicationShouldTerminate: true)
-        }
-        return .terminateLater
-    }
-
     func applicationWillTerminate(_ notification: Notification) {
         MeetingRecorder.shared.closeForTermination()
         IdleSleepPrevention.shared.releaseAll()
@@ -51,6 +44,32 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         return false
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let agents = AnnotationProcessor.shared
+        guard engine != nil || !agents.agentIDs.isEmpty else { return .terminateNow }
+
+        // A second Quit must not start another cleanup or answer twice.
+        guard terminationTask == nil else { return .terminateLater }
+        terminationTask = Task { @MainActor in
+            // GGML aborts at exit if a local model still holds GPU memory, so free models first.
+            let modelsFreed = Task<Void, Never> { @MainActor [weak engine] in
+                await engine?.resetRecordingSession()
+            }
+            // A running annotation agent's timeout and process group belong to this process.
+            await agents.stopAllAgents()
+            await Self.wait(for: modelsFreed, atMost: Self.terminationCleanupTimeout)
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
+    }
+
+    private static func wait(for task: Task<Void, Never>, atMost limit: Duration) async {
+        let (finished, signal) = AsyncStream.makeStream(of: Void.self)
+        Task { await task.value; signal.yield() }
+        Task { try? await Task.sleep(for: limit); signal.yield() }
+        for await _ in finished { break }
     }
 
     // Stash URL when app cold-starts to avoid spawning a new window/tab

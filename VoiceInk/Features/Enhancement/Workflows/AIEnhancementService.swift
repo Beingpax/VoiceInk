@@ -118,8 +118,7 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
         return base + "\n\n" + cursor
     }
 
-    /// The data: the custom vocabulary, a tagged box for each context the prompt refers to, then the transcript.
-    /// Vocabulary goes first because it rarely changes, so providers can reuse it between requests.
+    /// The data: a tagged box for each context the prompt refers to, then the transcript.
     private func getUserMessage(
         text: String,
         prompt: CustomPrompt,
@@ -130,11 +129,9 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
         context[.selectedText] = contextSnapshot?.selectedText
         context[.clipboard] = contextSnapshot?.clipboardText
         context[.screen] = contextSnapshot?.screenText
+        context[.vocabulary] = vocabulary.promptContent
 
-        let boxes = PromptVariable.userMessage(transcript: text, referencing: prompt.variables, context: context)
-        return [vocabulary.userMessageBlock, boxes]
-            .filter { !$0.isEmpty }
-            .joined(separator: "\n\n")
+        return PromptVariable.userMessage(transcript: text, referencing: prompt.variables, context: context)
     }
 
     private func makeRequest(
@@ -159,7 +156,6 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
             do {
                 let result = try await aiService.enhanceWithVoiceInkRefine(
                     transcript: text,
-                    vocabulary: vocabulary,
                     modelName: configuration.modelName,
                     cue: configuration.mode?.editing.cueInstruction ?? ""
                 )
@@ -192,7 +188,8 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
             contextSnapshot: contextSnapshot,
             vocabulary: vocabulary
         )
-        let systemMessage = [prompt.systemText, configuration.mode?.editing.cueInstruction ?? ""]
+        let vocabularyGuidance = prompt.uses(.vocabulary) ? vocabulary.promptGuidance : ""
+        let systemMessage = [prompt.systemText, vocabularyGuidance, configuration.mode?.editing.cueInstruction ?? ""]
             .filter { !$0.isEmpty }
             .joined(separator: "\n\n")
 

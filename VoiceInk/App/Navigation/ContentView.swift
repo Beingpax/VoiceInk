@@ -83,6 +83,7 @@ struct ContentView: View {
     @AppStorage("mainWindowShowsSidebar") private var showsSidebar = true
     @AppStorage(LabsFeature.meetings.defaultsKey) private var showsMeetings = false
     @AppStorage(LabsFeature.annotate.defaultsKey) private var showsAnnotations = false
+    @ObservedObject private var metalUpgradePrompt = CohereMetalUpgradePromptCoordinator.shared
 
     var body: some View {
         HStack(spacing: 0) {
@@ -106,6 +107,14 @@ struct ContentView: View {
         }
         .buttonBorderShape(.capsule)
         .frame(minWidth: AppWindowLayout.minimumWidth, minHeight: AppWindowLayout.minimumHeight)
+        .sheet(
+            isPresented: Binding(
+                get: { metalUpgradePrompt.isVisible },
+                set: { if !$0 { metalUpgradePrompt.dismiss() } }
+            )
+        ) {
+            CohereMetalUpgradeSheet(coordinator: metalUpgradePrompt)
+        }
         .onChange(of: showsMeetings) {
             if !navigation.selectedView.isAvailable() { navigation.selectedView = .dashboard }
         }

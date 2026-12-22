@@ -208,6 +208,7 @@ class ImportExportService {
             isAutoLearnDictionaryEnabled: AutoLearnSettings.isEnabled,
             autoLearnMinimumCorrections: AutoLearnSettings.minimumCorrections,
             autoLearnAIReviewMode: AutoLearnSettings.aiReviewMode.rawValue,
+            isScreenVocabularyEnabled: ScreenVocabularySettings.isEnabled,
             keepMicrophoneReady: UserDefaults.standard.keepMicrophoneReady,
             labsFeatures: Labs.backup(),
             unloadsModelWhenIdle: IdleModelUnloadSettings.isEnabled(),
@@ -220,6 +221,7 @@ class ImportExportService {
 
         let exportedSettings = BackupFile(
             version: currentSettingsVersion,
+            promptFormat: AIEnhancementService.currentPromptFormat,
             customPrompts: enhancementService.customPrompts,
             modeConfigs: modeConfigs,
             modeShortcuts: modeShortcuts.isEmpty ? nil : modeShortcuts,

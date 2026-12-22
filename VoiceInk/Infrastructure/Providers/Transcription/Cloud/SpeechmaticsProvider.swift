@@ -15,6 +15,7 @@ struct SpeechmaticsProvider: CloudProvider {
     let includesAutoDetect: Bool = true
 
     static let melia1ModelName = "speechmatics-melia-1"
+    static let maxVocabularyTerms = 1_000
 
     var models: [CloudModel] {
         [
@@ -53,14 +54,14 @@ struct SpeechmaticsProvider: CloudProvider {
             language: isMelia ? "multi" : language,
             operatingPoint: isMelia ? "melia-1" : "enhanced",
             // Melia doesn't support additional_vocab yet
-            customVocabulary: isMelia ? [] : customVocabulary,
+            customVocabulary: isMelia ? [] : Array(customVocabulary.prefix(Self.maxVocabularyTerms)),
             maxWaitSeconds: timeout,
             timeout: timeout
         )
     }
 
     func makeStreamingProvider(vocabulary: RecordingVocabulary) -> (any StreamingTranscriptionProvider)? {
-        SpeechmaticsStreamingProvider(customVocabulary: vocabulary.terms)
+        SpeechmaticsStreamingProvider(customVocabulary: Array(vocabulary.terms.prefix(Self.maxVocabularyTerms)))
     }
 
     func verifyAPIKey(_ key: String) async -> (isValid: Bool, errorMessage: String?) {

@@ -361,14 +361,16 @@ final class VocabularySectionTests: XCTestCase {
         let section = VocabularySection(name: "Tech Stack", sectionDescription: "Use when discussing technologies")
         context.insert(section)
         context.insert(VocabularyWord(word: "WebSocket", sectionID: section.id))
-        context.insert(VocabularyWord(word: "Ana"))
+        context.insert(VocabularyWord(word: "Ana", dateAdded: .distantFuture))
         try context.save()
 
         let vocabulary = CustomVocabularyService.shared.loadSavedVocabulary(from: context)
             .addingScreenNames(["Quarterly <Plan>"])
 
         XCTAssertEqual(vocabulary.terms, ["Ana", "WebSocket", "Quarterly <Plan>"])
-        let prompt = vocabulary.enhancementSection
+        let prompt = PromptVariable.userMessage(
+            transcript: "", referencing: [.vocabulary], context: [.vocabulary: vocabulary.promptContent]
+        )
         XCTAssertTrue(prompt.contains(
             "Important Vocabulary:\nOther terms: Ana\nTech Stack — Use when discussing technologies: WebSocket"
         ), prompt)

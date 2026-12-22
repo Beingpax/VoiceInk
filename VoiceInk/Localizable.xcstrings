@@ -1075,6 +1075,35 @@
         }
       }
     },
+    "%@ needs to be downloaded again" : {
+      "comment" : "Notification when a model's GPU engine stopped working and its files were removed. %@ is a model name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ muss erneut heruntergeladen werden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ doit être téléchargé à nouveau"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ を再度ダウンロードする必要があります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 需要重新下载"
+          }
+        }
+      }
+    },
     "%@ of %@" : {
       "localizations" : {
         "de" : {
@@ -1256,6 +1285,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 需要 macOS 26 或更高版本"
+          }
+        }
+      }
+    },
+    "%@ switched to the standard engine" : {
+      "comment" : "Notification when a model falls back from the GPU engine to the standard one. %@ is a model name.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ verwendet jetzt die Standard-Engine"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ utilise désormais le moteur standard"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ は標準エンジンに切り替わりました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已切换到标准引擎"
           }
         }
       }
@@ -6203,6 +6261,35 @@
         }
       }
     },
+    "A faster engine for this model runs on your Mac's GPU" : {
+      "comment" : "Tooltip on the Upgrade button of a model that has a GPU engine.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für dieses Modell gibt es eine schnellere Engine, die auf der GPU deines Mac läuft"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un moteur plus rapide pour ce modèle fonctionne sur le GPU de votre Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このモデルには、Mac の GPU で動作するより高速なエンジンがあります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此模型有一个在 Mac GPU 上运行的更快引擎"
+          }
+        }
+      }
+    },
     "A mode with the name '%@' already exists." : {
       "localizations" : {
         "de" : {
@@ -7739,6 +7826,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加你说的内容。始终会发送。"
+          }
+        }
+      }
+    },
+    "Adds your vocabulary words, when you have any." : {
+      "comment" : "Help for the vocabulary placeholder in the prompt editor.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fügt deine Vokabular-Wörter hinzu, wenn du welche hast."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute les mots de votre vocabulaire, si vous en avez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登録単語がある場合に追加します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加你的词汇（如有）。"
           }
         }
       }
@@ -11234,6 +11350,35 @@
         }
       }
     },
+    "Check your internet connection and try again. You can also do this later in AI Models." : {
+      "comment" : "Subtitle of the upgrade sheet when the download failed. AI Models is a section of the app.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe deine Internetverbindung und versuche es erneut. Du kannst das auch später unter KI-Modelle erledigen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez votre connexion Internet et réessayez. Vous pouvez aussi le faire plus tard dans Modèles d'IA."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "インターネット接続を確認して、もう一度お試しください。後で「AIモデル」から行うこともできます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查网络连接后重试。你也可以稍后在“AI 模型”中进行。"
+          }
+        }
+      }
+    },
     "Checking" : {
       "localizations" : {
         "de" : {
@@ -12342,6 +12487,93 @@
         }
       }
     },
+    "Cohere Transcribe is now faster" : {
+      "comment" : "Notification shown when the background upgrade of Cohere Transcribe finishes.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohere Transcribe ist jetzt schneller"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohere Transcribe est maintenant plus rapide"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohere Transcribe が高速になりました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohere Transcribe 现在更快了"
+          }
+        }
+      }
+    },
+    "Cohere Transcribe just got faster" : {
+      "comment" : "Title of the one-time sheet offering the faster version of Cohere Transcribe.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohere Transcribe ist jetzt schneller"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohere Transcribe est désormais plus rapide"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohere Transcribe がさらに高速に"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cohere Transcribe 现在更快了"
+          }
+        }
+      }
+    },
+    "cohere-metal (GPU)" : {
+      "comment" : "Engine name shown for a model that runs on cohere-metal, the GPU engine. Keep 'cohere-metal' as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cohere-metal (GPU)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cohere-metal (GPU)"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cohere-metal（GPU）"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cohere-metal（GPU）"
+          }
+        }
+      }
+    },
     "Combines transcription with an LLM to create an enhanced version." : {
       "comment" : "Onboarding subtitle for the Try Enhancement step.",
       "localizations" : {
@@ -12995,6 +13227,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "继续"
+          }
+        }
+      }
+    },
+    "Continue in Background" : {
+      "comment" : "Button that hides the upgrade card while the download keeps running.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Hintergrund fortsetzen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer en arrière-plan"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "バックグラウンドで続行"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在后台继续"
           }
         }
       }
@@ -16737,6 +16998,35 @@
         }
       }
     },
+    "Download progress" : {
+      "comment" : "Accessibility label of the upgrade sheet's progress bar.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Downloadfortschritt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Progression du téléchargement"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードの進行状況"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载进度"
+          }
+        }
+      }
+    },
     "Download required for %@." : {
       "localizations" : {
         "de" : {
@@ -20193,6 +20483,64 @@
         }
       }
     },
+    "Faster engine available" : {
+      "comment" : "Title of the row offering a model's GPU engine.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnellere Engine verfügbar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur plus rapide disponible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "より高速なエンジンを利用できます"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有更快的引擎可用"
+          }
+        }
+      }
+    },
+    "Faster results" : {
+      "comment" : "Benefit title in the upgrade sheet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnellere Ergebnisse"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résultats plus rapides"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果がより速く"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结果更快"
+          }
+        }
+      }
+    },
     "Fastest" : {
       "localizations" : {
         "de" : {
@@ -20458,6 +20806,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修正经常听错的词语，或将简短短语扩展为更长的文本。"
+          }
+        }
+      }
+    },
+    "Fixes misheard names using the names visible on screen while you record." : {
+      "comment" : "Info tip for the Use Names on Screen toggle in Dictionary settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Korrigiert falsch erkannte Namen anhand der Namen, die während der Aufnahme auf dem Bildschirm zu sehen sind."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corrige les noms mal compris à l'aide des noms visibles à l'écran pendant l'enregistrement."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音中に画面に表示されている名前を使って、聞き間違えた名前を修正します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音时根据屏幕上显示的名称修正听错的名称。"
           }
         }
       }
@@ -20732,6 +21110,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "获取 VoiceInk Pro。"
+          }
+        }
+      }
+    },
+    "Getting the faster version" : {
+      "comment" : "Title of the upgrade sheet while the download runs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnellere Version wird geladen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement de la version plus rapide"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高速版を取得しています"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在获取更快的版本"
           }
         }
       }
@@ -23531,6 +23938,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "继续听写，即可查看你的文字都去了哪里。"
+          }
+        }
+      }
+    },
+    "Keep using VoiceInk as usual. You'll get a notification when it's ready." : {
+      "comment" : "Subtitle of the upgrade sheet while the download runs.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutze VoiceInk ganz normal weiter. Du wirst benachrichtigt, sobald es fertig ist."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuez à utiliser VoiceInk normalement. Vous serez averti dès que ce sera prêt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk はいつも通り使えます。準備ができたら通知でお知らせします。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以照常使用 VoiceInk。准备就绪后会通知你。"
           }
         }
       }
@@ -33092,6 +33528,35 @@
         }
       }
     },
+    "Quicker results and smoother live text. %@ download." : {
+      "comment" : "Detail under 'Faster engine available' in a model's details. %@ is a file size, such as 1.38 GB.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnellere Ergebnisse und flüssigerer Live-Text. %@ Download."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Résultats plus rapides et texte en direct plus fluide. Téléchargement de %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "結果がより速く、ライブテキストもよりスムーズに。%@ のダウンロード。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "结果更快，实时文字更流畅。需下载 %@。"
+          }
+        }
+      }
+    },
     "Quit" : {
       "localizations" : {
         "de" : {
@@ -39229,6 +39694,35 @@
         }
       }
     },
+    "Smoother live text" : {
+      "comment" : "Benefit title in the upgrade sheet; live text is the preview shown while dictating.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flüssigerer Live-Text"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Texte en direct plus fluide"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ライブテキストがよりスムーズに"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时文字更流畅"
+          }
+        }
+      }
+    },
     "Soft Tone" : {
       "localizations" : {
         "de" : {
@@ -41437,6 +41931,35 @@
         }
       }
     },
+    "The download didn't finish" : {
+      "comment" : "Title of the upgrade sheet when the download failed.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Download wurde nicht abgeschlossen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le téléchargement n'a pas abouti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードが完了しませんでした"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载未完成"
+          }
+        }
+      }
+    },
     "The done sound plays only when text is pasted at least 2 seconds after the stop sound. The error sound plays when a dictation or paste fails, including an empty transcript." : {
       "localizations" : {
         "de" : {
@@ -41970,34 +42493,6 @@
         }
       }
     },
-    "The original Refine model. It cleans up English dictation, but it's larger and slower than Refine Mini." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das ursprüngliche Refine-Modell. Es bereinigt englische Diktate, ist aber größer und langsamer als Refine Mini."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le modèle Refine d’origine. Il nettoie les dictées en anglais, mais il est plus lourd et plus lent que Refine Mini."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最初のRefineモデルです。英語の音声入力を整えますが、Refine Miniより大きく、動作も遅くなります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最初的 Refine 模型。它可以整理英文口述，但比 Refine Mini 更大、更慢。"
-          }
-        }
-      }
-    },
     "the Oxford English Dictionary" : {
       "comment" : "Literary benchmark title used in the dashboard momentum comparison.",
       "localizations" : {
@@ -42239,6 +42734,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "为“%@”模式选择的转写模型不可用"
+          }
+        }
+      }
+    },
+    "The VoiceInk Refine model. It's larger and slower, but better than Refine Mini." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das VoiceInk-Refine-Modell. Es ist größer und langsamer, aber besser als Refine Mini."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le modèle VoiceInk Refine. Il est plus lourd et plus lent, mais meilleur que Refine Mini."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk Refineモデルです。Refine Miniより大きく動作も遅いですが、より高品質です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VoiceInk Refine 模型。它比 Refine Mini 更大、更慢，但效果更好。"
           }
         }
       }
@@ -44400,6 +44923,35 @@
         }
       }
     },
+    "Try Again" : {
+      "comment" : "Button that retries the GPU engine upgrade.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "もう一度試す"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
+          }
+        }
+      }
+    },
     "Try another search term." : {
       "comment" : "A description of the empty state when there are no matching transcriptions.",
       "isCommentAutoGenerated" : true,
@@ -45267,6 +45819,35 @@
         }
       }
     },
+    "Upgrade" : {
+      "comment" : "Button that downloads a model's faster GPU engine.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upgrade"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à niveau"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アップグレード"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "升级"
+          }
+        }
+      }
+    },
     "Update the word or phrase that should be automatically replaced." : {
       "localizations" : {
         "de" : {
@@ -45375,6 +45956,35 @@
         }
       }
     },
+    "Use Names on Screen" : {
+      "comment" : "Dictionary settings toggle that uses names visible on screen to fix misheard names.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Namen auf dem Bildschirm verwenden"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser les noms à l'écran"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画面上の名前を使用"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用屏幕上的名称"
+          }
+        }
+      }
+    },
     "Use NVIDIA's Parakeet model locally, or connect a cloud transcription provider." : {
       "comment" : "Text displayed in an onboarding step when using NVIDIA's Parakeet model locally or connecting a cloud transcription provider.",
       "isCommentAutoGenerated" : true,
@@ -45429,34 +46039,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当你想尽快将语音转换为文本时使用此模式。它会使用你配置的转写模型录音，并按原样粘贴转写内容。"
-          }
-        }
-      }
-    },
-    "Use VoiceInk Refine Mini instead. It's twice as fast and uses half the memory." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nutze stattdessen VoiceInk Refine Mini. Es ist doppelt so schnell und braucht nur halb so viel Arbeitsspeicher."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Utilisez plutôt VoiceInk Refine Mini. Il est deux fois plus rapide et utilise moitié moins de mémoire."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "代わりにVoiceInk Refine Miniを使ってください。2倍高速で、メモリ使用量は半分です。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请改用 VoiceInk Refine Mini。它速度快一倍，内存占用只有一半。"
           }
         }
       }
@@ -46318,30 +46900,30 @@
         }
       }
     },
-    "VoiceInk · The first Refine model, replaced by Mini" : {
+    "VoiceInk · Best quality, for Macs with 16 GB or more" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VoiceInk · Das erste Refine-Modell, ersetzt durch Mini"
+            "value" : "VoiceInk · Beste Qualität, für Macs mit 16 GB oder mehr"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VoiceInk · Le premier modèle Refine, remplacé par Mini"
+            "value" : "VoiceInk · Meilleure qualité, pour les Mac avec 16 Go ou plus"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VoiceInk · 最初のRefineモデル。Miniに置き換えられました"
+            "value" : "VoiceInk · 最高品質。16 GB以上のMac向け"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VoiceInk · 第一代 Refine 模型，已由 Mini 取代"
+            "value" : "VoiceInk · 最佳质量，适用于 16 GB 或以上内存的 Mac"
           }
         }
       }
@@ -47957,6 +48539,35 @@
         }
       }
     },
+    "Words show up more quickly while you talk." : {
+      "comment" : "Benefit detail in the upgrade sheet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wörter erscheinen schneller, während du sprichst."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les mots s'affichent plus vite pendant que vous parlez."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話している間、言葉がより早く表示されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说话时，文字会更快显示。"
+          }
+        }
+      }
+    },
     "Words" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -48347,6 +48958,35 @@
         }
       }
     },
+    "You're all set" : {
+      "comment" : "Title of the upgrade sheet when the upgrade has finished.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles bereit"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout est prêt"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "準備が整いました"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一切就绪"
+          }
+        }
+      }
+    },
     "You’re already past your typical day. Nice work." : {
       "localizations" : {
         "de" : {
@@ -48572,6 +49212,35 @@
         }
       }
     },
+    "Your dictations will now be faster." : {
+      "comment" : "Subtitle of the upgrade sheet when the upgrade has finished.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Diktate sind ab jetzt schneller."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos dictées seront désormais plus rapides."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "これからは音声入力がより速くなります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的听写现在会更快。"
+          }
+        }
+      }
+    },
     "Your enhanced message will appear here." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -48777,6 +49446,35 @@
         }
       }
     },
+    "Your Mac is ready for a quicker version of %@." : {
+      "comment" : "Subtitle of the upgrade sheet. %@ is a list of model names, such as Cohere Transcribe 2.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Mac ist bereit für eine schnellere Version von %@."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre Mac peut utiliser une version plus rapide de %@."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この Mac では %@ の高速版を使用できます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的 Mac 可以使用更快的 %@。"
+          }
+        }
+      }
+    },
     "Your Modes" : {
       "comment" : "The title of the section of the sidebar showing the user's modes.",
       "isCommentAutoGenerated" : true,
@@ -48891,6 +49589,35 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的设置已成功导出到 %@。"
+          }
+        }
+      }
+    },
+    "Your text is ready sooner after you stop speaking." : {
+      "comment" : "Benefit detail in the upgrade sheet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Text ist schneller fertig, sobald du aufhörst zu sprechen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre texte est prêt plus tôt quand vous arrêtez de parler."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "話し終えてからテキストが届くまでが短くなります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "说完话后，文字会更快出现。"
           }
         }
       }
@@ -49027,6 +49754,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zoom 为 Zoom Scribe 转写内容提供的内置润色，由 Zoom AI Services 提供。附加功能：Zoom 可能收取额外费用，详情请见 zoom.ai。仅支持英语。"
+          }
+        }
+      }
+    },
+    "cohere-metal runs on your Mac's GPU and is recommended on Apple Silicon for faster transcription." : {
+      "comment" : "Info tip on the Engine picker in a model's details. cohere-metal and transcribe.cpp are engine names; keep them as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cohere-metal läuft auf der GPU deines Mac und wird auf Apple Silicon für schnellere Transkription empfohlen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cohere-metal s'exécute sur le GPU de votre Mac et est recommandé sur Apple Silicon pour une transcription plus rapide."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cohere-metal は Mac の GPU で動作し、Apple シリコン搭載 Mac ではより高速な文字起こしのためにおすすめです。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cohere-metal 在你的 Mac 的 GPU 上运行，推荐在 Apple 芯片的 Mac 上使用，转写速度更快。"
+          }
+        }
+      }
+    },
+    "cohere-metal runs on your Mac's GPU and is recommended on Apple Silicon for faster transcription. On an M2 Pro, %@ transcribes %lld× faster than real time with cohere-metal, and %lld× with transcribe.cpp." : {
+      "comment" : "Info tip on the Engine picker. %1$@ is a model name; %2$lld and %3$lld are speeds measured on an M2 Pro. cohere-metal and transcribe.cpp are engine names; keep them as is.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cohere-metal läuft auf der GPU deines Mac und wird auf Apple Silicon für schnellere Transkription empfohlen. Auf einem M2 Pro transkribiert %1$@ mit cohere-metal %2$lld-mal schneller als Echtzeit, mit transcribe.cpp %3$lld-mal."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cohere-metal s'exécute sur le GPU de votre Mac et est recommandé sur Apple Silicon pour une transcription plus rapide. Sur un M2 Pro, %1$@ transcrit %2$lld× plus vite que le temps réel avec cohere-metal, et %3$lld× avec transcribe.cpp."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cohere-metal は Mac の GPU で動作し、Apple シリコン搭載 Mac ではより高速な文字起こしのためにおすすめです。M2 Pro では、%1$@ の文字起こし速度は cohere-metal で実時間の %2$lld 倍、transcribe.cpp で %3$lld 倍です。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "cohere-metal 在你的 Mac 的 GPU 上运行，推荐在 Apple 芯片的 Mac 上使用，转写速度更快。在 M2 Pro 上，%1$@ 使用 cohere-metal 的转写速度是实时的 %2$lld 倍，使用 transcribe.cpp 则为 %3$lld 倍。"
           }
         }
       }

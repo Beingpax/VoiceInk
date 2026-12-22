@@ -57,8 +57,10 @@ struct PhoneticVocabularyMatcher: Sendable {
     private let maximumSpan: Int
     private let isEnglishWord: @Sendable (String) -> Bool?
 
+    /// Screen names fix misspellings only; capitalization comes from saved vocabulary alone.
     /// `isEnglishWord` returns nil when no word list is available.
-    init(vocabulary: [String], isEnglishWord: @escaping @Sendable (String) -> Bool? = { EnglishLexicon.shared.contains($0) }) {
+    init(vocabulary: [String], screenNames: [String] = [],
+        isEnglishWord: @escaping @Sendable (String) -> Bool? = { EnglishLexicon.shared.contains($0) }) {
         self.isEnglishWord = isEnglishWord
         var prepared: [Term] = []
         var phones: [String: [Int]] = [:]
@@ -67,14 +69,17 @@ struct PhoneticVocabularyMatcher: Sendable {
         var preferred: [String: String] = [:]
         var seen = Set<String>()
         var longest = 1
-        for text in vocabulary.map({ $0.trimmingCharacters(in: .whitespacesAndNewlines) }).sorted() {
+        let entries = (vocabulary.map { ($0, true) } + screenNames.map { ($0, false) })
+            .map { (text: $0.0.trimmingCharacters(in: .whitespacesAndNewlines), saved: $0.1) }
+            .sorted { $0.text < $1.text }
+        for (text, saved) in entries {
             let words = text.split(whereSeparator: \.isWhitespace).map { Self.normalize(String($0)) }
             guard !words.isEmpty, words.count <= 6,
                 words.allSatisfy({ !$0.isEmpty && $0.utf8.allSatisfy({ (97...122).contains($0) }) })
             else { continue }
             known.insert(words.joined(separator: " "))
             let canonical = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-            if canonical != canonical.lowercased() && preferred[words.joined(separator: " ")] == nil {
+            if saved && canonical != canonical.lowercased() && preferred[words.joined(separator: " ")] == nil {
                 preferred[words.joined(separator: " ")] = canonical
             }
             let key = words.joined()

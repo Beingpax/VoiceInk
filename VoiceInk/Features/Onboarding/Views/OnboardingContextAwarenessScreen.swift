@@ -168,7 +168,15 @@ private struct ContextAwarenessModePill: View {
 }
 
 private struct ContextAwarenessModeHub: View {
-    @State private var borderRotation = Angle.degrees(0)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let borderColors = [
+        AppTheme.Border.subtle.opacity(0.20),
+        AppTheme.Glass.highlightTop,
+        AppTheme.Sidebar.modes.opacity(0.86),
+        AppTheme.Glass.highlightBottom,
+        AppTheme.Border.subtle.opacity(0.20),
+    ]
 
     var body: some View {
         HStack(spacing: 8) {
@@ -192,23 +200,14 @@ private struct ContextAwarenessModeHub: View {
             Capsule()
                 .stroke(AppTheme.Border.subtle.opacity(0.88), lineWidth: 1)
         )
-        .overlay(
-            Capsule()
-                .stroke(
-                    AngularGradient(
-                        colors: [
-                            AppTheme.Border.subtle.opacity(0.20),
-                            Color.white.opacity(0.72),
-                            AppTheme.Sidebar.modes.opacity(0.86),
-                            Color.white.opacity(0.54),
-                            AppTheme.Border.subtle.opacity(0.20),
-                        ],
-                        center: .center,
-                        angle: borderRotation
-                    ),
-                    lineWidth: 1.6
-                )
-        )
+        .overlay {
+            if reduceMotion {
+                Capsule()
+                    .stroke(AngularGradient(colors: Self.borderColors, center: .center), lineWidth: 1.6)
+            } else {
+                LayerRotatingGradientStroke(shape: Capsule(), colors: Self.borderColors, lineWidth: 1.6, period: 2.6)
+            }
+        }
         .overlay(
             Capsule()
                 .stroke(Color.white.opacity(0.28), lineWidth: 0.7)
@@ -216,10 +215,5 @@ private struct ContextAwarenessModeHub: View {
         )
         .shadow(color: AppTheme.Sidebar.modes.opacity(0.22), radius: 16, y: 8)
         .shadow(color: Color.white.opacity(0.18), radius: 7, y: -1)
-        .onAppear {
-            withAnimation(.linear(duration: 2.6).repeatForever(autoreverses: false)) {
-                borderRotation = .degrees(360)
-            }
-        }
     }
 }

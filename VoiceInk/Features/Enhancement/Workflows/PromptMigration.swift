@@ -1,15 +1,17 @@
 import Foundation
 
 /// Brings saved prompts up to the variables format; context is never added, each prompt chooses its own.
+/// Vocabulary is the exception: every prompt used to receive it, so prompts keep it via {{vocabulary}}.
 extension AIEnhancementService {
     private static let promptFormatKey = "promptFormatVersion"
-    // 1: variables and self-contained built-ins.
-    private static let currentPromptFormat = 1
+    // 1: variables and self-contained built-ins. 2: vocabulary is a variable.
+    static let currentPromptFormat = 2
 
-    /// Runs once per install; `force` reruns it, e.g. after importing an older backup.
-    func migratePromptsIfNeeded(force: Bool = false) {
+    /// Runs once per install; `importedFormat` reruns it for prompts just imported in that format.
+    func migratePromptsIfNeeded(importedFormat: Int? = nil) {
         let defaults = UserDefaults.standard
-        guard force || defaults.integer(forKey: Self.promptFormatKey) < Self.currentPromptFormat else { return }
+        let format = importedFormat ?? defaults.integer(forKey: Self.promptFormatKey)
+        guard format < Self.currentPromptFormat else { return }
 
         let templates = PromptTemplates.all
         var prompts = customPrompts
@@ -41,6 +43,9 @@ extension AIEnhancementService {
         // Prompts written for the removed shared template get its essential rules; the new prompt clears the flag.
         if prompt.usesLegacyTemplate {
             text = PromptTemplates.userPromptPreamble + "\n" + text
+        }
+        if !PromptVariable.variables(in: text).contains(.vocabulary) {
+            text = text.trimmingCharacters(in: .whitespacesAndNewlines) + "\n\n" + PromptTemplates.vocabularyInstruction
         }
         guard text != prompt.promptText else { return nil }
         return CustomPrompt(id: prompt.id, title: prompt.title, promptText: text)

@@ -20,7 +20,7 @@ struct TranscribeCppModelCardView: View {
 
                 HStack(spacing: 12) {
                     Label(model.language, appSymbol: "globe")
-                    Label(model.size, appSymbol: "internaldrive")
+                    Label(sizeText, appSymbol: "internaldrive")
                     HStack(spacing: 3) {
                         Text("Speed")
                         progressDotsWithNumber(value: model.speed * 10)
@@ -43,6 +43,7 @@ struct TranscribeCppModelCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 4)
 
+                engineSection
                 progressSection
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -51,6 +52,60 @@ struct TranscribeCppModelCardView: View {
         }
         .padding(16)
         .background(AppMaterialCardBackground())
+    }
+
+    private var sizeText: String {
+        guard let bundle = modelManager.displayedGPUBundle(for: model) else { return model.size }
+        return ByteCountFormatter.string(fromByteCount: bundle.totalSize, countStyle: .file)
+    }
+
+    @ViewBuilder
+    private var engineSection: some View {
+        if modelManager.hasEngineChoice(model) {
+            HStack(spacing: 6) {
+                Text("Engine")
+                InfoTip(engineTip)
+                Picker("Engine", selection: Binding(
+                    get: { modelManager.selectedEngine(for: model) },
+                    set: { modelManager.selectEngine($0, for: model) }
+                )) {
+                    Text("cohere-metal (GPU)").tag(CohereEngine.gpu)
+                    Text(verbatim: "transcribe.cpp").tag(CohereEngine.standard)
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .controlSize(.small)
+                .fixedSize()
+                .disabled(modelManager.hasActiveTask(model))
+            }
+            .font(.system(size: 11))
+            .foregroundColor(Color(.secondaryLabelColor))
+            .padding(.top, 4)
+
+            if isDownloaded, let bundle = modelManager.metalUpgrade(for: model) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(
+                        String(
+                            format: String(localized: "Quicker results and smoother live text. %@ download."),
+                            ByteCountFormatter.string(fromByteCount: bundle.totalSize, countStyle: .file)
+                        )
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                    Button("Upgrade") { modelManager.startMetalUpgrade(model) }
+                        .controlSize(.small)
+                        .help("A faster engine for this model runs on your Mac's GPU")
+                }
+                .font(.system(size: 11))
+                .foregroundColor(Color(.secondaryLabelColor))
+            }
+        }
+    }
+
+    private var engineTip: LocalizedStringKey {
+        guard let speed = CohereMetalModelCatalog.measuredSpeed(for: model.name) else {
+            return "cohere-metal runs on your Mac's GPU and is recommended on Apple Silicon for faster transcription."
+        }
+        return "cohere-metal runs on your Mac's GPU and is recommended on Apple Silicon for faster transcription. On an M2 Pro, \(model.displayName) transcribes \(speed.gpu)× faster than real time with cohere-metal, and \(speed.standard)× with transcribe.cpp."
     }
 
     @ViewBuilder

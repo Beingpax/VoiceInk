@@ -54,9 +54,14 @@ struct PromptEditorView: View {
         editingPrompt != nil && onDelete != nil
     }
 
+    /// Empty, or still only the starter text a new prompt opens with.
+    private var hasNoInstructions: Bool {
+        let text = promptText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.isEmpty || text == PromptTemplates.newPromptText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     private var isSaveDisabled: Bool {
-        title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || promptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || hasNoInstructions
     }
 
     private var usedVariables: Set<PromptVariable> {
@@ -64,7 +69,7 @@ struct PromptEditorView: View {
     }
 
     private var showsTemplates: Bool {
-        isAdding && promptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        isAdding && hasNoInstructions
     }
 
     init(
@@ -80,7 +85,7 @@ struct PromptEditorView: View {
         switch mode {
         case .add:
             _title = State(initialValue: "")
-            _promptText = State(initialValue: "")
+            _promptText = State(initialValue: PromptTemplates.newPromptText)
         case .edit(let prompt):
             _title = State(initialValue: prompt.title)
             _promptText = State(initialValue: prompt.promptText)
@@ -100,7 +105,8 @@ struct PromptEditorView: View {
             PromptTextEditor(
                 text: $promptText,
                 controller: editorController,
-                placeholder: String(localized: "Describe what the AI should do with {{transcript}}…")
+                placeholder: String(localized: "Describe what the AI should do with {{transcript}}…"),
+                blankText: isAdding ? PromptTemplates.newPromptText : ""
             )
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -190,16 +196,20 @@ struct PromptEditorView: View {
                 )
             }
 
-            ForEach(PromptVariable.allCases) { variable in
-                PromptAddButton(
-                    variable: variable,
-                    isAdded: usedVariables.contains(variable)
-                ) {
-                    editorController.toggle(variable)
+            // Scrolls instead of truncating when the sheet is narrow or titles are long.
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(PromptVariable.allCases) { variable in
+                        PromptAddButton(
+                            variable: variable,
+                            isAdded: usedVariables.contains(variable)
+                        ) {
+                            editorController.toggle(variable)
+                        }
+                    }
                 }
             }
-
-            Spacer(minLength: 0)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         }
         .padding(.horizontal, 18)
         .frame(height: 48)

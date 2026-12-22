@@ -43,8 +43,8 @@ enum BackupImporter {
 
         if categories.contains(.prompts) {
             enhancementService.customPrompts = backup.customPrompts
-            // Prompts from older backups are in the old format.
-            enhancementService.migratePromptsIfNeeded(force: true)
+            // Prompts from older backups are in an older format.
+            enhancementService.migratePromptsIfNeeded(importedFormat: backup.promptFormat ?? 0)
             shouldRepairModePromptSelections = true
             print("Successfully imported \(backup.customPrompts.count) prompts.")
         }
@@ -210,6 +210,9 @@ enum BackupImporter {
         }
         if let finishAndSendKey = general.finishAndSendKey.flatMap(FinishAndSendKey.init(rawValue:)) {
             UserDefaults.standard.set(finishAndSendKey.rawValue, forKey: FinishAndSendSettings.key)
+        }
+        if let screenVocabularyEnabled = general.isScreenVocabularyEnabled {
+            UserDefaults.standard.set(screenVocabularyEnabled, forKey: ScreenVocabularySettings.isEnabledKey)
         }
         if let autoLearnEnabled = general.isAutoLearnDictionaryEnabled {
             UserDefaults.standard.set(autoLearnEnabled, forKey: AutoLearnSettings.isEnabledKey)

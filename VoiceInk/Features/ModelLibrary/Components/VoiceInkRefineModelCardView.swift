@@ -17,7 +17,7 @@ struct VoiceInkRefineModelCardView: View {
         case .v1:
             return String(
                 localized:
-                    "The original Refine model. It cleans up English dictation, but it's larger and slower than Refine Mini."
+                    "The VoiceInk Refine model. It's larger and slower, but better than Refine Mini."
             )
         }
     }
@@ -98,13 +98,6 @@ struct VoiceInkRefineModelCardView: View {
                 .foregroundColor(Color(.secondaryLabelColor))
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
-
-            if !model.isRecommended {
-                Text("Use VoiceInk Refine Mini instead. It's twice as fast and uses half the memory.")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(AppTheme.Status.warningStrong)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
 
             if let unavailableDescription = service.unavailableDescription {
                 Text(unavailableDescription)

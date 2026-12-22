@@ -8,7 +8,10 @@ final class CustomVocabularyService {
     private init() {}
 
     func loadSavedVocabulary(from context: ModelContext) -> RecordingVocabulary {
-        let descriptor = FetchDescriptor<VocabularyWord>(sortBy: [SortDescriptor(\VocabularyWord.word)])
+        // Newest first, so caps keep recent words.
+        let descriptor = FetchDescriptor<VocabularyWord>(
+            sortBy: [SortDescriptor(\VocabularyWord.dateAdded, order: .reverse), SortDescriptor(\VocabularyWord.word)]
+        )
         let words = (try? context.fetch(descriptor)) ?? []
         let sections = words.contains { $0.sectionID != nil }
             ? (try? context.fetch(FetchDescriptor<VocabularySection>())) ?? []
@@ -31,7 +34,7 @@ final class CustomVocabularyService {
 
     nonisolated static func format(words: [VocabularyWord], sections: [VocabularySection]) -> String {
         if let sectioned = sectionedPrompt(words: words, sections: sections) {
-            return sectioned
+            return escapePromptDelimiters(sectioned)
         }
         let terms = sortedTerms(words).map(\.entry)
         guard !terms.isEmpty else { return "" }
@@ -63,7 +66,7 @@ final class CustomVocabularyService {
 
         guard !groups.isEmpty else { return nil }
         let ungroupedLine = ungrouped.isEmpty ? [] : ["Other terms: \(ungrouped.joined(separator: ", "))"]
-        return escapePromptDelimiters((["Important Vocabulary:"] + ungroupedLine + groups).joined(separator: "\n"))
+        return (["Important Vocabulary:"] + ungroupedLine + groups).joined(separator: "\n")
     }
 
     nonisolated static func escapePromptDelimiters(_ text: String) -> String {

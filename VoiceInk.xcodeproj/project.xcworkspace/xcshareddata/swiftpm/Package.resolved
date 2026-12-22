@@ -1,6 +1,14 @@
 {
-  "originHash" : "163750358c88af348c911c09427e0c8ba41e8670801b0d8bbca13a3d95abcdbf",
+  "originHash" : "3967b905ed96a038ae44ca231b66f3dab6b3c1a1a5542285e03fe0ca551cb945",
   "pins" : [
+    {
+      "identity" : "cohere-metal",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Beingpax/cohere-metal",
+      "state" : {
+        "revision" : "c5268d09677365681505fe7d9c9167e6d38d8045"
+      }
+    },
     {
       "identity" : "eventsource",
       "kind" : "remoteSourceControl",
@@ -24,7 +32,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Beingpax/LLMkit.git",
       "state" : {
-        "revision" : "cffb54e3fccacf168acd06adca2f6261eda1571f"
+        "revision" : "4d71bc81653eb9e5e0f76979a18fb803d2f4d202"
       }
     },
     {

@@ -97,10 +97,13 @@ final class PasteSession {
         latestRequest &+= 1
         let request = latestRequest
         var owner: ClipboardOwnership?
-        func takeClipboard(_ value: String) -> Bool {
+        func takeClipboard(_ value: String, for policy: PastePolicy) -> Bool {
             let previousContents = ownership.flatMap { owns($0) ? $0.savedContents : nil } ?? snapshot()
             let id = UUID().uuidString
-            guard ClipboardManager.setClipboard(value, transient: restoreClipboard, sessionID: id, on: pasteboard) else {
+            guard ClipboardManager.setClipboard(
+                value, transient: restoreClipboard, sharedWithOtherHosts: policy.usesRemoteClipboard,
+                sessionID: id, on: pasteboard
+            ) else {
                 return false
             }
             let newOwner = ClipboardOwnership(id: id, changeCount: pasteboard.changeCount, savedContents: previousContents)
@@ -172,7 +175,7 @@ final class PasteSession {
             )
             if policy.method.usesClipboard {
                 guard commit() else { return fail(.cancelled) }
-                guard takeClipboard(text) else { return fail(.commandNotPosted, cause: copyFailure) }
+                guard takeClipboard(text, for: policy) else { return fail(.commandNotPosted, cause: copyFailure) }
             }
             let deliveredText = await environment.adjustText(text, target, policy.method)
             guard mayContinue() else { return fail(.cancelled) }
@@ -182,7 +185,7 @@ final class PasteSession {
                 return finish(.commandNotPosted)
             }
             if deliveredText != text, owner != nil {
-                guard takeClipboard(deliveredText) else { return fail(.commandNotPosted, cause: copyFailure) }
+                guard takeClipboard(deliveredText, for: policy) else { return fail(.commandNotPosted, cause: copyFailure) }
             }
 
             if policy.usesRemoteClipboard,

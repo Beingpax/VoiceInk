@@ -184,21 +184,11 @@ struct RecorderCloseButton: View {
 
 struct ProcessingIndicator: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var rotation: Double = 0
     let color: Color
 
     var body: some View {
-        Circle()
-            .trim(from: 0.1, to: 0.9)
-            .stroke(color, lineWidth: 1.5)
+        LayerSpinner(color: color, lineWidth: 1.5, trim: 0.1...0.9, period: 1, isSpinning: !reduceMotion)
             .frame(width: 12, height: 12)
-            .rotationEffect(.degrees(rotation))
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.linear(duration: 1).repeatForever(autoreverses: false)) {
-                    rotation = 360
-                }
-            }
     }
 }
 

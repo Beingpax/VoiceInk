@@ -68,7 +68,8 @@ final class GitHubStarPromptCoordinator: ObservableObject {
     }
 
     private func evaluateAndPresent() async {
-        guard Self.shouldShow else { return }
+        // Not over the Cohere upgrade sheet, which shows only once.
+        guard Self.shouldShow, !CohereMetalUpgradePromptCoordinator.shared.isVisible else { return }
         guard await hasReachedSessionThreshold() else { return }
 
         // Skip showing the card entirely if gh says the repo is already starred.

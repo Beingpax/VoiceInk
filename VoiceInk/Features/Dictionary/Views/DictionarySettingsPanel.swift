@@ -32,6 +32,7 @@ struct DictionarySettingsPanel: View {
     @AppStorage(AutoLearnSettings.reviewerProviderKey) private var reviewerProvider = ""
     @AppStorage(AutoLearnSettings.reviewerModelKey) private var reviewerModel = ""
     @AppStorage(AutoLearnSettings.aiReviewModeKey) private var aiReviewMode = AutoLearnSettings.AIReviewMode.automatic
+    @AppStorage(ScreenVocabularySettings.isEnabledKey) private var isScreenVocabularyEnabled = true
     @StateObject private var reviewerAIService = AIService()
     @State private var pendingReviewCount = 0
     @State private var isBackgroundReviewing = false
@@ -64,6 +65,13 @@ struct DictionarySettingsPanel: View {
 
                 Section {
                     Toggle("Automatic Vocabulary Correction", isOn: $isVocabularyCorrectionEnabled)
+                    // Screen names are used per recording and never saved.
+                    Toggle(isOn: $isScreenVocabularyEnabled) {
+                        HStack(spacing: 4) {
+                            Text("Use Names on Screen")
+                            InfoTip("Fixes misheard names using the names visible on screen while you record.")
+                        }
+                    }
                 } header: {
                     HStack(spacing: 4) {
                         Text("Vocabulary")

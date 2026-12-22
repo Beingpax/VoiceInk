@@ -593,7 +593,7 @@ final class ConfigurationFileTests: XCTestCase {
         try write("""
         {"schemaVersion":1,"preferences":{
           "AutoLearnDictionaryProvider":"OpenAI","AutoLearnDictionaryModel":"gpt","AutoLearnDictionaryReviewSchedule":"daily",
-          "SmartPunctuationEnabled":true,"IsAutomaticVocabularyCorrectionEnabled":false,
+          "SmartPunctuationEnabled":true,"IsAutomaticVocabularyCorrectionEnabled":false,"UseScreenNamesInVocabulary":false,
           "AutoLearnDictionaryMinimumCorrections":2,"audioInputChannelsByDeviceUID":{"usb-uid":[2]}
         }}
         """)
@@ -607,6 +607,8 @@ final class ConfigurationFileTests: XCTestCase {
         }
         XCTAssertTrue(defaults.bool(forKey: "SmartPunctuationEnabled"))
         XCTAssertFalse(defaults.bool(forKey: "IsAutomaticVocabularyCorrectionEnabled"))
+        XCTAssertFalse(defaults.bool(forKey: "UseScreenNamesInVocabulary"))
+        XCTAssertEqual(try ConfigurationPreferences.capture(from: defaults)["UseScreenNamesInVocabulary"], .bool(false))
         XCTAssertEqual(defaults.integer(forKey: "AutoLearnDictionaryMinimumCorrections"), 2)
         XCTAssertEqual(defaults.audioInputChannelsByDeviceUID, ["usb-uid": [2]])
         let captured = try ConfigurationPreferences.capture(from: defaults)

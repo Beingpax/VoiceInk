@@ -68,9 +68,10 @@ Other languages have no suggestions: Hex has no evidence for them.
 
 ## Not adopted
 
-- **Models VoiceInk does not ship:** Qwen3-ASR 0.6B (Hex's Recommended entry for
-  Mandarin, Cantonese, Korean, Vietnamese, Hindi, Indonesian and Thai, and Fastest
-  for Auto), QwenCleo-ASR 1.7B (listed for Arabic without a badge), and Underdog
+- **Qwen3-ASR 0.6B:** Hex's Recommended entry for Mandarin, Cantonese, Korean,
+  Vietnamese, Hindi, Indonesian and Thai, and Fastest for Auto. VoiceInk ships the
+  model since December 2026, but it stays unmarked until these entries are added.
+- **Models VoiceInk does not ship:** QwenCleo-ASR 1.7B (listed for Arabic without a badge), and Underdog
   Bark 3.0 Pro and Clean (listed for English without a badge). VoiceInk does not
   substitute another model for these entries.
 - **Hex's "Recognition hints" role:** it marks Whisper because Whisper accepts

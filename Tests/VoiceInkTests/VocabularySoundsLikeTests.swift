@@ -112,13 +112,15 @@ final class VocabularySoundsLikeTests: XCTestCase {
 
         let vocabulary = CustomVocabularyService.shared.loadSavedVocabulary(from: context)
             .addingScreenNames(["Quarterly Plan"])
-        let prompt = vocabulary.enhancementSection
+        let box = PromptVariable.userMessage(
+            transcript: "hi", referencing: [.vocabulary], context: [.vocabulary: vocabulary.promptContent]
+        )
 
         XCTAssertEqual(vocabulary.terms, ["SwiftData", "VoiceInk", "Quarterly Plan"])
-        XCTAssertTrue(prompt.contains(VocabularySoundsLike.promptGuidance), prompt)
-        XCTAssertTrue(prompt.contains(
-            "Important Vocabulary:\nSwiftData\nVoiceInk (may be transcribed as voice ink, &lt;voicing&gt;)\nQuarterly Plan\n"
-        ), prompt)
+        XCTAssertEqual(vocabulary.promptGuidance, VocabularySoundsLike.promptGuidance)
+        XCTAssertTrue(box.contains(
+            "<VOCABULARY>\nSwiftData\nVoiceInk (may be transcribed as voice ink, &lt;voicing&gt;)\nQuarterly Plan\n</VOCABULARY>"
+        ), box)
     }
 
     func testSectionedEnhancementPromptCarriesSpellingsAndGuidance() throws {
@@ -128,22 +130,72 @@ final class VocabularySoundsLikeTests: XCTestCase {
         context.insert(VocabularyWord(word: "WebSocket", sectionID: section.id, soundsLike: ["web socket"]))
         try context.save()
 
-        let prompt = CustomVocabularyService.shared.loadSavedVocabulary(from: context).enhancementSection
+        let vocabulary = CustomVocabularyService.shared.loadSavedVocabulary(from: context)
+        let prompt = vocabulary.promptContent
 
-        XCTAssertTrue(prompt.contains(VocabularySoundsLike.promptGuidance), prompt)
+        XCTAssertTrue(vocabulary.promptGuidance.contains(VocabularySoundsLike.promptGuidance))
+        XCTAssertTrue(vocabulary.promptGuidance.contains("Section descriptions guide"))
         XCTAssertTrue(prompt.contains("Tech: WebSocket (may be transcribed as web socket)"), prompt)
     }
 
     func testPromptWithoutSpellingsIsUnchanged() {
         let vocabulary = RecordingVocabulary(savedTerms: ["VoiceInk"])
 
-        XCTAssertEqual(vocabulary.enhancementSection, """
-        Use these entries as preferred spellings for clearly matching words, names, and phonetic transcription mistakes.
-        <CUSTOM_VOCABULARY>
-        Important Vocabulary:
-        VoiceInk
-        </CUSTOM_VOCABULARY>
-        """)
+        XCTAssertEqual(vocabulary.promptContent, "VoiceInk")
+        XCTAssertEqual(vocabulary.promptGuidance, "")
+    }
+
+    func testFlatPromptKeepsTheNewestTermsWithinItsLimit() throws {
+        let context = try makeContext()
+        for index in 0..<501 {
+            context.insert(VocabularyWord(
+                word: "Term\(index)", dateAdded: Date(timeIntervalSince1970: Double(1_700_000_000 + index))
+            ))
+        }
+        try context.save()
+
+        let vocabulary = CustomVocabularyService.shared.loadSavedVocabulary(from: context)
+        let lines = vocabulary.promptContent.split(separator: "\n")
+
+        XCTAssertEqual(vocabulary.terms.count, 501)
+        XCTAssertEqual(lines.count, 500)
+        XCTAssertEqual(lines.first, "Term500")
+        XCTAssertFalse(lines.contains("Term0"))
+    }
+
+    @MainActor
+    func testOnlyPromptsWithTheVariableReceiveVocabularyAndItsGuidance() async throws {
+        let container = try ModelContainer(
+            for: Transcription.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let ai = AIService()
+        let previous = UserDefaults.standard.object(forKey: LocalCLIService.commandTemplateKey)
+        defer { UserDefaults.standard.set(previous, forKey: LocalCLIService.commandTemplateKey) }
+        ai.updateLocalCLICommandTemplate("echo done")
+        let service = AIEnhancementService(aiService: ai, modelContext: container.mainContext)
+        let vocabulary = RecordingVocabulary(
+            savedTerms: ["R&D"], soundsLike: [(term: "R&D", spellings: ["are and dee"])]
+        )
+        func request(_ text: String) async throws -> AIEnhancementResult {
+            let configuration = EnhancementRuntimeConfiguration(
+                mode: nil, isEnabled: true, prompt: CustomPrompt(title: "Test", promptText: text),
+                provider: .localCLI, modelName: nil
+            )
+            return try await service.enhance(
+                "hello", configuration: configuration, contextSnapshot: nil, vocabulary: vocabulary
+            )
+        }
+
+        let with = try await request("Fix it. {{vocabulary}}")
+        let without = try await request("Fix it.")
+
+        XCTAssertEqual(
+            with.userMessage,
+            "<VOCABULARY>\nR&amp;D (may be transcribed as are and dee)\n</VOCABULARY>\n\n<TRANSCRIPT>\nhello\n</TRANSCRIPT>"
+        )
+        XCTAssertEqual(with.systemMessage, "Fix it. <VOCABULARY>\n\n\(VocabularySoundsLike.promptGuidance)")
+        XCTAssertEqual(without.userMessage, "<TRANSCRIPT>\nhello\n</TRANSCRIPT>")
+        XCTAssertEqual(without.systemMessage, "Fix it.")
     }
 
     func testSpellingsDoNotBecomeWordReplacements() throws {
