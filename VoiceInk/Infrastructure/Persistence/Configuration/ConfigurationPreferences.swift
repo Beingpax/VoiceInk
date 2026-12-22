@@ -55,7 +55,7 @@ enum ConfigurationPreferences {
                 "CloudTranscriptionTimeout", "ShortEnhancementWordThreshold", "EnhancementTimeoutSeconds",
                 "TranscriptionRetentionMinutes", "AudioRetentionPeriod", "AutoLearnDictionaryMinimumCorrections",
                 IdleModelUnloadSettings.minutesKey,
-                MeetingAudioRetention.key,
+                MeetingAudioRetention.key, AIEnhancementService.promptFormatKey,
             ]),
             (.strings, ["SelectedLanguages", "FillerWords", "userAddedEmojis"]),
             (.stringMap, ["CustomLanguagePrompts", UserDefaults.Keys.audioDeviceNamesByUID, MeetingSettings.providerPoliciesKey]),
@@ -258,6 +258,10 @@ enum ConfigurationPreferences {
             if value == .null { defaults.removeObject(forKey: key) }
             else if kind(for: key, labsFeatures: labsFeatures) == .json { defaults.set(encoded[key], forKey: key) }
             else { defaults.set(value.propertyList, forKey: key) }
+        }
+        // Prompts from a file that predates the marker are in an older format, whatever this Mac already migrated.
+        if case .array = values["customPrompts"], values[AIEnhancementService.promptFormatKey] == nil {
+            defaults.removeObject(forKey: AIEnhancementService.promptFormatKey)
         }
         if let languages = values["SelectedLanguages"], languages != .null {
             defaults.selectedTranscriptionLanguages = try languages.decoded(as: [String].self)

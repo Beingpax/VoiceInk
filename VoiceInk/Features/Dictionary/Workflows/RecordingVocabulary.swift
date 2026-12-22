@@ -65,12 +65,10 @@ struct RecordingVocabulary: Sendable {
         return vocabulary
     }
 
-    private static let maximumFlatPromptTerms = 500
-
     /// The `{{vocabulary}}` box, unescaped: section groups when saved terms have them, else one term per line.
     var promptContent: String {
         guard let sectionedPrompt else {
-            return terms.prefix(Self.maximumFlatPromptTerms).enumerated().map { index, term in
+            return terms.enumerated().map { index, term in
                 let spellings = index < savedTermCount ? soundsLike[VocabularySoundsLike.key(for: term)] ?? [] : []
                 return VocabularySoundsLike.promptEntry(term: term, spellings: spellings)
             }.joined(separator: "\n")

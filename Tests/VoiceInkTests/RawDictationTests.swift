@@ -50,6 +50,17 @@ private enum HistorySchemaBeforeRawDictation: VersionedSchema {
 final class RawDictationTests: XCTestCase {
     // MARK: - Shortcut ownership
 
+    func testRawRequestNeverAsksTheProviderToPolishText() {
+        let mode = ModeConfig(name: "Zoom", isAIEnhancementEnabled: false, zoomTextPolishingEnabled: true)
+        let standard = TranscriptionRuntimeConfiguration(
+            mode: mode, model: ImportedWhisperModel(fileBaseName: "ggml-small"), languages: ["en"], isRealtimeEnabled: false
+        )
+
+        XCTAssertTrue(standard.requestContext.zoomTextPolishingEnabled)
+        XCTAssertFalse(standard.withoutProcessing.requestContext.zoomTextPolishingEnabled)
+        XCTAssertEqual(standard.withoutProcessing.languages, ["en"])
+    }
+
     func testRawShortcutStartsARawCaptureThatOnlyItCanFinish() async {
         let fixture = OwnershipFixture()
 

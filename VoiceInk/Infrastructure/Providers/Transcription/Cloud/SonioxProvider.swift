@@ -16,6 +16,9 @@ struct SonioxProvider: CloudProvider {
     let includesAutoDetect: Bool = true
 
     // Soniox caps context at ~10,000 characters.
+    /// Removed models and the model that replaces them, for backups imported while the app runs.
+    static let retiredModelReplacements = ["stt-async-v5": "stt-async-v6", "stt-rt-v5": "stt-async-v6"]
+
     static let vocabularyCharacterBudget = 8_000
 
     static func limitedVocabulary(_ terms: [String]) -> [String] {

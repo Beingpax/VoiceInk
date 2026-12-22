@@ -647,6 +647,26 @@ final class ConfigurationFileTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode([ModeConfig].self, from: XCTUnwrap(defaults.data(forKey: "modeConfigurationsV2"))).first?.name, "Code")
     }
 
+    @MainActor
+    func testPromptsFromAnOlderFileAreMigratedEvenAfterThisMacMigrated() throws {
+        let key = AIEnhancementService.promptFormatKey
+        let prompt = CustomPrompt(title: "Technical", promptText: "Spell <CUSTOM_VOCABULARY> terms exactly.")
+        let current = AIEnhancementService.currentPromptFormat
+        for (format, expected) in [(nil, 0), (1, 1), (current, current)] as [(Int?, Int)] {
+            defaults.set(current, forKey: key)
+            var preferences: [String: ConfigurationValue] = ["customPrompts": try .encoded([prompt])]
+            preferences[key] = format.map { .number(Double($0)) }
+
+            try ConfigurationPreferences.apply(preferences, to: defaults)
+
+            XCTAssertEqual(defaults.integer(forKey: key), expected)
+        }
+        defaults.set(current, forKey: key)
+        try ConfigurationPreferences.apply(["IsVADEnabled": .bool(true)], to: defaults)
+        XCTAssertEqual(defaults.integer(forKey: key), current)
+        XCTAssertEqual(try ConfigurationPreferences.capture(from: defaults)[key], .number(Double(current)))
+    }
+
     func testInvalidPreferenceCannotPartiallyChangeDictionaryOrDefaults() throws {
         defaults.set(true, forKey: "IsVADEnabled")
         let context = ModelContext(container)

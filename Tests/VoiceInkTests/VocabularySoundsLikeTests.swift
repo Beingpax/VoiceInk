@@ -145,7 +145,7 @@ final class VocabularySoundsLikeTests: XCTestCase {
         XCTAssertEqual(vocabulary.promptGuidance, "")
     }
 
-    func testFlatPromptKeepsTheNewestTermsWithinItsLimit() throws {
+    func testFlatPromptKeepsEveryTermNewestFirst() throws {
         let context = try makeContext()
         for index in 0..<501 {
             context.insert(VocabularyWord(
@@ -158,9 +158,35 @@ final class VocabularySoundsLikeTests: XCTestCase {
         let lines = vocabulary.promptContent.split(separator: "\n")
 
         XCTAssertEqual(vocabulary.terms.count, 501)
-        XCTAssertEqual(lines.count, 500)
+        XCTAssertEqual(lines.count, 501)
         XCTAssertEqual(lines.first, "Term500")
-        XCTAssertFalse(lines.contains("Term0"))
+        XCTAssertEqual(lines.last, "Term0")
+    }
+
+    @MainActor
+    func testOlderVocabularyTagsBecomeTheVariable() throws {
+        let keys = ["customPrompts", AIEnhancementService.promptFormatKey]
+        let previous = keys.map { UserDefaults.standard.object(forKey: $0) }
+        defer { zip(keys, previous).forEach { UserDefaults.standard.set($1, forKey: $0) } }
+        let container = try ModelContainer(
+            for: Transcription.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let service = AIEnhancementService(aiService: AIService(), modelContext: container.mainContext)
+        service.customPrompts = ["<CUSTOM_VOCABULARY>", "<custom_vocabulary>"].map {
+            CustomPrompt(title: "Names", promptText: "Use \($0) for names.")
+        }
+
+        service.migratePromptsIfNeeded(importedFormat: 1)
+
+        XCTAssertEqual(service.customPrompts.map(\.promptText), Array(repeating: "Use {{vocabulary}} for names.", count: 2))
+    }
+
+    func testRetiredSonioxModelsResolveToTheirReplacement() {
+        for name in ["stt-async-v5", "stt-rt-v5"] {
+            XCTAssertEqual(
+                TranscriptionModelRegistry.model(forSelectionKey: name, in: TranscriptionModelRegistry.models)?.name, "stt-async-v6"
+            )
+        }
     }
 
     @MainActor

@@ -55,7 +55,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         terminationTask = Task { @MainActor in
             // GGML aborts at exit if a local model still holds GPU memory, so free models first.
             let modelsFreed = Task<Void, Never> { @MainActor [weak engine] in
-                await engine?.resetRecordingSession()
+                await engine?.prepareForTermination()
             }
             // A running annotation agent's timeout and process group belong to this process.
             await agents.stopAllAgents()

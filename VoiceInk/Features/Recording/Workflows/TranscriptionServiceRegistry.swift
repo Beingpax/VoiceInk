@@ -158,7 +158,7 @@ class TranscriptionServiceRegistry {
 
     func unloadIdleModels() async {
         await fluidAudioTranscriptionService.unloadIdleModels()
-        cachedTranscribeCppTranscriptionService?.unloadIdleModel()
+        await cachedTranscribeCppTranscriptionService?.unloadIdleModel()
     }
 }
 

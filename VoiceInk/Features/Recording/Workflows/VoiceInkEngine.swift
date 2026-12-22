@@ -440,7 +440,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
                         contextStore.resolveRecognitionLanguage(
                             configuration.map { TranscriptionLanguageSupport.recognitionLanguage(for: $0.languages) }
                         )
-                        return configuration
+                        return processing == .raw ? configuration?.withoutProcessing : configuration
                     },
                     retireAutoLearn: {
                         if AutoLearnSettings.isEnabled {
@@ -1119,6 +1119,13 @@ class VoiceInkEngine: NSObject, ObservableObject {
             // Enhancement state that another dictation owns stays until that dictation releases it.
             if !residency.isOwned { await finishRecorderSession() }
         }
+    }
+
+    /// Frees local models before quit, including one a History comparison or retry still owns.
+    func prepareForTermination() async {
+        residency.close()
+        await resetRecordingSession()
+        await residency.waitForClosedWork()
     }
 
     func resetRecordingSession() async {

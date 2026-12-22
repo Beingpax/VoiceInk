@@ -38,6 +38,31 @@ final class TranscriptionResidencyTests: XCTestCase {
         XCTAssertEqual(result, "ready")
     }
 
+    func testClosingEndsAComparisonFreesItsModelAndAdmitsNoMore() async {
+        var releases = 0
+        let residency = TranscriptionResidency { releases += 1 }
+        var started = false
+        let comparison = residency.startComparison {
+            _ = try? await residency.transcribeRetained {
+                started = true
+                try await Task.sleep(for: .seconds(5))
+                return "late"
+            }
+        }
+        while !started { await Task.yield() }
+
+        residency.close()
+        await residency.waitForClosedWork()
+
+        XCTAssertTrue(comparison.isCancelled)
+        XCTAssertFalse(residency.isOwned)
+        XCTAssertEqual(releases, 1)
+        do {
+            _ = try await residency.transcribeRetained { XCTFail("Loaded a model while quitting"); return "" }
+            XCTFail("Expected busy")
+        } catch { XCTAssertTrue(error is TranscriptionResidency.TrialError) }
+    }
+
     func testRetainedWorkSurvivesRecordingTeardownAndReleasesOnCancellation() async throws {
         var releases = 0
         let residency = TranscriptionResidency { releases += 1 }

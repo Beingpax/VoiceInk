@@ -1,7 +1,7 @@
 import Foundation
 
 struct TranscriptionRuntimeConfiguration {
-    let mode: ModeConfig
+    private(set) var mode: ModeConfig
     let model: any TranscriptionModel
     let languages: [String]
     let isRealtimeEnabled: Bool
@@ -11,6 +11,13 @@ struct TranscriptionRuntimeConfiguration {
             return (nil, nil)
         }
         return (mode.name, mode.icon.value)
+    }
+
+    /// Dictate Without Processing: the same model and languages without the provider's own text polishing.
+    var withoutProcessing: TranscriptionRuntimeConfiguration {
+        var copy = self
+        copy.mode.zoomTextPolishingEnabled = false
+        return copy
     }
 
     var requestContext: TranscriptionRequestContext {

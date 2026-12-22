@@ -3,7 +3,7 @@ import Foundation
 /// Brings saved prompts up to the variables format; context is never added, each prompt chooses its own.
 /// Vocabulary is the exception: every prompt used to receive it, so prompts keep it via {{vocabulary}}.
 extension AIEnhancementService {
-    private static let promptFormatKey = "promptFormatVersion"
+    nonisolated static let promptFormatKey = "promptFormatVersion"
     // 1: variables and self-contained built-ins. 2: vocabulary is a variable.
     static let currentPromptFormat = 2
 
@@ -56,7 +56,9 @@ extension AIEnhancementService {
         text.replacingOccurrences(of: "<CURRENTLY_SELECTED_TEXT>", with: PromptVariable.selectedText.placeholder)
             .replacingOccurrences(of: "<CLIPBOARD_CONTEXT>", with: PromptVariable.clipboard.placeholder)
             .replacingOccurrences(of: "<CURRENT_WINDOW_CONTEXT>", with: PromptVariable.screen.placeholder)
-            .replacingOccurrences(of: "<CUSTOM_VOCABULARY>", with: "<custom_vocabulary>")
-            .replacingOccurrences(of: "</CUSTOM_VOCABULARY>", with: "</custom_vocabulary>")
+            // Format 1 wrote this tag in lowercase.
+            .replacingOccurrences(of: "<CUSTOM_VOCABULARY>", with: PromptVariable.vocabulary.placeholder, options: .caseInsensitive)
+            .replacingOccurrences(
+                of: "</CUSTOM_VOCABULARY>", with: "</\(PromptVariable.vocabulary.tagName)>", options: .caseInsensitive)
     }
 }

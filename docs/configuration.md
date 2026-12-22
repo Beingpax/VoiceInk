@@ -111,7 +111,9 @@ generated file to keep the complete structure and stable UUIDs.
 - **Enhancement:** provider-specific `SelectedModel` and `CustomModelID` values,
   `selectedAIProvider`, `customPrompts`, `customCloudModels`, `customAIProviders`,
   Ollama endpoint/model, Local CLI command/template/timeout, short-enhancement
-  settings, request timeout/retry and filler words.
+  settings, request timeout/retry and filler words. `promptFormatVersion` records
+  the format of `customPrompts`; a file with prompts but without it is treated as
+  older, so its prompts are updated at startup.
 - **Modes:** `modeConfigurationsV2` includes names, icons, enabled/default state,
   app/URL/word triggers, prompts, speech and enhancement selections, languages,
   realtime settings, context capture and output commands. `activeConfigurationId`

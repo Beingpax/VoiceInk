@@ -9,8 +9,6 @@ final class CohereMetalTranscriptionService: @unchecked Sendable {
         let transcriber: CohereTranscriber
     }
 
-    // Frees an engine nothing has used for two minutes; after a dictation, cleanup unloads it sooner.
-    private static let idleUnloadDelay: Duration = .seconds(120)
     // Keep-warm saves about 50 ms on Cohere 2 but costs power, so it stops after two minutes.
     private static let keepWarmLimit: Duration = .seconds(120)
 
@@ -25,7 +23,6 @@ final class CohereMetalTranscriptionService: @unchecked Sendable {
     private var warmTranscriber: CohereTranscriber?
     // Bumped whenever a recording ends, so a slow prepare can't outlive it.
     private var recordingGeneration = 0
-    private var idleUnloadTask: Task<Void, Never>?
     private var keepWarmStopTask: Task<Void, Never>?
     private var memoryPressureSource: DispatchSourceMemoryPressure?
     private var observers: [NSObjectProtocol] = []
@@ -55,7 +52,6 @@ final class CohereMetalTranscriptionService: @unchecked Sendable {
     deinit {
         memoryPressureSource?.cancel()
         observers.forEach(NotificationCenter.default.removeObserver)
-        idleUnloadTask?.cancel()
         keepWarmStopTask?.cancel()
     }
 
@@ -147,17 +143,21 @@ final class CohereMetalTranscriptionService: @unchecked Sendable {
         unload { _ in true }
     }
 
-    private func unload(where shouldUnload: (String) -> Bool) {
+    /// Returns once the GPU buffers are free. Idle eviction belongs to `IdleModelUnloadCoordinator`.
+    func unloadAndWait() async {
+        await unload { _ in true }?.value
+    }
+
+    @discardableResult
+    private func unload(where shouldUnload: (String) -> Bool) -> Task<Void, Never>? {
         let transcriber: CohereTranscriber? = lock.withLock {
             guard let loaded, shouldUnload(loaded.modelName), activeCount == 0 else { return nil }
             self.loaded = nil
-            idleUnloadTask?.cancel()
-            idleUnloadTask = nil
             return loaded.transcriber
         }
-        guard let transcriber else { return }
-        Task { await transcriber.unload() }
+        guard let transcriber else { return nil }
         logger.notice("Cohere GPU engine unloaded")
+        return Task { await transcriber.unload() }
     }
 
     private func acquire(_ bundle: CohereMetalBundle) async throws -> CohereTranscriber {
@@ -167,8 +167,6 @@ final class CohereMetalTranscriptionService: @unchecked Sendable {
             case loading(Task<CohereTranscriber, Error>)
         }
         let source: Source = lock.withLock {
-            idleUnloadTask?.cancel()
-            idleUnloadTask = nil
             if let loaded, loaded.modelName == bundle.modelName {
                 activeCount += 1
                 return .ready(loaded.transcriber)
@@ -217,15 +215,6 @@ final class CohereMetalTranscriptionService: @unchecked Sendable {
     }
 
     private func release() {
-        lock.withLock {
-            activeCount = max(0, activeCount - 1)
-            guard activeCount == 0 else { return }
-            idleUnloadTask?.cancel()
-            idleUnloadTask = Task { [weak self] in
-                try? await Task.sleep(for: Self.idleUnloadDelay)
-                guard !Task.isCancelled else { return }
-                self?.unload()
-            }
-        }
+        lock.withLock { activeCount = max(0, activeCount - 1) }
     }
 }

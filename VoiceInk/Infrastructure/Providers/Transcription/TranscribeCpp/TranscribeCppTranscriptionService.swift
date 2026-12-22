@@ -131,7 +131,7 @@ final class TranscribeCppTranscriptionService: TranscriptionService, @unchecked 
         offlineService.cleanup()
         // A cancelled recording never reaches transcribe, so its hold and keep-warm end here.
         await metalService.endRecording()
-        metalService.unload()
+        await metalService.unloadAndWait()
     }
 
     // MARK: - Fallback
@@ -167,9 +167,9 @@ final class TranscribeCppTranscriptionService: TranscriptionService, @unchecked 
     }
 
     /// Both engines skip a model in use; the GPU engine's load in progress finishes and stays.
-    func unloadIdleModel() {
+    func unloadIdleModel() async {
         offlineService.unloadIdleModel()
-        metalService.unload()
+        await metalService.unloadAndWait()
     }
 
     private func unsupportedModelError(_ modelName: String) -> NSError {

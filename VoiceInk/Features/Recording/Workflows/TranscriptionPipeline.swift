@@ -88,6 +88,7 @@ class TranscriptionPipeline {
         }
         let model = transcriptionConfiguration.model
         let isRaw = transcription.isRawDictation
+        let requestContext = (isRaw ? transcriptionConfiguration.withoutProcessing : transcriptionConfiguration).requestContext
         var modeSnapshot = isRaw ? initialModeSnapshot.withoutProcessing : initialModeSnapshot
         var finalText: String?
         var responseError: String?
@@ -136,7 +137,7 @@ class TranscriptionPipeline {
                 }
                 return try await serviceRegistry.transcribe(
                     audioURL: audioURL, model: model,
-                    context: transcriptionConfiguration.requestContext.withVocabulary(transcriptionVocabulary)
+                    context: requestContext.withVocabulary(transcriptionVocabulary)
                 )
             }
             // Inside the preparation's transcription task, so canceling the recording also ends a lane wait.
