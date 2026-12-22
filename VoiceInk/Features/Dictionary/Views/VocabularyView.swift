@@ -88,7 +88,9 @@ struct VocabularyView: View {
 
     private func toggleSort() {
         let service = DictionarySortService.shared
-        sortMode = service.nextVocabularyMode(after: sortMode)
+        let modes = VocabularySortMode.allCases
+        let currentIndex = modes.firstIndex(of: sortMode) ?? 0
+        sortMode = modes[(currentIndex + 1) % modes.count]
         service.saveVocabularyMode(sortMode)
     }
 

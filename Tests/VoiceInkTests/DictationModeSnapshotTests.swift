@@ -92,15 +92,15 @@ final class DictationModeSnapshotTests: XCTestCase {
         ModeManager.shared.configurations = [mode]
         ModeManager.shared.activeConfiguration = mode
         let snapshot = DictationModeSnapshot.resolve(modeID: mode.id, resolveEnhancement: Self.enhancement)
-        let input = "use red umm I mean use blue 3 umm I mean 4"
-        let fixture = try PipelineFixture(transcript: "uh " + input)
+        let input = "Use red umm I mean use blue 3 umm I mean 4"
+        let fixture = try PipelineFixture(transcript: "uh u" + input.dropFirst())
         fixture.session.release()
         fixture.enhancer.release()
 
         _ = await fixture.run(mode: mode, snapshot: snapshot)
 
         XCTAssertEqual(fixture.enhancer.inputs, [input])
-        XCTAssertEqual(TranscriptionOutputFilter.filter(input, editing: editing), "use red I mean use blue 3 I mean 4")
+        XCTAssertEqual(TranscriptionOutputFilter.filter(input, editing: editing), "Use red I mean use blue 3 I mean 4")
     }
 
     func testFailedPasteOffersProcessedTextWithoutResending() async throws {
@@ -114,9 +114,9 @@ final class DictationModeSnapshotTests: XCTestCase {
 
         let result = await fixture.run(mode: mode, snapshot: snapshot)
 
-        XCTAssertEqual(result.text, "el user_id")
+        XCTAssertEqual(result.text, "El user_id")
         XCTAssertEqual(fixture.pastes.count, 1)
-        XCTAssertEqual(fixture.offer?.text, "el user_id")
+        XCTAssertEqual(fixture.offer?.text, "El user_id")
         XCTAssertEqual(fixture.offer?.reason, .paste)
     }
 
@@ -215,7 +215,7 @@ final class DictationModeSnapshotTests: XCTestCase {
     }
 
     func testSnapshotBuildersKeepTheEnhancementResolvedForTheirOwnMode() {
-        var ownMode = ModeConfig(name: "Own", isAIEnhancementEnabled: true, useClipboardContext: true)
+        var ownMode = ModeConfig(name: "Own", isAIEnhancementEnabled: true)
         let otherMode = ModeConfig(name: "Other", isAIEnhancementEnabled: false, isDefault: true)
         let triggeredMode = ModeConfig(name: "Triggered", triggerWords: ["gamma"], isAIEnhancementEnabled: true)
         let manager = ModeManager.shared
@@ -232,7 +232,6 @@ final class DictationModeSnapshotTests: XCTestCase {
             fallbackModeID: otherMode.id, resolveEnhancement: resolveEnhancement
         )
         ownMode.isAIEnhancementEnabled = false
-        ownMode.useClipboardContext = false
         manager.configurations = [ownMode, otherMode, triggeredMode]
         let frozenOwn = frozen(ownMode.id)
         let triggered = DictationModeSnapshot.triggerWordSelection(
@@ -243,7 +242,6 @@ final class DictationModeSnapshotTests: XCTestCase {
             XCTAssertEqual(snapshot.enhancement?.mode?.id, ownMode.id)
             XCTAssertEqual(snapshot.enhancement?.isEnabled, true)
             XCTAssertEqual(snapshot.enhancement?.modelName, "Own model")
-            XCTAssertEqual(snapshot.enhancement?.useClipboardContext, true)
         }
         XCTAssertEqual(frozen(nil).enhancement?.mode?.id, otherMode.id)
         XCTAssertEqual(triggered?.modeSnapshot.enhancement?.mode?.id, triggeredMode.id)
@@ -255,8 +253,7 @@ final class DictationModeSnapshotTests: XCTestCase {
         guard let mode else { return nil }
         return EnhancementRuntimeConfiguration(
             mode: mode, isEnabled: mode.isAIEnhancementEnabled, prompt: nil, provider: .ollama,
-            modelName: "\(mode.name) model", useClipboardContext: mode.useClipboardContext,
-            useSelectedTextContext: mode.useSelectedTextContext, useScreenCaptureContext: mode.useScreenCapture
+            modelName: "\(mode.name) model"
         )
     }
 

@@ -2,7 +2,7 @@ import AppKit
 import Foundation
 
 enum StarterModeFactory {
-    static let defaultTranscriptionModelName = "parakeet-tdt-0.6b-v3"
+    static let defaultTranscriptionModelName = "parakeet-ultra"
 
     static func install(
         kinds: [StarterModeKind],
@@ -84,9 +84,6 @@ enum StarterModeFactory {
             selectedTranscriptionModelName: transcriptionModelName,
             isRealtimeTranscriptionEnabled: isRealtimeTranscriptionEnabled,
             selectedLanguage: selectedLanguage,
-            useClipboardContext: template.kind == .email,
-            useSelectedTextContext: template.useSelectedTextContext,
-            useScreenCapture: template.useScreenCapture,
             isTextFormattingEnabled: true,
             selectedAIProvider: template.usesAIEnhancement ? provider.rawValue : nil,
             selectedAIModel: template.usesAIEnhancement ? (modelName ?? provider.defaultModel) : nil,

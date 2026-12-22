@@ -42,7 +42,8 @@ class CursorPaster {
                 )
             },
             postPaste: { method, canPost in
-                guard canPost() else { return false }
+                // Every paste method sends keystrokes, which macOS drops without full control access.
+                guard canPost(), ControlPermission.isGranted else { return false }
                 return await deliverWithDiagnostics(method) { sessionID in
                     if method == .appleScript {
                         return pasteUsingAppleScript(sessionID: sessionID) ? .commandPosted : .commandNotPosted
@@ -51,6 +52,7 @@ class CursorPaster {
                 }.didPostPasteCommand
             },
             typeText: { method, text, sendKey, canPost in
+                guard ControlPermission.isGranted else { return (.commandNotPosted, controlPermissionFailure) }
                 var failure: String?
                 let result = await deliverWithDiagnostics(method) { _ in
                     let typed = await typeText(text, method: method, sendKey: sendKey, canContinue: canPost)
@@ -74,12 +76,26 @@ class CursorPaster {
                 if policy.usesRemoteClipboard { performSendUsingAppleScript(key) }
                 else { performSendKey(key) }
             },
-            reportFailure: {
-                logger.error("Paste delivery failed")
-                NotificationManager.shared.showNotification(title: $0, type: .warning, duration: 5)
+            reportFailure: { cause in
+                logger.error("Paste delivery failed controlPermission=\(ControlPermission.diagnosticValue, privacy: .public)")
+                guard ControlPermission.isGranted else {
+                    // A limited macOS 27.3 grant passes AXIsProcessTrusted() while dropping posted keystrokes.
+                    NotificationManager.shared.showNotification(
+                        title: controlPermissionFailure, type: .error, duration: 7,
+                        actionButton: (String(localized: "Open Settings"), ControlPermission.openSettings)
+                    )
+                    return
+                }
+                NotificationManager.shared.showNotification(title: cause, type: .warning, duration: 5)
             }
         )
     )
+
+    /// The transcription stays on the clipboard when a paste fails, so the notice names only the permission.
+    private static var controlPermissionFailure: String {
+        ControlPermission.statusNote
+            ?? String(localized: "Couldn't paste. Allow VoiceInk in \(ControlPermission.settingsName).")
+    }
 
     static func pasteAtCursor(_ text: String) {
         Task { @MainActor in _ = await startPasteAtCursor(text).value }
@@ -231,8 +247,8 @@ class CursorPaster {
     // Posts Cmd+V via CGEvent without modifying the active input source.
     @MainActor
     private static func pasteFromClipboard(sessionID: String, canPost: () -> Bool) async -> PasteResult {
-        guard AXIsProcessTrusted() else {
-            logger.error("Accessibility permission is required to paste with simulated key events id=\(sessionID, privacy: .public)")
+        guard ControlPermission.isGranted else {
+            logger.error("Paste needs full control permission id=\(sessionID, privacy: .public) controlPermission=\(ControlPermission.diagnosticValue, privacy: .public)")
             return .commandNotPosted
         }
 
@@ -294,7 +310,7 @@ class CursorPaster {
 
     static func performSendKey(_ key: FinishAndSendKey) {
         guard key.isEnabled else { return }
-        guard AXIsProcessTrusted() else { return }
+        guard ControlPermission.isGranted else { return }
 
         let source = CGEventSource(stateID: .privateState)
         let enterDown = CGEvent(keyboardEventSource: source, virtualKey: 0x24, keyDown: true)

@@ -4,6 +4,8 @@ struct ModeConfigEditorView: View {
     let mode: ConfigurationMode
     let modeManager: ModeManager
     let onDismiss: () -> Void
+    // Not observed, so presenting the prompt editor doesn't rebuild the whole form mid-animation.
+    let promptEditor: PromptEditorPresenter
 
     @EnvironmentObject private var enhancementService: AIEnhancementService
     @EnvironmentObject private var aiService: AIService
@@ -13,60 +15,45 @@ struct ModeConfigEditorView: View {
     @State private var draft: ModeConfigDraft
     @State private var validationErrors: [ModeValidationError] = []
     @State private var showValidationAlert = false
-    @State private var promptEditorMode: PromptEditorView.Mode?
-    @State private var promptEditorID = UUID()
     @State private var didSaveConfiguration = false
 
-    init(mode: ConfigurationMode, modeManager: ModeManager, onDismiss: @escaping () -> Void) {
+    init(
+        mode: ConfigurationMode,
+        modeManager: ModeManager,
+        promptEditor: PromptEditorPresenter,
+        onDismiss: @escaping () -> Void
+    ) {
         self.mode = mode
         self.modeManager = modeManager
+        self.promptEditor = promptEditor
         self.onDismiss = onDismiss
         _draft = State(initialValue: ModeConfigDraft(mode: mode, modeManager: modeManager))
     }
 
     var body: some View {
-        Group {
-            if let promptEditorMode {
-                PromptEditorView(
-                    mode: promptEditorMode,
-                    onDismiss: closePromptEditor,
-                    onSave: handlePromptSaved,
-                    onDelete: handlePromptDeleted
-                )
-                .environmentObject(enhancementService)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .id(promptEditorID)
-            } else {
-                ModeConfigFormView(
-                    mode: mode,
-                    modeManager: modeManager,
-                    draft: $draft,
-                    validationErrors: $validationErrors,
-                    showValidationAlert: $showValidationAlert,
-                    onDismiss: onDismiss,
-                    onSave: saveConfiguration,
-                    onDelete: deleteConfiguration,
-                    openPromptEditor: openPromptEditor
-                )
-            }
-        }
+        ModeConfigFormView(
+            mode: mode,
+            modeManager: modeManager,
+            draft: $draft,
+            validationErrors: $validationErrors,
+            showValidationAlert: $showValidationAlert,
+            onDismiss: onDismiss,
+            onSave: saveConfiguration,
+            onDelete: deleteConfiguration,
+            openPromptEditor: openPromptEditor
+        )
         .onAppear(perform: prepareView)
         .onDisappear(perform: cleanupUnsavedShortcutIfNeeded)
         .onExitCommand(perform: handleExitCommand)
     }
 
+    // The Modes page shows the editor over the whole window, like History's full view.
     private func openPromptEditor(mode: PromptEditorView.Mode) {
-        promptEditorID = UUID()
-        promptEditorMode = mode
-    }
-
-    private func closePromptEditor() {
-        promptEditorMode = nil
+        promptEditor.present(mode, onSave: handlePromptSaved, onDelete: handlePromptDeleted)
     }
 
     private func handlePromptSaved(_ prompt: CustomPrompt) {
         draft.selectedPromptId = prompt.id
-        closePromptEditor()
     }
 
     private func handlePromptDeleted(_ prompt: CustomPrompt) {
@@ -77,8 +64,8 @@ struct ModeConfigEditorView: View {
     }
 
     private func handleExitCommand() {
-        if promptEditorMode != nil {
-            closePromptEditor()
+        if promptEditor.request != nil {
+            promptEditor.dismiss()
         } else {
             onDismiss()
         }

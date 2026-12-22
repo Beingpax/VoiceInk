@@ -7,7 +7,7 @@ final class CodexEnhancementTests: XCTestCase {
 
     func testDuplicateRequiresFreshCodexConsentOnly() {
         var source = ModeConfig(name: "Original", isAIEnhancementEnabled: true, selectedPrompt: "prompt",
-                                useScreenCapture: true, selectedAIProvider: "Codex", selectedAIModel: "saved")
+                                selectedAIProvider: "Codex", selectedAIModel: "saved")
 
         let copy = source.duplicate(named: "Copy")
 
@@ -16,7 +16,6 @@ final class CodexEnhancementTests: XCTestCase {
         XCTAssertNil(copy.selectedAIProvider)
         XCTAssertNil(copy.selectedAIModel)
         XCTAssertEqual(copy.selectedPrompt, source.selectedPrompt)
-        XCTAssertTrue(copy.useScreenCapture)
         XCTAssertTrue(source.isAIEnhancementEnabled)
         XCTAssertEqual(source.selectedAIProvider, "Codex")
         XCTAssertEqual(source.selectedAIModel, "saved")
@@ -37,8 +36,7 @@ final class CodexEnhancementTests: XCTestCase {
         let mode = ModeConfig(name: "Codex", isAIEnhancementEnabled: true, selectedAIProvider: "Codex")
         var config: EnhancementRuntimeConfiguration? = EnhancementRuntimeConfiguration(
             mode: mode, isEnabled: true, prompt: CustomPrompt(title: "Test", promptText: "Synthetic"),
-            provider: .codex, modelName: options.model, useClipboardContext: false, useSelectedTextContext: false,
-            useScreenCaptureContext: false, codexOptions: options
+            provider: .codex, modelName: options.model, codexOptions: options
         )
         owner.start(
             resolveModeSnapshot: { _ in DictationModeSnapshot.resolve(mode: mode) { _ in config } },
@@ -64,8 +62,7 @@ final class CodexEnhancementTests: XCTestCase {
         let mode = ModeConfig(name: "Codex", isAIEnhancementEnabled: true, selectedAIProvider: "Codex")
         let config = EnhancementRuntimeConfiguration(
             mode: mode, isEnabled: true, prompt: CustomPrompt(title: "Test", promptText: "Synthetic"),
-            provider: .codex, modelName: options.model, useClipboardContext: false, useSelectedTextContext: false,
-            useScreenCaptureContext: false, codexOptions: options
+            provider: .codex, modelName: options.model, codexOptions: options
         )
 
         owner.start(

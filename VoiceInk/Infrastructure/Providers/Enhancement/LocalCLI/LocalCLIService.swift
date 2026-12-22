@@ -25,7 +25,7 @@ enum LocalCLITemplate: String, CaseIterable, Identifiable {
             return "claude -p --model claude-sonnet-5 --effort low \"$VOICEINK_FULL_PROMPT\""
         case .codex:
             return
-                "codex exec -m gpt-5.6-luna -c model_reasoning_effort=low --skip-git-repo-check --ephemeral \"$VOICEINK_FULL_PROMPT\""
+                "codex exec -m gpt-6-luna -c model_reasoning_effort=low --skip-git-repo-check --ephemeral \"$VOICEINK_FULL_PROMPT\""
         case .copilot:
             return "copilot -p \"$VOICEINK_FULL_PROMPT\" -s --no-ask-user --available-tools=__none__ 2>/dev/null"
         }

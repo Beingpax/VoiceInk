@@ -14,8 +14,8 @@ enum ConfigurationPreferences {
                 "isPauseMediaEnabled", PlaybackController.pauseBrowserMediaKey, "IsTextFormattingEnabled", "IsVADEnabled", "AppendTrailingSpace",
                 "CodexFast", "PrewarmModelOnWake", "SkipShortEnhancement", "EnhancementRetryOnTimeout",
                 "IsAutoLearnDictionaryEnabled", "IsTranscriptionCleanupEnabled", "IsAudioCleanupEnabled",
-                "isExperimentalFeaturesEnabled", "useClipboardContext", "useSelectedTextContext",
-                "useScreenCaptureContext", "SmartPunctuationEnabled", "IsAutomaticVocabularyCorrectionEnabled",
+                "isExperimentalFeaturesEnabled", "SmartPunctuationEnabled", "IsAutomaticVocabularyCorrectionEnabled",
+                ZoomScribeProvider.textPolishingKey,
                 NoSpeechGateSettings.isEnabledKey,
                 UserDefaults.Keys.keepMicrophoneReady,
                 UserDefaults.Keys.avoidsBluetoothDefaultMicrophone,
@@ -40,12 +40,15 @@ enum ConfigurationPreferences {
                 "selectedDoneBuiltInSound", "selectedErrorBuiltInSound",
                 "customDoneSoundFilename", "customErrorSoundFilename",
                 "vocabularySortMode", "wordReplacementSortMode",
+                AutoLearnSettings.reviewerProviderKey, AutoLearnSettings.reviewerModelKey, AutoLearnSettings.aiReviewModeKey,
                 MeetingSettings.outputFolderKey,
                 AnnotationSettings.agentCommandKey, AnnotationSettings.retentionKey,
             ]),
             (.number, [
                 "clipboardRestoreDelay", "audioResumptionDelay", "systemAudioLoweringLevel", "localCLITimeoutSeconds",
                 "audioPlaybackRate", AnnotationSettings.agentTimeoutKey,
+                CustomSoundManager.SoundType.start.volumeKey, CustomSoundManager.SoundType.stop.volumeKey,
+                CustomSoundManager.SoundType.done.volumeKey, CustomSoundManager.SoundType.error.volumeKey,
             ]),
             (.integer, [
                 "CloudTranscriptionTimeout", "ShortEnhancementWordThreshold", "EnhancementTimeoutSeconds",
@@ -70,9 +73,11 @@ enum ConfigurationPreferences {
         return result
     }()
 
-    /// Removed by Auto Learn's local review; older files stay valid. Values are ignored, never applied or captured.
+    /// Settings removed by upstream (Auto Learn's earlier reviewer keys; global context switches, now prompt
+    /// variables); older files stay valid. Values are ignored, never applied or captured.
     private static let retiredKeys: Set<String> = [
         "AutoLearnDictionaryProvider", "AutoLearnDictionaryModel", "AutoLearnDictionaryReviewSchedule",
+        "useClipboardContext", "useSelectedTextContext", "useScreenCaptureContext",
     ]
 
     /// Retired keys and `labs.` keys of features no longer in Labs load without being applied or captured.

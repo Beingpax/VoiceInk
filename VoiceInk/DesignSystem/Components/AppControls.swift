@@ -84,13 +84,26 @@ extension View {
             } else {
                 buttonStyle(.glassProminent).buttonBorderShape(shape)
                     .tint(kind == .destructive ? AppTheme.Status.error : .accentColor)
-                    .foregroundStyle(.white)
+                    .modifier(ProminentGlassLabelStyle())
             }
         } else if kind == .secondary {
             buttonStyle(.bordered).buttonBorderShape(shape)
         } else {
             buttonStyle(.borderedProminent).buttonBorderShape(shape)
                 .tint(kind == .destructive ? AppTheme.Status.error : .accentColor)
+        }
+    }
+}
+
+/// Disabled prominent glass drops its tint to pale glass, where a white label disappears.
+private struct ProminentGlassLabelStyle: ViewModifier {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func body(content: Content) -> some View {
+        if isEnabled {
+            content.foregroundStyle(.white)
+        } else {
+            content.foregroundStyle(.secondary)
         }
     }
 }

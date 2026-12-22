@@ -42,6 +42,7 @@ struct OnboardingPermissionsScreen: View {
                     status: status(permission),
                     isActive: !isComplete && activePermission == permission,
                     isLocked: isLocked(permission),
+                    guidance: permission == .accessibility ? ControlPermission.statusNote : nil,
                     actionTitle: actionTitle(permission),
                     onSelect: {
                         guard !isLocked(permission) else { return }
@@ -54,7 +55,22 @@ struct OnboardingPermissionsScreen: View {
                     restartHint(for: permission)
                 }
             }
+
+            if let help = currentHelp {
+                PermissionHelpButton(help: help)
+                    .padding(.top, 6)
+                    .transition(.opacity)
+            }
         }
+        .animation(.easeInOut(duration: 0.2), value: currentHelp)
+    }
+
+    // The first permission still waiting, starting with the active one.
+    private var currentHelp: OnboardingPermissionHelp? {
+        let waiting = ([activePermission] + OnboardingPermissionKind.allCases)
+            .first { !status($0).isGranted && !isLocked($0) }
+        guard let waiting else { return nil }
+        return OnboardingPermissionHelp.help(for: waiting, status: status(waiting))
     }
 
     @ViewBuilder
@@ -103,5 +119,77 @@ private struct PermissionRestartHint: View {
                 .foregroundColor(AppTheme.Action.secondaryForeground)
         }
         .padding(.leading, 44)
+    }
+}
+
+/// Opens step-by-step help for the permission that's still waiting.
+private struct PermissionHelpButton: View {
+    let help: OnboardingPermissionHelp
+    @State private var isShowingHelp = false
+
+    var body: some View {
+        Button {
+            isShowingHelp.toggle()
+        } label: {
+            Label(help.buttonTitle, appSymbol: "questionmark.circle")
+        }
+        .font(.system(size: 12, weight: .semibold))
+        .controlSize(.large)
+        .appGlassButtonStyle(.secondary)
+        .popover(isPresented: $isShowingHelp, arrowEdge: .bottom) {
+            PermissionHelpContent(help: help)
+        }
+        .onChange(of: help) { _, _ in
+            isShowingHelp = false
+        }
+    }
+}
+
+private struct PermissionHelpContent: View {
+    let help: OnboardingPermissionHelp
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(help.title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundColor(AppTheme.Text.primary)
+
+            VStack(alignment: .leading, spacing: 9) {
+                ForEach(Array(help.steps.enumerated()), id: \.offset) { index, step in
+                    HStack(alignment: .top, spacing: 10) {
+                        Text(verbatim: "\(index + 1)")
+                            .font(.system(size: 11, weight: .bold))
+                            .monospacedDigit()
+                            .foregroundColor(AppTheme.Text.primary)
+                            .frame(width: 20, height: 20)
+                            .background(Circle().fill(AppTheme.Surface.controlActive))
+
+                        Text(step)
+                            .font(.system(size: 12))
+                            .foregroundColor(AppTheme.Text.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 2)
+                    }
+                }
+            }
+
+            if let fix = help.fix {
+                Text(fix)
+                    .font(.system(size: 12))
+                    .foregroundColor(AppTheme.Status.error)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let note = help.note {
+                Divider()
+
+                Text(note)
+                    .font(.system(size: 11))
+                    .foregroundColor(AppTheme.Text.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(18)
+        .frame(width: 340, alignment: .leading)
     }
 }

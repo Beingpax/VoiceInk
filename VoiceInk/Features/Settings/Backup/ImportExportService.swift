@@ -207,6 +207,7 @@ class ImportExportService {
             feedbackSounds: CustomSoundManager.shared.backup(),
             isAutoLearnDictionaryEnabled: AutoLearnSettings.isEnabled,
             autoLearnMinimumCorrections: AutoLearnSettings.minimumCorrections,
+            autoLearnAIReviewMode: AutoLearnSettings.aiReviewMode.rawValue,
             keepMicrophoneReady: UserDefaults.standard.keepMicrophoneReady,
             labsFeatures: Labs.backup(),
             unloadsModelWhenIdle: IdleModelUnloadSettings.isEnabled(),

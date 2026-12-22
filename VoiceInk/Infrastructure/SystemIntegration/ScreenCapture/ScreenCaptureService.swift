@@ -6,11 +6,10 @@ import Vision
 import os
 
 @MainActor
-class ScreenCaptureService: ObservableObject {
+class ScreenCaptureService {
     private nonisolated static let logger = Logger(
         subsystem: "com.prakashjoshipax.voiceink", category: "ScreenCaptureService")
-    @Published var isCapturing = false
-    @Published var lastCapturedText: String?
+    private var isCapturing = false
 
     static func requestScreenCapturePermissionRegistration() async -> Bool {
         if CGPreflightScreenCaptureAccess() {
@@ -51,7 +50,6 @@ class ScreenCaptureService: ObservableObject {
         }
 
         guard !Task.isCancelled else { return nil }
-        lastCapturedText = contextText
         return contextText
     }
 

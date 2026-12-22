@@ -27,9 +27,17 @@ struct TranscriptionModelDownloadCard: View {
                 modelLogo
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(model.displayName)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundColor(AppTheme.Text.primary)
+                    HStack(spacing: 6) {
+                        Text(model.displayName)
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundColor(AppTheme.Text.primary)
+
+                        Image(appSymbol: "checkmark.seal.fill")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(AppTheme.Accent.primary)
+                            .help("Recommended")
+                            .accessibilityLabel(Text("Recommended"))
+                    }
 
                     Text("Fast multilingual transcription that runs locally on Mac.")
                         .font(.system(size: 12))

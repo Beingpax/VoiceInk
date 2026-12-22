@@ -31,7 +31,7 @@ struct InsightPeriodPicker: View {
                     Button {
                         selection = period
                     } label: {
-                        Text(period.pickerTitle)
+                        Text(period.title)
                             .font(.system(size: 12, weight: .semibold))
                             .padding(.horizontal, 16)
                             .frame(height: 34)
@@ -58,16 +58,16 @@ struct InsightPeriodPicker: View {
                     selection = period
                 } label: {
                     if period == selection {
-                        Label(period.pickerTitle, appSymbol: "checkmark")
+                        Label(period.title, appSymbol: "checkmark")
                     } else {
-                        Text(period.pickerTitle)
+                        Text(period.title)
                     }
                 }
             }
         } label: {
             HStack(spacing: 8) {
                 Image(appSymbol: "calendar")
-                Text(selection.pickerTitle)
+                Text(selection.title)
                 Image(appSymbol: "chevron.down")
                     .font(.system(size: 9, weight: .semibold))
             }

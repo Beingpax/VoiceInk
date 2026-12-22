@@ -14,7 +14,7 @@ final class CodexLiveTests: XCTestCase {
         let prompt = CustomPrompt(title: "Synthetic", promptText: """
             Corrige mayúsculas, tildes y puntuación del dictado. Conserva todas las palabras y cifras.
             Devuelve únicamente el texto corregido.
-            """, useSystemInstructions: false)
+            """)
         let options = CodexOptions(model: "gpt-6-luna")
         let pool = CodexPool()
         defer { pool.shutdown() }
@@ -30,7 +30,6 @@ final class CodexLiveTests: XCTestCase {
             let session = CodexSession(options: selected, pool: pool)
             let config = EnhancementRuntimeConfiguration(
                 mode: nil, isEnabled: true, prompt: prompt, provider: .codex, modelName: selected.model,
-                useClipboardContext: false, useSelectedTextContext: false, useScreenCaptureContext: false,
                 codexOptions: selected, codexSession: session
             )
             if scenario.hasPrefix("prepared") { try await Task.sleep(for: .seconds(5)) }

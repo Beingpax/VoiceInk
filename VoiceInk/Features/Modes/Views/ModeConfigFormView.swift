@@ -18,12 +18,16 @@ struct ModeConfigFormView: View {
     @State private var isShowingIconPicker = false
     @State private var isShowingDeleteConfirmation = false
     @State private var isShowingDefaultModeDeleteAlert = false
-    @State private var isContextAwarenessExpanded = false
     @State private var pendingTranscriptionModelSwitch: PendingTranscriptionModelSwitch?
 
     private struct PendingTranscriptionModelSwitch {
         let selectionKey: String
         let languageChange: TranscriptionLanguageChange
+    }
+
+    private struct ModelMenuGroup {
+        let title: String
+        var models: [any TranscriptionModel]
     }
 
     private var isDeletingDefaultMode: Bool {
@@ -197,9 +201,9 @@ struct ModeConfigFormView: View {
                 let recommendations = ModelRecommendations(languages: draft.transcriptionLanguages)
                 let recommendedModels = availableModels.filter { recommendations.rank(of: $0) != nil }
                     .sorted { (recommendations.rank(of: $0) ?? 0) < (recommendations.rank(of: $1) ?? 0) }
-                let otherModels = availableModels.filter {
-                    $0.provider != .openRouter && recommendations.rank(of: $0) == nil
-                }
+                let otherModelGroups = Self.modelMenuGroups(
+                    availableModels.filter { $0.provider != .openRouter && recommendations.rank(of: $0) == nil }
+                )
 
                 LabeledContent("Model") {
                     Menu {
@@ -214,9 +218,11 @@ struct ModeConfigFormView: View {
                             }
                         }
 
-                        Section {
-                            ForEach(otherModels, id: \.selectionKey) { model in
-                                transcriptionModelMenuItem(model)
+                        ForEach(otherModelGroups, id: \.title) { group in
+                            Section(group.title) {
+                                ForEach(group.models, id: \.selectionKey) { model in
+                                    transcriptionModelMenuItem(model)
+                                }
                             }
                         }
 
@@ -228,8 +234,11 @@ struct ModeConfigFormView: View {
                             }
                         }
                     } label: {
+                        // Resolves removed models to their replacement.
                         Text(
-                            availableModels.first { $0.selectionKey == draft.selectedTranscriptionModelName }?.displayName
+                            selectedTranscriptionModel
+                                .flatMap { model in availableModels.first { $0.selectionKey == model.selectionKey } }
+                                .map(\.displayName)
                                 ?? String(localized: "Unavailable")
                         )
                             .lineLimit(1)
@@ -266,6 +275,8 @@ struct ModeConfigFormView: View {
 
             languagePicker
 
+            zoomTextPolishingRow
+
             ExpandableSettingsRow(
                 title: "Transcription Formatting",
                 isExpanded: $draft.isTranscriptionFormattingExpanded
@@ -295,10 +306,36 @@ struct ModeConfigFormView: View {
         Button {
             selectTranscriptionModel(model)
         } label: {
-            if draft.selectedTranscriptionModelName == model.selectionKey {
+            if selectedTranscriptionModel?.selectionKey == model.selectionKey {
                 Label(title, appSymbol: "checkmark")
             } else {
                 Text(title)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var zoomTextPolishingRow: some View {
+        if let model = selectedTranscriptionModel,
+            model.name == ZoomScribeProvider.proModelName
+        {
+            let isEnglish = effectiveLanguage(for: model) == "en"
+            let polishingBinding = Binding<Bool>(
+                get: { draft.zoomTextPolishingEnabled && isEnglish },
+                set: { draft.zoomTextPolishingEnabled = $0 }
+            )
+
+            Toggle("Zoom Polishing", isOn: polishingBinding)
+                .disabled(!isEnglish)
+
+            Text("Zoom's built-in polishing for Zoom Scribe transcripts, provided by Zoom AI Services. Add-on feature: Zoom may charge extra. See zoom.ai for details. English only.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            if !isEnglish {
+                Text("Requires English. Set Language to English to use Zoom Polishing.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -378,7 +415,7 @@ struct ModeConfigFormView: View {
     }
 
     private var aiEnhancementSection: some View {
-        Section("AI Enhancement") {
+        Section {
             Toggle("AI Enhancement", isOn: $draft.isAIEnhancementEnabled)
                 .onChange(of: draft.isAIEnhancementEnabled) { _, newValue in
                     if newValue {
@@ -467,9 +504,18 @@ struct ModeConfigFormView: View {
                     aiModelPicker(for: provider)
                     if provider != .voiceInkRefine {
                         promptPicker
-                        contextAwarenessRow
+                        Toggle("Text around cursor", isOn: $draft.editing.cursorContext)
+                            .help("Share up to 160 UTF-16 units on each side with the selected AI provider in supported fields. Requires a pinned target.")
                     }
                 }
+            }
+        } header: {
+            HStack(spacing: 4) {
+                Text("AI Enhancement")
+                InfoTip(
+                    "Choose the AI provider, model, and prompt that rewrite your transcript in this mode.",
+                    learnMoreURL: DocsLink.modeAIEnhancement
+                )
             }
         }
     }
@@ -485,9 +531,26 @@ struct ModeConfigFormView: View {
                 draft.selectedAIModel = nil
             }
         } else if provider == .voiceInkRefine {
-            LabeledContent("AI Model") {
-                Text(VoiceInkRefineService.modelName)
-                    .foregroundColor(.secondary)
+            let models = VoiceInkRefineService.availableModelNames
+            Group {
+                if models.count > 1 {
+                    Picker(
+                        "AI Model",
+                        selection: Binding(
+                            get: { VoiceInkRefineService.resolvedModelName(draft.selectedAIModel) },
+                            set: { draft.selectedAIModel = $0 }
+                        )
+                    ) {
+                        ForEach(models, id: \.self) { model in
+                            Text(verbatim: model).tag(model)
+                        }
+                    }
+                } else {
+                    LabeledContent("AI Model") {
+                        Text(verbatim: VoiceInkRefineService.resolvedModelName(draft.selectedAIModel))
+                            .foregroundColor(.secondary)
+                    }
+                }
             }
             .onAppear {
                 applyVoiceInkRefineRules()
@@ -591,49 +654,11 @@ struct ModeConfigFormView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Edit prompt")
+                .help("Edit this prompt and its context")
             }
 
             AddIconButton(helpText: "Add prompt") {
                 openPromptEditor(.add)
-            }
-        }
-    }
-
-    private var contextAwarenessRow: some View {
-        ExpandableSettingsRow(
-            title: "Context Awareness",
-            isExpanded: $isContextAwarenessExpanded
-        ) {
-            VStack(alignment: .leading, spacing: 10) {
-                contextToggles
-            }
-        }
-    }
-
-    private var contextToggles: some View {
-        Group {
-            Toggle("Text around cursor", isOn: $draft.editing.cursorContext)
-                .help("Share up to 160 UTF-16 units on each side with the selected AI provider in supported fields. Requires a pinned target.")
-            Toggle(isOn: $draft.useSelectedTextContext) {
-                HStack(spacing: 4) {
-                    Text("Selected Text")
-                    InfoTip("Use selected text from the active app as context for this mode.")
-                }
-            }
-
-            Toggle(isOn: $draft.useClipboardContext) {
-                HStack(spacing: 4) {
-                    Text("Clipboard")
-                    InfoTip("Use clipboard text as context for this mode.")
-                }
-            }
-
-            Toggle(isOn: $draft.useScreenCapture) {
-                HStack(spacing: 4) {
-                    Text("Screen")
-                    InfoTip("Use text recognized from the active window as context for this mode.")
-                }
             }
         }
     }
@@ -659,7 +684,7 @@ struct ModeConfigFormView: View {
     }
 
     private func applyVoiceInkRefineRules() {
-        draft.selectedAIModel = VoiceInkRefineService.modelName
+        draft.selectedAIModel = VoiceInkRefineService.resolvedModelName(draft.selectedAIModel)
         applyOutputRules()
     }
 
@@ -712,7 +737,9 @@ struct ModeConfigFormView: View {
                 InfoTip(
                     LocalizedStringKey(
                         "Runs locally with your user permissions. The final transcript is sent on stdin and exposed as VOICEINK_TRANSCRIPT."
-                    ))
+                    ),
+                    learnMoreURL: DocsLink.customCommands
+                )
                 Spacer()
                 Menu {
                     ForEach(CustomCommandTemplate.allCases) { template in
@@ -772,6 +799,39 @@ struct ModeConfigFormView: View {
 
     private func effectiveLanguage(for model: any TranscriptionModel) -> String {
         TranscriptionLanguageSupport.validLanguagesOrFallback(draft.transcriptionLanguages, for: model).first ?? "en"
+    }
+
+    // Model menu order: local, cloud providers, then custom; OpenRouter has its own submenu.
+    private static func modelMenuGroups(_ models: [any TranscriptionModel]) -> [ModelMenuGroup] {
+        var groups: [ModelMenuGroup] = []
+        for rank in 0...2 {
+            for model in models where pickerGroupRank(model.provider) == rank {
+                let title = pickerSection(model.provider)
+                if let index = groups.firstIndex(where: { $0.title == title }) {
+                    groups[index].models.append(model)
+                } else {
+                    groups.append(ModelMenuGroup(title: title, models: [model]))
+                }
+            }
+        }
+        return groups
+    }
+
+    private static func pickerGroupRank(_ provider: ModelProvider) -> Int {
+        switch provider {
+        case .whisper, .fluidAudio, .transcribeCpp, .nativeApple: return 0
+        case .custom: return 2
+        case .openRouter: return 3
+        default: return 1
+        }
+    }
+
+    private static func pickerSection(_ provider: ModelProvider) -> String {
+        switch provider {
+        case .whisper, .fluidAudio, .transcribeCpp, .nativeApple: return String(localized: "Local")
+        case .custom: return String(localized: "Custom")
+        default: return provider.rawValue
+        }
     }
 
 }

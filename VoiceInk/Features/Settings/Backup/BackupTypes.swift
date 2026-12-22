@@ -110,6 +110,7 @@ struct GeneralBackup: Codable {
     var feedbackSounds: [String: CustomSoundManager.SoundBackup]? = nil
     let isAutoLearnDictionaryEnabled: Bool?
     let autoLearnMinimumCorrections: Int?
+    var autoLearnAIReviewMode: String? = nil
     var keepMicrophoneReady: Bool? = nil
     /// Keyed by Labs feature identifier; see `Labs.restore`.
     var labsFeatures: [String: Bool]? = nil

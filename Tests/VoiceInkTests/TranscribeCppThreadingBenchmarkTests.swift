@@ -83,7 +83,7 @@ final class TranscribeCppThreadingBenchmarkTests: XCTestCase {
             )
             let maximumChunkSeconds = OfflineTranscribeCppService.effectiveMaximumChunkSeconds(
                 configuredMaximum: artifact.maximumChunkSeconds,
-                capabilitiesMaximumMilliseconds: model.capabilities.maxAudioMs
+                capabilitiesMaximumMilliseconds: try model.capabilities.maxAudioMs
             )
             let chunkedClips = clips.map { clip in
                 (clip.seconds, clip.samples.energyAwareChunks(

@@ -6,13 +6,16 @@ struct TranscriptionRequestContext {
     let prompt: String?
     var vocabulary: RecordingVocabulary? = nil
     var isModelComparison = false
+    /// The mode's Zoom Polishing choice. Read by the Zoom Scribe batch and streaming paths only.
+    var zoomTextPolishingEnabled: Bool = false
 
-    init(languages: [String], model: (any TranscriptionModel)? = nil) {
+    init(languages: [String], model: (any TranscriptionModel)? = nil, zoomTextPolishingEnabled: Bool = false) {
         let selection = model.map { TranscriptionLanguageSupport.validLanguagesOrFallback(languages, for: $0) }
             ?? TranscriptionLanguageSupport.normalizedSelection(languages)
         self.languages = selection
         language = TranscriptionLanguageSupport.recognitionLanguage(for: selection)
         prompt = model == nil || model?.provider == .whisper ? WhisperPrompt.resolvedPrompt(for: selection) : nil
+        self.zoomTextPolishingEnabled = zoomTextPolishingEnabled
     }
 
     static var currentDefaults: TranscriptionRequestContext {
@@ -32,6 +35,7 @@ struct TranscriptionRequestContext {
         var context = TranscriptionRequestContext(languages: selection, prompt: scopedPrompt)
         context.vocabulary = vocabulary
         context.isModelComparison = isModelComparison
+        context.zoomTextPolishingEnabled = zoomTextPolishingEnabled
         return context
     }
 

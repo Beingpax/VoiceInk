@@ -438,7 +438,7 @@ struct ConfigurationRow: View {
                             .font(.system(size: 10))
                         Text(
                             config.selectedAIProvider == AIProvider.voiceInkRefine.rawValue
-                                ? VoiceInkRefineService.providerName
+                                ? AIProvider.voiceInkRefine.rawValue
                                 : selectedPrompt?.title ?? "AI"
                         )
                             .font(.caption)

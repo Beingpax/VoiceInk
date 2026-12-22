@@ -10,9 +10,7 @@ final class TranscriptionAutoCleanupService {
     private var modelContext: ModelContext?
 
     private var recordingsDirectory: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.prakashjoshipax.VoiceInk")
-            .appendingPathComponent("Recordings")
+        AppDirectories.recordings
     }
 
     private init() {}
@@ -36,10 +34,6 @@ final class TranscriptionAutoCleanupService {
                 await self.cleanupOrphanAudioFiles(worker: worker)
             }
         }
-    }
-
-    func stopMonitoring() {
-        NotificationCenter.default.removeObserver(self, name: .transcriptionCompleted, object: nil)
     }
 
     func runManualCleanup(modelContext: ModelContext) async {

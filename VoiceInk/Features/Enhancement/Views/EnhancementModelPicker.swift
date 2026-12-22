@@ -50,14 +50,17 @@ struct EnhancementModelPicker: View {
 
     var body: some View {
         Group {
-            Picker(title, selection: selection) {
-                ForEach(models, id: \.self) { model in
-                    Text(model).tag(Option.preset(model))
+            SettingsPicker(
+                title,
+                selection: selection,
+                options: models.map(Option.preset) + (provider.supportsCustomModelID ? [Option.custom] : []),
+                title: { option in
+                    switch option {
+                    case .preset(let model): return model
+                    case .custom: return String(localized: "Custom…")
+                    }
                 }
-                if provider.supportsCustomModelID {
-                    Text("Custom…").tag(Option.custom)
-                }
-            }
+            )
             .onAppear(perform: syncCustomModelDraft)
             .onChange(of: provider) { _, _ in
                 syncCustomModelDraft()
@@ -65,7 +68,7 @@ struct EnhancementModelPicker: View {
 
             if isCustomChoice {
                 TextField("Model ID", text: $customModelDraft)
-                    .textFieldStyle(.roundedBorder)
+                    .appTextField()
                     .onChange(of: customModelDraft) { _, newValue in
                         if isCustomChoice {
                             draftModel = newValue.trimmingCharacters(in: .whitespacesAndNewlines)

@@ -7,19 +7,20 @@ struct SonioxProvider: CloudProvider {
     let languageCodes: [String]? = [
         "af", "sq", "ar", "az", "eu", "be", "bn", "bs", "bg", "ca",
         "zh", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "gl",
-        "de", "el", "gu", "he", "hi", "hu", "id", "it", "ja", "kn",
-        "kk", "ko", "lv", "lt", "mk", "ms", "ml", "mr", "no", "fa",
-        "pl", "pt", "pa", "ro", "ru", "sr", "sk", "sl", "es", "sw",
-        "sv", "tl", "ta", "te", "th", "tr", "uk", "ur", "vi", "cy",
+        "de", "el", "gu", "he", "hi", "hu", "is", "id", "it", "ja",
+        "kn", "kk", "ko", "lv", "lt", "mk", "ms", "ml", "mr", "no",
+        "fa", "pl", "pt", "pa", "ro", "ru", "sr", "sk", "sl", "es",
+        "su", "sw", "sv", "tl", "ta", "te", "th", "tr", "uk", "ur",
+        "uz", "vi", "cy",
     ]
     let includesAutoDetect: Bool = true
 
     var models: [CloudModel] {
         [
             CloudModel(
-                name: "stt-async-v5",
-                displayName: "Soniox V5",
-                description: "Soniox transcription model v5 with improved accuracy and structured data formatting",
+                name: "stt-async-v6",
+                displayName: "Soniox V6",
+                description: "Soniox transcription model v6 with improved dictation accuracy, multilingual recognition, and context handling",
                 provider: .soniox,
                 isMultilingual: true,
                 supportsStreaming: true,

@@ -72,9 +72,6 @@ enum DashboardSetupGuide {
             || mode.isAIEnhancementEnabled != template.usesAIEnhancement
             || mode.selectedPrompt != template.promptId?.uuidString
             || mode.outputMode != template.outputMode
-            || mode.useSelectedTextContext != template.useSelectedTextContext
-            || mode.useScreenCapture != template.useScreenCapture
-            || mode.useClipboardContext != (template.kind == .email)
             || !mode.isTextFormattingEnabled
             || !mode.isRealtimeTranscriptionEnabled
             || mode.autoSendKey != .none

@@ -92,7 +92,7 @@ struct DashboardActivityCalendarCard: View {
                         RoundedRectangle(cornerRadius: 4, style: .continuous)
                             .fill(AppTheme.Insights.grid.opacity(0.45))
                             .frame(width: Self.cellSize, height: Self.cellSize)
-                            .accessibilityLabel("\(cell.point.accessibilityLabel), future date")
+                            .accessibilityLabel("\(cell.point.dayLabel), future date")
                     } else {
                         compactActivityCell(point: cell.point, maximumWords: maximumWords)
                     }
@@ -132,23 +132,13 @@ struct DashboardActivityCalendarCard: View {
         let pointsByDay = points.reduce(into: [Date: DashboardProductivityPoint]()) { result, point in
             result[calendar.startOfDay(for: point.date)] = point
         }
-        let dateFormatter = DateFormatter()
-        dateFormatter.calendar = calendar
-        dateFormatter.locale = .current
-        dateFormatter.dateStyle = .full
 
         return (0..<dayCount).compactMap { offset in
             guard let date = calendar.date(byAdding: .day, value: offset, to: firstWeek) else {
                 return nil
             }
             let day = calendar.startOfDay(for: date)
-            let dateLabel = dateFormatter.string(from: day)
-            let point = pointsByDay[day] ?? DashboardProductivityPoint(
-                date: day,
-                label: dateLabel,
-                accessibilityLabel: dateLabel,
-                words: 0
-            )
+            let point = pointsByDay[day] ?? DashboardProductivityPoint(date: day, words: 0)
             return DashboardCalendarCell(point: point, isFuture: day > today)
         }
     }
@@ -165,7 +155,7 @@ struct DashboardActivityCalendarCard: View {
             .frame(width: Self.cellSize, height: Self.cellSize)
             .contentShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
             .overlay { hoverTrackingLayer(for: point) }
-            .accessibilityLabel("\(point.accessibilityLabel), \(point.words) words")
+            .accessibilityLabel("\(point.dayLabel), \(point.words) words")
     }
 
     private func hoverTrackingLayer(for point: DashboardProductivityPoint) -> some View {
@@ -271,7 +261,7 @@ private struct DashboardActivityCalendarTooltip: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(point.accessibilityLabel)
+            Text(point.dayLabel)
                 .font(.system(size: 10, weight: .bold, design: .rounded))
                 .foregroundStyle(AppTheme.Text.secondary)
 
@@ -295,5 +285,11 @@ private struct DashboardActivityCalendarTooltip: View {
             format: String(localized: "%@ words"),
             Formatters.formattedNumber(point.words)
         )
+    }
+}
+
+extension DashboardProductivityPoint {
+    fileprivate var dayLabel: String {
+        date.formatted(date: .complete, time: .omitted)
     }
 }

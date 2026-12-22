@@ -10,7 +10,9 @@ struct ModelManagementView: View {
     @StateObject private var customModelManager = CustomCloudModelManager.shared
     @StateObject private var customAIProviderManager = CustomAIProviderManager.shared
     @ObservedObject private var warmupCoordinator = WhisperModelWarmupCoordinator.shared
-    @ObservedObject private var voiceInkRefineService = VoiceInkRefineService.shared
+    // Observed so either Refine model's download progress redraws the catalog.
+    @ObservedObject private var refineMini = VoiceInkRefineService.mini
+    @ObservedObject private var refineV1 = VoiceInkRefineService.v1
     @ObservedObject private var transcribeCppModelManager = TranscribeCppModelManager.shared
     @ObservedObject private var modeManager = ModeManager.shared
 
@@ -381,13 +383,18 @@ struct ModelManagementView: View {
 
     private var localEnhancementModelsSection: some View {
         VStack(spacing: 12) {
-            if installationFilter.includes(isInstalled: voiceInkRefineService.isDownloaded) {
-                VoiceInkRefineModelCardView(
-                    service: voiceInkRefineService,
-                    deleteAction: deleteVoiceInkRefineModel
-                )
-            } else {
+            let refineServices = VoiceInkRefineService.all.filter {
+                installationFilter.includes(isInstalled: $0.isDownloaded)
+            }
+            if refineServices.isEmpty {
                 emptyModelsState
+            } else {
+                ForEach(refineServices, id: \.modelName) { service in
+                    VoiceInkRefineModelCardView(
+                        service: service,
+                        deleteAction: { deleteVoiceInkRefineModel(service) }
+                    )
+                }
             }
 
             LocalEnhancementServiceManagementView()
@@ -533,9 +540,9 @@ struct ModelManagementView: View {
         isShowingDeleteAlert = true
     }
 
-    private func deleteVoiceInkRefineModel() {
+    private func deleteVoiceInkRefineModel(_ service: VoiceInkRefineService) {
         Task {
-            await voiceInkRefineService.deleteModel()
+            await service.deleteModel()
         }
     }
 

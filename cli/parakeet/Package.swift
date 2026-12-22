@@ -10,7 +10,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "git@github.com:FluidInference/FluidAudio.git",
-                 revision: "762baf6733ca0f0dbeb1ce335363fc75066bd2c9"),
+                 revision: "5be40c5efd544dfa8dcc6feea22c8068e5a10763"),
     ],
     targets: [
         .target(name: "TranscriptionText"),

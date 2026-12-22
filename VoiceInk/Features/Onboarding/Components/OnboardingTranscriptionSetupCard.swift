@@ -136,7 +136,7 @@ struct OnboardingTranscriptionSetupCard: View {
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(AppTheme.Status.error)
 
-            Text("Parakeet V3 is not available.")
+            Text("Parakeet Ultra is not available.")
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(AppTheme.Text.secondary)
 
@@ -194,6 +194,15 @@ struct OnboardingTranscriptionSetupCard: View {
                     Text(selectedProvider.providerKey)
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundColor(AppTheme.Text.primary)
+
+                    // The model onboarding sets up: the provider's first real-time model.
+                    if let model = selectedProvider.models.first(where: \.supportsStreaming)
+                        ?? selectedProvider.models.first
+                    {
+                        Text(verbatim: model.displayName)
+                            .font(.system(size: 11.5))
+                            .foregroundColor(AppTheme.Text.secondary)
+                    }
                 }
             }
 
@@ -484,7 +493,7 @@ private struct TranscriptionProviderSelectionCard: View {
             }
         }
         .padding(16)
-        .background(ProviderSurface(cornerRadius: 12))
+        .background(AppMaterialCardBackground(cornerRadius: 12))
     }
 }
 
@@ -525,7 +534,7 @@ private struct TranscriptionProviderChoiceButton: View {
             }
             .padding(.horizontal, 10)
             .frame(height: 54)
-            .background(ProviderSurface(isActive: isSelected, cornerRadius: 10))
+            .background(AppMaterialCardBackground(isSelected: isSelected, cornerRadius: 10))
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)

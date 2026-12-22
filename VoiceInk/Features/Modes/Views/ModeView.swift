@@ -1,28 +1,9 @@
 import SwiftData
 import SwiftUI
 
-extension View {
-    func placeholder<Content: View>(
-        when shouldShow: Bool,
-        alignment: Alignment = .center,
-        @ViewBuilder placeholder: () -> Content
-    ) -> some View {
-
-        ZStack(alignment: alignment) {
-            placeholder().opacity(shouldShow ? 1 : 0)
-            self
-        }
-    }
-}
-
 enum ConfigurationMode: Hashable {
     case add
     case edit(ModeConfig)
-
-    var isAdding: Bool {
-        if case .add = self { return true }
-        return false
-    }
 
     func hash(into hasher: inout Hasher) {
         switch self {
@@ -46,11 +27,6 @@ enum ConfigurationMode: Hashable {
     }
 }
 
-enum ConfigurationType {
-    case application
-    case website
-}
-
 struct ModeView: View {
     @StateObject private var modeManager = ModeManager.shared
     @StateObject private var modeWarmupStore = ModeFormWarmupStore.shared
@@ -60,6 +36,7 @@ struct ModeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var activePanel: PanelType?
     @State private var panelID = UUID()
+    @StateObject private var promptEditor = PromptEditorPresenter()
 
     private enum PanelType {
         case configuration(ConfigurationMode)
@@ -104,7 +81,12 @@ struct ModeView: View {
     var body: some View {
         ZStack {
             if case .configuration(let mode)? = activePanel {
-                ModeConfigEditorView(mode: mode, modeManager: modeManager, onDismiss: closePanel)
+                ModeConfigEditorView(
+                    mode: mode,
+                    modeManager: modeManager,
+                    promptEditor: promptEditor,
+                    onDismiss: closePanel
+                )
                     .environmentObject(modeWarmupStore)
                     .id(panelID)
                     .transition(reduceMotion ? .opacity : .move(edge: .trailing).combined(with: .opacity))
@@ -120,6 +102,21 @@ struct ModeView: View {
             set: { if !$0 { closePanel() } }
         )) {
             ModeSettingsPanelView(modeManager: modeManager, onDismiss: closePanel)
+        }
+        // Over the full-pane editor, which stays mounted behind it so its unsaved draft survives.
+        .centeredSheet(
+            item: promptEditor.request,
+            dismissesOnBackgroundClick: false,
+            onDismiss: promptEditor.dismiss
+        ) { request in
+            PromptEditorView(
+                mode: request.mode,
+                onDismiss: promptEditor.dismiss,
+                onSave: request.onSave,
+                onDelete: request.onDelete
+            )
+            .environmentObject(enhancementService)
+            .id(request.id)
         }
         .onAppear {
             modeWarmupStore.configure(
@@ -202,21 +199,11 @@ struct ModeView: View {
     }
 
     private func closePanel() {
+        promptEditor.dismiss()
         activePanel = nil
     }
 
     private func openSettingsPanel() {
         activePanel = .settings
-    }
-}
-
-struct SectionHeader: View {
-    let title: LocalizedStringKey
-
-    var body: some View {
-        Text(title)
-            .font(.system(size: 16, weight: .bold))
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.bottom, 8)
     }
 }

@@ -46,9 +46,9 @@ final class DictationEditingTests: XCTestCase {
         let editing = DictationEditing(smart: true, correctionCue: "rectifico,")
         XCTAssertEqual(editing.apply("martes rectifico jueves", vocabulary: []), "jueves")
         XCTAssertEqual(editing.apply("yo rectifico, el texto", vocabulary: []), "yo rectifico, el texto")
-        let prompt = VoiceInkRefineService.prompt(vocabulary: RecordingVocabulary(), cue: editing.cueInstruction)
+        let prompt = VoiceInkRefineService.prompt(for: .mini, vocabulary: RecordingVocabulary(), cue: editing.cueInstruction)
         XCTAssertTrue(prompt.contains("rectifico,"))
-        XCTAssertTrue(prompt.hasPrefix(VoiceInkRefineService.systemPrompt))
+        XCTAssertTrue(prompt.hasPrefix(VoiceInkRefineModel.mini.systemPrompt))
     }
 
     func testCorrectionCueSurvivesFillerAndDuplicateCleanup() {
@@ -103,10 +103,9 @@ final class DictationEditingTests: XCTestCase {
         await session.captureCursor(for: mode, isCurrent: { true }) {
             CursorExcerpt(before: "cursorCanary", after: "")
         }.value
-        let prompt = CustomPrompt(title: "Test", promptText: "keepInstruction", useSystemInstructions: false)
+        let prompt = CustomPrompt(title: "Test", promptText: "keepInstruction")
         let configuration = EnhancementRuntimeConfiguration(
-            mode: mode, isEnabled: true, prompt: prompt, provider: .localCLI, modelName: nil,
-            useClipboardContext: false, useSelectedTextContext: false, useScreenCaptureContext: false)
+            mode: mode, isEnabled: true, prompt: prompt, provider: .localCLI, modelName: nil)
         let chat = AssistantChatService(modelContext: container.mainContext, aiService: ai)
 
         let first = try await service.enhance("first", configuration: configuration,

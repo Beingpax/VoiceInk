@@ -106,12 +106,6 @@ struct OnboardingBottomBar: View {
     let onLeading: (() -> Void)?
     let onPrimary: () -> Void
 
-    private enum Metrics {
-        static let controlButtonWidth: CGFloat = 132
-        static let buttonHeight: CGFloat = 42
-        static let primaryButtonHorizontalPadding: CGFloat = 20
-    }
-
     @ViewBuilder
     var body: some View {
         switch placement {
@@ -134,28 +128,76 @@ struct OnboardingBottomBar: View {
     @ViewBuilder
     private var leadingSlot: some View {
         if let leadingTitle, let onLeading {
-            Button(action: onLeading) {
-                Text(LocalizedStringKey(leadingTitle))
-                    .font(.system(size: 14, weight: .medium))
-                    .frame(width: Metrics.controlButtonWidth, height: Metrics.buttonHeight)
-            }
-            .appGlassButtonStyle()
+            OnboardingSecondaryButton(title: leadingTitle, action: onLeading)
         } else {
             AppTheme.Surface.clear
-                .frame(width: Metrics.controlButtonWidth, height: Metrics.buttonHeight)
+                .frame(width: OnboardingButtonMetrics.minWidth, height: OnboardingButtonMetrics.height)
                 .accessibilityHidden(true)
         }
     }
 
     private var primaryButton: some View {
-        Button(action: onPrimary) {
-            Text(LocalizedStringKey(primaryTitle))
+        OnboardingPrimaryButton(title: primaryTitle, isEnabled: isPrimaryEnabled, action: onPrimary)
+    }
+}
+
+enum OnboardingButtonMetrics {
+    static let height: CGFloat = 42
+    static let minWidth: CGFloat = 132
+    static let primaryHorizontalPadding: CGFloat = 20
+}
+
+/// A step's main action.
+struct OnboardingPrimaryButton: View {
+    let title: String
+    var isEnabled = true
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(LocalizedStringKey(title))
                 .font(.system(size: 14, weight: .semibold))
-                .padding(.horizontal, Metrics.primaryButtonHorizontalPadding)
-                .frame(minWidth: Metrics.controlButtonWidth, minHeight: Metrics.buttonHeight)
+                .padding(.horizontal, OnboardingButtonMetrics.primaryHorizontalPadding)
+                .frame(minWidth: OnboardingButtonMetrics.minWidth, minHeight: OnboardingButtonMetrics.height)
         }
         .appGlassButtonStyle(.primary)
-        .disabled(!isPrimaryEnabled).keyboardShortcut(.defaultAction)
+        .disabled(!isEnabled)
+        .keyboardShortcut(.defaultAction)
+    }
+}
+
+struct OnboardingSecondaryButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(LocalizedStringKey(title))
+                .font(.system(size: 14, weight: .medium))
+                .frame(width: OnboardingButtonMetrics.minWidth, height: OnboardingButtonMetrics.height)
+        }
+        .appGlassButtonStyle()
+    }
+}
+
+/// A quiet text button for choices like "Set It Up Later".
+struct OnboardingTextButton: View {
+    let title: String
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        Button(action: action) {
+            Text(LocalizedStringKey(title))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(isHovered ? AppTheme.Text.primary : AppTheme.Text.secondary)
+                .lineLimit(1)
+                .frame(minHeight: OnboardingButtonMetrics.height)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHovered = $0 }
     }
 }
 

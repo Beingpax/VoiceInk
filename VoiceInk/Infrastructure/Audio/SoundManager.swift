@@ -52,10 +52,16 @@ class SoundManager: ObservableObject {
         }
     }
 
+    /// Squared so equal slider steps sound evenly spaced.
+    private static func level(for type: CustomSoundManager.SoundType) -> Float {
+        let volume = CustomSoundManager.shared.volume(for: type)
+        return Float(volume * volume)
+    }
+
     /// Recording starts immediately; only the tone waits, so `retractStartSound()` can silence an accidental start.
     func scheduleStartSound() {
         guard CustomSoundManager.shared.isSoundEnabled(for: .start) else { return }
-        playbackEngine.scheduleStart()
+        playbackEngine.scheduleStart(level: Self.level(for: .start))
     }
 
     func retractStartSound() {
@@ -81,26 +87,30 @@ class SoundManager: ObservableObject {
 
     func preview(_ type: CustomSoundManager.SoundType) {
         guard CustomSoundManager.shared.isSoundEnabled(for: type) else { return }
-        playbackEngine.play(Self.engineSound(for: type))
+        playbackEngine.play(Self.engineSound(for: type), level: Self.level(for: type))
     }
 
     func playEscSound() {
-        guard CustomSoundManager.shared.hasAnyRecordingSoundEnabled else { return }
-        playbackEngine.play(.esc)
+        let sounds = CustomSoundManager.shared
+        guard sounds.hasAnyRecordingSoundEnabled else { return }
+        // Cancel follows the Stop volume, or Start's when Stop is off.
+        let type: CustomSoundManager.SoundType = sounds.isSoundEnabled(for: .stop) ? .stop : .start
+        playbackEngine.play(.esc, level: Self.level(for: type))
     }
 
     private func play(_ type: CustomSoundManager.SoundType) {
         guard CustomSoundManager.shared.isSoundEnabled(for: type) else { return }
         let sound = Self.engineSound(for: type)
+        let level = Self.level(for: type)
         let mediaController = MediaController.shared
         guard mediaController.isRestoringLoweredOutput else {
-            playbackEngine.play(sound)
+            playbackEngine.play(sound, level: level)
             return
         }
         // A lowered output would play the tone quietly; the caller's delivery does not wait.
         Task { [playbackEngine] in
             await mediaController.waitForLoweredOutputRestoration()
-            playbackEngine.play(sound)
+            playbackEngine.play(sound, level: level)
         }
     }
 }

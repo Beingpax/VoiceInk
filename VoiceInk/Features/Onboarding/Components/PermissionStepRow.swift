@@ -6,6 +6,7 @@ struct PermissionStepRow<RestartHint: View>: View {
     let status: OnboardingPermissionStatus
     let isActive: Bool
     let isLocked: Bool
+    var guidance: String? = nil
     let actionTitle: String
     let onSelect: () -> Void
     let onAction: () -> Void
@@ -34,6 +35,14 @@ struct PermissionStepRow<RestartHint: View>: View {
                 } else {
                     actionButton
                 }
+            }
+
+            if isActive && !isLocked && !status.isGranted, let guidance {
+                Text(guidance)
+                    .font(.system(size: 12))
+                    .foregroundColor(status == .limited ? AppTheme.Status.error : AppTheme.Text.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.leading, 44)
             }
 
             restartHint
@@ -99,7 +108,7 @@ struct PermissionStepRow<RestartHint: View>: View {
 
     private var statusTone: Color {
         switch status {
-        case .denied, .restricted:
+        case .denied, .restricted, .limited:
             return AppTheme.Status.error
         default:
             return AppTheme.Text.secondary

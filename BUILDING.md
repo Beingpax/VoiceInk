@@ -6,8 +6,8 @@
 - Full Xcode 26.4 or later, Swift 6.3 or later, the macOS SDK and Metal Toolchain
 - Git and Python 3
 
-The pinned `mlx-swift` 0.31.6 manifest requires Swift 6.3:
-https://github.com/ml-explore/mlx-swift/blob/0bb916c67f4b9e5c682cbe02a42c701c93ab5021/Package.swift.
+The pinned `mlx-swift` 0.33.0 manifest requires Swift 6.3:
+https://github.com/ml-explore/mlx-swift/blob/7ede4fd6d05f63305c1c0ebf4f8c1909a637c574/Package.swift.
 The app's macOS 15 deployment target is distinct from the macOS version required to run Xcode. Check Apple's requirements at https://developer.apple.com/xcode/system-requirements.
 
 `make check` checks the actual Xcode, Swift, SDK and Metal tools. Build commands honor an explicit `DEVELOPER_DIR`; otherwise they try the current `xcode-select` directory followed by installed `/Applications/Xcode*.app` bundles until a compatible full toolchain is found. An invalid explicit override fails instead of silently choosing another Xcode. No command changes the global `xcode-select` setting.
