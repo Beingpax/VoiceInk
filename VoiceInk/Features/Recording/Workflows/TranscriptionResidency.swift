@@ -13,7 +13,7 @@ final class TranscriptionResidency {
     private var owners: Set<UUID> = []
     private var comparisons: [UUID: Task<Void, Never>] = [:]
     private var trial: Task<String, Error>?
-    private var isClosed = false
+    private(set) var isClosed = false
     private var isReleasing = false
     private var releaseWaiters: [CheckedContinuation<Void, Never>] = []
 
@@ -52,7 +52,8 @@ final class TranscriptionResidency {
         for task in comparisons.values { await task.value }
         if let trial { _ = await trial.result }
         while !owners.isEmpty, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
-        await waitForPendingRelease()
+        // Also frees what an import or retranscription loaded.
+        await release([])
     }
 
     private func cancelRetainedWork() {
@@ -63,7 +64,7 @@ final class TranscriptionResidency {
     func transcribeRetained(_ operation: @escaping @MainActor () async throws -> String) async throws -> String {
         guard !isClosed, owners.isEmpty, trial == nil else { throw TrialError.busy }
         return try await withRetainedAudio {
-            guard owners.count == 1 else { throw TrialError.busy }
+            guard !isClosed, owners.count == 1 else { throw TrialError.busy }
             let task = Task { @MainActor in
                 try Task.checkCancellation()
                 do {
@@ -87,6 +88,7 @@ final class TranscriptionResidency {
         if let trial { _ = await trial.result }
         await waitForPendingRelease()
         try Task.checkCancellation()
+        guard !isClosed else { throw CancellationError() }
     }
 
     func withRetainedAudio<Value>(_ operation: @MainActor () async throws -> Value) async throws -> Value {
@@ -95,6 +97,7 @@ final class TranscriptionResidency {
         await waitForPendingRelease()
         do {
             try Task.checkCancellation()
+            guard !isClosed else { throw CancellationError() }
             let result = try await operation()
             await release([owner])
             return result

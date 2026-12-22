@@ -104,7 +104,7 @@ enum PromptVariable: String, CaseIterable, Identifiable, Sendable {
         return boxes.joined(separator: "\n\n")
     }
 
-    private static func escaped(_ text: String) -> String {
+    static func escaped(_ text: String) -> String {
         text.replacingOccurrences(of: "&", with: "&amp;")
             .replacingOccurrences(of: "<", with: "&lt;")
             .replacingOccurrences(of: ">", with: "&gt;")

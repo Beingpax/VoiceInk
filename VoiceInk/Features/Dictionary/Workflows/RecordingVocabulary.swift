@@ -87,6 +87,18 @@ struct RecordingVocabulary: Sendable {
         ].compactMap { $0 }.joined(separator: " ")
     }
 
+    /// Appended to VoiceInk Refine V1's fixed system prompt, which has no variables.
+    var systemPromptSection: String {
+        guard !terms.isEmpty else { return "" }
+        let guidance = ["Use these entries as preferred spellings for clearly matching words, names, and phonetic transcription mistakes.", promptGuidance]
+        return """
+            \(guidance.filter { !$0.isEmpty }.joined(separator: " "))
+            <\(PromptVariable.vocabulary.tagName)>
+            \(PromptVariable.escaped(promptContent))
+            </\(PromptVariable.vocabulary.tagName)>
+            """
+    }
+
     /// Correct the final model output off the main actor using this run's prepared terms.
     func correctTranscription(_ text: String) async throws -> String {
         try Task.checkCancellation()

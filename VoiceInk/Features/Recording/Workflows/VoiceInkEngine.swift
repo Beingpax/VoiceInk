@@ -289,7 +289,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
                 await cleanupResources()
             }
         } else {
-            guard recordingState == .idle else { return }
+            guard recordingState == .idle, !residency.isClosed else { return }
             startRequestGeneration &+= 1
             let startRequest = startRequestGeneration
             capturedDelivery.timing.mark(.engineStart)
@@ -1121,10 +1121,12 @@ class VoiceInkEngine: NSObject, ObservableObject {
         }
     }
 
-    /// Frees local models before quit, including one a History comparison or retry still owns.
+    /// Frees local models before quit, including one that a comparison, retry or import still uses.
     func prepareForTermination() async {
         residency.close()
+        serviceRegistry.close()
         await resetRecordingSession()
+        await serviceRegistry.waitForClosedWork()
         await residency.waitForClosedWork()
     }
 

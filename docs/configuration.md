@@ -113,7 +113,7 @@ generated file to keep the complete structure and stable UUIDs.
   Ollama endpoint/model, Local CLI command/template/timeout, short-enhancement
   settings, request timeout/retry and filler words. `promptFormatVersion` records
   the format of `customPrompts`; a file with prompts but without it is treated as
-  older, so its prompts are updated at startup.
+  older, so its prompts are updated at startup. Without `customPrompts` it is ignored.
 - **Modes:** `modeConfigurationsV2` includes names, icons, enabled/default state,
   app/URL/word triggers, prompts, speech and enhancement selections, languages,
   realtime settings, context capture and output commands. `activeConfigurationId`

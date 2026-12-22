@@ -157,6 +157,7 @@ class AIEnhancementService: ObservableObject, DictationEnhancing {
                 let result = try await aiService.enhanceWithVoiceInkRefine(
                     transcript: text,
                     modelName: configuration.modelName,
+                    vocabulary: vocabulary,
                     cue: configuration.mode?.editing.cueInstruction ?? ""
                 )
                 let filteredResult = AIEnhancementOutputFilter.filter(

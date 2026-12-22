@@ -160,6 +160,10 @@ final class ConfigurationFileStore: ObservableObject {
                     for name in Set(oldPreferences.keys).union(newPreferences.keys) where oldPreferences[name] != newPreferences[name] {
                         preferences[name] = newPreferences[name] ?? .null
                     }
+                    // Prompts and their format travel together, also into a file that omitted both.
+                    if preferences["customPrompts"] != nil, let format = newPreferences[AIEnhancementService.promptFormatKey] {
+                        preferences[AIEnhancementService.promptFormatKey] = format
+                    }
                     result[key] = .object(preferences)
                 } else { result[key] = new[key] ?? .null }
             }

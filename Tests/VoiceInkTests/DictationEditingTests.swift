@@ -46,9 +46,12 @@ final class DictationEditingTests: XCTestCase {
         let editing = DictationEditing(smart: true, correctionCue: "rectifico,")
         XCTAssertEqual(editing.apply("martes rectifico jueves", vocabulary: []), "jueves")
         XCTAssertEqual(editing.apply("yo rectifico, el texto", vocabulary: []), "yo rectifico, el texto")
-        let prompt = VoiceInkRefineService.prompt(for: .mini, cue: editing.cueInstruction)
+        let prompt = VoiceInkRefineService.prompt(
+            for: .mini, vocabulary: RecordingVocabulary(savedTerms: ["VoiceInk"]), cue: editing.cueInstruction
+        )
         XCTAssertTrue(prompt.contains("rectifico,"))
         XCTAssertTrue(prompt.hasPrefix(VoiceInkRefineModel.mini.systemPrompt))
+        XCTAssertFalse(prompt.contains("VoiceInk"))
     }
 
     func testCorrectionCueSurvivesFillerAndDuplicateCleanup() {

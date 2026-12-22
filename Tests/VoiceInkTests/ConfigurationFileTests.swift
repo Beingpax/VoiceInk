@@ -664,7 +664,28 @@ final class ConfigurationFileTests: XCTestCase {
         defaults.set(current, forKey: key)
         try ConfigurationPreferences.apply(["IsVADEnabled": .bool(true)], to: defaults)
         XCTAssertEqual(defaults.integer(forKey: key), current)
+        // A format without prompts says nothing about this Mac's own, older prompts.
+        defaults.set(1, forKey: key)
+        try ConfigurationPreferences.apply([key: .number(Double(current))], to: defaults)
+        XCTAssertEqual(defaults.integer(forKey: key), 1)
+        defaults.set(current, forKey: key)
         XCTAssertEqual(try ConfigurationPreferences.capture(from: defaults)[key], .number(Double(current)))
+    }
+
+    @MainActor
+    func testPromptsSavedIntoAPartialFileCarryTheirFormat() throws {
+        let key = AIEnhancementService.promptFormatKey
+        defaults.set(AIEnhancementService.currentPromptFormat, forKey: key)
+        try write(#"{"schemaVersion":1,"preferences":{"IsVADEnabled":true}}"#)
+        let service = store()
+        service.load(into: container)
+
+        defaults.set(try JSONEncoder().encode([CustomPrompt(title: "New", promptText: "No variables.")]), forKey: "customPrompts")
+        service.startObserving()
+
+        let saved = try ConfigurationJSON(data: Data(contentsOf: file)).root.value.object?["preferences"]?.object
+        XCTAssertNotNil(saved?["customPrompts"])
+        XCTAssertEqual(saved?[key], .number(Double(AIEnhancementService.currentPromptFormat)))
     }
 
     func testInvalidPreferenceCannotPartiallyChangeDictionaryOrDefaults() throws {

@@ -16,6 +16,8 @@ final class CohereMetalTranscriptionService: @unchecked Sendable {
     private var loaded: Loaded?
     // A load in progress, so callers that arrive meanwhile share it instead of loading again.
     private var pendingLoad: (modelName: String, task: Task<CohereTranscriber, Error>)?
+    // The last teardown, so loads and later unloads wait until its GPU buffers are free.
+    private var teardown: Task<Void, Never>?
     private var activeCount = 0
     // A recording holds the engine from start to transcription, so it stays loaded and warm.
     private var recordingHold = false
@@ -145,19 +147,26 @@ final class CohereMetalTranscriptionService: @unchecked Sendable {
 
     /// Returns once the GPU buffers are free. Idle eviction belongs to `IdleModelUnloadCoordinator`.
     func unloadAndWait() async {
-        await unload { _ in true }?.value
+        unload()
+        await lock.withLock { teardown }?.value
     }
 
-    @discardableResult
-    private func unload(where shouldUnload: (String) -> Bool) -> Task<Void, Never>? {
-        let transcriber: CohereTranscriber? = lock.withLock {
-            guard let loaded, shouldUnload(loaded.modelName), activeCount == 0 else { return nil }
+    private func unload(where shouldUnload: (String) -> Bool) {
+        let didUnload = lock.withLock { () -> Bool in
+            guard let loaded, shouldUnload(loaded.modelName), activeCount == 0 else { return false }
             self.loaded = nil
-            return loaded.transcriber
+            tearDown(loaded.transcriber)
+            return true
         }
-        guard let transcriber else { return nil }
-        logger.notice("Cohere GPU engine unloaded")
-        return Task { await transcriber.unload() }
+        if didUnload { logger.notice("Cohere GPU engine unloaded") }
+    }
+
+    /// Call with the lock held.
+    private func tearDown(_ transcriber: CohereTranscriber) {
+        teardown = Task { [previous = teardown] in
+            await previous?.value
+            await transcriber.unload()
+        }
     }
 
     private func acquire(_ bundle: CohereMetalBundle) async throws -> CohereTranscriber {
@@ -175,7 +184,10 @@ final class CohereMetalTranscriptionService: @unchecked Sendable {
                 return .loading(pendingLoad.task)
             }
             let folder = bundle.directory
-            let task = Task.detached(priority: .userInitiated) { try CohereTranscriber(folder: folder) }
+            let task = Task.detached(priority: .userInitiated) { [teardown] in
+                await teardown?.value
+                return try CohereTranscriber(folder: folder)
+            }
             pendingLoad = (bundle.modelName, task)
             return .loading(task)
         }
@@ -193,24 +205,23 @@ final class CohereMetalTranscriptionService: @unchecked Sendable {
             throw error
         }
 
-        let (winner, replaced, isNew): (CohereTranscriber, CohereTranscriber?, Bool) = lock.withLock {
+        let (winner, isNew): (CohereTranscriber, Bool) = lock.withLock {
             if pendingLoad?.task == load { pendingLoad = nil }
             if let loaded, loaded.modelName == bundle.modelName {
                 activeCount += 1
-                return (loaded.transcriber, nil, false)
+                return (loaded.transcriber, false)
             }
             // A different model only replaces an idle one; otherwise both stay until it is released.
-            let replaced = activeCount == 0 ? loaded?.transcriber : nil
+            if activeCount == 0, let replaced = loaded?.transcriber { tearDown(replaced) }
             loaded = Loaded(modelName: bundle.modelName, transcriber: transcriber)
             activeCount += 1
-            return (transcriber, replaced, true)
+            return (transcriber, true)
         }
         if isNew {
             logger.notice(
                 "\(bundle.modelName, privacy: .public) loaded on GPU in \(startedAt.duration(to: .now).formatted(.units(allowed: [.milliseconds], width: .narrow)), privacy: .public)"
             )
         }
-        if let replaced { Task { await replaced.unload() } }
         return winner
     }
 

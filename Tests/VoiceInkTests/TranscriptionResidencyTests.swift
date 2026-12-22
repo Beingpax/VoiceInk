@@ -56,11 +56,55 @@ final class TranscriptionResidencyTests: XCTestCase {
 
         XCTAssertTrue(comparison.isCancelled)
         XCTAssertFalse(residency.isOwned)
-        XCTAssertEqual(releases, 1)
+        XCTAssertGreaterThanOrEqual(releases, 1)
         do {
             _ = try await residency.transcribeRetained { XCTFail("Loaded a model while quitting"); return "" }
             XCTFail("Expected busy")
         } catch { XCTAssertTrue(error is TranscriptionResidency.TrialError) }
+    }
+
+    func testRetryQueuedBehindAReleaseDoesNotStartAfterClosing() async {
+        var gate: CheckedContinuation<Void, Never>?
+        let residency = TranscriptionResidency { if gate == nil { await withCheckedContinuation { gate = $0 } } }
+        let release = Task { await residency.release([]) }
+        while gate == nil { await Task.yield() }
+        let retry = Task { try await residency.transcribeRetained { XCTFail("Loaded a model while quitting"); return "" } }
+        while !residency.isOwned { await Task.yield() }
+
+        residency.close()
+        gate?.resume()
+        await release.value
+        await residency.waitForClosedWork()
+
+        let result = await retry.result
+        XCTAssertThrowsError(try result.get())
+        XCTAssertFalse(residency.isOwned)
+    }
+
+    func testClosingTheRegistryCancelsAndJoinsTranscriptions() async throws {
+        let registry = try makeRegistry()
+        var started = false
+        var finished = false
+        let transcription = Task {
+            try await registry.transcribeUntilClosed {
+                started = true
+                defer { finished = true }
+                try await Task.sleep(for: .seconds(5))
+                return "late"
+            }
+        }
+        while !started { await Task.yield() }
+
+        registry.close()
+        await registry.waitForClosedWork()
+
+        XCTAssertTrue(finished)
+        let result = await transcription.result
+        XCTAssertThrowsError(try result.get())
+        do {
+            _ = try await registry.transcribeUntilClosed { XCTFail("Started while quitting"); return "" }
+            XCTFail("Expected cancellation")
+        } catch { XCTAssertTrue(error is CancellationError) }
     }
 
     func testRetainedWorkSurvivesRecordingTeardownAndReleasesOnCancellation() async throws {

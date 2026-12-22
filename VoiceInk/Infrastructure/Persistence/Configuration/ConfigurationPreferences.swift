@@ -246,6 +246,14 @@ enum ConfigurationPreferences {
     ) throws {
         // Prepare every serialized value before changing any preference.
         let encoded = try values.mapValues { try $0.data() }
+        // The format describes the file's own prompts: without prompts it says nothing about this Mac's,
+        // and prompts without it predate it.
+        var values = values
+        if case .array = values["customPrompts"] {
+            values[AIEnhancementService.promptFormatKey] = values[AIEnhancementService.promptFormatKey] ?? .null
+        } else {
+            values.removeValue(forKey: AIEnhancementService.promptFormatKey)
+        }
         for (key, value) in values where !isIgnored(key, labsFeatures: labsFeatures) {
             // Unsupported retention periods keep the current one rather than becoming the default.
             if key == MeetingAudioRetention.key, case .number(let days) = value,
@@ -258,10 +266,6 @@ enum ConfigurationPreferences {
             if value == .null { defaults.removeObject(forKey: key) }
             else if kind(for: key, labsFeatures: labsFeatures) == .json { defaults.set(encoded[key], forKey: key) }
             else { defaults.set(value.propertyList, forKey: key) }
-        }
-        // Prompts from a file that predates the marker are in an older format, whatever this Mac already migrated.
-        if case .array = values["customPrompts"], values[AIEnhancementService.promptFormatKey] == nil {
-            defaults.removeObject(forKey: AIEnhancementService.promptFormatKey)
         }
         if let languages = values["SelectedLanguages"], languages != .null {
             defaults.selectedTranscriptionLanguages = try languages.decoded(as: [String].self)

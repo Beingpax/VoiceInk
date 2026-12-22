@@ -188,12 +188,13 @@ final class VoiceInkRefineService: ObservableObject {
         }
     }
 
-    static func prompt(for model: VoiceInkRefineModel, cue: String) -> String {
-        [model.systemPrompt, cue].filter { !$0.isEmpty }.joined(separator: "\n\n")
+    /// Mini's model card requires its exact system prompt, so only V1 keeps receiving saved vocabulary.
+    static func prompt(for model: VoiceInkRefineModel, vocabulary: RecordingVocabulary, cue: String) -> String {
+        [model.systemPrompt, model == .v1 ? vocabulary.systemPromptSection : "", cue].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 
-    /// Refine models get their fixed system prompt, the mode's correction cue and the transcript, never vocabulary or context.
-    func enhance(transcript: String, cue: String = "") async throws -> String {
+    /// Refine models get their fixed system prompt, the mode's correction cue and the transcript, never captured context.
+    func enhance(transcript: String, vocabulary: RecordingVocabulary, cue: String = "") async throws -> String {
         guard availability == .available else {
             throw VoiceInkRefineError.unavailable(model)
         }
@@ -204,7 +205,7 @@ final class VoiceInkRefineService: ObservableObject {
         return try await Self.inferenceClient.enhance(
             transcript: transcript,
             modelDirectory: snapshotURL,
-            systemPrompt: Self.prompt(for: model, cue: cue)
+            systemPrompt: Self.prompt(for: model, vocabulary: vocabulary, cue: cue)
         )
     }
 

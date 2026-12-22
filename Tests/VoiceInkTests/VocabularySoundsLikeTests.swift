@@ -136,6 +136,11 @@ final class VocabularySoundsLikeTests: XCTestCase {
         XCTAssertTrue(vocabulary.promptGuidance.contains(VocabularySoundsLike.promptGuidance))
         XCTAssertTrue(vocabulary.promptGuidance.contains("Section descriptions guide"))
         XCTAssertTrue(prompt.contains("Tech: WebSocket (may be transcribed as web socket)"), prompt)
+        let refine = VoiceInkRefineService.prompt(for: .v1, vocabulary: vocabulary, cue: "CUE")
+        XCTAssertTrue(refine.hasPrefix(VoiceInkRefineModel.v1.systemPrompt))
+        XCTAssertTrue(refine.contains(vocabulary.promptGuidance))
+        XCTAssertTrue(refine.contains("Tech: WebSocket (may be transcribed as web socket)"), refine)
+        XCTAssertTrue(refine.hasSuffix("CUE"))
     }
 
     func testPromptWithoutSpellingsIsUnchanged() {
