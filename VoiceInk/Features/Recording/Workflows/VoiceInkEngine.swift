@@ -1124,9 +1124,9 @@ class VoiceInkEngine: NSObject, ObservableObject {
     /// Frees local models before quit, including one that a comparison, retry or import still uses.
     func prepareForTermination() async {
         residency.close()
-        serviceRegistry.close()
+        TranscriptionShutdown.shared.close()
         await resetRecordingSession()
-        await serviceRegistry.waitForClosedWork()
+        await TranscriptionShutdown.shared.waitForClosedWork()
         await residency.waitForClosedWork()
     }
 

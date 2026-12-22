@@ -66,7 +66,9 @@ struct RecordingVocabulary: Sendable {
     }
 
     /// The `{{vocabulary}}` box, unescaped: section groups when saved terms have them, else one term per line.
-    var promptContent: String {
+    var promptContent: String { promptContent(terms: terms) }
+
+    private func promptContent(terms: [String]) -> String {
         guard let sectionedPrompt else {
             return terms.enumerated().map { index, term in
                 let spellings = index < savedTermCount ? soundsLike[VocabularySoundsLike.key(for: term)] ?? [] : []
@@ -87,14 +89,14 @@ struct RecordingVocabulary: Sendable {
         ].compactMap { $0 }.joined(separator: " ")
     }
 
-    /// Appended to VoiceInk Refine V1's fixed system prompt, which has no variables.
-    var systemPromptSection: String {
-        guard !terms.isEmpty else { return "" }
+    /// Saved terms, without screen names, appended to VoiceInk Refine V1's fixed system prompt.
+    var savedTermsSection: String {
+        guard savedTermCount > 0 else { return "" }
         let guidance = ["Use these entries as preferred spellings for clearly matching words, names, and phonetic transcription mistakes.", promptGuidance]
         return """
             \(guidance.filter { !$0.isEmpty }.joined(separator: " "))
             <\(PromptVariable.vocabulary.tagName)>
-            \(PromptVariable.escaped(promptContent))
+            \(PromptVariable.escaped(promptContent(terms: Array(terms.prefix(savedTermCount)))))
             </\(PromptVariable.vocabulary.tagName)>
             """
     }

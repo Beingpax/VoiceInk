@@ -190,7 +190,7 @@ final class VoiceInkRefineService: ObservableObject {
 
     /// Mini's model card requires its exact system prompt, so only V1 keeps receiving saved vocabulary.
     static func prompt(for model: VoiceInkRefineModel, vocabulary: RecordingVocabulary, cue: String) -> String {
-        [model.systemPrompt, model == .v1 ? vocabulary.systemPromptSection : "", cue].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        [model.systemPrompt, model == .v1 ? vocabulary.savedTermsSection : "", cue].filter { !$0.isEmpty }.joined(separator: "\n\n")
     }
 
     /// Refine models get their fixed system prompt, the mode's correction cue and the transcript, never captured context.

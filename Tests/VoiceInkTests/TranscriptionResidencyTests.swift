@@ -81,12 +81,13 @@ final class TranscriptionResidencyTests: XCTestCase {
         XCTAssertFalse(residency.isOwned)
     }
 
-    func testClosingTheRegistryCancelsAndJoinsTranscriptions() async throws {
-        let registry = try makeRegistry()
+    func testClosingCancelsAndJoinsTranscriptionsOfEveryRegistry() async throws {
+        let shutdown = TranscriptionShutdown()
+        let later = try makeRegistry(shutdown: shutdown)
         var started = false
         var finished = false
         let transcription = Task {
-            try await registry.transcribeUntilClosed {
+            try await shutdown.perform {
                 started = true
                 defer { finished = true }
                 try await Task.sleep(for: .seconds(5))
@@ -95,16 +96,37 @@ final class TranscriptionResidencyTests: XCTestCase {
         }
         while !started { await Task.yield() }
 
-        registry.close()
-        await registry.waitForClosedWork()
+        shutdown.close()
+        await shutdown.waitForClosedWork()
 
         XCTAssertTrue(finished)
         let result = await transcription.result
         XCTAssertThrowsError(try result.get())
         do {
-            _ = try await registry.transcribeUntilClosed { XCTFail("Started while quitting"); return "" }
+            _ = try await later.transcribe(
+                audioURL: URL(fileURLWithPath: "/nonexistent.wav"), model: ImportedWhisperModel(fileBaseName: "fixture")
+            )
             XCTFail("Expected cancellation")
-        } catch { XCTAssertTrue(error is CancellationError) }
+        } catch { XCTAssertTrue(error is CancellationError, "\(error)") }
+    }
+
+    func testClosingCancelsARetainedEnhancementRetry() async {
+        let residency = TranscriptionResidency {}
+        var started = false
+        let retry = Task {
+            try await residency.withRetainedAudio {
+                started = true
+                try await Task.sleep(for: .seconds(5))
+            }
+        }
+        while !started { await Task.yield() }
+
+        residency.close()
+        await residency.waitForClosedWork()
+
+        let result = await retry.result
+        XCTAssertThrowsError(try result.get()) { XCTAssertTrue($0 is CancellationError) }
+        XCTAssertFalse(residency.isOwned)
     }
 
     func testRetainedWorkSurvivesRecordingTeardownAndReleasesOnCancellation() async throws {
@@ -540,7 +562,7 @@ final class TranscriptionResidencyTests: XCTestCase {
 
     private func makeRegistry(
         whisper: WhisperModelManager? = nil, fluidAudioService: FluidAudioTranscriptionService? = nil,
-        idleUnload: IdleModelUnloadCoordinator? = nil
+        idleUnload: IdleModelUnloadCoordinator? = nil, shutdown: TranscriptionShutdown? = nil
     ) throws -> TranscriptionServiceRegistry {
         let container = try ModelContainer(
             for: Transcription.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true)
@@ -550,7 +572,7 @@ final class TranscriptionResidencyTests: XCTestCase {
         let coordinator = idleUnload ?? IdleModelUnloadCoordinator(defaults: defaults)
         return TranscriptionServiceRegistry(
             modelProvider: whisper, modelsDirectory: whisper.modelsDirectory, modelContext: ModelContext(container),
-            fluidAudioService: fluidAudioService, idleUnload: coordinator
+            fluidAudioService: fluidAudioService, idleUnload: coordinator, shutdown: shutdown
         )
     }
 

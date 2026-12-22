@@ -13,6 +13,7 @@ final class TranscriptionResidency {
     private var owners: Set<UUID> = []
     private var comparisons: [UUID: Task<Void, Never>] = [:]
     private var trial: Task<String, Error>?
+    private var retained: [UUID: @MainActor () -> Void] = [:]
     private(set) var isClosed = false
     private var isReleasing = false
     private var releaseWaiters: [CheckedContinuation<Void, Never>] = []
@@ -45,6 +46,7 @@ final class TranscriptionResidency {
     func close() {
         isClosed = true
         cancelRetainedWork()
+        retained.values.forEach { $0() }
     }
 
     /// Their last release frees the shared resources, so quitting waits for it.
@@ -63,7 +65,7 @@ final class TranscriptionResidency {
 
     func transcribeRetained(_ operation: @escaping @MainActor () async throws -> String) async throws -> String {
         guard !isClosed, owners.isEmpty, trial == nil else { throw TrialError.busy }
-        return try await withRetainedAudio {
+        return try await withRetainedAudio { [self] in
             guard !isClosed, owners.count == 1 else { throw TrialError.busy }
             let task = Task { @MainActor in
                 try Task.checkCancellation()
@@ -91,14 +93,19 @@ final class TranscriptionResidency {
         guard !isClosed else { throw CancellationError() }
     }
 
-    func withRetainedAudio<Value>(_ operation: @MainActor () async throws -> Value) async throws -> Value {
+    func withRetainedAudio<Value: Sendable>(
+        _ operation: @escaping @MainActor () async throws -> Value
+    ) async throws -> Value {
         let owner = UUID()
         owners.insert(owner)
         await waitForPendingRelease()
         do {
             try Task.checkCancellation()
             guard !isClosed else { throw CancellationError() }
-            let result = try await operation()
+            let task = Task { @MainActor in try await operation() }
+            retained[owner] = { task.cancel() }
+            defer { retained[owner] = nil }
+            let result = try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
             await release([owner])
             return result
         } catch {
