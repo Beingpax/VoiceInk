@@ -210,7 +210,7 @@ struct WaveformView: View {
                             .offset(x: max(0, min(hoverLocation - 25, geometry.size.width - 50)))
                             .offset(y: -26)
 
-                        Rectangle()
+                        Capsule()
                             .fill(AppTheme.Waveform.hover)
                             .frame(width: 2)
                             .frame(maxHeight: .infinity)
