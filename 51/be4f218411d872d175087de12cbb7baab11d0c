@@ -1,0 +1,24 @@
+VoiceInk/Features/Modes/Views/ModeConfigFormView.swift
+  s_79259a16872013::t_457407e9149169 387
+VoiceInk/Features/Enhancement/Views/GroupedAIModelPicker.swift
+  s_79259a16872013::t_457407e9149169 19-21,117,122-133,180,184-192
+VoiceInk/Features/Dictionary/Views/DictionarySettingsPanel.swift
+  s_79259a16872013::t_457407e9149169 97,383,387-395
+  s_79259a16872013::t_34f82811c7887d 381-382,384-386,396-399
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "51be4f218411d872d175087de12cbb7baab11d0c",
+  "prompts": {},
+  "sessions": {
+    "s_79259a16872013": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cf0b2cf5-a8c7-4bfd-99c0-68c08647dc05",
+        "model": "unknown"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
