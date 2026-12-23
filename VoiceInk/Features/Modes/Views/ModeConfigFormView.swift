@@ -71,6 +71,9 @@ struct ModeConfigFormView: View {
         .onAppear {
             applyVoiceInkRefineRulesIfNeeded()
             applyOutputRules()
+            if draft.isAIEnhancementEnabled {
+                aiService.refreshOllamaAvailabilityInBackground()
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 isNameFieldFocused = true
             }
@@ -334,177 +337,92 @@ struct ModeConfigFormView: View {
                             draft.selectedAIProvider = aiProviderOptions.first?.rawValue
                             draft.selectedAIModel = nil
                         }
-                        if draft.selectedAIModel == nil,
+                        if draft.selectedAIModel?.isEmpty != false,
                             let provider = configuredSelectedAIProvider,
                             provider != .localCLI
                         {
                             draft.selectedAIModel = warmupSnapshot.selectedModel(for: provider)
                         }
-                        if configuredSelectedAIProvider != .voiceInkRefine,
-                            draft.selectedPromptId == nil
-                        {
-                            draft.selectedPromptId = warmupSnapshot.firstPromptId
-                        }
-                        if configuredSelectedAIProvider == .ollama {
-                            aiService.refreshOllamaAvailabilityInBackground()
-                        }
+                        draft.ensurePromptSelection(firstPromptId: warmupSnapshot.firstPromptId)
+                        aiService.refreshOllamaAvailabilityInBackground()
                     }
                 }
-
-            let providerBinding = Binding<AIProvider>(
-                get: {
-                    configuredSelectedAIProvider ?? aiProviderOptions.first ?? .gemini
-                },
-                set: { newValue in
-                    draft.selectedAIProvider = newValue.rawValue
-                    draft.selectedAIModel = nil
-                }
-            )
 
             if draft.isAIEnhancementEnabled {
-                let providerOptions = aiProviderOptions
+                aiModelPicker
 
-                if providerOptions.isEmpty {
-                    LabeledContent("AI Provider") {
-                        Text("No providers connected")
-                            .foregroundColor(AppTheme.Text.secondary)
-                            .italic()
-                    }
-                } else {
-                    SettingsPicker(
-                        "AI Provider", selection: providerBinding, options: providerOptions, title: { $0.rawValue })
-                    .onChange(of: draft.selectedAIProvider) { _, newValue in
-                        if let provider = newValue.flatMap({ AIProvider(rawValue: $0) }) {
-                            switch provider {
-                            case .localCLI:
-                                draft.selectedAIModel = nil
-                            case .voiceInkRefine:
-                                applyVoiceInkRefineRules()
-                            case .ollama:
-                                if draft.selectedAIModel == nil || draft.selectedAIModel?.isEmpty == true {
-                                    draft.selectedAIModel = warmupSnapshot.selectedModel(for: provider)
-                                }
-                                aiService.refreshOllamaAvailabilityInBackground()
-                            default:
-                                draft.selectedAIModel = warmupSnapshot.selectedModel(for: provider)
-                            }
-
-                            if provider != .voiceInkRefine,
-                                draft.selectedPromptId == nil
-                            {
-                                draft.selectedPromptId = warmupSnapshot.firstPromptId
-                            }
-                        }
-                    }
-                }
-
-                if let provider = configuredSelectedAIProvider {
-                    aiModelPicker(for: provider)
-                    if provider != .voiceInkRefine {
-                        promptPicker
-                    }
+                if let provider = configuredSelectedAIProvider, provider != .voiceInkRefine {
+                    promptPicker
                 }
             }
         } header: {
             HStack(spacing: 4) {
                 Text("AI Enhancement")
                 InfoTip(
-                    "Choose the AI provider, model, and prompt that rewrite your transcript in this mode.",
+                    "Choose the AI model and prompt that rewrite your transcript in this mode.",
                     learnMoreURL: DocsLink.modeAIEnhancement
                 )
             }
         }
     }
 
+    // The saved provider even when disconnected, so the picker can show it as unavailable.
+    private var displayedAIProvider: AIProvider? {
+        if let providerName = draft.selectedAIProvider {
+            return AIProvider(rawValue: providerName)
+        }
+        return aiProviderOptions.first
+    }
+
+    private var displayedAIModel: String {
+        guard let provider = displayedAIProvider, provider != .localCLI else { return "" }
+        if provider == .voiceInkRefine, aiProviderOptions.contains(provider) {
+            return VoiceInkRefineService.resolvedModelName(draft.selectedAIModel)
+        }
+        return draft.selectedAIModel ?? warmupSnapshot.selectedModel(for: provider)
+    }
+
     @ViewBuilder
-    private func aiModelPicker(for provider: AIProvider) -> some View {
-        if provider == .localCLI {
+    private var aiModelPicker: some View {
+        if aiProviderOptions.isEmpty {
             LabeledContent("AI Model") {
-                Text("Default")
-                    .foregroundColor(AppTheme.Text.secondary)
-            }
-            .onAppear {
-                draft.selectedAIModel = nil
-            }
-        } else if provider == .voiceInkRefine {
-            let models = VoiceInkRefineService.availableModelNames
-            Group {
-                if models.count > 1 {
-                    SettingsPicker(
-                        "AI Model",
-                        selection: Binding(
-                            get: { VoiceInkRefineService.resolvedModelName(draft.selectedAIModel) },
-                            set: { draft.selectedAIModel = $0 }
-                        ),
-                        options: models,
-                        title: { $0 }
-                    )
-                } else {
-                    LabeledContent("AI Model") {
-                        Text(verbatim: VoiceInkRefineService.resolvedModelName(draft.selectedAIModel))
-                            .foregroundColor(AppTheme.Text.secondary)
-                    }
-                }
-            }
-            .onAppear {
-                applyVoiceInkRefineRules()
-            }
-        } else {
-            let models = aiModelOptions(for: provider)
-            if models.isEmpty {
-                LabeledContent("AI Model") {
-                    Text(
-                        provider == .openRouter
-                            ? LocalizedStringKey("No models loaded") : LocalizedStringKey("No models available")
-                    )
+                Text("No providers connected")
                     .foregroundColor(AppTheme.Text.secondary)
                     .italic()
-                }
-            } else {
-                let modelBinding = Binding<String>(
-                    get: {
-                        if let model = draft.selectedAIModel, !model.isEmpty { return model }
-                        return warmupSnapshot.selectedModel(for: provider)
-                    },
-                    set: { newModelValue in
-                        draft.selectedAIModel = newModelValue
-                    }
-                )
+            }
+        } else {
+            GroupedAIModelPicker(
+                connectedProviders: aiProviderOptions,
+                models: aiModelOptions(for:),
+                savedCustomModelID: aiService.customModelID(for:),
+                provider: displayedAIProvider,
+                model: displayedAIModel,
+                onSelect: selectAIModel
+            )
 
-                if provider.supportsCustomModelID {
-                    EnhancementModelPicker(
-                        title: "AI Model",
-                        provider: provider,
-                        models: models,
-                        savedCustomModelID: aiService.customModelID(for: provider),
-                        draftModel: modelBinding
-                    )
-                } else {
-                    SettingsPicker("AI Model", selection: modelBinding, options: models, title: { $0 })
+            if configuredSelectedAIProvider == .openRouter || isOpenRouterCatalogEmpty {
+                Button("Refresh Models") {
+                    Task { await aiService.fetchOpenRouterModels() }
                 }
-
-                if provider == .openRouter {
-                    Button("Refresh Models") {
-                        Task { await aiService.fetchOpenRouterModels() }
-                    }
-                    .help("Refresh models")
-                }
+                .help("Refresh models")
             }
         }
     }
 
+    private var isOpenRouterCatalogEmpty: Bool {
+        aiProviderOptions.contains(.openRouter) && warmupSnapshot.availableModels(for: .openRouter).isEmpty
+    }
+
+    // Refine lists only its downloaded models.
     private func aiModelOptions(for provider: AIProvider) -> [String] {
-        var models = warmupSnapshot.availableModels(for: provider)
+        provider == .voiceInkRefine
+            ? VoiceInkRefineService.availableModelNames : warmupSnapshot.availableModels(for: provider)
+    }
 
-        if let selectedModel = draft.selectedAIModel,
-            !selectedModel.isEmpty,
-            !models.contains(selectedModel),
-            !provider.supportsCustomModelID
-        {
-            models.insert(selectedModel, at: 0)
-        }
-
-        return models
+    private func selectAIModel(_ provider: AIProvider, _ model: String) {
+        draft.selectedAIProvider = provider.rawValue
+        draft.selectedAIModel = provider == .localCLI ? nil : model
+        draft.ensurePromptSelection(firstPromptId: warmupSnapshot.firstPromptId)
     }
 
     private var promptPicker: some View {
