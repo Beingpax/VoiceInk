@@ -65,6 +65,7 @@ final class YearInReviewSound {
             let (padBuffer, accentBuffer) = await (pad, accent)
             guard !Task.isCancelled, let self, let padBuffer, let accentBuffer, self.startEngine() else { return }
 
+            self.engine.mainMixerNode.outputVolume = Self.volume
             self.activePad = 1 - self.activePad
             self.padVolumes[self.activePad] = 0
             self.start(self.pads[self.activePad], with: padBuffer, volume: 0, options: .loops)
@@ -111,7 +112,11 @@ final class YearInReviewSound {
                 padVolumes[index] = from[index] + ((index == target ? 1 : 0) - from[index]) * progress
                 pads[index].volume = padVolumes[index]
             }
-            if target == nil { accent.volume = accentFrom * (1 - progress) }
+            if target == nil {
+                accent.volume = accentFrom * (1 - progress)
+                // Fades the echo too.
+                engine.mainMixerNode.outputVolume = Self.volume * (1 - progress)
+            }
         }
         for index in pads.indices where index != target { pads[index].stop() }
     }

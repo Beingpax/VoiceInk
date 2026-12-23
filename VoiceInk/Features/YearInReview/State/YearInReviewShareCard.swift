@@ -16,28 +16,17 @@ extension YearInReviewStory {
         let words = data.totalWords
         let streak = data.longestStreak.count
         return YearInReviewShareCard(
-            headline: daypart.shareHeadline,
+            headline: String(localized: "I got \(savedTime) back."),
             facts: [
                 .init(
                     value: words >= 10_000_000 ? Formatters.formattedCompactNumber(words) : words.formatted(),
-                    caption: String(localized: "words, all out loud")),
-                .init(value: savedTime, caption: String(localized: "of typing saved")),
+                    caption: String(localized: "words spoken")),
                 .init(
-                    value: data.pages.formatted(), caption: String(localized: "pages, by talking")),
+                    value: data.pages.formatted(), caption: String(localized: "pages written")),
                 streak >= 7
-                    ? .init(value: String(localized: "\(streak) days"), caption: String(localized: "in a row"))
+                    ? .init(value: String(localized: "\(streak) days"), caption: String(localized: "longest streak"))
                     : .init(value: data.dailyWords[data.bestDay].formatted(), caption: String(localized: "words on my best day")),
+                .init(value: data.activeHours, caption: String(localized: "my peak hours")),
             ])
-    }
-}
-
-private extension YearInReviewDaypart {
-    var shareHeadline: String {
-        switch self {
-        case .morning: return String(localized: "I’m a Morning Talker.")
-        case .afternoon: return String(localized: "I’m an Afternoon Talker.")
-        case .evening: return String(localized: "I’m an Evening Talker.")
-        case .night: return String(localized: "I’m a Night Talker.")
-        }
     }
 }

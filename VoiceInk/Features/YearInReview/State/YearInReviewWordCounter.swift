@@ -93,12 +93,13 @@ final class YearInReviewWordCounter {
     }
 
     func words(usedAtLeast minimum: Int) -> [YearInReviewData.Item] {
-        let latin = (0..<Self.slotCount)
-            .filter { slots[$0].count >= minimum }
-            .compactMap { index in
-                names[slots[index].hash].map { YearInReviewData.Item(name: $0, count: slots[index].count) }
-            }
-        return (latin + japanese.filter { $0.value >= minimum }.map { YearInReviewData.Item(name: $0.key, count: $0.value) })
+        var counts = japanese
+        // "École" and "école" have separate slots but share a name.
+        for index in 0..<Self.slotCount where slots[index].count > 0 {
+            if let name = names[slots[index].hash] { counts[name, default: 0] += slots[index].count }
+        }
+        return counts.filter { $0.value >= minimum }
+            .map { YearInReviewData.Item(name: $0.key, count: $0.value) }
             .sorted { ($0.count, $1.name) > ($1.count, $0.name) }
     }
 }

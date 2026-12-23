@@ -97,7 +97,8 @@ final class YearInReviewModel {
         }
     }
 
-    func fadeOut() { sound.fadeOut(over: 0.5) }
+    /// Ends just before the window closes.
+    func fadeOut() { sound.fadeOut(over: isCalm ? 0.15 : 0.5) }
 
     func stop() {
         sound.stop()
