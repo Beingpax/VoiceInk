@@ -1,0 +1,19 @@
+VoiceInk.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+  s_1131d60867d2b7::t_e35e54cc4b2120 52-53,79-80,88-89,115-116,142-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "83c3e45cfc01fbdca742efaed2d99020a5b12265",
+  "prompts": {},
+  "sessions": {
+    "s_1131d60867d2b7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38644582-8ac1-4050-ad98-ba73c30f1bdb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
