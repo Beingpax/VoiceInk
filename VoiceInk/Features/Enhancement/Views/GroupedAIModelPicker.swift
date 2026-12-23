@@ -16,6 +16,9 @@ struct GroupedAIModelPicker: View {
     @State private var isEnteringModelID = false
     @State private var typedProvider: AIProvider?
     @State private var typedModelID = ""
+    /// The ID last filled in for the user, so switching provider never replaces one they typed.
+    @State private var prefilledModelID = ""
+    @State private var prefilledModelIDs: [AIProvider: String] = [:]
 
     private enum Option: Hashable {
         case noModel
@@ -111,17 +114,23 @@ struct GroupedAIModelPicker: View {
         if isShowingModelIDFields, let provider {
             SettingsPicker(
                 "AI Provider",
-                selection: Binding(get: { provider }, set: { onSelect($0, trimmedModelID) }),
+                selection: Binding(get: { provider }, set: { switchCustomProvider(from: provider, to: $0) }),
                 options: customIDProviders,
                 title: { $0.rawValue }
             )
 
-            TextField("Model ID", text: $typedModelID)
-                .appTextField()
-                .onChange(of: typedModelID) { _, _ in
-                    isEnteringModelID = true
-                    onSelect(provider, trimmedModelID)
-                }
+            TextField(
+                "Model ID",
+                text: Binding(
+                    get: { typedModelID },
+                    set: { newValue in
+                        typedModelID = newValue
+                        isEnteringModelID = true
+                        onSelect(provider, trimmedModelID)
+                    }
+                )
+            )
+            .appTextField()
         }
     }
 
@@ -168,7 +177,18 @@ struct GroupedAIModelPicker: View {
             typedModelID = savedCustomModelID(fallback)
         }
 
+        prefilledModelID = typedModelID
         isEnteringModelID = true
         onSelect(target, trimmedModelID)
+    }
+
+    private func switchCustomProvider(from oldProvider: AIProvider, to newProvider: AIProvider) {
+        if trimmedModelID.isEmpty || typedModelID == prefilledModelID {
+            prefilledModelIDs[oldProvider] = trimmedModelID
+            typedModelID = prefilledModelIDs[newProvider] ?? savedCustomModelID(newProvider)
+            prefilledModelID = typedModelID
+        }
+        isEnteringModelID = true
+        onSelect(newProvider, trimmedModelID)
     }
 }

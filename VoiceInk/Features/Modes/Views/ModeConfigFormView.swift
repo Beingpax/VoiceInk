@@ -384,7 +384,7 @@ struct ModeConfigFormView: View {
 
     @ViewBuilder
     private var aiModelPicker: some View {
-        if aiProviderOptions.isEmpty {
+        if aiProviderOptions.isEmpty, displayedAIProvider == nil {
             LabeledContent("AI Model") {
                 Text("No providers connected")
                     .foregroundColor(AppTheme.Text.secondary)

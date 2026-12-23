@@ -94,7 +94,7 @@ struct DictionarySettingsPanel: View {
             await checkAutoLearnData()
             await refreshPendingReviewState()
             _ = await reviewerAIService.refreshOllamaAvailability()
-            if reviewProviders.contains(.openRouter), reviewerAIService.availableModels(for: .openRouter).isEmpty {
+            if isOpenRouterCatalogEmpty {
                 await reviewerAIService.fetchOpenRouterModels()
             }
         }
@@ -374,14 +374,28 @@ struct DictionarySettingsPanel: View {
                 Text("Connect this provider in AI Models to resume Auto-Learn review.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            if provider == .openRouter || provider == .ollama {
-                Button("Refresh Models") {
-                    Task { await refreshReviewModels(for: provider) }
-                }
-            }
         } else if reviewProviders.isEmpty {
             Text("Connect a provider in AI Models to enable AI review.")
                 .font(.caption).foregroundStyle(.secondary)
+        }
+        let providers = refreshableReviewProviders
+        if !providers.isEmpty {
+            Button("Refresh Models") {
+                Task {
+                    for provider in providers { await refreshReviewModels(for: provider) }
+                }
+            }
+        }
+    }
+
+    private var isOpenRouterCatalogEmpty: Bool {
+        reviewProviders.contains(.openRouter) && reviewerAIService.availableModels(for: .openRouter).isEmpty
+    }
+
+    // An empty OpenRouter catalog has no menu entries, so it needs a refresh before it can be selected.
+    private var refreshableReviewProviders: [AIProvider] {
+        [.ollama, .openRouter].filter {
+            $0.rawValue == reviewerProvider || ($0 == .openRouter && isOpenRouterCatalogEmpty)
         }
     }
 
