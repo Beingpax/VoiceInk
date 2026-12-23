@@ -67,20 +67,25 @@ struct YearInReviewData: Sendable, Equatable {
     var typingTime: TimeInterval { DashboardTimeSaving.estimatedTypingTime(words: totalWords) }
     var savedTime: TimeInterval { DashboardTimeSaving.timeSaved(words: totalWords, duration: talkTime) }
 
+    /// Busiest hour, such as “7 PM”.
+    var peakHour: String {
+        hourText(hourlyWords.indices.max { hourlyWords[$0] < hourlyWords[$1] } ?? 9)
+    }
+
     /// Busiest three hours, such as “5 PM – 8 PM”.
     var activeHours: String {
         func words(from hour: Int) -> Int { (0..<3).reduce(0) { $0 + hourlyWords[(hour + $1) % 24] } }
         let first = (0..<24).max { words(from: $0) < words(from: $1) } ?? 9
+        return "\(hourText(first))\u{00A0}–\u{00A0}\(hourText(first + 3))"
+    }
 
+    private func hourText(_ hour: Int) -> String {
         // AM and PM even on 24-hour Macs.
         var locale = Locale.Components(locale: .current)
         locale.hourCycle = .oneToTwelve
         let style = Date.FormatStyle(locale: Locale(components: locale), calendar: calendar, timeZone: calendar.timeZone).hour()
-        return [first, first + 3].map { hour in
-            let time = calendar.date(bySettingHour: hour % 24, minute: 0, second: 0, of: firstDay) ?? firstDay
-            return time.formatted(style)
-        }
-        .joined(separator: " – ").replacing(" ", with: "\u{00A0}")
+        let time = calendar.date(bySettingHour: hour % 24, minute: 0, second: 0, of: firstDay) ?? firstDay
+        return time.formatted(style).replacing(" ", with: "\u{00A0}")
     }
 
     func date(ofDay index: Int) -> Date {

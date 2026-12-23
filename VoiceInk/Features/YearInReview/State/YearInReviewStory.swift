@@ -103,16 +103,14 @@ struct YearInReviewCity {
 
 private extension YearInReviewStory {
     static func seed(_ data: YearInReviewData) -> YearInReviewScene {
-        let day = data.date(ofDay: data.firstActiveDay).formatted(.dateTime.day().month(.wide))
+        let day = data.date(ofDay: data.firstActiveDay).formatted(.dateTime.day().month(.wide).year())
         let since = data.usingSince?.formatted(.dateTime.month(.wide).year())
         return YearInReviewScene(
             shape: .seed, layout: .bottom,
             title: since == nil
-                ? String(localized: "It started with one thought.")
-                : String(localized: "Your \(String(data.year)) started with one thought."),
-            detail: since.map {
-                String(localized: "On \(day), you said it out loud instead of typing it. You’ve been using VoiceInk since \($0).")
-            } ?? String(localized: "On \(day), you said it out loud instead of typing it."),
+                ? String(localized: "It started with one word.")
+                : String(localized: "Your \(String(data.year)) started with one word."),
+            detail: since.map { String(localized: "\(day). You’ve been using VoiceInk since \($0).") } ?? day,
             camera: [0, 0, 3.6, 0], tint: [0.2, 0.25, 0.9]
         )
     }
@@ -120,8 +118,8 @@ private extension YearInReviewStory {
     static func total(_ data: YearInReviewData) -> YearInReviewScene {
         YearInReviewScene(
             shape: .cloud, layout: .center, count: data.totalWords,
-            title: String(localized: "words you didn’t type"),
-            detail: String(localized: "You just said what you meant."),
+            title: String(localized: "words this year"),
+            detail: String(localized: "You said every one of them."),
             camera: [0, 0.15, 3.3, 0], tint: [0.25, 0.2, 1]
         )
     }
@@ -149,9 +147,9 @@ private extension YearInReviewStory {
         let day = data.date(ofDay: best).formatted(.dateTime.day().month(.wide)).replacing(" ", with: "\u{00A0}")
         return YearInReviewScene(
             shape: .city, layout: .bottom,
-            title: String(localized: "Your whole year, out loud."),
+            title: String(localized: "This is your whole year."),
             detail: String(
-                localized: "\(day) was your biggest day. You had \(data.dailyWords[best].formatted()) words to get out."),
+                localized: "\(day) was your biggest day, with \(data.dailyWords[best].formatted()) words."),
             camera: [-0.3, 0.46, isLong ? 4.2 : 4.7, 0], tint: [0.15, 0.2, 1], lift: isLong ? 0.22 : 0.28, labels: labels
         )
     }
@@ -164,8 +162,8 @@ private extension YearInReviewStory {
         let last = data.date(ofDay: streak.upperBound - 1).formatted(format)
         return YearInReviewScene(
             shape: .streak, layout: .leading,
-            title: String(localized: "\(streak.count) days in a row, you had something to say."),
-            detail: String(localized: "From \(first) to \(last), you didn’t miss a day. That was your longest streak."),
+            title: String(localized: "\(streak.count) days in a row."),
+            detail: String(localized: "You used VoiceInk every single day from \(first) to \(last). That was your longest streak."),
             camera: [0, 0.12, 3.9, 0.4], tint: [1, 0.35, 0.1]
         )
     }
@@ -207,11 +205,10 @@ private extension YearInReviewStory {
 
     static func words(_ data: YearInReviewData) -> YearInReviewScene? {
         guard data.topWords.count >= 5, let top = data.topWords.first else { return nil }
-        let word = top.name.prefix(1).localizedUppercase + top.name.dropFirst()
         return YearInReviewScene(
             shape: .words, layout: .bottom,
-            title: String(localized: "“\(word)” was on your mind."),
-            detail: String(localized: "You said it \(top.count.formatted()) times this year."),
+            title: String(localized: "You really like the word “\(top.name)”."),
+            detail: String(localized: "You said it \(top.count.formatted()) times."),
             camera: [0.08, 0.04, 3.45, 0], tint: [0.6, 0.3, 0.5], lift: 0.18
         )
     }
@@ -221,12 +218,12 @@ private extension YearInReviewStory {
             shape: .book, layout: .leading,
             title: String(localized: "You wrote \(data.pages.formatted()) pages."),
             detail: data.pages >= 1_000
-                ? String(localized: "That’s enough for \((data.pages / 400).formatted()) whole books. They were only thoughts until you said them.")
+                ? String(localized: "That is enough for \((data.pages / 400).formatted()) whole books, and you wrote it all just by talking.")
                 : data.pages >= 400
-                ? String(localized: "That’s a very big book. It was only thoughts until you said it.")
+                ? String(localized: "That is a very big book, and you wrote it just by talking.")
                 : data.pages >= 100
-                ? String(localized: "That’s a whole book. It was only thoughts until you said it.")
-                : String(localized: "That’s a short book. It was only thoughts until you said it."),
+                ? String(localized: "That is a whole book, and you wrote it just by talking.")
+                : String(localized: "That is a short book, and you wrote it just by talking."),
             camera: [0.42, 0.72, 3.7, 0.38], tint: [0.3, 0.25, 1], exposure: 1.1
         )
     }
@@ -239,8 +236,9 @@ private extension YearInReviewStory {
         let hearText = text(hear.averageSeconds), polishText = text(polish.averageSeconds)
         return YearInReviewScene(
             shape: .speed, layout: .bottom,
-            title: String(localized: "\(text(hear.averageSeconds + polish.averageSeconds)) seconds from spoken to written."),
-            detail: String(localized: "That’s the average. Fast enough to keep your train of thought."),
+            title: String(localized: "Your words were ready in \(text(hear.averageSeconds + polish.averageSeconds)) seconds."),
+            detail: String(
+                localized: "On average, VoiceInk took \(hearText) seconds to write down what you said and \(polishText) to polish it."),
             camera: [-0.42, 0.2, 4.3, 0], tint: [0.4, 0.2, 1], lift: 0.24,
             labels: [
                 YearInReviewLabel(text: String(localized: "\(hear.model)\n\(hearText) seconds"), position: [-0.72, 0.9, 0]),
@@ -256,10 +254,10 @@ private extension YearInReviewStory {
         return YearInReviewScene(
             shape: .mac, layout: .leading,
             title: percent >= 1
-                ? String(localized: "Your audio never left your Mac.")
+                ? String(localized: "All of your audio stayed on your Mac.")
                 : String(
-                    localized: "\(percent.formatted(.percent.precision(.fractionLength(0)))) of your audio never left your Mac."),
-            detail: String(localized: "It became text right here, so you could speak freely."),
+                    localized: "\(percent.formatted(.percent.precision(.fractionLength(0)))) of your audio stayed on your Mac."),
+            detail: String(localized: "VoiceInk turned it into text right here, without sending it anywhere."),
             camera: [-0.34, 0.28, 4.3, 0.42], tint: [0.1, 0.4, 0.8], exposure: 1.1
         )
     }
@@ -273,7 +271,7 @@ private extension YearInReviewStory {
                 ? String(localized: "You got \(hours / 24) whole days back.")
                 : String(localized: "You got \(hours) hours back."),
             detail: String(
-                localized: "Typing all of this would have taken about \(typing) hours. You said it in \(talking). The rest was yours."),
+                localized: "Typing all of this would have taken about \(typing) hours. You said it in \(talking)."),
             camera: [0, 0.16, 4, 0.4], tint: [0.5, 0.3, 0.6]
         )
     }
@@ -283,7 +281,7 @@ private extension YearInReviewStory {
         return YearInReviewScene(
             shape: .voiceType, layout: .bottom,
             title: daypart.sentence,
-            detail: daypart.detail(hours: data.activeHours, share: share),
+            detail: daypart.detail(peak: data.peakHour, share: share),
             camera: [0, 0.12, 4, 0], tint: daypart.tint, lift: 0.1
         )
     }
@@ -291,10 +289,10 @@ private extension YearInReviewStory {
     static func finale(_ data: YearInReviewData) -> YearInReviewScene {
         YearInReviewScene(
             shape: .year, layout: .bottom,
-            title: String(localized: "You had a lot to say. And you said it."),
+            title: String(localized: "You had a lot to say this year."),
             detail: String(
                 localized:
-                    "You got \(savedTimeText(data.savedTime)) back, and \(data.pages.formatted()) pages out of your head. See you in \(String(data.year + 1))."),
+                    "\(data.totalWords.formatted()) words. \(savedTimeText(data.savedTime)) saved. See you in \(String(data.year + 1))."),
             camera: [0, 0.05, 3.7, 0], tint: [0.45, 0.2, 0.9], exposure: 1.1, lift: 0.18
         )
     }
@@ -322,19 +320,19 @@ extension YearInReviewStory {
 private extension YearInReviewDaypart {
     var sentence: String {
         switch self {
-        case .morning: return String(localized: "Morning is when you think out loud.")
-        case .afternoon: return String(localized: "Afternoon is when you think out loud.")
-        case .evening: return String(localized: "Evening is when you think out loud.")
-        case .night: return String(localized: "Late night is when you think out loud.")
+        case .morning: return String(localized: "You’re a Morning Talker.")
+        case .afternoon: return String(localized: "You’re an Afternoon Talker.")
+        case .evening: return String(localized: "You’re an Evening Talker.")
+        case .night: return String(localized: "You’re a Night Talker.")
         }
     }
 
-    func detail(hours: String, share: String) -> String {
+    func detail(peak: String, share: String) -> String {
         switch self {
-        case .morning: return String(localized: "You’re most active at \(hours), and \(share) of your words came in the morning.")
-        case .afternoon: return String(localized: "You’re most active at \(hours), and \(share) of your words came in the afternoon.")
-        case .evening: return String(localized: "You’re most active at \(hours), and \(share) of your words came in the evening.")
-        case .night: return String(localized: "You’re most active at \(hours), and \(share) of your words came late at night.")
+        case .morning: return String(localized: "You talk most around \(peak), and \(share) of your words came in the morning.")
+        case .afternoon: return String(localized: "You talk most around \(peak), and \(share) of your words came in the afternoon.")
+        case .evening: return String(localized: "You talk most around \(peak), and \(share) of your words came in the evening.")
+        case .night: return String(localized: "You talk most around \(peak), and \(share) of your words came late at night.")
         }
     }
 
