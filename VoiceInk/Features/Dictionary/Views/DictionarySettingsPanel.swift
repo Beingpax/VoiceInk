@@ -94,6 +94,9 @@ struct DictionarySettingsPanel: View {
             await checkAutoLearnData()
             await refreshPendingReviewState()
             _ = await reviewerAIService.refreshOllamaAvailability()
+            if isOpenRouterCatalogEmpty {
+                await reviewerAIService.fetchOpenRouterModels()
+            }
         }
         .onChange(of: reviewerConfiguration) { _, _ in
             reviewError = nil
@@ -353,54 +356,53 @@ struct DictionarySettingsPanel: View {
 
     @ViewBuilder
     private var aiReviewSetup: some View {
-        SettingsPicker("AI setup", selection: reviewProviderSelection, options: reviewSetupOptions) { option in
-            if option.isEmpty { return String(localized: "Local Auto-Learn") }
-            if reviewProviders.contains(where: { $0.rawValue == option }) { return option }
-            return String(localized: "\(option) (unavailable)")
-        }
-        if let provider = AIProvider(rawValue: reviewerProvider), provider != .voiceInkRefine {
-            if provider == .localCLI {
-                LabeledContent("AI Model", value: "Default")
-            } else {
-                EnhancementModelPicker(title: "AI Model", provider: provider,
-                    models: reviewModels(for: provider),
-                    savedCustomModelID: reviewerModel, draftModel: $reviewerModel)
+        GroupedAIModelPicker(
+            connectedProviders: reviewProviders,
+            models: { reviewerAIService.availableModels(for: $0) },
+            savedCustomModelID: { reviewerAIService.customModelID(for: $0) },
+            provider: AIProvider(rawValue: reviewerProvider),
+            model: reviewerProvider == AIProvider.localCLI.rawValue ? "" : reviewerModel,
+            onSelect: selectReviewModel,
+            noModelTitle: String(localized: "Local Auto-Learn"),
+            onSelectNoModel: {
+                reviewerModel = ""
+                reviewerProvider = ""
             }
+        )
+        if let provider = AIProvider(rawValue: reviewerProvider), provider != .voiceInkRefine {
             if !reviewProviders.contains(provider) {
                 Text("Connect this provider in AI Models to resume Auto-Learn review.")
                     .font(.caption).foregroundStyle(.secondary)
-            }
-            if provider == .openRouter || provider == .ollama {
-                Button("Refresh Models") {
-                    Task { await refreshReviewModels(for: provider) }
-                }
             }
         } else if reviewProviders.isEmpty {
             Text("Connect a provider in AI Models to enable AI review.")
                 .font(.caption).foregroundStyle(.secondary)
         }
-    }
-
-    private var reviewSetupOptions: [String] {
-        var options = [""] + reviewProviders.map(\.rawValue)
-        if !reviewerProvider.isEmpty, !options.contains(reviewerProvider) {
-            options.append(reviewerProvider)
+        let providers = refreshableReviewProviders
+        if !providers.isEmpty {
+            Button("Refresh Models") {
+                Task {
+                    for provider in providers { await refreshReviewModels(for: provider) }
+                }
+            }
         }
-        return options
     }
 
-    private var reviewProviderSelection: Binding<String> {
-        Binding(get: { reviewerProvider }, set: { providerName in
-            reviewerModel = AIProvider(rawValue: providerName).map { defaultReviewModel(for: $0) } ?? ""
-            reviewerProvider = providerName
-        })
+    private var isOpenRouterCatalogEmpty: Bool {
+        reviewProviders.contains(.openRouter) && reviewerAIService.availableModels(for: .openRouter).isEmpty
     }
 
-    private func defaultReviewModel(for provider: AIProvider) -> String {
-        let selected = reviewerAIService.selectedModel(for: provider)
-        let models = reviewerAIService.availableModels(for: provider)
-        if provider.supportsCustomModelID || provider == .localCLI || models.contains(selected) { return selected }
-        return models.first ?? selected
+    // An empty OpenRouter catalog has no menu entries, so it needs a refresh before it can be selected.
+    private var refreshableReviewProviders: [AIProvider] {
+        [.ollama, .openRouter].filter {
+            $0.rawValue == reviewerProvider || ($0 == .openRouter && isOpenRouterCatalogEmpty)
+        }
+    }
+
+    private func selectReviewModel(_ provider: AIProvider, _ model: String) {
+        // The reviewer needs a model name, even for Local CLI.
+        reviewerModel = provider == .localCLI ? provider.defaultModel : model
+        reviewerProvider = provider.rawValue
     }
 
     @MainActor
@@ -410,12 +412,6 @@ struct DictionarySettingsPanel: View {
         case .openRouter: await reviewerAIService.fetchOpenRouterModels()
         default: break
         }
-    }
-
-    private func reviewModels(for provider: AIProvider) -> [String] {
-        var models = reviewerAIService.availableModels(for: provider)
-        if !reviewerModel.isEmpty, !models.contains(reviewerModel) { models.append(reviewerModel) }
-        return models
     }
 
     private func checkAutoLearnData() async {
