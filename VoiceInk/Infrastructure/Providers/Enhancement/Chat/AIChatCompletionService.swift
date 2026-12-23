@@ -72,16 +72,21 @@ extension AIService {
             else {
                 throw EnhancementError.notConfigured
             }
-            result = try await OpenAILLMClient.chatCompletion(
-                baseURL: baseURL,
-                apiKey: customConfiguration.apiKey,
-                model: customConfiguration.modelName,
-                messages: messages,
-                systemPrompt: systemPrompt,
-                temperature: 0.3,
-                timeout: timeout,
-                retryOnTimeout: retryOnTimeout
-            )
+            result = try await TemperatureFallback.run { temperature in
+                try await OpenAILLMClient.chatCompletion(
+                    baseURL: baseURL,
+                    apiKey: customConfiguration.apiKey,
+                    model: customConfiguration.modelName,
+                    messages: messages,
+                    systemPrompt: systemPrompt,
+                    temperature: temperature,
+                    timeout: timeout,
+                    retryOnTimeout: retryOnTimeout
+                )
+            } isRejected: { error in
+                guard case LLMKitError.httpError(let statusCode, let message) = error else { return false }
+                return TemperatureFallback.isRejectedTemperature(statusCode: statusCode, message: message)
+            }
         case .voiceInkRefine:
             throw EnhancementError.customError(
                 String(localized: "VoiceInk Refine only supports transcript cleanup.")
