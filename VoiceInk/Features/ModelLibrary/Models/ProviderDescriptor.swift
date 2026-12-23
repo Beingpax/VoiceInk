@@ -52,6 +52,8 @@ struct ProviderDescriptor: Identifiable {
             return "provider-cartesia"
         case "zoom scribe":
             return "provider-zoomscribe"
+        case "speechify":
+            return "provider-speechify"
         case "ollama":
             return "provider-ollama"
         case "parakeet":
@@ -103,6 +105,8 @@ struct ProviderDescriptor: Identifiable {
             return URL(string: "https://play.cartesia.ai/keys")
         case "zoom scribe":
             return URL(string: "https://zoom.ai/")
+        case "speechify":
+            return URL(string: "https://platform.speechify.ai/api-keys")
         default:
             return nil
         }
@@ -149,6 +153,7 @@ extension ProviderDescriptor {
         let preferredOrder = [
             "Groq", "Cerebras", "Gemini", "OpenAI", "OpenRouter", "Anthropic", "Mistral",
             "Deepgram", "ElevenLabs", "Soniox", "Speechmatics", "AssemblyAI", "xAI", "Cartesia", "Zoom Scribe",
+            "Speechify",
         ]
 
         return descriptors.sorted { first, second in

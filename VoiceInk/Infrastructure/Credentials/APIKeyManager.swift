@@ -27,6 +27,7 @@ final class APIKeyManager {
         "xai": "xaiAPIKey",
         "cartesia": "cartesiaAPIKey",
         "zoom scribe": "zoomScribeAPIKey",
+        "speechify": "speechifyAPIKey",
         "openai": "openAIAPIKey",
         "anthropic": "anthropicAPIKey",
         "openrouter": "openRouterAPIKey",

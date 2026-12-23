@@ -891,7 +891,7 @@
 			repositoryURL = "https://github.com/Beingpax/LLMkit.git";
 			requirement = {
 				kind = revision;
-				revision = 4d71bc81653eb9e5e0f76979a18fb803d2f4d202;
+				revision = b32853f05a53a997b480693df8e93ee80b110b0b;
 			};
 		};
 		E1ADD45D2CC544F100303ECB /* XCRemoteSwiftPackageReference "Sparkle" */ = {

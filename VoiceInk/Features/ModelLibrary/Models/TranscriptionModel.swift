@@ -16,6 +16,7 @@ enum ModelProvider: String, Codable, Hashable, CaseIterable {
     case xai = "xAI"
     case cartesia = "Cartesia"
     case zoomScribe = "Zoom Scribe"
+    case speechify = "Speechify"
     case openRouter = "OpenRouter"
     case custom = "Custom"
     case nativeApple = "Native Apple"

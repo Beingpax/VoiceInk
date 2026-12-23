@@ -2,7 +2,10 @@ import Foundation
 import NaturalLanguage
 
 struct ParagraphFormatter {
-    static func format(_ text: String) -> String {
+    /// `keepingLineBreaks` is for models that lay out their own paragraphs, such as Homer.
+    static func format(_ text: String, keepingLineBreaks: Bool = false) -> String {
+        if keepingLineBreaks, text.contains(where: \.isNewline) { return text }
+
         let TARGET_WORD_COUNT = 50
         let MAX_SENTENCES_PER_CHUNK = 4
         let MIN_WORDS_FOR_SIGNIFICANT_SENTENCE = 4

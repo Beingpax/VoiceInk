@@ -155,7 +155,7 @@ class TranscriptionPipeline {
             )
 
             if formattingConfiguration.isTextFormattingEnabled {
-                text = ParagraphFormatter.format(text)
+                text = ParagraphFormatter.format(text, keepingLineBreaks: model.provider == .speechify)
             }
 
             text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)

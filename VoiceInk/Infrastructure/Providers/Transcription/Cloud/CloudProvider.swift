@@ -43,6 +43,7 @@ enum CloudProviderRegistry {
         XAIProvider(),
         CartesiaProvider(),
         ZoomScribeProvider(),
+        SpeechifyProvider(),
         OpenRouterProvider(),
     ]
 
