@@ -222,6 +222,7 @@ struct CustomEnhancementModelEditorPanel: View {
     @State private var isSaving = false
     @State private var connectionTest: ConnectionTestState = .idle
     @State private var connectionTestTask: Task<Void, Never>?
+    @State private var testedBaseURL: String?
 
     private var isEditing: Bool {
         editingProvider != nil
@@ -237,6 +238,7 @@ struct CustomEnhancementModelEditorPanel: View {
         connectionTestTask?.cancel()
         connectionTestTask = nil
         connectionTest = .idle
+        testedBaseURL = nil
     }
 
     private func runConnectionTest() {
@@ -247,14 +249,27 @@ struct CustomEnhancementModelEditorPanel: View {
         let model = modelName.trimmingCharacters(in: .whitespacesAndNewlines)
 
         connectionTestTask = Task {
-            let result = await CustomModelConnectionTester.testEnhancementEndpoint(
+            let test = await CustomModelConnectionTester.testEnhancementEndpoint(
                 baseURL: url,
                 apiKey: key,
                 modelName: model
             )
             guard !Task.isCancelled else { return }
             await MainActor.run {
-                connectionTest = ConnectionTestState(result: result)
+                // A field edited while the test ran makes its result stale.
+                guard !Task.isCancelled,
+                    baseURL.trimmingCharacters(in: .whitespacesAndNewlines) == url,
+                    apiKey.trimmingCharacters(in: .whitespacesAndNewlines) == key,
+                    modelName.trimmingCharacters(in: .whitespacesAndNewlines) == model
+                else { return }
+
+                // The test passed with `/chat/completions` added. Requests go to the saved URL
+                // as it is, so the field takes the URL that works.
+                if test.url != url {
+                    testedBaseURL = test.url
+                    baseURL = test.url
+                }
+                connectionTest = ConnectionTestState(result: test.result)
             }
         }
     }
@@ -299,16 +314,20 @@ struct CustomEnhancementModelEditorPanel: View {
         } footer: {
             CustomModelEditorFooter(
                 primaryTitle: primaryButtonTitle,
-                isPrimaryDisabled: !canSave || isSaving,
+                isPrimaryDisabled: !canSave || isSaving || connectionTest.isTesting,
                 onCancel: onClose,
                 onPrimary: saveProvider
             )
         }
         .onAppear(perform: loadProvider)
+        .onDisappear(perform: resetConnectionTest)
         .onChange(of: editingProvider?.id) { _, _ in
             loadProvider()
         }
-        .onChange(of: baseURL) { _, _ in resetConnectionTest() }
+        .onChange(of: baseURL) { _, newValue in
+            // The test's own replacement of the URL keeps its result.
+            if newValue != testedBaseURL { resetConnectionTest() }
+        }
         .onChange(of: apiKey) { _, _ in resetConnectionTest() }
         .onChange(of: modelName) { _, _ in resetConnectionTest() }
     }
