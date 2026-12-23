@@ -1,0 +1,61 @@
+VoiceInk/Features/ModelLibrary/Components/ModelUpgradeSheet.swift
+  s_1131d60867d2b7::t_916f4eb0a42cae 203-204,207
+  s_1131d60867d2b7::t_629fbffb293878 11-12,39-40,42,131,145-146,148,151,164,249,256,266,273,275-276,278
+  s_1131d60867d2b7::t_0fddf068136c48 17-18,21,24,165,202
+  s_1131d60867d2b7::t_c0c4d4107ef555 100
+  s_1131d60867d2b7::t_44ef0f433aaed0 3-8,46,108-109,117,119,126,128,133-134,140-141,182,185,198,200,213-214,250
+  s_1131d60867d2b7::t_09d069cf949824 212,215-220
+  s_1131d60867d2b7::t_958fc2e3f6f1c6 53,58
+  s_1131d60867d2b7::t_e38f1df5d958df 30,136-137,246,270,279
+  s_1131d60867d2b7::t_2da520598cd8df 16,20,23,26,31-32,37-38,41,43-45,48-52,55-57,59-65,68-76,79,81,87-99,101-104,124,127,129-130,132,142,144,149-150,152-163,166-181,183-184,186-197,199,201,208,210,231-232,265
+VoiceInk/Features/ModelLibrary/State/ModelUpgradePromptCoordinator.swift
+  s_1131d60867d2b7::t_aaf87987eb8de6 191-192
+  s_1131d60867d2b7::t_2da520598cd8df 151-152,156-160,164,166
+  s_1131d60867d2b7::t_e38f1df5d958df 107
+  s_1131d60867d2b7::t_44ef0f433aaed0 4-105,108,119,121,130,139-140,142-146,165,172-173,175-178,190,194,205
+VoiceInk/Features/Dashboard/State/GitHubStarPromptCoordinator.swift
+  s_1131d60867d2b7::t_44ef0f433aaed0 71-72
+VoiceInk/Features/ModelLibrary/State/VoiceInkRefineService.swift
+  s_1131d60867d2b7::t_9db30a2dd3a455 90-91,99-106,157,302-307,338,346,349
+VoiceInk/Features/ModelLibrary/Views/LocalModelDetailPanel.swift
+  s_1131d60867d2b7::t_9db30a2dd3a455 124-128,226-244,249-250,257,260,265
+  s_1131d60867d2b7::t_44ef0f433aaed0 246-248
+  s_1131d60867d2b7::t_629fbffb293878 245,251
+VoiceInk/Features/ModelLibrary/Views/ModelManagementView.swift
+  s_1131d60867d2b7::t_9db30a2dd3a455 498-507
+VoiceInk/App/VoiceInk.swift
+  s_1131d60867d2b7::t_44ef0f433aaed0 322
+VoiceInk/App/Navigation/ContentView.swift
+  s_1131d60867d2b7::t_09d069cf949824 117,125,127-133,145
+  s_1131d60867d2b7::t_44ef0f433aaed0 95
+VoiceInk/Localizable.xcstrings
+  s_1131d60867d2b7::t_aaf87987eb8de6 5697-5725,9879-9907,18994-18995,19000,19006,19012,19018,25539-25573,25575-25596,41775,42674,42702-42788,46125-46150
+  s_1131d60867d2b7::t_72b86dfa4dbdfe 25574,42679
+  s_1131d60867d2b7::t_916f4eb0a42cae 861-889
+VoiceInk/Features/ModelLibrary/Models/VoiceInkRefineModel.swift
+  s_1131d60867d2b7::t_2da520598cd8df 85-87
+  s_1131d60867d2b7::t_9db30a2dd3a455 84,88
+VoiceInk/DesignSystem/Overlays/CenteredSheet.swift
+  s_1131d60867d2b7::t_4ddfed4de59465 9,71
+  s_1131d60867d2b7::t_e38f1df5d958df 7-8,10-12,22,30,40,79,95,104,114-116,118-131,133-135
+  s_1131d60867d2b7::t_09d069cf949824 14-17,53,72,106,110-111,117,132
+VoiceInk/App/Navigation/AppSidebar.swift
+  s_1131d60867d2b7::t_09d069cf949824 21,49
+  s_1131d60867d2b7::t_4ddfed4de59465 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "3ac945e37f6946827cbb7c15c1db3d8bf6d2aab8",
+  "prompts": {},
+  "sessions": {
+    "s_1131d60867d2b7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38644582-8ac1-4050-ad98-ba73c30f1bdb",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
