@@ -1,0 +1,50 @@
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/SpeechifyProvider.swift
+  s_296c424d440668::t_d90977373a0fcb 17
+  s_296c424d440668::t_c74f9d33519840 1-16,18-31,33-42
+  s_296c424d440668::t_956ab1f56591bd 32
+VoiceInk/Assets.xcassets/provider-speechify.imageset/Contents.json
+  s_296c424d440668::t_c74f9d33519840 1-12
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/CloudProvider.swift
+  s_296c424d440668::t_c74f9d33519840 46
+VoiceInk.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+  s_296c424d440668::t_95da405ab4e3f6 35
+VoiceInk/Features/AudioImport/Workflows/AudioFileTranscriptionManager.swift
+  s_296c424d440668::t_4634c2491d3ff2 190
+VoiceInk/Features/Recording/Workflows/TranscriptionPipeline.swift
+  s_296c424d440668::t_7351002bcaeb86 158
+VoiceInk/Features/ModelLibrary/Models/TranscriptionModel.swift
+  s_296c424d440668::t_c74f9d33519840 19
+VoiceInk/Infrastructure/Credentials/APIKeyManager.swift
+  s_296c424d440668::t_c74f9d33519840 30
+VoiceInk/Assets.xcassets/provider-speechify.imageset/provider-speechify.svg
+  s_296c424d440668::t_c74f9d33519840 1-3
+VoiceInk/Infrastructure/TextProcessing/ParagraphFormatter.swift
+  s_296c424d440668::t_7351002bcaeb86 6-8
+VoiceInk/Features/History/Workflows/AudioFileTranscriptionService.swift
+  s_296c424d440668::t_7351002bcaeb86 84
+VoiceInk/Features/ModelLibrary/Models/ProviderDescriptor.swift
+  s_296c424d440668::t_c74f9d33519840 55-56,108-109,156
+VoiceInk/Infrastructure/Providers/Transcription/Cloud/Streaming/SpeechifyStreamingProvider.swift
+  s_296c424d440668::t_c74f9d33519840 1-6,8-10,12-104
+  s_296c424d440668::t_956ab1f56591bd 7
+VoiceInk/Features/Onboarding/State/OnboardingCoordinator.swift
+  s_296c424d440668::t_c74f9d33519840 269
+VoiceInk.xcodeproj/project.pbxproj
+  s_296c424d440668::t_95da405ab4e3f6 894
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "321d29e12224503f635a191379ecc2d48cb982c1",
+  "prompts": {},
+  "sessions": {
+    "s_296c424d440668": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a9fe85fe-41c5-4b7c-84ac-a027c43f7791",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
