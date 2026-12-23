@@ -925,7 +925,7 @@
 			repositoryURL = "https://github.com/Beingpax/cohere-metal";
 			requirement = {
 				kind = revision;
-				revision = c5268d09677365681505fe7d9c9167e6d38d8045;
+				revision = 706fa3e72c6578f404e42d75be5ab2d81afc54c3;
 			};
 		};
 		E1D7EF972E35E16C00640029 /* XCRemoteSwiftPackageReference "mediaremote-adapter" */ = {
