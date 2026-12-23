@@ -1,0 +1,19 @@
+VoiceInk.xcodeproj/project.pbxproj
+  s_0921718b480d74::t_45685ef4bc3a0e 636,652,672,688
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "afafce98a65fa18303110102cba3fbc950a86f90",
+  "prompts": {},
+  "sessions": {
+    "s_0921718b480d74": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27f0c81c-5099-4ced-9e35-0f8791f5e15a",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
