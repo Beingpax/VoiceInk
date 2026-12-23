@@ -50,6 +50,7 @@ final class SystemInfoService {
             Sound Feedback: \(CustomSoundManager.shared.hasAnyRecordingSoundEnabled)
             Pause Media While Recording: \(UserDefaults.standard.bool(forKey: "isPauseMediaEnabled"))
             Mute Audio While Recording: \(UserDefaults.standard.bool(forKey: "isSystemMuteEnabled"))
+            Volume While Recording: \(Int((MediaController.clampedRecordingVolume(UserDefaults.standard.double(forKey: "systemAudioRecordingVolume")) * 100).rounded()))%
             Audio Resumption Delay: \(UserDefaults.standard.double(forKey: "audioResumptionDelay"))s
 
             CLIPBOARD & PASTE SETTINGS:
