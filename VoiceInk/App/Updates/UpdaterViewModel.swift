@@ -24,8 +24,24 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
     @Published private(set) var canCheckForUpdates = false
     @Published private(set) var automaticallyChecksForUpdates = false
 
+    /// False in builds made with `make local`. Sparkle would replace such a build with the
+    /// signed release, which changes the code signature and brings back the license check.
+    nonisolated static let isSupported: Bool = {
+        #if LOCAL_BUILD
+            return false
+        #else
+            return true
+        #endif
+    }()
+
     override init() {
         super.init()
+
+        guard Self.isSupported else {
+            // The updater is never created, so neither scheduled nor manual checks can run.
+            logger.notice("Updater disabled reason=local-build")
+            return
+        }
 
         let updater = updaterController.updater
 
@@ -56,7 +72,7 @@ final class UpdaterViewModel: NSObject, ObservableObject, SPUUpdaterDelegate {
     }
 
     func setAutomaticallyChecksForUpdates(_ value: Bool) {
-        guard automaticallyChecksForUpdates != value else { return }
+        guard Self.isSupported, automaticallyChecksForUpdates != value else { return }
         updaterController.updater.automaticallyChecksForUpdates = value
     }
 
