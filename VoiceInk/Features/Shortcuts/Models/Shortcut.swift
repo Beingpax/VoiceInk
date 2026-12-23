@@ -195,6 +195,11 @@ struct Shortcut: Codable, Equatable, Sendable {
         case .modifierOnly:
             return true
         case .key:
+            // A bare function key is a dedicated trigger, not the start of a chord:
+            // another key pressed while it is held, such as Command-Tab, is deliberate.
+            if modifierFlags.isEmpty, Self.isFunctionKeyCode(keyCode) {
+                return false
+            }
             return keyCode != eventKeyCode
         case .mouseButton:
             return false
