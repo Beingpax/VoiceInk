@@ -9,10 +9,6 @@ final class TranscriptionAutoCleanupService {
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "TranscriptionAutoCleanupService")
     private var modelContext: ModelContext?
 
-    private var recordingsDirectory: URL {
-        AppDirectories.recordings
-    }
-
     private init() {}
 
     func startMonitoring(modelContext: ModelContext) {
@@ -64,20 +60,8 @@ final class TranscriptionAutoCleanupService {
             return
         }
 
-        if let urlString = transcription.audioFileURL,
-            let url = URL(string: urlString)
-        {
-            do {
-                try FileManager.default.removeItem(at: url)
-            } catch {
-                logger.error("Failed to delete audio file: \(error, privacy: .public)")
-            }
-        }
-
-        modelContext.delete(transcription)
-
         do {
-            try modelContext.save()
+            try TranscriptionDeletionService().delete([transcription], from: modelContext)
             NotificationCenter.default.post(name: .transcriptionDeleted, object: nil)
         } catch {
             logger.error("Failed to save after transcription deletion: \(error, privacy: .public)")
@@ -112,7 +96,8 @@ final class TranscriptionAutoCleanupService {
         }
 
         do {
-            let deletedCount = try await worker.cleanupOrphanAudioFiles(in: recordingsDirectory)
+            let deletedCount = try await worker.cleanupOrphanAudioFiles(
+                in: AppDirectories.recordings)
             if deletedCount > 0 {
                 logger.notice("Cleaned up \(deletedCount, privacy: .public) orphan audio file(s)")
             }
@@ -139,19 +124,11 @@ private actor TranscriptionCleanupWorker {
             }
         )
         let transcriptions = try modelContext.fetch(descriptor)
-
-        for transcription in transcriptions {
-            if let urlString = transcription.audioFileURL,
-                let url = URL(string: urlString),
-                FileManager.default.fileExists(atPath: url.path)
-            {
-                try? FileManager.default.removeItem(at: url)
-            }
-            modelContext.delete(transcription)
-        }
-
-        if !transcriptions.isEmpty {
-            try modelContext.save()
+        do {
+            try TranscriptionDeletionService().delete(transcriptions, from: modelContext)
+        } catch {
+            modelContext.rollback()
+            throw error
         }
         return transcriptions.count
     }
@@ -164,7 +141,7 @@ private actor TranscriptionCleanupWorker {
         let referencedFiles = Set(
             transcriptions.compactMap { transcription -> String? in
                 guard let urlString = transcription.audioFileURL,
-                    let url = URL(string: urlString)
+                    let url = TranscriptionDeletionService.fileURL(from: urlString)
                 else { return nil }
                 return url.lastPathComponent
             })
