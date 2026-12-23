@@ -45,6 +45,13 @@ class FluidAudioModelManager: ObservableObject {
         modelVersionMap[modelName] ?? .v3
     }
 
+    /// Whether a Parakeet TDT model (V2, V3, Ultra) and the VAD files it needs are on disk.
+    nonisolated static func isParakeetModelDownloaded(named modelName: String) -> Bool {
+        guard let version = modelVersionMap[modelName] else { return false }
+        return AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: version), version: version)
+            && vadModelFilesExist()
+    }
+
     nonisolated static func isParakeetUnifiedModel(named modelName: String) -> Bool {
         modelName == "parakeet-unified-0.6b"
     }
@@ -161,9 +168,8 @@ class FluidAudioModelManager: ObservableObject {
             return Self.parakeetUnifiedRequiredFiles.allSatisfy {
                 Self.modelFileIsReady(at: directory.appendingPathComponent($0))
             }
-        case .parakeet(let version):
-            return AsrModels.modelsExist(at: cacheDirectory(for: version), version: version)
-                && Self.vadModelFilesExist()
+        case .parakeet:
+            return Self.isParakeetModelDownloaded(named: modelName)
         }
     }
 
