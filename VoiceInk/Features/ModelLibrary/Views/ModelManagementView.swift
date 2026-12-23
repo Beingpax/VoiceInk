@@ -495,11 +495,16 @@ struct ModelManagementView: View {
             isSelected: isSelected,
             onOpen: { activePanel = .refine(model) }
         ) {
-            localStatus(
-                controller.refineState(for: model),
-                download: { service.startDownload() },
-                cancel: { service.cancelDownload() }
-            )
+            if service.canUpgrade, controller.refineState(for: model) == .downloaded {
+                CatalogRowButton(title: "Upgrade") { service.startDownload() }
+                    .help("A newer version of this model is available")
+            } else {
+                localStatus(
+                    controller.refineState(for: model),
+                    download: { service.startDownload() },
+                    cancel: { service.cancelDownload() }
+                )
+            }
         }
     }
 

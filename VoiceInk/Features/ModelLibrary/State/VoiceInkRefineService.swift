@@ -87,13 +87,21 @@ final class VoiceInkRefineService: ObservableObject {
     private(set) var totalDownloadBytes: Int64
     private(set) var isFinalizingDownload = false
     @Published private(set) var downloadError: String?
-    /// The previous release is installed and stays in use until the current one is downloaded.
-    private var needsUpdate = false
+    /// The previous release is installed and stays in use until someone upgrades it.
+    @Published private(set) var needsUpgrade = false
 
     let availability: VoiceInkRefineAvailability
 
     var isAvailableInModes: Bool {
         availability == .available && isDownloaded
+    }
+
+    var canUpgrade: Bool {
+        availability == .available && needsUpgrade
+    }
+
+    var hasActiveDownload: Bool {
+        downloadTask != nil
     }
 
     var downloadedModelURL: URL? {
@@ -142,17 +150,11 @@ final class VoiceInkRefineService: ObservableObject {
             .appendingPathComponent("\(model.folderName)-download")
 
         refreshDownloadedState()
-
-        if needsUpdate {
-            Task { @MainActor [weak self] in
-                self?.startDownload()
-            }
-        }
     }
 
     @MainActor
     func startDownload() {
-        guard availability == .available, !isDownloaded || needsUpdate, downloadTask == nil else {
+        guard availability == .available, !isDownloaded || needsUpgrade, downloadTask == nil else {
             return
         }
 
@@ -297,6 +299,12 @@ final class VoiceInkRefineService: ObservableObject {
                 } else {
                     downloadError = error.localizedDescription
                     logger.error("Failed to download \(self.modelName, privacy: .public): \(error.localizedDescription, privacy: .public)")
+                    if needsUpgrade {
+                        NotificationManager.shared.showNotification(
+                            title: String(localized: "\(model.displayName) download failed"),
+                            type: .error
+                        )
+                    }
                 }
             }
         #else
@@ -327,7 +335,7 @@ final class VoiceInkRefineService: ObservableObject {
     private func refreshDownloadedState() {
         guard let snapshotURL else {
             isDownloaded = false
-            needsUpdate = false
+            needsUpgrade = false
             return
         }
 
@@ -335,10 +343,10 @@ final class VoiceInkRefineService: ObservableObject {
             at: snapshotURL,
             files: model.files
         )
-        needsUpdate = !hasCurrentRelease && model.previousFiles.map {
+        needsUpgrade = !hasCurrentRelease && model.previousFiles.map {
             VoiceInkRefineModelDownloader.isSnapshotComplete(at: snapshotURL, files: $0)
         } == true
-        isDownloaded = hasCurrentRelease || needsUpdate
+        isDownloaded = hasCurrentRelease || needsUpgrade
     }
 
     @MainActor

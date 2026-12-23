@@ -858,6 +858,35 @@
         }
       }
     },
+    "%@ download" : {
+      "comment" : "Total download size in the upgrade sheet, such as 3.42 GB.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Download"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement de %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロードサイズ：%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需下载 %@"
+          }
+        }
+      }
+    },
     "%@ download failed" : {
       "comment" : "Notification when a model download fails. %@ is a model name such as 'Granite Speech 5.0'.",
       "localizations" : {
@@ -5665,6 +5694,35 @@
         }
       }
     },
+    "A newer version of this model is available" : {
+      "comment" : "Tooltip on the Upgrade button of a model that has a newer version.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für dieses Modell ist eine neuere Version verfügbar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une nouvelle version de ce modèle est disponible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このモデルの新しいバージョンがあります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此模型有新版本可用"
+          }
+        }
+      }
+    },
     "A quieter week than the last. A few dictations will pick it back up." : {
       "localizations" : {
         "de" : {
@@ -9818,6 +9876,35 @@
         }
       }
     },
+    "Better transcription cleanup" : {
+      "comment" : "What a newer version of VoiceInk Refine improves.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bessere Bereinigung von Transkriptionen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meilleur nettoyage des transcriptions"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文字起こしの整形がより正確に"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转写整理效果更好"
+          }
+        }
+      }
+    },
     "Builds from source don't update themselves. Pull the new code and rebuild." : {
       "localizations" : {
         "de" : {
@@ -11376,64 +11463,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "云端转写超时"
-          }
-        }
-      }
-    },
-    "Cohere Transcribe is now faster" : {
-      "comment" : "Notification shown when the background upgrade of Cohere Transcribe finishes.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cohere Transcribe ist jetzt schneller"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cohere Transcribe est maintenant plus rapide"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cohere Transcribe が高速になりました"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cohere Transcribe 现在更快了"
-          }
-        }
-      }
-    },
-    "Cohere Transcribe just got faster" : {
-      "comment" : "Title of the one-time sheet offering the faster version of Cohere Transcribe.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cohere Transcribe ist jetzt schneller"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cohere Transcribe est désormais plus rapide"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cohere Transcribe がさらに高速に"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cohere Transcribe 现在更快了"
           }
         }
       }
@@ -18962,31 +18991,31 @@
         }
       }
     },
-    "Faster results" : {
-      "comment" : "Benefit title in the upgrade sheet.",
+    "Faster transcription" : {
+      "comment" : "What a newer version of a transcription model improves.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schnellere Ergebnisse"
+            "value" : "Schnellere Transkription"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Résultats plus rapides"
+            "value" : "Transcription plus rapide"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "結果がより速く"
+            "value" : "文字起こしがより高速に"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "结果更快"
+            "value" : "转写更快"
           }
         }
       }
@@ -19485,35 +19514,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "获取 VoiceInk Pro。"
-          }
-        }
-      }
-    },
-    "Getting the faster version" : {
-      "comment" : "Title of the upgrade sheet while the download runs.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schnellere Version wird geladen"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Téléchargement de la version plus rapide"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "高速版を取得しています"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在获取更快的版本"
           }
         }
       }
@@ -25532,6 +25532,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "较新的录音"
+          }
+        }
+      }
+    },
+    "Newer version available" : {
+      "comment" : "Title of the upgrade row in a model's detail panel.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuere Version verfügbar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvelle version disponible"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しいバージョンがあります"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有新版本可用"
+          }
+        }
+      }
+    },
+    "Newer versions of your downloaded models are ready." : {
+      "comment" : "Subtitle of the model upgrade sheet.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für deine heruntergeladenen Modelle sind neuere Versionen verfügbar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De nouvelles versions de vos modèles téléchargés sont disponibles."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ダウンロード済みモデルの新しいバージョンがあります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你已下载的模型有新版本可用。"
           }
         }
       }
@@ -36721,35 +36779,6 @@
         }
       }
     },
-    "Smoother live text" : {
-      "comment" : "Benefit title in the upgrade sheet; live text is the preview shown while dictating.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flüssigerer Live-Text"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Texte en direct plus fluide"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ライブテキストがよりスムーズに"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时文字更流畅"
-          }
-        }
-      }
-    },
     "Software Update" : {
       "localizations" : {
         "de" : {
@@ -41743,7 +41772,7 @@
       }
     },
     "Try Again" : {
-      "comment" : "Button that retries the GPU engine upgrade.",
+      "comment" : "Button that retries a model upgrade.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -42642,12 +42671,12 @@
       }
     },
     "Upgrade" : {
-      "comment" : "Button that downloads a model's faster GPU engine.",
+      "comment" : "Button that downloads a newer version of a model.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Upgrade"
+            "value" : "Aktualisieren"
           }
         },
         "fr" : {
@@ -42666,6 +42695,93 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "升级"
+          }
+        }
+      }
+    },
+    "Upgrade All" : {
+      "comment" : "Button that downloads the newer version of every listed model.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle aktualisieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout mettre à niveau"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "すべてアップグレード"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部升级"
+          }
+        }
+      }
+    },
+    "Upgrade your models" : {
+      "comment" : "Title of the sheet offering newer versions of downloaded models.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisiere deine Modelle"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettez vos modèles à niveau"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルをアップグレード"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "升级你的模型"
+          }
+        }
+      }
+    },
+    "Upgrading your models" : {
+      "comment" : "Title of the upgrade sheet while the downloads run.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelle werden aktualisiert"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à niveau de vos modèles"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルをアップグレード中"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在升级你的模型"
           }
         }
       }
@@ -45278,35 +45394,6 @@
         }
       }
     },
-    "Words show up more quickly while you talk." : {
-      "comment" : "Benefit detail in the upgrade sheet.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wörter erscheinen schneller, während du sprichst."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les mots s'affichent plus vite pendant que vous parlez."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "話している間、言葉がより早く表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "说话时，文字会更快显示。"
-          }
-        }
-      }
-    },
     "words spoken" : {
       "comment" : "Share card caption under the total number of words spoken this year.",
       "localizations" : {
@@ -46035,6 +46122,35 @@
         }
       }
     },
+    "Your models are up to date" : {
+      "comment" : "Shown in the upgrade sheet, or as a notification, when the upgrades have finished.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Modelle sind auf dem neuesten Stand"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos modèles sont à jour"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "モデルは最新の状態です"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的模型已是最新版本"
+          }
+        }
+      }
+    },
     "You’re already past your typical day. Nice work." : {
       "localizations" : {
         "de" : {
@@ -46493,35 +46609,6 @@
         }
       }
     },
-    "Your dictations will now be faster." : {
-      "comment" : "Subtitle of the upgrade sheet when the upgrade has finished.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deine Diktate sind ab jetzt schneller."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vos dictées seront désormais plus rapides."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "これからは音声入力がより速くなります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的听写现在会更快。"
-          }
-        }
-      }
-    },
     "Your enhanced message will appear here." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -46727,35 +46814,6 @@
         }
       }
     },
-    "Your Mac is ready for a quicker version of %@." : {
-      "comment" : "Subtitle of the upgrade sheet. %@ is a list of model names, such as Cohere Transcribe 2.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein Mac ist bereit für eine schnellere Version von %@."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre Mac peut utiliser une version plus rapide de %@."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "この Mac では %@ の高速版を使用できます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的 Mac 可以使用更快的 %@。"
-          }
-        }
-      }
-    },
     "Your Modes" : {
       "comment" : "The title of the section of the sidebar showing the user's modes.",
       "isCommentAutoGenerated" : true,
@@ -46870,35 +46928,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的设置已成功导出到 %@。"
-          }
-        }
-      }
-    },
-    "Your text is ready sooner after you stop speaking." : {
-      "comment" : "Benefit detail in the upgrade sheet.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dein Text ist schneller fertig, sobald du aufhörst zu sprechen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Votre texte est prêt plus tôt quand vous arrêtez de parler."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "話し終えてからテキストが届くまでが短くなります。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "说完话后，文字会更快出现。"
           }
         }
       }

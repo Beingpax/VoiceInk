@@ -319,7 +319,7 @@ struct VoiceInkApp: App {
                             showLaunchRemindersIfNeeded()
 
                             GitHubStarPromptCoordinator.shared.scheduleIfNeeded(modelContainer: container)
-                            CohereMetalUpgradePromptCoordinator.shared.scheduleIfNeeded()
+                            ModelUpgradePromptCoordinator.shared.scheduleIfNeeded()
 
                             // Run due audio-only cleanup and schedule future checks when transcript cleanup is not managing retention.
                             if !UserDefaults.standard.bool(forKey: CleanupSettingsKeys.isTranscriptionCleanupEnabled)

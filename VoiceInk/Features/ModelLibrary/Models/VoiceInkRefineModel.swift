@@ -81,7 +81,11 @@ enum VoiceInkRefineModel: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// The previous release; an install of it stays usable while the current release downloads.
+    var upgradeBenefit: String {
+        String(localized: "Better transcription cleanup")
+    }
+
+    /// The previous release; an install of it stays usable until it's upgraded.
     var previousFiles: [ModelFile]? {
         switch self {
         case .mini: return Self.miniBuild1201Files

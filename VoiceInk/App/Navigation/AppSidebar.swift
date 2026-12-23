@@ -18,6 +18,7 @@ struct AppSidebar: View {
     @Binding var searchText: String
     let searchFocusRequest: Int
     let isSearching: Bool
+    let isBlurred: Bool
     let onSearchSubmit: () -> Void
     let onSearchMove: (Int) -> Void
 
@@ -44,6 +45,8 @@ struct AppSidebar: View {
         .defaultFocus($isNavigationFocused, true)
         .frame(width: SidebarLayout.width)
         .frame(maxHeight: .infinity)
+        // The behind-window material can't be blurred reliably, so only the content is.
+        .sheetBackdropBlur(isBlurred)
         .background(SidebarBackground())
         .overlay(alignment: .top) {
             titleBarStrip

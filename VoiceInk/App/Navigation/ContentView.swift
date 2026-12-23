@@ -92,7 +92,7 @@ struct ContentView: View {
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "ContentView")
     @EnvironmentObject private var navigation: MainWindowNavigation
     @EnvironmentObject private var transcriptionModelManager: TranscriptionModelManager
-    @ObservedObject private var metalUpgradePrompt = CohereMetalUpgradePromptCoordinator.shared
+    @ObservedObject private var modelUpgradePrompt = ModelUpgradePromptCoordinator.shared
     @State private var displayOptionsRevision = 0
     @State private var searchText = ""
     @State private var searchFocusRequest = 0
@@ -114,6 +114,7 @@ struct ContentView: View {
                 searchText: $searchText,
                 searchFocusRequest: searchFocusRequest,
                 isSearching: isSearching,
+                isBlurred: modelUpgradePrompt.isVisible,
                 onSearchSubmit: openSelectedSearchResult,
                 onSearchMove: moveSearchSelection
             )
@@ -121,14 +122,15 @@ struct ContentView: View {
             .zIndex(1)
 
             detailContent
+                .sheetBackdropBlur(modelUpgradePrompt.isVisible)
         }
-        .sheet(
-            isPresented: Binding(
-                get: { metalUpgradePrompt.isVisible },
-                set: { if !$0 { metalUpgradePrompt.dismiss() } }
-            )
-        ) {
-            CohereMetalUpgradeSheet(coordinator: metalUpgradePrompt)
+        .centeredSheet(
+            item: modelUpgradePrompt.isVisible ? modelUpgradePrompt : nil,
+            size: .prompt,
+            dismissesOnBackgroundClick: false,
+            onDismiss: modelUpgradePrompt.dismiss
+        ) { coordinator in
+            ModelUpgradeSheet(coordinator: coordinator)
         }
         // Behind everything, so it also shows under the sidebar's rounded trailing corners.
         .background(AppWindowBackground())
@@ -140,7 +142,7 @@ struct ContentView: View {
         ) { _ in
             displayOptionsRevision += 1
         }
-        .background(findShortcut)
+        .background(findShortcut.disabled(modelUpgradePrompt.isVisible))
         .frame(
             minWidth: AppWindowLayout.minimumWidth,
             maxWidth: .infinity,

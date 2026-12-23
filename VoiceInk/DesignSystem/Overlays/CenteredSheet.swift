@@ -4,11 +4,22 @@ enum CenteredSheetMotion {
     static let duration: Double = 0.2
 }
 
+enum CenteredSheetSize {
+    case page
+    /// Centered over the whole window; the views behind add their own `sheetBackdropBlur`.
+    case prompt
+}
+
 extension View {
+    func sheetBackdropBlur(_ isActive: Bool) -> some View {
+        blur(radius: isActive ? 3 : 0)
+    }
+
     /// Shows `item` as a centered sheet over this view: the view behind blurs and dims, and the
     /// sheet fades and scales in. Swapping to another item replaces the sheet without animating.
     func centeredSheet<Item: Identifiable, Sheet: View>(
         item: Item?,
+        size: CenteredSheetSize = .page,
         dismissesOnBackgroundClick: Bool = true,
         onDismiss: @escaping () -> Void,
         @ViewBuilder content: @escaping (Item) -> Sheet
@@ -16,6 +27,7 @@ extension View {
         modifier(
             CenteredSheetPresentation(
                 item: item,
+                size: size,
                 dismissesOnBackgroundClick: dismissesOnBackgroundClick,
                 onDismiss: onDismiss,
                 sheet: content
@@ -25,6 +37,7 @@ extension View {
 
 private struct CenteredSheetPresentation<Item: Identifiable, Sheet: View>: ViewModifier {
     let item: Item?
+    let size: CenteredSheetSize
     let dismissesOnBackgroundClick: Bool
     let onDismiss: () -> Void
     let sheet: (Item) -> Sheet
@@ -37,7 +50,7 @@ private struct CenteredSheetPresentation<Item: Identifiable, Sheet: View>: ViewM
         ZStack {
             // Kept mounted, so the page keeps its state (e.g. scroll position) behind the sheet.
             content
-                .blur(radius: isPresented ? 3 : 0)
+                .sheetBackdropBlur(isPresented && size == .page)
                 .allowsHitTesting(!isPresented)
                 .disabled(isPresented)
                 .accessibilityHidden(isPresented)
@@ -55,13 +68,15 @@ private struct CenteredSheetPresentation<Item: Identifiable, Sheet: View>: ViewM
                         .onTapGesture {
                             if dismissesOnBackgroundClick { onDismiss() }
                         }
+                        // A prompt covers the title bar, so this keeps the window movable.
+                        .gesture(WindowDragGesture(), isEnabled: size == .prompt)
                         .accessibilityHidden(true)
                         .transition(.opacity)
                         .zIndex(1)
                 }
 
                 if let item {
-                    CenteredSheet { sheet(item) }
+                    CenteredSheet(size: size) { sheet(item) }
                         .transition(.opacity.combined(with: .scale(scale: 0.98)))
                         .zIndex(2)
                 }
@@ -77,6 +92,7 @@ private struct CenteredSheetPresentation<Item: Identifiable, Sheet: View>: ViewM
 
 /// The card itself: sized from the window, grows within limits, and stays centered with even space around it.
 struct CenteredSheet<Content: View>: View {
+    var size: CenteredSheetSize = .page
     @ViewBuilder let content: () -> Content
 
     /// Room for the title bar, since the layer extends under it.
@@ -85,21 +101,38 @@ struct CenteredSheet<Content: View>: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let size = Self.size(in: proxy.size)
-            content()
-                .frame(width: size.width, height: size.height)
-                .modifier(SheetSurface())
+            sheet(in: proxy.size)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.top, Self.titleBarInset)
+                .padding(.top, topInset)
         }
     }
 
-    private static func size(in available: CGSize) -> CGSize {
-        let maxWidth = max(0, available.width - margin * 2)
-        let maxHeight = max(0, available.height - titleBarInset - margin * 2)
-        let width = min(maxWidth, min(max(available.width * 0.72, 660), 1120))
-        let height = min(maxHeight, min(max(available.height * 0.78, 420), 820))
-        return CGSize(width: width, height: height)
+    private var topInset: CGFloat {
+        size == .prompt ? 0 : Self.titleBarInset
+    }
+
+    @ViewBuilder
+    private func sheet(in available: CGSize) -> some View {
+        let maxWidth = max(0, available.width - Self.margin * 2)
+        let maxHeight = max(0, available.height - topInset - Self.margin * 2)
+
+        switch size {
+        case .page:
+            content()
+                .frame(
+                    width: min(maxWidth, min(max(available.width * 0.72, 660), 1120)),
+                    height: min(maxHeight, min(max(available.height * 0.78, 420), 820))
+                )
+                .modifier(SheetSurface())
+        case .prompt:
+            ViewThatFits(in: .vertical) {
+                content()
+                ScrollView { content() }
+            }
+            .frame(width: min(maxWidth, min(max(available.width * 0.6, 620), 820)))
+            .modifier(SheetSurface())
+            .frame(maxHeight: maxHeight)
+        }
     }
 }
 
