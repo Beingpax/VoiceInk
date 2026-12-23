@@ -19,6 +19,11 @@ final class SelectedTextService {
         guard isEnabled else { return nil }
         return await capture.fetchSelectedText()
     }
+
+    /// The selection as Accessibility reports it. See `SelectedTextCapture.readSelectedText()`.
+    static func readSelectedText() async -> String? {
+        await capture.readSelectedText()
+    }
 }
 
 enum SelectedTextReading: Sendable {
@@ -101,6 +106,18 @@ final class SelectedTextCapture {
         if let count = unrestoredCopyChangeCount, pasteboard.changeCount == count { return nil }
         unrestoredCopyChangeCount = nil
         return Self.normalized(pasteboard.readText())
+    }
+
+    /// The selection as Accessibility reports it, or nil when there is none or it cannot be read.
+    /// Unlike `fetchSelectedText()` it never falls back to Copy, so it changes nothing in the app
+    /// in front or on the clipboard.
+    func readSelectedText() async -> String? {
+        guard !Task.isCancelled, environment.hasAccessibilityPermission(),
+            let pid = environment.frontmostProcessID(), pid > 0,
+            pid != environment.currentProcessID else { return nil }
+        guard case .text(let text) = await environment.readSelection(pid),
+            environment.frontmostProcessID() == pid else { return nil }
+        return Self.normalizedSelection(text)
     }
 
     func fetchSelectedText() async -> String? {
