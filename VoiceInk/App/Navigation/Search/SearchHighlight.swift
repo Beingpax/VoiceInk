@@ -21,6 +21,7 @@ struct SearchAnchor: Hashable {
     static let appLanguage = SearchAnchor("appLanguage")
     static let recorderStyle = SearchAnchor("recorderStyle")
     static let liveTextDisplay = SearchAnchor("liveTextDisplay")
+    static let activeMicrophoneDisplay = SearchAnchor("activeMicrophoneDisplay")
     static let hideDockIcon = SearchAnchor("hideDockIcon")
     static let launchAtLogin = SearchAnchor("launchAtLogin")
     static let automaticUpdates = SearchAnchor("automaticUpdates")
