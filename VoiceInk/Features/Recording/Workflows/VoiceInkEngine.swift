@@ -435,6 +435,10 @@ class VoiceInkEngine: NSObject, ObservableObject {
                                     if !transcriptionConfiguration.isRealtimeEnabled, self.activeRecordingStartID == startID {
                                         await self.serviceRegistry.transcribeCppTranscriptionService.prepareForRecording(
                                             transcribeCppModel)
+                                        // The recording may have ended before prepare ran, so end it again.
+                                        if self.activeRecordingStartID == nil {
+                                            await self.serviceRegistry.transcribeCppTranscriptionService.endRecording()
+                                        }
                                     }
                                 }
 
