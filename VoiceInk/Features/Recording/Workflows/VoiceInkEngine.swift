@@ -432,6 +432,10 @@ class VoiceInkEngine: NSObject, ObservableObject {
                                 } else if let transcribeCppModel = currentModel as? TranscribeCppModel {
                                     try? await self.serviceRegistry.transcribeCppTranscriptionService.loadModel(
                                         for: transcribeCppModel)
+                                    if !transcriptionConfiguration.isRealtimeEnabled, self.activeRecordingStartID == startID {
+                                        await self.serviceRegistry.transcribeCppTranscriptionService.prepareForRecording(
+                                            transcribeCppModel)
+                                    }
                                 }
 
                             }
