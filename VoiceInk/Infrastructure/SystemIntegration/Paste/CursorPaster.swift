@@ -107,11 +107,6 @@ class CursorPaster {
                 }
             }
         }
-        if method == .remoteTyping, let prepared = RemoteTextTyper.textForTyping(textToDeliver) {
-            // Auto Learn should observe what was actually typed, while history
-            // keeps the original transcript unchanged.
-            textToDeliver = prepared
-        }
         let shouldRestoreClipboard = pasteboard != nil
             && UserDefaults.standard.bool(forKey: "restoreClipboardAfterPaste")
         let savedContents: ClipboardSnapshot
@@ -141,10 +136,20 @@ class CursorPaster {
 
         let application = NSWorkspace.shared.frontmostApplication
         let appIdentifier = application?.bundleIdentifier ?? "unknown"
+        let delivery = resolvedDelivery(for: method, bundleIdentifier: application?.bundleIdentifier, text: &textToDeliver)
         let focusDiagnostics = PasteFocusDiagnostics(sessionID: sessionID)
         focusDiagnostics.captureAroundPaste(processID: application?.processIdentifier, appIdentifier: appIdentifier)
         readWatcher?.commandWillPost()
-        var pasteResult = await deliverText(textToDeliver, method: method, sendKey: sendKey, sessionID: sessionID)
+        var pasteResult: PasteResult
+        let deliveryName: String
+        switch delivery {
+        case .method(let deliveryMethod):
+            deliveryName = deliveryMethod.rawValue
+            pasteResult = await deliverText(textToDeliver, method: deliveryMethod, sendKey: sendKey, sessionID: sessionID)
+        case .localCharacters:
+            deliveryName = "localCharacters"
+            pasteResult = await characterwiseResult(textToDeliver)
+        }
         focusDiagnostics.captureAfterPaste(
             commandPosted: pasteResult.didPostPasteCommand,
             commandProcessID: application?.processIdentifier
@@ -161,7 +166,7 @@ class CursorPaster {
             }
         }
         logger.notice(
-            "Paste id=\(sessionID, privacy: .public) app=\(appIdentifier, privacy: .public) method=\(method.rawValue, privacy: .public) commandPosted=\(pasteResult.didPostPasteCommand, privacy: .public) pasteRead=\(pasteRead, privacy: .public) verdictMs=\(verdictMs, privacy: .public) queueMs=\(queueWaitMs, privacy: .public) elapsedMs=\(elapsedMilliseconds(since: startedAt), privacy: .public)"
+            "Paste id=\(sessionID, privacy: .public) app=\(appIdentifier, privacy: .public) method=\(method.rawValue, privacy: .public) delivery=\(deliveryName, privacy: .public) commandPosted=\(pasteResult.didPostPasteCommand, privacy: .public) pasteRead=\(pasteRead, privacy: .public) verdictMs=\(verdictMs, privacy: .public) queueMs=\(queueWaitMs, privacy: .public) elapsedMs=\(elapsedMilliseconds(since: startedAt), privacy: .public)"
         )
         let keptOnClipboard = readWatcher != nil && !pasteResult.didPostPasteCommand
         let autoLearnGeneration: UInt64?
@@ -211,6 +216,40 @@ class CursorPaster {
                 }
                 return nil
             }
+        }
+    }
+
+    private enum Delivery {
+        case method(PasteMethod)
+        /// One Unicode character at a time. A 20-character chunk can be inserted
+        /// before the caret moves, which splices later text into an earlier word.
+        case localCharacters
+    }
+
+    /// Remote Desktop Typing keeps hardware keys for remote viewers.
+    @MainActor
+    private static func resolvedDelivery(
+        for method: PasteMethod, bundleIdentifier: String?, text: inout String
+    ) -> Delivery {
+        guard method == .remoteTyping else { return .method(method) }
+        guard RemoteTextTyper.needsHardwareKeys(bundleIdentifier: bundleIdentifier) else {
+            return .localCharacters
+        }
+        if let prepared = RemoteTextTyper.textForTyping(text) {
+            // Auto Learn should observe what was actually typed, while history
+            // keeps the original transcript unchanged.
+            text = prepared
+            return .method(.remoteTyping)
+        }
+        return .localCharacters
+    }
+
+    @MainActor
+    private static func characterwiseResult(_ text: String) async -> PasteResult {
+        switch await DirectTextTyper.typeCharacterwise(text) {
+        case .posted: return .commandPosted
+        case .notPosted: return .commandNotPosted
+        case .partiallyPosted: return .commandPartiallyPosted
         }
     }
 
