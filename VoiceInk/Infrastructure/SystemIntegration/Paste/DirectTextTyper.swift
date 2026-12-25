@@ -15,6 +15,9 @@ enum DirectTextTyper {
     // with receivers that truncate longer Unicode event payloads.
     private static let chunkSize = 20
     private static let interChunkDelayNanoseconds: UInt64 = 10_000_000
+    // One character at a time. A 20-character payload can land before the caret
+    // has moved, which splices the next piece into the middle of a word.
+    private static let characterDelayNanoseconds: UInt64 = 12_000_000
 
     static func normalizedText(_ text: String) -> String {
         text.replacingOccurrences(of: "\r\n", with: "\n")
@@ -22,7 +25,16 @@ enum DirectTextTyper {
     }
 
     static func type(_ text: String) async -> Result {
-        guard AXIsProcessTrusted(), let chunks = unicodeChunks(for: text), !chunks.isEmpty,
+        await type(text, chunkSize: chunkSize, delayNanoseconds: interChunkDelayNanoseconds)
+    }
+
+    /// Local apps. Remote viewers should use hardware key codes instead.
+    static func typeCharacterwise(_ text: String) async -> Result {
+        await type(text, chunkSize: 1, delayNanoseconds: characterDelayNanoseconds)
+    }
+
+    private static func type(_ text: String, chunkSize: Int, delayNanoseconds: UInt64) async -> Result {
+        guard AXIsProcessTrusted(), let chunks = unicodeChunks(for: text, chunkSize: chunkSize), !chunks.isEmpty,
             let source = CGEventSource(stateID: .privateState)
         else { return .notPosted }
 
@@ -50,7 +62,7 @@ enum DirectTextTyper {
             // insertion, including short transcripts.
             if postedChunks < chunks.count {
                 do {
-                    try await Task.sleep(nanoseconds: interChunkDelayNanoseconds)
+                    try await Task.sleep(nanoseconds: delayNanoseconds)
                 } catch {
                     return .partiallyPosted
                 }
@@ -59,7 +71,7 @@ enum DirectTextTyper {
         return .posted
     }
 
-    private static func unicodeChunks(for text: String) -> [[UniChar]]? {
+    private static func unicodeChunks(for text: String, chunkSize: Int) -> [[UniChar]]? {
         var chunks: [[UniChar]] = []
         var buffer: [UniChar] = []
         buffer.reserveCapacity(chunkSize)
