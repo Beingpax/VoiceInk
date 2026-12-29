@@ -158,7 +158,7 @@ final class MenuBarStatusItemController: NSObject {
         )
         maximumPanelHeight = availableHeight
 
-        let displayHeight = min(max(contentHeight, 1), max(availableHeight, 1))
+        let displayHeight = min(max(contentHeight, 1), availableHeight)
         let size = NSSize(width: MenuBarPanelLayout.width, height: displayHeight)
         let frame = MenuBarPanelPositioning.frame(
             anchor: anchor,
@@ -178,7 +178,7 @@ final class MenuBarStatusItemController: NSObject {
 
         guard let panel, panel.isVisible else { return }
 
-        let newHeight = min(newContentHeight, max(maximumPanelHeight ?? newContentHeight, 1))
+        let newHeight = min(newContentHeight, maximumPanelHeight ?? newContentHeight)
         guard abs(panel.frame.height - newHeight) > 0.5 else { return }
 
         var frame = panel.frame

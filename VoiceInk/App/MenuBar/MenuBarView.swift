@@ -35,29 +35,38 @@ struct MenuBarView: View {
     }
 
     var body: some View {
-        ScrollView(.vertical, showsIndicators: true) {
-            VStack(alignment: .leading, spacing: 0) {
-                if hasCompletedOnboardingV2 {
-                    completedOnboardingMenu
-                } else {
-                    onboardingMenu
+        ScrollViewReader { proxy in
+            ScrollView(.vertical, showsIndicators: true) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if hasCompletedOnboardingV2 {
+                        completedOnboardingMenu
+                    } else {
+                        onboardingMenu
+                    }
+                }
+                .frame(width: MenuBarPanelLayout.contentWidth)
+                .fixedSize(horizontal: false, vertical: true)
+                .background(
+                    GeometryReader { proxy in
+                        Color.clear.preference(key: MenuBarViewHeightKey.self, value: proxy.size.height)
+                    }
+                )
+            }
+            .onPreferenceChange(MenuBarViewHeightKey.self) { height in
+                onContentHeightChange(height + MenuBarPanelLayout.contentInsets * 2)
+            }
+            .onChange(of: selectedRowID) { _, newRowID in
+                guard let newRowID else { return }
+                withAnimation(.easeInOut(duration: 0.12)) {
+                    proxy.scrollTo(newRowID, anchor: .center)
                 }
             }
-            .padding(6)
-            .frame(width: MenuBarPanelLayout.width)
-            .fixedSize(horizontal: false, vertical: true)
-            .background(
-                GeometryReader { proxy in
-                    Color.clear.preference(key: MenuBarViewHeightKey.self, value: proxy.size.height)
-                }
-            )
-        }
-        .onPreferenceChange(MenuBarViewHeightKey.self) { height in
-            onContentHeightChange(height)
         }
         .onReceive(NotificationCenter.default.publisher(for: .menuBarPanelKeyDown)) { notification in
             handleKeyNavigation(notification)
         }
+        .frame(width: MenuBarPanelLayout.contentWidth)
+        .padding(MenuBarPanelLayout.contentInsets)
         .frame(width: MenuBarPanelLayout.width)
         .background(VisualEffectView(material: .popover, blendingMode: .behindWindow))
         .clipShape(RoundedRectangle(cornerRadius: MenuBarPanelLayout.cornerRadius, style: .continuous))
@@ -75,6 +84,7 @@ struct MenuBarView: View {
         ) {
             activate(.completeOnboarding)
         }
+        .id(MenuBarRowID.completeOnboarding)
 
         MenuBarDivider()
 
@@ -84,6 +94,7 @@ struct MenuBarView: View {
         ) {
             activate(.quitVoiceInk)
         }
+        .id(MenuBarRowID.quitVoiceInk)
     }
 
     @ViewBuilder
@@ -94,6 +105,7 @@ struct MenuBarView: View {
         ) {
             activate(.toggleRecorder)
         }
+        .id(MenuBarRowID.toggleRecorder)
 
         MenuBarDivider()
 
@@ -105,6 +117,7 @@ struct MenuBarView: View {
         ) {
             activate(.modeSection)
         }
+        .id(MenuBarRowID.modeSection)
 
         if isModeSectionExpanded {
             modeSection
@@ -118,6 +131,7 @@ struct MenuBarView: View {
         ) {
             activate(.audioSection)
         }
+        .id(MenuBarRowID.audioSection)
 
         if isAudioInputSectionExpanded {
             audioInputSection
@@ -131,6 +145,7 @@ struct MenuBarView: View {
         ) {
             activate(.retryLastTranscription)
         }
+        .id(MenuBarRowID.retryLastTranscription)
 
         MenuBarRow(
             title: MenuBarStrings.copyLastTranscription,
@@ -139,6 +154,7 @@ struct MenuBarView: View {
         ) {
             activate(.copyLastTranscription)
         }
+        .id(MenuBarRowID.copyLastTranscription)
 
         MenuBarRow(
             title: MenuBarStrings.quickHistory,
@@ -147,6 +163,7 @@ struct MenuBarView: View {
         ) {
             activate(.quickHistory)
         }
+        .id(MenuBarRowID.quickHistory)
 
         MenuBarRow(
             title: menuBarManager.isMenuBarOnly ? MenuBarStrings.showDockIcon : MenuBarStrings.hideDockIcon,
@@ -155,8 +172,10 @@ struct MenuBarView: View {
         ) {
             activate(.toggleDockIcon)
         }
+        .id(MenuBarRowID.toggleDockIcon)
 
         launchAtLoginRow
+            .id(MenuBarRowID.launchAtLogin)
 
         MenuBarDivider()
 
@@ -167,6 +186,7 @@ struct MenuBarView: View {
         ) {
             activate(.settings)
         }
+        .id(MenuBarRowID.settings)
 
         MenuBarRow(
             title: MenuBarStrings.checkForUpdates,
@@ -175,6 +195,7 @@ struct MenuBarView: View {
         ) {
             activate(.checkForUpdates)
         }
+        .id(MenuBarRowID.checkForUpdates)
 
         MenuBarRow(
             title: MenuBarStrings.quitVoiceInk,
@@ -182,6 +203,7 @@ struct MenuBarView: View {
         ) {
             activate(.quitVoiceInk)
         }
+        .id(MenuBarRowID.quitVoiceInk)
     }
 
     @ViewBuilder
@@ -197,6 +219,7 @@ struct MenuBarView: View {
                 ) {
                     activate(.mode(AnyHashable(config.id)))
                 }
+                .id(MenuBarRowID.mode(AnyHashable(config.id)))
             }
         }
 
@@ -209,6 +232,7 @@ struct MenuBarView: View {
         ) {
             activate(.manageModes)
         }
+        .id(MenuBarRowID.manageModes)
 
         MenuBarChoiceRow(
             title: MenuBarStrings.manageModels,
@@ -217,6 +241,7 @@ struct MenuBarView: View {
         ) {
             activate(.manageModels)
         }
+        .id(MenuBarRowID.manageModels)
     }
 
     @ViewBuilder
@@ -232,6 +257,7 @@ struct MenuBarView: View {
                 ) {
                     activate(.audioDevice(AnyHashable(device.id)))
                 }
+                .id(MenuBarRowID.audioDevice(AnyHashable(device.id)))
             }
         }
     }
@@ -505,15 +531,34 @@ struct MenuBarView: View {
     }
 
     private func moveSelection(in items: [MenuBarNavigationItem], by offset: Int) {
-        guard let currentIndex = selectedRowID.flatMap({ id in
-            items.firstIndex(where: { $0.id == id })
-        }) else {
+        let currentSelection = normalizedSelection(in: items)
+        guard let currentSelection,
+            let currentIndex = items.firstIndex(where: { $0.id == currentSelection })
+        else {
             selectedRowID = offset >= 0 ? items.first?.id : items.last?.id
             return
         }
 
         let newIndex = min(max(currentIndex + offset, 0), items.count - 1)
         selectedRowID = items[newIndex].id
+    }
+
+    /// Keeps a collapsed section's child selection anchored on the section header.
+    private func normalizedSelection(in items: [MenuBarNavigationItem]) -> MenuBarRowID? {
+        guard let selectedRowID else { return nil }
+
+        if items.contains(where: { $0.id == selectedRowID }) {
+            return selectedRowID
+        }
+
+        switch selectedRowID {
+        case .mode:
+            return items.contains(where: { $0.id == .modeSection }) ? .modeSection : nil
+        case .audioDevice:
+            return items.contains(where: { $0.id == .audioSection }) ? .audioSection : nil
+        default:
+            return nil
+        }
     }
 
     private func selectItem(startingWith character: Character, in items: [MenuBarNavigationItem]) {

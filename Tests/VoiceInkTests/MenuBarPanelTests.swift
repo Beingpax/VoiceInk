@@ -102,4 +102,16 @@ struct MenuBarPanelTests {
 
         #expect(height == screen.height - MenuBarPanelLayout.screenMargin * 2)
     }
+
+    @Test func maximumPanelHeightHasMinimumForDegenerateSpace() {
+        let screen = NSRect(x: 0, y: 0, width: 1440, height: 900)
+        let bottomAnchor = NSRect(x: 100, y: 0, width: 24, height: 24)
+
+        let height = MenuBarPanelPositioning.maximumPanelHeight(
+            anchor: bottomAnchor,
+            screenFrame: screen
+        )
+
+        #expect(height == MenuBarPanelLayout.minimumHeight)
+    }
 }

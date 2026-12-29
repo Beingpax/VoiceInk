@@ -5,6 +5,9 @@ enum MenuBarPanelLayout {
     static let cornerRadius: CGFloat = 12
     static let gap: CGFloat = 4
     static let screenMargin: CGFloat = 8
+    static let contentInsets: CGFloat = 6
+    static let contentWidth: CGFloat = width - contentInsets * 2
+    static let minimumHeight: CGFloat = 60
 }
 
 enum MenuBarPanelPositioning {
@@ -46,7 +49,7 @@ enum MenuBarPanelPositioning {
         let topBounded = min(menuBarBottom, screenFrame.maxY)
         let available = topBounded - MenuBarPanelLayout.gap - MenuBarPanelLayout.screenMargin - screenFrame.minY
         let screenBounded = screenFrame.height - MenuBarPanelLayout.screenMargin * 2
-        return max(0, min(available, screenBounded))
+        return max(MenuBarPanelLayout.minimumHeight, min(available, screenBounded))
     }
 }
 
