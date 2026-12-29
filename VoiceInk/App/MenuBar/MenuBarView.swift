@@ -22,6 +22,9 @@ struct MenuBarView: View {
 
     @State private var isModeSectionExpanded = false
     @State private var isAudioInputSectionExpanded = false
+    @State private var selectedRowID: MenuBarRowID?
+    @State private var typeSelectBuffer = ""
+    @State private var lastTypeSelectDate = Date.distantPast
 
     init(
         onDismiss: @escaping () -> Void = {},
@@ -32,24 +35,30 @@ struct MenuBarView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if hasCompletedOnboardingV2 {
-                completedOnboardingMenu
-            } else {
-                onboardingMenu
+        ScrollView(.vertical, showsIndicators: true) {
+            VStack(alignment: .leading, spacing: 0) {
+                if hasCompletedOnboardingV2 {
+                    completedOnboardingMenu
+                } else {
+                    onboardingMenu
+                }
             }
+            .padding(6)
+            .frame(width: MenuBarPanelLayout.width)
+            .fixedSize(horizontal: false, vertical: true)
+            .background(
+                GeometryReader { proxy in
+                    Color.clear.preference(key: MenuBarViewHeightKey.self, value: proxy.size.height)
+                }
+            )
         }
-        .padding(6)
-        .frame(width: MenuBarPanelLayout.width)
-        .fixedSize(horizontal: false, vertical: true)
-        .background(
-            GeometryReader { proxy in
-                Color.clear.preference(key: MenuBarViewHeightKey.self, value: proxy.size.height)
-            }
-        )
         .onPreferenceChange(MenuBarViewHeightKey.self) { height in
             onContentHeightChange(height)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .menuBarPanelKeyDown)) { notification in
+            handleKeyNavigation(notification)
+        }
+        .frame(width: MenuBarPanelLayout.width)
         .background(VisualEffectView(material: .popover, blendingMode: .behindWindow))
         .clipShape(RoundedRectangle(cornerRadius: MenuBarPanelLayout.cornerRadius, style: .continuous))
         .overlay(
@@ -60,40 +69,41 @@ struct MenuBarView: View {
 
     @ViewBuilder
     private var onboardingMenu: some View {
-        MenuBarRow(title: "Complete Onboarding") {
-            dismissAndPerform {
-                menuBarManager.showMainWindow()
-            }
-        }
-
-        MenuBarDivider()
-
-        MenuBarRow(title: "Quit VoiceInk") {
-            dismissAndPerform {
-                NSApplication.shared.terminate(nil)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var completedOnboardingMenu: some View {
-        MenuBarRow(title: "Toggle Recorder") {
-            dismissAndPerform {
-                recorderUIManager.handleToggleRecorderPanelNotification()
-            }
+        MenuBarRow(
+            title: MenuBarStrings.completeOnboarding,
+            isKeyboardHighlighted: selectedRowID == .completeOnboarding
+        ) {
+            activate(.completeOnboarding)
         }
 
         MenuBarDivider()
 
         MenuBarRow(
-            title: String(
-                format: String(localized: "Mode: %@"),
-                modeManager.currentEffectiveConfiguration?.name ?? String(localized: "None")
-            ),
-            leadingSystemImage: "sparkles.square.fill.on.square",
-            trailingSystemImage: "chevron.up.chevron.down"
+            title: MenuBarStrings.quitVoiceInk,
+            isKeyboardHighlighted: selectedRowID == .quitVoiceInk
         ) {
-            isModeSectionExpanded.toggle()
+            activate(.quitVoiceInk)
+        }
+    }
+
+    @ViewBuilder
+    private var completedOnboardingMenu: some View {
+        MenuBarRow(
+            title: MenuBarStrings.toggleRecorder,
+            isKeyboardHighlighted: selectedRowID == .toggleRecorder
+        ) {
+            activate(.toggleRecorder)
+        }
+
+        MenuBarDivider()
+
+        MenuBarRow(
+            title: modeSectionTitle,
+            leadingSystemImage: "sparkles.square.fill.on.square",
+            trailingSystemImage: "chevron.up.chevron.down",
+            isKeyboardHighlighted: selectedRowID == .modeSection
+        ) {
+            activate(.modeSection)
         }
 
         if isModeSectionExpanded {
@@ -101,11 +111,12 @@ struct MenuBarView: View {
         }
 
         MenuBarRow(
-            title: "Audio Input",
+            title: MenuBarStrings.audioInput,
             leadingSystemImage: "mic.fill",
-            trailingSystemImage: "chevron.up.chevron.down"
+            trailingSystemImage: "chevron.up.chevron.down",
+            isKeyboardHighlighted: selectedRowID == .audioSection
         ) {
-            isAudioInputSectionExpanded.toggle()
+            activate(.audioSection)
         }
 
         if isAudioInputSectionExpanded {
@@ -114,7 +125,190 @@ struct MenuBarView: View {
 
         MenuBarDivider()
 
-        MenuBarRow(title: "Retry Last Transcription") {
+        MenuBarRow(
+            title: MenuBarStrings.retryLastTranscription,
+            isKeyboardHighlighted: selectedRowID == .retryLastTranscription
+        ) {
+            activate(.retryLastTranscription)
+        }
+
+        MenuBarRow(
+            title: MenuBarStrings.copyLastTranscription,
+            keyboardShortcut: KeyboardShortcut("c", modifiers: [.command, .shift]),
+            isKeyboardHighlighted: selectedRowID == .copyLastTranscription
+        ) {
+            activate(.copyLastTranscription)
+        }
+
+        MenuBarRow(
+            title: MenuBarStrings.quickHistory,
+            keyboardShortcut: KeyboardShortcut("h", modifiers: [.command, .shift]),
+            isKeyboardHighlighted: selectedRowID == .quickHistory
+        ) {
+            activate(.quickHistory)
+        }
+
+        MenuBarRow(
+            title: menuBarManager.isMenuBarOnly ? MenuBarStrings.showDockIcon : MenuBarStrings.hideDockIcon,
+            keyboardShortcut: KeyboardShortcut("d", modifiers: [.command, .shift]),
+            isKeyboardHighlighted: selectedRowID == .toggleDockIcon
+        ) {
+            activate(.toggleDockIcon)
+        }
+
+        launchAtLoginRow
+
+        MenuBarDivider()
+
+        MenuBarRow(
+            title: MenuBarStrings.settings,
+            keyboardShortcut: KeyboardShortcut(",", modifiers: .command),
+            isKeyboardHighlighted: selectedRowID == .settings
+        ) {
+            activate(.settings)
+        }
+
+        MenuBarRow(
+            title: MenuBarStrings.checkForUpdates,
+            isEnabled: updaterViewModel.canCheckForUpdates,
+            isKeyboardHighlighted: selectedRowID == .checkForUpdates
+        ) {
+            activate(.checkForUpdates)
+        }
+
+        MenuBarRow(
+            title: MenuBarStrings.quitVoiceInk,
+            isKeyboardHighlighted: selectedRowID == .quitVoiceInk
+        ) {
+            activate(.quitVoiceInk)
+        }
+    }
+
+    @ViewBuilder
+    private var modeSection: some View {
+        if modeManager.enabledConfigurations.isEmpty {
+            MenuBarHintRow(title: MenuBarStrings.noModesAvailable)
+        } else {
+            ForEach(modeManager.enabledConfigurations) { config in
+                MenuBarChoiceRow(
+                    title: config.name,
+                    isSelected: modeManager.currentEffectiveConfiguration?.id == config.id,
+                    isKeyboardHighlighted: selectedRowID == .mode(AnyHashable(config.id))
+                ) {
+                    activate(.mode(AnyHashable(config.id)))
+                }
+            }
+        }
+
+        MenuBarDivider()
+
+        MenuBarChoiceRow(
+            title: MenuBarStrings.manageModes,
+            isSelected: nil,
+            isKeyboardHighlighted: selectedRowID == .manageModes
+        ) {
+            activate(.manageModes)
+        }
+
+        MenuBarChoiceRow(
+            title: MenuBarStrings.manageModels,
+            isSelected: nil,
+            isKeyboardHighlighted: selectedRowID == .manageModels
+        ) {
+            activate(.manageModels)
+        }
+    }
+
+    @ViewBuilder
+    private var audioInputSection: some View {
+        if audioDeviceManager.availableDevices.isEmpty {
+            MenuBarHintRow(title: MenuBarStrings.noDevicesAvailable)
+        } else {
+            ForEach(audioDeviceManager.availableDevices, id: \.id) { device in
+                MenuBarChoiceRow(
+                    title: device.name,
+                    isSelected: audioDeviceManager.getCurrentDevice() == device.id,
+                    isKeyboardHighlighted: selectedRowID == .audioDevice(AnyHashable(device.id))
+                ) {
+                    activate(.audioDevice(AnyHashable(device.id)))
+                }
+            }
+        }
+    }
+
+    private var launchAtLoginRow: some View {
+        Toggle(
+            isOn: Binding(
+                get: { launchAtLoginManager.isEnabled },
+                set: { launchAtLoginManager.setEnabled($0) }
+            )
+        ) {
+            Text(MenuBarStrings.launchAtLogin)
+                .font(.system(size: 13))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
+        .background(
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(selectedRowID == .launchAtLogin ? Color.primary.opacity(0.08) : Color.clear)
+        )
+        .disabled(launchAtLoginManager.isUpdating)
+    }
+
+    // MARK: - Actions
+
+    private var modeSectionTitle: String {
+        String(
+            format: String(localized: "Mode: %@"),
+            modeManager.currentEffectiveConfiguration?.name ?? MenuBarStrings.none
+        )
+    }
+
+    private func dismissAndPerform(_ action: () -> Void) {
+        onDismiss()
+        action()
+    }
+
+    private func toggleModeSection() {
+        isModeSectionExpanded.toggle()
+        selectedRowID = .modeSection
+    }
+
+    private func toggleAudioInputSection() {
+        isAudioInputSectionExpanded.toggle()
+        selectedRowID = .audioSection
+    }
+
+    private func activate(_ id: MenuBarRowID) {
+        switch id {
+        case .completeOnboarding:
+            dismissAndPerform { menuBarManager.showMainWindow() }
+        case .toggleRecorder:
+            dismissAndPerform { recorderUIManager.handleToggleRecorderPanelNotification() }
+        case .modeSection:
+            toggleModeSection()
+        case .mode(let configID):
+            guard let config = modeManager.enabledConfigurations.first(where: { AnyHashable($0.id) == configID }) else {
+                return
+            }
+            dismissAndPerform { modeManager.setActiveConfiguration(config) }
+        case .manageModes:
+            dismissAndPerform { menuBarManager.showMainWindowAndNavigate(to: "Modes") }
+        case .manageModels:
+            dismissAndPerform { menuBarManager.showMainWindowAndNavigate(to: "AI Models") }
+        case .audioSection:
+            toggleAudioInputSection()
+        case .audioDevice(let deviceID):
+            guard let device = audioDeviceManager.availableDevices.first(where: { AnyHashable($0.id) == deviceID }) else {
+                return
+            }
+            dismissAndPerform {
+                audioDeviceManager.selectDeviceAndSwitchToCustomMode(id: device.id)
+            }
+        case .retryLastTranscription:
             dismissAndPerform {
                 LastTranscriptionService.retryLastTranscription(
                     from: engine.modelContext,
@@ -123,30 +317,13 @@ struct MenuBarView: View {
                     enhancementService: enhancementService
                 )
             }
-        }
-
-        MenuBarRow(
-            title: "Copy Last Transcription",
-            keyboardShortcut: KeyboardShortcut("c", modifiers: [.command, .shift])
-        ) {
+        case .copyLastTranscription:
             dismissAndPerform {
                 LastTranscriptionService.copyLastTranscription(from: engine.modelContext)
             }
-        }
-
-        MenuBarRow(
-            title: "Quick History",
-            keyboardShortcut: KeyboardShortcut("h", modifiers: [.command, .shift])
-        ) {
-            dismissAndPerform {
-                menuBarManager.openQuickHistory()
-            }
-        }
-
-        MenuBarRow(
-            title: menuBarManager.isMenuBarOnly ? "Show Dock Icon" : "Hide Dock Icon",
-            keyboardShortcut: KeyboardShortcut("d", modifiers: [.command, .shift])
-        ) {
+        case .quickHistory:
+            dismissAndPerform { menuBarManager.openQuickHistory() }
+        case .toggleDockIcon:
             dismissAndPerform {
                 let shouldShowMainWindow = menuBarManager.isMenuBarOnly
                 menuBarManager.toggleMenuBarOnly()
@@ -155,115 +332,277 @@ struct MenuBarView: View {
                     menuBarManager.showMainWindow()
                 }
             }
-        }
-
-        launchAtLoginRow
-
-        MenuBarDivider()
-
-        MenuBarRow(
-            title: "Settings",
-            keyboardShortcut: KeyboardShortcut(",", modifiers: .command)
-        ) {
-            dismissAndPerform {
-                menuBarManager.showMainWindowAndNavigate(to: "Settings")
-            }
-        }
-
-        MenuBarRow(
-            title: "Check for Updates",
-            isEnabled: updaterViewModel.canCheckForUpdates
-        ) {
-            dismissAndPerform {
-                updaterViewModel.checkForUpdates()
-            }
-        }
-
-        MenuBarRow(title: "Quit VoiceInk") {
-            dismissAndPerform {
-                NSApplication.shared.terminate(nil)
-            }
+        case .launchAtLogin:
+            launchAtLoginManager.setEnabled(!launchAtLoginManager.isEnabled)
+        case .settings:
+            dismissAndPerform { menuBarManager.showMainWindowAndNavigate(to: "Settings") }
+        case .checkForUpdates:
+            guard updaterViewModel.canCheckForUpdates else { return }
+            dismissAndPerform { updaterViewModel.checkForUpdates() }
+        case .quitVoiceInk:
+            dismissAndPerform { NSApplication.shared.terminate(nil) }
         }
     }
 
-    @ViewBuilder
-    private var modeSection: some View {
-        if modeManager.enabledConfigurations.isEmpty {
-            MenuBarHintRow(title: "No modes available")
-        } else {
-            ForEach(modeManager.enabledConfigurations) { config in
-                MenuBarChoiceRow(
-                    title: config.name,
-                    isSelected: modeManager.currentEffectiveConfiguration?.id == config.id
-                ) {
-                    dismissAndPerform {
-                        modeManager.setActiveConfiguration(config)
-                    }
-                }
-            }
+    // MARK: - Keyboard navigation
+
+    private var navigationItems: [MenuBarNavigationItem] {
+        if !hasCompletedOnboardingV2 {
+            return [
+                MenuBarNavigationItem(
+                    id: .completeOnboarding,
+                    title: MenuBarStrings.completeOnboarding,
+                    isEnabled: true
+                ),
+                MenuBarNavigationItem(
+                    id: .quitVoiceInk,
+                    title: MenuBarStrings.quitVoiceInk,
+                    isEnabled: true
+                ),
+            ]
         }
 
-        MenuBarDivider()
+        var items: [MenuBarNavigationItem] = [
+            MenuBarNavigationItem(
+                id: .toggleRecorder,
+                title: MenuBarStrings.toggleRecorder,
+                isEnabled: true
+            ),
+            MenuBarNavigationItem(
+                id: .modeSection,
+                title: modeSectionTitle,
+                isEnabled: true
+            ),
+        ]
 
-        MenuBarChoiceRow(title: "Manage Modes", isSelected: nil) {
-            dismissAndPerform {
-                menuBarManager.showMainWindowAndNavigate(to: "Modes")
+        if isModeSectionExpanded {
+            for config in modeManager.enabledConfigurations {
+                items.append(
+                    MenuBarNavigationItem(
+                        id: .mode(AnyHashable(config.id)),
+                        title: config.name,
+                        isEnabled: true
+                    )
+                )
             }
-        }
 
-        MenuBarChoiceRow(title: "Manage Models", isSelected: nil) {
-            dismissAndPerform {
-                menuBarManager.showMainWindowAndNavigate(to: "AI Models")
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var audioInputSection: some View {
-        if audioDeviceManager.availableDevices.isEmpty {
-            MenuBarHintRow(title: "No devices available")
-        } else {
-            ForEach(audioDeviceManager.availableDevices, id: \.id) { device in
-                MenuBarChoiceRow(
-                    title: device.name,
-                    isSelected: audioDeviceManager.getCurrentDevice() == device.id
-                ) {
-                    dismissAndPerform {
-                        audioDeviceManager.selectDeviceAndSwitchToCustomMode(id: device.id)
-                    }
-                }
-            }
-        }
-    }
-
-    private var launchAtLoginRow: some View {
-        HStack(spacing: 8) {
-            Text("Launch at Login")
-                .font(.system(size: 13))
-
-            Spacer(minLength: 8)
-
-            Toggle(
-                "Launch at Login",
-                isOn: Binding(
-                    get: { launchAtLoginManager.isEnabled },
-                    set: { launchAtLoginManager.setEnabled($0) }
+            items.append(
+                MenuBarNavigationItem(
+                    id: .manageModes,
+                    title: MenuBarStrings.manageModes,
+                    isEnabled: true
                 )
             )
-            .labelsHidden()
-            .toggleStyle(.switch)
-            .controlSize(.small)
-            .disabled(launchAtLoginManager.isUpdating)
+            items.append(
+                MenuBarNavigationItem(
+                    id: .manageModels,
+                    title: MenuBarStrings.manageModels,
+                    isEnabled: true
+                )
+            )
         }
-        .foregroundStyle(Color.primary)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+
+        items.append(
+            MenuBarNavigationItem(
+                id: .audioSection,
+                title: MenuBarStrings.audioInput,
+                isEnabled: true
+            )
+        )
+
+        if isAudioInputSectionExpanded {
+            for device in audioDeviceManager.availableDevices {
+                items.append(
+                    MenuBarNavigationItem(
+                        id: .audioDevice(AnyHashable(device.id)),
+                        title: device.name,
+                        isEnabled: true
+                    )
+                )
+            }
+        }
+
+        items.append(
+            MenuBarNavigationItem(
+                id: .retryLastTranscription,
+                title: MenuBarStrings.retryLastTranscription,
+                isEnabled: true
+            )
+        )
+        items.append(
+            MenuBarNavigationItem(
+                id: .copyLastTranscription,
+                title: MenuBarStrings.copyLastTranscription,
+                isEnabled: true
+            )
+        )
+        items.append(
+            MenuBarNavigationItem(
+                id: .quickHistory,
+                title: MenuBarStrings.quickHistory,
+                isEnabled: true
+            )
+        )
+        items.append(
+            MenuBarNavigationItem(
+                id: .toggleDockIcon,
+                title: menuBarManager.isMenuBarOnly ? MenuBarStrings.showDockIcon : MenuBarStrings.hideDockIcon,
+                isEnabled: true
+            )
+        )
+        items.append(
+            MenuBarNavigationItem(
+                id: .launchAtLogin,
+                title: MenuBarStrings.launchAtLogin,
+                isEnabled: !launchAtLoginManager.isUpdating
+            )
+        )
+        items.append(
+            MenuBarNavigationItem(
+                id: .settings,
+                title: MenuBarStrings.settings,
+                isEnabled: true
+            )
+        )
+        items.append(
+            MenuBarNavigationItem(
+                id: .checkForUpdates,
+                title: MenuBarStrings.checkForUpdates,
+                isEnabled: updaterViewModel.canCheckForUpdates
+            )
+        )
+        items.append(
+            MenuBarNavigationItem(
+                id: .quitVoiceInk,
+                title: MenuBarStrings.quitVoiceInk,
+                isEnabled: true
+            )
+        )
+
+        return items
     }
 
-    private func dismissAndPerform(_ action: () -> Void) {
-        onDismiss()
-        action()
+    private func handleKeyNavigation(_ notification: Notification) {
+        guard let action = notification.userInfo?["action"] as? String else { return }
+
+        let items = navigationItems.filter(\.isEnabled)
+        guard !items.isEmpty else { return }
+
+        switch action {
+        case "down":
+            moveSelection(in: items, by: 1)
+        case "up":
+            moveSelection(in: items, by: -1)
+        case "return":
+            guard let selectedRowID, items.contains(where: { $0.id == selectedRowID }) else { return }
+            activate(selectedRowID)
+        case "character":
+            guard let character = (notification.userInfo?["characters"] as? String)?.first else { return }
+            selectItem(startingWith: character, in: items)
+        default:
+            break
+        }
     }
+
+    private func moveSelection(in items: [MenuBarNavigationItem], by offset: Int) {
+        guard let currentIndex = selectedRowID.flatMap({ id in
+            items.firstIndex(where: { $0.id == id })
+        }) else {
+            selectedRowID = offset >= 0 ? items.first?.id : items.last?.id
+            return
+        }
+
+        let newIndex = min(max(currentIndex + offset, 0), items.count - 1)
+        selectedRowID = items[newIndex].id
+    }
+
+    private func selectItem(startingWith character: Character, in items: [MenuBarNavigationItem]) {
+        let now = Date()
+        if now.timeIntervalSince(lastTypeSelectDate) > 1.0 {
+            typeSelectBuffer = ""
+        }
+        lastTypeSelectDate = now
+        typeSelectBuffer.append(character)
+
+        let currentIndex = selectedRowID.flatMap { id in
+            items.firstIndex(where: { $0.id == id })
+        }
+
+        if let match = itemMatching(prefix: typeSelectBuffer, in: items, from: currentIndex ?? 0) {
+            selectedRowID = match.id
+            return
+        }
+
+        // A new word started: search from the row after the current selection.
+        typeSelectBuffer = String(character)
+        let startIndex = currentIndex.map { ($0 + 1) % items.count } ?? 0
+        if let match = itemMatching(prefix: typeSelectBuffer, in: items, from: startIndex) {
+            selectedRowID = match.id
+        }
+    }
+
+    private func itemMatching(
+        prefix: String,
+        in items: [MenuBarNavigationItem],
+        from startIndex: Int
+    ) -> MenuBarNavigationItem? {
+        let query = prefix.lowercased()
+        guard !query.isEmpty else { return nil }
+
+        for offset in 0..<items.count {
+            let item = items[(startIndex + offset) % items.count]
+            if item.title.lowercased().hasPrefix(query) {
+                return item
+            }
+        }
+
+        return nil
+    }
+}
+
+private enum MenuBarRowID: Hashable {
+    case completeOnboarding
+    case toggleRecorder
+    case modeSection
+    case mode(AnyHashable)
+    case manageModes
+    case manageModels
+    case audioSection
+    case audioDevice(AnyHashable)
+    case retryLastTranscription
+    case copyLastTranscription
+    case quickHistory
+    case toggleDockIcon
+    case launchAtLogin
+    case settings
+    case checkForUpdates
+    case quitVoiceInk
+}
+
+private struct MenuBarNavigationItem {
+    let id: MenuBarRowID
+    let title: String
+    let isEnabled: Bool
+}
+
+private enum MenuBarStrings {
+    static var completeOnboarding: String { String(localized: "Complete Onboarding") }
+    static var toggleRecorder: String { String(localized: "Toggle Recorder") }
+    static var none: String { String(localized: "None") }
+    static var noModesAvailable: String { String(localized: "No modes available") }
+    static var manageModes: String { String(localized: "Manage Modes") }
+    static var manageModels: String { String(localized: "Manage Models") }
+    static var audioInput: String { String(localized: "Audio Input") }
+    static var noDevicesAvailable: String { String(localized: "No devices available") }
+    static var retryLastTranscription: String { String(localized: "Retry Last Transcription") }
+    static var copyLastTranscription: String { String(localized: "Copy Last Transcription") }
+    static var quickHistory: String { String(localized: "Quick History") }
+    static var showDockIcon: String { String(localized: "Show Dock Icon") }
+    static var hideDockIcon: String { String(localized: "Hide Dock Icon") }
+    static var launchAtLogin: String { String(localized: "Launch at Login") }
+    static var settings: String { String(localized: "Settings") }
+    static var checkForUpdates: String { String(localized: "Check for Updates") }
+    static var quitVoiceInk: String { String(localized: "Quit VoiceInk") }
 }
 
 private struct MenuBarViewHeightKey: PreferenceKey {
@@ -280,6 +619,7 @@ private struct MenuBarRow: View {
     var trailingSystemImage: String?
     var keyboardShortcut: KeyboardShortcut?
     var isEnabled: Bool = true
+    var isKeyboardHighlighted: Bool = false
     let action: () -> Void
 
     @State private var isHovered = false
@@ -313,7 +653,7 @@ private struct MenuBarRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(isHovered && isEnabled ? Color.primary.opacity(0.08) : Color.clear)
+                    .fill((isHovered || isKeyboardHighlighted) && isEnabled ? Color.primary.opacity(0.08) : Color.clear)
             )
             .contentShape(Rectangle())
         }
@@ -329,6 +669,7 @@ private struct MenuBarRow: View {
 private struct MenuBarChoiceRow: View {
     let title: String
     let isSelected: Bool?
+    var isKeyboardHighlighted: Bool = false
     let action: () -> Void
 
     @State private var isHovered = false
@@ -355,7 +696,7 @@ private struct MenuBarChoiceRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .fill(isHovered ? Color.primary.opacity(0.08) : Color.clear)
+                    .fill(isHovered || isKeyboardHighlighted ? Color.primary.opacity(0.08) : Color.clear)
             )
             .contentShape(Rectangle())
         }

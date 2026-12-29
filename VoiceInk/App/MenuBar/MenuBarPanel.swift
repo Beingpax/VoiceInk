@@ -38,6 +38,16 @@ enum MenuBarPanelPositioning {
 
         return NSRect(x: x.rounded(), y: y.rounded(), width: panelSize.width, height: panelSize.height)
     }
+
+    /// Height available for the panel between the bottom of the menu bar and the bottom of
+    /// the screen, so tall content scrolls instead of extending off-screen.
+    static func maximumPanelHeight(anchor: NSRect?, screenFrame: NSRect) -> CGFloat {
+        let menuBarBottom = anchor?.minY ?? (screenFrame.maxY - NSStatusBar.system.thickness)
+        let topBounded = min(menuBarBottom, screenFrame.maxY)
+        let available = topBounded - MenuBarPanelLayout.gap - MenuBarPanelLayout.screenMargin - screenFrame.minY
+        let screenBounded = screenFrame.height - MenuBarPanelLayout.screenMargin * 2
+        return max(0, min(available, screenBounded))
+    }
 }
 
 /// Popup panel for the menu bar icon.
@@ -48,6 +58,8 @@ enum MenuBarPanelPositioning {
 /// menu stays usable while another app is full screen.
 final class MenuBarPanel: NSPanel {
     var onEscape: (() -> Void)?
+    /// Handles key presses other than Escape. Return `true` to consume the event.
+    var onKeyDown: ((NSEvent) -> Bool)?
 
     init(contentRect: NSRect) {
         super.init(
@@ -76,9 +88,14 @@ final class MenuBarPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 
     override func sendEvent(_ event: NSEvent) {
-        if event.type == .keyDown, event.keyCode == 53 {
-            onEscape?()
-            return
+        if event.type == .keyDown {
+            if event.keyCode == 53 {
+                onEscape?()
+                return
+            }
+            if onKeyDown?(event) == true {
+                return
+            }
         }
 
         super.sendEvent(event)

@@ -18,6 +18,7 @@ final class MenuBarStatusItemController: NSObject {
     private var panel: MenuBarPanel?
     private var hostingController: NSHostingController<AnyView>?
     private var contentHeight: CGFloat = 0
+    private var maximumPanelHeight: CGFloat?
     private var globalMouseMonitor: Any?
     private var localMouseMonitor: Any?
     private var workspaceObservers: [NSObjectProtocol] = []
@@ -76,10 +77,12 @@ final class MenuBarStatusItemController: NSObject {
         guard let panel else { return }
 
         panel.onEscape = nil
+        panel.onKeyDown = nil
         panel.orderOut(nil)
         panel.close()
         self.panel = nil
         hostingController = nil
+        maximumPanelHeight = nil
         statusItem?.button?.highlight(false)
     }
 
@@ -126,6 +129,9 @@ final class MenuBarStatusItemController: NSObject {
         panel.onEscape = { [weak self] in
             self?.dismissPanel()
         }
+        panel.onKeyDown = { [weak self] event in
+            self?.handlePanelKeyDown(event) ?? false
+        }
 
         hostingController = controller
         self.panel = panel
@@ -146,7 +152,14 @@ final class MenuBarStatusItemController: NSObject {
             return
         }
 
-        let size = NSSize(width: MenuBarPanelLayout.width, height: max(contentHeight, 1))
+        let availableHeight = MenuBarPanelPositioning.maximumPanelHeight(
+            anchor: anchor,
+            screenFrame: screenFrame
+        )
+        maximumPanelHeight = availableHeight
+
+        let displayHeight = min(max(contentHeight, 1), max(availableHeight, 1))
+        let size = NSSize(width: MenuBarPanelLayout.width, height: displayHeight)
         let frame = MenuBarPanelPositioning.frame(
             anchor: anchor,
             panelSize: size,
@@ -158,18 +171,62 @@ final class MenuBarStatusItemController: NSObject {
     private func contentHeightDidChange(_ height: CGFloat) {
         guard height > 1 else { return }
 
-        let newHeight = height.rounded(.up)
-        guard abs(newHeight - contentHeight) > 0.5 else { return }
+        let newContentHeight = height.rounded(.up)
+        guard abs(newContentHeight - contentHeight) > 0.5 else { return }
 
-        contentHeight = newHeight
+        contentHeight = newContentHeight
 
         guard let panel, panel.isVisible else { return }
+
+        let newHeight = min(newContentHeight, max(maximumPanelHeight ?? newContentHeight, 1))
+        guard abs(panel.frame.height - newHeight) > 0.5 else { return }
 
         var frame = panel.frame
         let topEdge = frame.maxY
         frame.size = NSSize(width: MenuBarPanelLayout.width, height: newHeight)
         frame.origin.y = topEdge - newHeight
         panel.setFrame(frame, display: true)
+    }
+
+    private func handlePanelKeyDown(_ event: NSEvent) -> Bool {
+        let modifiers = event.modifierFlags.intersection([.command, .control, .option])
+        guard modifiers.isEmpty else { return false }
+
+        switch event.keyCode {
+        case 125:
+            postPanelKeyAction("down")
+            return true
+        case 126:
+            postPanelKeyAction("up")
+            return true
+        case 36, 76:
+            postPanelKeyAction("return")
+            return true
+        default:
+            guard let characters = event.charactersIgnoringModifiers,
+                characters.count == 1,
+                let character = characters.first,
+                character.isLetter || character.isNumber
+            else {
+                return false
+            }
+
+            postPanelKeyAction("character", characters: String(character))
+            return true
+        }
+    }
+
+    private func postPanelKeyAction(_ action: String, characters: String? = nil) {
+        var userInfo: [String: Any] = ["action": action]
+        if let characters {
+            userInfo["characters"] = characters
+        }
+
+        NotificationCenter.default.post(
+            name: .menuBarPanelKeyDown,
+            object: nil,
+            userInfo: userInfo
+        )
     }
 
     private func installDismissalMonitoring() {

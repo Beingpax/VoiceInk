@@ -397,6 +397,9 @@ struct VoiceInkApp: App {
                 }
             }
             .licenseCelebrationPresenter()
+            // The Window scene's content is created at launch even in menu-bar-only mode
+            // (WindowManager orders the window out once it is configured), so this always
+            // captures the openWindow action. MenuBarManager retains it after the window closes.
             .background(
                 MainWindowRequestBridge(menuBarManager: menuBarManager)
             )
