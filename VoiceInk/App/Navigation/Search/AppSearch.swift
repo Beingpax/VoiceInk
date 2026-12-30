@@ -220,6 +220,7 @@ enum AppSearchIndex {
             Entry(String(localized: "Start Sound"), sounds, .audio, "sound chime beep feedback volume loud quiet", anchor: .startSound),
             Entry(String(localized: "Stop Sound"), sounds, .audio, "sound chime beep feedback volume loud quiet", anchor: .stopSound),
             Entry(String(localized: "Mute Audio While Recording"), behavior, .audio, "mute system silence sound", anchor: .muteAudioWhileRecording),
+            Entry(String(localized: "Volume While Recording"), behavior, .audio, "duck lower volume quieter reduce", anchor: .volumeWhileRecording),
             Entry(String(localized: "Pause Media While Recording"), behavior, .audio, "music playback media pause", anchor: .pauseMediaWhileRecording),
             Entry(String(localized: "Resume Delay"), behavior, .audio, "media music resume", anchor: .resumeDelay),
         ]

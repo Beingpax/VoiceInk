@@ -179,6 +179,9 @@ enum BackupImporter {
         if let audioDelay = general.audioResumptionDelay {
             mediaController.audioResumptionDelay = audioDelay
         }
+        if let recordingVolume = general.systemAudioRecordingVolume {
+            mediaController.systemAudioRecordingVolume = MediaController.clampedRecordingVolume(recordingVolume)
+        }
         if let experimentalEnabled = general.isExperimentalFeaturesEnabled {
             UserDefaults.standard.set(experimentalEnabled, forKey: "isExperimentalFeaturesEnabled")
             if experimentalEnabled == false {

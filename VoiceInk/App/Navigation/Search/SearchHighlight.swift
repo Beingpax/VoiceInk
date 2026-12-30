@@ -37,6 +37,7 @@ struct SearchAnchor: Hashable {
     static let startSound = SearchAnchor("startSound")
     static let stopSound = SearchAnchor("stopSound")
     static let muteAudioWhileRecording = SearchAnchor("muteAudioWhileRecording")
+    static let volumeWhileRecording = SearchAnchor("volumeWhileRecording")
     static let pauseMediaWhileRecording = SearchAnchor("pauseMediaWhileRecording")
     static let resumeDelay = SearchAnchor("resumeDelay")
 
