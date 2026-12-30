@@ -108,9 +108,8 @@ class OpenAICompatibleTranscriptionService {
     }
 }
 
-/// Keeps how much of the request body went out, as the finished task reports it. The count is of the body
-/// alone, without what the protocol adds, so it compares with the body's size. It is what was handed to the
-/// connection: the server may have received less, never more. The progress callback of an upload is no
+/// Keeps how much of the request body went out, as the finished task reports it. It is what was handed to
+/// the connection: the server may have received less, never more. The progress callback of an upload is no
 /// substitute: it has reported both far more and far less than this.
 private final class UploadMetrics: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
     private let lock = NSLock()
@@ -119,8 +118,14 @@ private final class UploadMetrics: NSObject, URLSessionTaskDelegate, @unchecked 
     var bodyBytesSent: Int64? { lock.withLock { sent } }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+        // Neither counter can be taken alone. The one for bytes sent includes what HTTP/2 adds around the
+        // body, so it does not compare with the body's size. The one before encoding has counted what went
+        // out, but it is documented as the size of the body. The smaller is right under either reading.
         let exchanges = metrics.transactionMetrics.map {
-            (method: $0.request.httpMethod, bodyBytes: $0.countOfRequestBodyBytesBeforeEncoding)
+            (
+                method: $0.request.httpMethod,
+                bodyBytes: min($0.countOfRequestBodyBytesSent, $0.countOfRequestBodyBytesBeforeEncoding)
+            )
         }
         lock.withLock { sent = OpenAICompatibleTranscriptionService.uploadedBodyBytes(of: exchanges) }
     }
