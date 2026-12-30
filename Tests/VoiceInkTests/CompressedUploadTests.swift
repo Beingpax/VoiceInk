@@ -1,4 +1,5 @@
 import Foundation
+import Network
 import Testing
 @testable import VoiceInk
 
@@ -7,10 +8,10 @@ struct CompressedUploadTests {
 
     // MARK: - The setting
 
-    private static func model(compressesAudio: Bool) -> CustomCloudModel {
+    private static func model(compressesAudio: Bool, port: UInt16 = 80) -> CustomCloudModel {
         CustomCloudModel(
             name: "local", displayName: "Local", description: "",
-            apiEndpoint: "http://127.0.0.1/v1/audio/transcriptions", modelName: "test",
+            apiEndpoint: "http://127.0.0.1:\(port)/v1/audio/transcriptions", modelName: "test",
             compressesAudio: compressesAudio)
     }
 
@@ -144,11 +145,13 @@ struct CompressedUploadTests {
         #expect(!head.contains("audio/wav"))
     }
 
-    // The task is cancelled before the request is made: the request must not be made at all.
+    // The task is cancelled before the request is made: nothing must reach the server, not even a connection.
     @Test func aCancelledTaskDoesNotStartTheUpload() async throws {
         let recording = try Recording(seconds: 1)
         defer { recording.remove() }
-        let model = Self.model(compressesAudio: true)
+        let server = try await ConnectionCounter.start()
+        defer { server.stop() }
+        let model = Self.model(compressesAudio: true, port: server.port)
 
         let task = Task { () -> (any Error)? in
             while !Task.isCancelled { await Task.yield() }
@@ -164,6 +167,8 @@ struct CompressedUploadTests {
         task.cancel()
 
         #expect(await task.value is CancellationError)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(server.connections == 0)
     }
 
     // MARK: - Helpers
@@ -180,5 +185,49 @@ struct CompressedUploadTests {
         }
 
         func remove() { try? FileManager.default.removeItem(at: url) }
+    }
+}
+
+/// A server on this machine that only counts the connections made to it.
+private final class ConnectionCounter: @unchecked Sendable {
+    private let listener: NWListener
+    private let queue = DispatchQueue(label: "ConnectionCounter")
+    private var count = 0
+
+    var port: UInt16 { listener.port?.rawValue ?? 0 }
+    var connections: Int { queue.sync { count } }
+
+    private init(listener: NWListener) {
+        self.listener = listener
+    }
+
+    static func start() async throws -> ConnectionCounter {
+        let parameters = NWParameters.tcp
+        parameters.requiredLocalEndpoint = .hostPort(host: .ipv4(.loopback), port: .any)
+        let server = ConnectionCounter(listener: try NWListener(using: parameters))
+        server.listener.newConnectionHandler = { [server] connection in
+            server.count += 1
+            connection.cancel()
+        }
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            server.listener.stateUpdateHandler = { [server] state in
+                switch state {
+                case .ready:
+                    server.listener.stateUpdateHandler = nil
+                    continuation.resume()
+                case .failed(let error):
+                    server.listener.stateUpdateHandler = nil
+                    continuation.resume(throwing: error)
+                default:
+                    break
+                }
+            }
+            server.listener.start(queue: server.queue)
+        }
+        return server
+    }
+
+    func stop() {
+        listener.cancel()
     }
 }

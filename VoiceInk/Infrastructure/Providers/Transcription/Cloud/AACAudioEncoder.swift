@@ -66,11 +66,20 @@ enum AACAudioEncoder {
         )
 
         var conversionError: NSError?
-        // Stop at the end of the input: reading there is an error, not an empty buffer. The length is exact
-        // for PCM. Where a format only estimates it, the last read can still fail, and is reported as before.
-        while inputFile.framePosition < inputFile.length {
-            try inputFile.read(into: inputBuffer)
+        // Reading at the end of the input is an error, not an empty buffer, so stop before it where the file
+        // counts its frames. Where it counts none, as a FLAC written to a stream does, the only sign of the
+        // end is that failed read. An input that gave no audio at all is refused below.
+        let length = inputFile.length
+        var framesRead: AVAudioFramePosition = 0
+        while length == 0 || inputFile.framePosition < length {
+            do {
+                try inputFile.read(into: inputBuffer)
+            } catch {
+                guard length == 0 else { throw error }
+                break
+            }
             if inputBuffer.frameLength == 0 { break }
+            framesRead += AVAudioFramePosition(inputBuffer.frameLength)
 
             var suppliedInput = false
             outputBuffer.frameLength = 0
@@ -92,6 +101,11 @@ enum AACAudioEncoder {
             if outputBuffer.frameLength > 0 {
                 try outputFile.write(from: outputBuffer)
             }
+        }
+
+        guard framesRead > 0 else {
+            logger.error("AAC transcode read no audio from the input")
+            throw LLMKitError.encodingError
         }
 
         // Flush the resampler/encoder tail.

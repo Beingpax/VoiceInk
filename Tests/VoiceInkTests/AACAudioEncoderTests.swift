@@ -36,6 +36,21 @@ struct AACAudioEncoderTests {
         #expect(format.channels == 1)
     }
 
+    // A FLAC written as a stream has no frame count in its header, and the file then reports a length of zero.
+    @Test func anInputThatDoesNotSayItsLengthIsEncodedWhole() throws {
+        let flac = try TestAudio.flacWithoutLength(seconds: 6)
+        #expect(try TestAudio.reportedFrames(of: flac, extension: "flac") == 0)
+
+        let aac = try AACAudioEncoder.transcodeToAAC(flac, inputExtension: "flac")
+
+        #expect(abs(try TestAudio.format(of: aac).seconds - 6) < 0.2)
+    }
+
+    @Test func aRecordingWithNoAudioInItIsRefused() {
+        let empty = TestAudio.wav(frames: 0, sampleRate: 16_000, channels: 1)
+        #expect(throws: (any Error).self) { try AACAudioEncoder.transcodeToAAC(empty, inputExtension: "wav") }
+    }
+
     @Test func inputThatIsNotAudioIsRefused() {
         let bytes = Data((0..<4096).map { UInt8(truncatingIfNeeded: $0 &* 31) })
         #expect(throws: (any Error).self) { try AACAudioEncoder.transcodeToAAC(bytes, inputExtension: "wav") }
@@ -76,6 +91,40 @@ enum TestAudio {
         header.append(Data("data".utf8))
         append(UInt32(samples.count))
         return header + samples
+    }
+
+    /// The same tone as FLAC, with the frame count in its header set to zero, as an encoder writing to a pipe
+    /// leaves it. The count is the last 36 bits before the checksum of the first metadata block.
+    static func flacWithoutLength(seconds: Int) throws -> Data {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("flac-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let wavURL = directory.appendingPathComponent("tone.wav")
+        let flacURL = directory.appendingPathComponent("tone.flac")
+        try wav(seconds: seconds, sampleRate: 16_000, channels: 1).write(to: wavURL)
+
+        let input = try AVAudioFile(forReading: wavURL)
+        let frames = AVAudioFrameCount(input.length)
+        let buffer = AVAudioPCMBuffer(pcmFormat: input.processingFormat, frameCapacity: frames)!
+        try input.read(into: buffer)
+        try AVAudioFile(
+            forWriting: flacURL,
+            settings: [AVFormatIDKey: kAudioFormatFLAC, AVSampleRateKey: 16_000, AVNumberOfChannelsKey: 1],
+            commonFormat: .pcmFormatFloat32, interleaved: false
+        ).write(from: buffer)
+
+        var flac = try Data(contentsOf: flacURL)
+        flac[21] &= 0xF0
+        flac.replaceSubrange(22..<26, with: [0, 0, 0, 0])
+        return flac
+    }
+
+    static func reportedFrames(of audio: Data, extension fileExtension: String) throws -> Int64 {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("length-\(UUID().uuidString)").appendingPathExtension(fileExtension)
+        try audio.write(to: url)
+        defer { try? FileManager.default.removeItem(at: url) }
+        return try AVAudioFile(forReading: url).length
     }
 
     static func format(of audio: Data) throws -> (seconds: Double, sampleRate: Double, channels: Int) {
