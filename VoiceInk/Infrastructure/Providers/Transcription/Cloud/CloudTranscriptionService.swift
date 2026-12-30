@@ -25,9 +25,10 @@ enum CloudTranscriptionError: Error, LocalizedError {
         case .audioFileNotFound:
             return String(localized: "The audio file to transcribe could not be found.")
         case .apiRequestFailed(let statusCode, let message):
+            let hasDetails = !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             return String(
                 format: String(localized: "The API request failed with status code %lld: %@"), Int64(statusCode),
-                message)
+                hasDetails ? message : String(localized: "The server sent no details."))
         case .networkError(let error):
             return String(format: String(localized: "A network error occurred: %@"), error.localizedDescription)
         case .noTranscriptionReturned:

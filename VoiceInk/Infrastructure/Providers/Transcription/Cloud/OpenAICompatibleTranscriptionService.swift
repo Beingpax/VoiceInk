@@ -24,14 +24,16 @@ class OpenAICompatibleTranscriptionService {
         // full-size UDP datagrams (e.g. GlobalProtect), timing out large audio uploads.
         let session = URLSession(configuration: .ephemeral)
         defer { session.finishTasksAndInvalidate() }
-        let (data, response) = try await session.upload(for: request, from: body)
+        let metrics = UploadMetrics()
+        let (data, response) = try await session.upload(for: request, from: body, delegate: metrics)
 
         guard let httpResponse = response as? HTTPURLResponse else {
             throw CloudTranscriptionError.networkError(URLError(.badServerResponse))
         }
 
         if !(200...299).contains(httpResponse.statusCode) {
-            let errorMessage = String(data: data, encoding: .utf8) ?? "No error message"
+            let errorMessage = Self.failureMessage(
+                body: data, bytesSent: metrics.bodyBytesSent, bytesExpected: Int64(body.count))
             throw CloudTranscriptionError.apiRequestFailed(statusCode: httpResponse.statusCode, message: errorMessage)
         }
 
@@ -40,6 +42,26 @@ class OpenAICompatibleTranscriptionService {
         } catch {
             throw CloudTranscriptionError.noTranscriptionReturned
         }
+    }
+
+    /// What to show next to the status code. The server's own text comes first. When it sent none and
+    /// answered while the upload was still under way, the share that had gone out is the only clue there is.
+    static func failureMessage(body: Data, bytesSent: Int64?, bytesExpected: Int64) -> String {
+        guard let text = String(data: body, encoding: .utf8) else { return "No error message" }
+        guard text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return text }
+        guard let bytesSent, bytesSent < bytesExpected else { return "" }
+        return String(
+            format: String(
+                localized: "The server sent no details and answered before the upload finished (%lld%% of %@ sent)."),
+            bytesSent * 100 / bytesExpected,
+            ByteCountFormatter.string(fromByteCount: bytesExpected, countStyle: .file))
+    }
+
+    /// The body bytes that went out in the exchange the answer came from. A redirect can turn the request
+    /// into a GET: that exchange carried no upload, so there is nothing to report.
+    static func uploadedBodyBytes(of exchanges: [(method: String?, bodyBytes: Int64)]) -> Int64? {
+        guard let last = exchanges.last, last.method == "POST" else { return nil }
+        return last.bodyBytes
     }
 
     private func buildRequestBody(
@@ -83,5 +105,23 @@ class OpenAICompatibleTranscriptionService {
         let text: String
         let language: String?
         let duration: Double?
+    }
+}
+
+/// Keeps how much of the request body went out, as the finished task reports it. The count is of the body
+/// alone, without what the protocol adds, so it compares with the body's size. It is what was handed to the
+/// connection: the server may have received less, never more. The progress callback of an upload is no
+/// substitute: it has reported both far more and far less than this.
+private final class UploadMetrics: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    private let lock = NSLock()
+    private var sent: Int64?
+
+    var bodyBytesSent: Int64? { lock.withLock { sent } }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didFinishCollecting metrics: URLSessionTaskMetrics) {
+        let exchanges = metrics.transactionMetrics.map {
+            (method: $0.request.httpMethod, bodyBytes: $0.countOfRequestBodyBytesBeforeEncoding)
+        }
+        lock.withLock { sent = OpenAICompatibleTranscriptionService.uploadedBodyBytes(of: exchanges) }
     }
 }
