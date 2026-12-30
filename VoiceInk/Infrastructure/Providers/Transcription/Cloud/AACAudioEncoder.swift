@@ -3,17 +3,19 @@ import Foundation
 import LLMkit
 import os
 
-/// Transcodes arbitrary audio into 16 kHz mono AAC (m4a) so long recordings fit Zoom Scribe Fast mode's request limit.
-enum ZoomScribeAudioEncoder {
+/// Transcodes arbitrary audio into 16 kHz mono AAC (m4a): for Zoom Scribe Fast mode's request limit, and for
+/// custom models set to compress their uploads. A minute or more of the recorder's WAV comes out about seven
+/// times smaller; a few seconds gain less, because the container alone takes some 25 KB.
+enum AACAudioEncoder {
     static let sampleRate: Double = 16_000
     static let bitRate = 32_000
     private static let inputFrameCapacity: AVAudioFrameCount = 65_536
-    private static let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "ZoomScribe")
+    private static let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "AACAudioEncoder")
 
     static func transcodeToAAC(_ audioData: Data, inputExtension: String) throws -> Data {
         let fileManager = FileManager.default
         let directory = fileManager.temporaryDirectory.appendingPathComponent(
-            "zoom-scribe-\(UUID().uuidString)", isDirectory: true)
+            "aac-encoder-\(UUID().uuidString)", isDirectory: true)
         try? fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? fileManager.removeItem(at: directory) }
 
@@ -27,7 +29,7 @@ enum ZoomScribeAudioEncoder {
             return try Data(contentsOf: outputURL)
         } catch {
             logger.error(
-                "Zoom Scribe transcode failed: \(error.localizedDescription, privacy: .public) (input extension: \(extensionName, privacy: .public), bytes: \(audioData.count, privacy: .public))"
+                "AAC transcode failed: \(error.localizedDescription, privacy: .public) (input extension: \(extensionName, privacy: .public), bytes: \(audioData.count, privacy: .public))"
             )
             throw LLMKitError.encodingError
         }
@@ -46,7 +48,7 @@ enum ZoomScribeAudioEncoder {
             let outputBuffer = AVAudioPCMBuffer(pcmFormat: outputFormat, frameCapacity: outputCapacity)
         else {
             logger.error(
-                "Zoom Scribe transcode could not create converter or buffers (input format: \(inputFormat.description, privacy: .public))"
+                "AAC transcode could not create converter or buffers (input format: \(inputFormat.description, privacy: .public))"
             )
             throw LLMKitError.encodingError
         }
@@ -64,7 +66,9 @@ enum ZoomScribeAudioEncoder {
         )
 
         var conversionError: NSError?
-        while true {
+        // Stop at the end of the input: reading there is an error, not an empty buffer. The length is exact
+        // for PCM. Where a format only estimates it, the last read can still fail, and is reported as before.
+        while inputFile.framePosition < inputFile.length {
             try inputFile.read(into: inputBuffer)
             if inputBuffer.frameLength == 0 { break }
 
@@ -81,7 +85,7 @@ enum ZoomScribeAudioEncoder {
             }
             guard status != .error, conversionError == nil else {
                 logger.error(
-                    "Zoom Scribe conversion failed (status: \(String(describing: status), privacy: .public), error: \(conversionError?.localizedDescription ?? "none", privacy: .public))"
+                    "AAC conversion failed (status: \(String(describing: status), privacy: .public), error: \(conversionError?.localizedDescription ?? "none", privacy: .public))"
                 )
                 throw LLMKitError.encodingError
             }
@@ -98,7 +102,7 @@ enum ZoomScribeAudioEncoder {
         }
         guard conversionError == nil else {
             logger.error(
-                "Zoom Scribe tail flush failed (error: \(conversionError?.localizedDescription ?? "none", privacy: .public))"
+                "AAC tail flush failed (error: \(conversionError?.localizedDescription ?? "none", privacy: .public))"
             )
             throw LLMKitError.encodingError
         }

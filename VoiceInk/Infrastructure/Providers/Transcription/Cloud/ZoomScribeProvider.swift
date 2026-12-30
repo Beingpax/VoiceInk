@@ -76,7 +76,7 @@ struct ZoomScribeProvider: CloudProvider {
         } catch let error where ZoomScribeProvider.shouldTranscode(after: error) {
             // Fast mode rejected the container or the size. Re-encode once and retry.
             let fileExtension = URL(fileURLWithPath: fileName).pathExtension.lowercased()
-            let aacData = try ZoomScribeAudioEncoder.transcodeToAAC(audioData, inputExtension: fileExtension)
+            let aacData = try AACAudioEncoder.transcodeToAAC(audioData, inputExtension: fileExtension)
             return try await ZoomScribeClient.transcribe(
                 audioData: aacData, fileName: "audio.m4a", apiKey: apiKey, model: model, language: language,
                 customVocabulary: customVocabulary, trackingIdPrefix: Self.trackingIdPrefix, timeout: timeout,
