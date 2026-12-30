@@ -1,0 +1,31 @@
+VoiceInk/Features/Shortcuts/Coordination/ShortcutMonitor.swift
+  s_19cf2e92224d5b::t_2f2b05df4c21f6 9,385,417,420,442,456,463,496
+  s_19cf2e92224d5b::t_5cc41bbbfd72e0 362,419
+  s_19cf2e92224d5b::t_d27ec2704ac563 10,21,23,35,155,161,184-185,199,207,262,264,325,346-351,353,355,360-361,363,367-370,372,374,386,388,391,407-413,415-416,418,421-423,426,441,443-455,457-462,464-474,484-495,497-503,1107
+VoiceInk/Features/Shortcuts/Coordination/ShortcutTapHealth.swift
+  s_19cf2e92224d5b::t_3aead4c5d5ed3c 1-2,4-8,11-12,14-16,18-33,35-43,47-59
+  s_19cf2e92224d5b::t_2f2b05df4c21f6 3,9,13
+  s_19cf2e92224d5b::t_26b7003c8ae33c 10
+  s_19cf2e92224d5b::t_5cc41bbbfd72e0 17,34,44-46
+Tests/VoiceInkTests/ShortcutTapHealthTests.swift
+  s_19cf2e92224d5b::t_2f2b05df4c21f6 141
+  s_19cf2e92224d5b::t_901ba9aae24ed8 106
+  s_19cf2e92224d5b::t_4217dc9d22771b 1-8,11,13-19,22-24,31-32,34-39,41-47,49-70,73-105,107-140,142-170
+  s_19cf2e92224d5b::t_5cc41bbbfd72e0 9-10,12,20-21,25-30,33,40,48,71-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "04b5e38f78701be49c655cb4e8fa4b8df5e10318",
+  "prompts": {},
+  "sessions": {
+    "s_19cf2e92224d5b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8f49232-4588-4bba-82e2-670b44ee3233",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
