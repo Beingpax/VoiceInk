@@ -11701,6 +11701,34 @@
         }
       }
     },
+    "Compress Audio" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Audio komprimieren"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compresser l'audio"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声を圧縮"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "压缩音频"
+          }
+        }
+      }
+    },
     "Configure API Keys" : {
       "localizations" : {
         "de" : {
@@ -34906,6 +34934,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "发送后续消息"
+          }
+        }
+      }
+    },
+    "Sends recordings as AAC instead of WAV. Long recordings get about 7 times smaller. Turn it on when uploads are slow or fail on long recordings. The service must accept m4a files." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sendet Aufnahmen als AAC statt WAV. Lange Aufnahmen werden etwa siebenmal kleiner. Aktiviere dies, wenn Uploads langsam sind oder bei langen Aufnahmen fehlschlagen. Der Dienst muss m4a-Dateien annehmen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoie les enregistrements en AAC au lieu de WAV. Les longs enregistrements deviennent environ 7 fois plus légers. À activer si les envois sont lents ou échouent sur de longs enregistrements. Le service doit accepter les fichiers m4a."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音を WAV ではなく AAC で送信します。長い録音はサイズが約 7 分の 1 になります。アップロードが遅い場合や、長い録音で失敗する場合にオンにしてください。サービスが m4a ファイルに対応している必要があります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 AAC 而非 WAV 发送录音。长录音的体积约为原来的七分之一。上传缓慢或长录音上传失败时可开启。服务必须支持 m4a 文件。"
           }
         }
       }
