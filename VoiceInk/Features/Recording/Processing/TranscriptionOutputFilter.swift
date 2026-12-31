@@ -7,7 +7,11 @@ struct TranscriptionOutputFilter {
         #"\{.*?\}"#,  // {}
     ]
 
-    static func filter(_ text: String, language: String? = nil) -> String {
+    static func filter(
+        _ text: String,
+        language: String? = nil,
+        fillers: [String] = FillerWordManager.shared.fillerWords
+    ) -> String {
         var filteredText = text
 
         // Remove <TAG>...</TAG> blocks
@@ -26,9 +30,7 @@ struct TranscriptionOutputFilter {
             }
         }
 
-        filteredText = FillerWordCleanup.remove(
-            from: filteredText, fillers: FillerWordManager.shared.fillerWords, language: language
-        )
+        filteredText = FillerWordCleanup.remove(from: filteredText, fillers: fillers, language: language)
 
         // Normalize horizontal whitespace without flattening paragraphs or lists.
         filteredText = filteredText.replacingOccurrences(of: #"[ \t]{2,}"#, with: " ", options: .regularExpression)
@@ -44,6 +46,9 @@ private enum FillerWordCleanup {
     private static let openingQuotes: Set<Character> = ["\"", "'", "“", "‘", "«"]
     private static let closingQuotes: Set<Character> = ["\"", "'", "”", "’", "»"]
     private static let sentenceEndings: Set<Character> = ["!", "?", "。", "！", "？", "।", "॥"]
+    /// Fillers that are also units: after a number, "mm" is the unit in "3.5 mm", not a hesitation.
+    private static let units: Set<String> = ["mm"]
+    private static let hyphens: Set<Character> = ["-", "\u{2010}", "\u{2011}"]
     private static let abbreviations: Set<String> = [
         "dr", "mr", "mrs", "ms", "prof", "sr", "jr", "vs", "etc", "inc", "ltd", "co",
         "e.g", "i.e", "a.m", "p.m", "no", "fig", "st",
@@ -62,7 +67,9 @@ private enum FillerWordCleanup {
         }
         offsets[offset] = characters.count
         var removed = [Bool](repeating: false, count: characters.count)
-        for filler in Set(fillers) {
+        // Units go last, so that a hesitation between a number and its unit is already marked: "8 um mm".
+        let isUnit = { (filler: String) in units.contains(filler.lowercased()) }
+        for filler in Set(fillers).sorted(by: { !isUnit($0) && isUnit($1) }) {
             let words = filler.split(whereSeparator: { $0.isWhitespace })
             guard !words.isEmpty else { continue }
             let phrase = words.map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: "[ \\t]+")
@@ -72,6 +79,9 @@ private enum FillerWordCleanup {
                 let start = offsets[range.location]
                 let end = offsets[NSMaxRange(range)]
                 guard start >= 0, end > start, !protected[start..<end].contains(true) else { return }
+                if isUnit(String(characters[start..<end])), followsNumber(start, in: characters, removed: removed) {
+                    return
+                }
                 // Preserve a literal quoted word, such as: The word is "um".
                 if start > 0, end < characters.count,
                     openingQuotes.contains(characters[start - 1]), closingQuotes.contains(characters[end]) { return }
@@ -165,6 +175,17 @@ private enum FillerWordCleanup {
             index = end
         }
         return String(output)
+    }
+
+    /// Whether a number ends right before this position. Between them may stand spaces on the same line, one
+    /// hyphen, and fillers already marked for removal: "8 mm", "8\u{202F}mm", "3-mm", "8 um mm".
+    private static func followsNumber(_ position: Int, in characters: [Character], removed: [Bool]) -> Bool {
+        var index = position - 1
+        while index >= 0, removed[index] || (characters[index].isWhitespace && !characters[index].isNewline) {
+            index -= 1
+        }
+        if index >= 0, hyphens.contains(characters[index]) { index -= 1 }
+        return index >= 0 && characters[index].isNumber
     }
 
     private static func canCapitalize(at index: Int, in characters: [Character], protected: [Bool]) -> Bool {
