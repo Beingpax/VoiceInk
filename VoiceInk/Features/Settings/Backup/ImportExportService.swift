@@ -9,8 +9,10 @@ private final class BackupOptions: NSObject {
     private let allButton: NSButton
     private let individualButton: NSButton
     private let categoryButtons: [BackupCategory: NSButton]
+    private let availableCategories: Set<BackupCategory>
 
-    override init() {
+    init(availableCategories: Set<BackupCategory>) {
+        self.availableCategories = availableCategories
         self.view = NSView(frame: NSRect(x: 0, y: 0, width: 360, height: 188))
         self.allButton = NSButton(radioButtonWithTitle: String(localized: "All"), target: nil, action: nil)
         self.individualButton = NSButton(
@@ -19,7 +21,7 @@ private final class BackupOptions: NSObject {
         var buttons: [BackupCategory: NSButton] = [:]
         for category in BackupCategory.allCases {
             let button = NSButton(checkboxWithTitle: category.title, target: nil, action: nil)
-            button.state = .on
+            button.state = availableCategories.contains(category) ? .on : .off
             button.isEnabled = false
             buttons[category] = button
         }
@@ -72,7 +74,7 @@ private final class BackupOptions: NSObject {
 
     var selectedCategories: Set<BackupCategory> {
         if allButton.state == .on {
-            return Set(BackupCategory.allCases)
+            return availableCategories
         }
 
         return Set(
@@ -96,8 +98,8 @@ private final class BackupOptions: NSObject {
     }
 
     private func setCategoryButtonsEnabled(_ isEnabled: Bool) {
-        for button in categoryButtons.values {
-            button.isEnabled = isEnabled
+        for (category, button) in categoryButtons {
+            button.isEnabled = isEnabled && availableCategories.contains(category)
         }
     }
 }
@@ -182,7 +184,6 @@ class ImportExportService {
             isPauseMediaEnabled: playbackController.isPauseMediaEnabled,
             audioResumptionDelay: mediaController.audioResumptionDelay,
             isTextFormattingEnabled: UserDefaults.standard.bool(forKey: keyIsTextFormattingEnabled),
-            isExperimentalFeaturesEnabled: UserDefaults.standard.bool(forKey: "isExperimentalFeaturesEnabled"),
             restoreClipboardAfterPaste: UserDefaults.standard.bool(forKey: "restoreClipboardAfterPaste"),
             clipboardRestoreDelay: UserDefaults.standard.double(forKey: "clipboardRestoreDelay"),
             pasteMethod: PasteMethod.current().rawValue,
@@ -285,6 +286,15 @@ class ImportExportService {
             let decoder = JSONDecoder()
             let backup = try decoder.decode(BackupFile.self, from: jsonData)
 
+            guard !backup.categories.isEmpty else {
+                showAlert(
+                    title: String(localized: "Import Error"),
+                    message: String(
+                        format: String(localized: "“%@” isn’t a VoiceInk settings backup. Nothing was changed."),
+                        url.lastPathComponent))
+                return
+            }
+
             if backup.version != currentSettingsVersion {
                 showAlert(
                     title: String(localized: "Version Mismatch"),
@@ -295,7 +305,7 @@ class ImportExportService {
                         ), backup.version, currentSettingsVersion))
             }
 
-            guard let selectedCategories = presentImportSelectionDialog() else {
+            guard let selectedCategories = presentImportSelectionDialog(for: backup) else {
                 showAlert(
                     title: String(localized: "Import Canceled"),
                     message: String(localized: "No settings were imported."))
@@ -339,8 +349,8 @@ class ImportExportService {
         }
     }
 
-    private func presentImportSelectionDialog() -> Set<BackupCategory>? {
-        let accessory = BackupOptions()
+    private func presentImportSelectionDialog(for backup: BackupFile) -> Set<BackupCategory>? {
+        let accessory = BackupOptions(availableCategories: backup.categories)
         let alert = NSAlert()
         alert.messageText = String(localized: "Import Settings")
         alert.informativeText = String(localized: "Choose what to import from this backup.")

@@ -93,7 +93,6 @@ struct GeneralBackup: Codable {
     let isPauseMediaEnabled: Bool?
     let audioResumptionDelay: Double?
     let isTextFormattingEnabled: Bool?
-    let isExperimentalFeaturesEnabled: Bool?
     let restoreClipboardAfterPaste: Bool?
     let clipboardRestoreDelay: Double?
     let pasteMethod: String?
@@ -117,14 +116,26 @@ struct BackupFile: Codable {
     let version: String
     /// Format of `customPrompts`; missing in backups made before it was recorded.
     let promptFormat: Int?
-    let customPrompts: [CustomPrompt]
-    let modeConfigs: [ModeConfig]
+    // Every section is optional: a missing one leaves the current settings alone on import.
+    let customPrompts: [CustomPrompt]?
+    let modeConfigs: [ModeConfig]?
     let modeShortcuts: [String: ShortcutBackup]?
     let vocabularyWords: [WordBackup]?
     let wordReplacements: [String: String]?
     let generalSettings: GeneralBackup?
     let customEmojis: [String]?
     let customCloudModels: [CustomModelBackup]?
+
+    /// What this file can restore; empty when it isn't a VoiceInk backup.
+    var categories: Set<BackupCategory> {
+        var categories: Set<BackupCategory> = []
+        if generalSettings != nil { categories.insert(.general) }
+        if customPrompts != nil { categories.insert(.prompts) }
+        if modeConfigs != nil { categories.insert(.modes) }
+        if vocabularyWords != nil || wordReplacements != nil { categories.insert(.dictionary) }
+        if customCloudModels != nil { categories.insert(.customModels) }
+        return categories
+    }
 
     private enum CodingKeys: String, CodingKey {
         case version, promptFormat, customPrompts, modeConfigs, modeShortcuts, vocabularyWords, wordReplacements, generalSettings,
@@ -154,11 +165,10 @@ struct BackupFile: Codable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         version = try container.decodeIfPresent(String.self, forKey: .version) ?? "0.0.0"
         promptFormat = try container.decodeIfPresent(Int.self, forKey: .promptFormat)
-        customPrompts = try container.decodeIfPresent([CustomPrompt].self, forKey: .customPrompts) ?? []
+        customPrompts = try container.decodeIfPresent([CustomPrompt].self, forKey: .customPrompts)
         modeConfigs =
             try container.decodeIfPresent([ModeConfig].self, forKey: .modeConfigs)
             ?? container.decodeIfPresent([ModeConfig].self, forKey: .legacyModeConfigs)
-            ?? []
         modeShortcuts =
             try container.decodeIfPresent([String: ShortcutBackup].self, forKey: .modeShortcuts)
             ?? container.decodeIfPresent([String: ShortcutBackup].self, forKey: .legacyModeShortcuts)
@@ -173,8 +183,8 @@ struct BackupFile: Codable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(version, forKey: .version)
         try container.encodeIfPresent(promptFormat, forKey: .promptFormat)
-        try container.encode(customPrompts, forKey: .customPrompts)
-        try container.encode(modeConfigs, forKey: .modeConfigs)
+        try container.encodeIfPresent(customPrompts, forKey: .customPrompts)
+        try container.encodeIfPresent(modeConfigs, forKey: .modeConfigs)
         try container.encodeIfPresent(modeShortcuts, forKey: .modeShortcuts)
         try container.encodeIfPresent(vocabularyWords, forKey: .vocabularyWords)
         try container.encodeIfPresent(wordReplacements, forKey: .wordReplacements)

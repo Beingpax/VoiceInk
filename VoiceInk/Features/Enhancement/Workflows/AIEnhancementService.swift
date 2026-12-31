@@ -200,7 +200,7 @@ class AIEnhancementService: ObservableObject {
             let filteredResult = AIEnhancementOutputFilter.filter(
                 completion.text.trimmingCharacters(in: .whitespacesAndNewlines)
             )
-            guard provider == .ollama || provider == .localCLI || !filteredResult.isEmpty else {
+            guard !filteredResult.isEmpty else {
                 throw EnhancementError.enhancementFailed
             }
             return (

@@ -267,19 +267,24 @@ class TranscriptionPipeline {
             vocabularyPreparation.finish()
             let errorDescription = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
 
-            if let nativeAppleError = error as? NativeAppleTranscriptionService.ServiceError,
-                nativeAppleError.shouldShowNotification
-            {
+            let failureMessage = String(format: String(localized: "Transcription Failed: %@"), errorDescription)
+
+            // Stay quiet for cancels, silent recordings and accidental taps.
+            let recordedDuration = await AudioFileMetadata.duration(for: audioURL)
+            let isAccidentalTap = recordedDuration < 0.5
+            var isSilentRecording = false
+            if case .noSpeechDetected? = error as? CloudTranscriptionError { isSilentRecording = true }
+            if !shouldCancel(), !(error is CancellationError), !isSilentRecording, !isAccidentalTap {
                 await MainActor.run {
                     NotificationManager.shared.showNotification(
-                        title: errorDescription,
+                        title: failureMessage,
                         type: .error,
                         duration: 5.0
                     )
                 }
             }
 
-            transcription.text = String(format: String(localized: "Transcription Failed: %@"), errorDescription)
+            transcription.text = failureMessage
             transcription.rawText = nil
             transcription.transcriptionStatus = TranscriptionStatus.failed.rawValue
         }

@@ -42,15 +42,6 @@ class NativeAppleTranscriptionService: TranscriptionService {
                 return String(localized: "Apple Speech did not finish returning transcription results.")
             }
         }
-
-        var shouldShowNotification: Bool {
-            switch self {
-            case .assetDownloadRequired, .assetReservationFailed:
-                return true
-            default:
-                return false
-            }
-        }
     }
 
     func transcribe(audioURL: URL, model: any TranscriptionModel, context: TranscriptionRequestContext) async throws

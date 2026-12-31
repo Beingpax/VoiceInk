@@ -20729,6 +20729,34 @@
         }
       }
     },
+    "“%@” isn’t a VoiceInk settings backup. Nothing was changed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist keine VoiceInk-Einstellungssicherung. Es wurde nichts geändert."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« %@ » n’est pas une sauvegarde des réglages VoiceInk. Rien n’a été modifié."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「%@」はVoiceInkの設定バックアップではありません。何も変更されていません。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”不是 VoiceInk 设置备份。未做任何更改。"
+          }
+        }
+      }
+    },
     "Import Whisper Model" : {
       "localizations" : {
         "de" : {

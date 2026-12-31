@@ -50,52 +50,56 @@ final class WordReplacementService {
             "Starting word replacement with \(replacements.count, privacy: .public) enabled rule(s)"
         )
 
-        var modifiedText = text
-
         let rules = preparedRules(from: replacements)
 
         logger.debug(
             "Prepared \(rules.count, privacy: .public) replacement variant(s)"
         )
 
+        // Match every rule against the original text, longest trigger first, so no rule edits another's output.
+        let source = text as NSString
+        var edits: [(range: NSRange, replacement: String)] = []
         var matchedRuleCount = 0
         for rule in rules {
-            let original = rule.original
-            let replacementText = rule.replacement
-
-            if let regex = rule.regex {
-                let range = NSRange(modifiedText.startIndex..., in: modifiedText)
-                let matchCount = regex.numberOfMatches(in: modifiedText, options: [], range: range)
-                guard matchCount > 0 else { continue }
-
-                logger.debug(
-                    "Applying boundary-aware word replacement \(original, privacy: .private) -> \(replacementText, privacy: .private), matches=\(matchCount, privacy: .public)"
-                )
-                modifiedText = regex.stringByReplacingMatches(
-                    in: modifiedText,
-                    options: [],
-                    range: range,
-                    withTemplate: NSRegularExpression.escapedTemplate(for: replacementText)
-                )
-                matchedRuleCount += 1
-            } else {
-                let replacedText = modifiedText.replacingOccurrences(
-                    of: original, with: replacementText, options: .caseInsensitive)
-                guard replacedText != modifiedText else { continue }
-
-                logger.debug(
-                    "Applying substring word replacement \(original, privacy: .private) -> \(replacementText, privacy: .private)"
-                )
-                modifiedText = replacedText
-                matchedRuleCount += 1
+            let ranges = matchRanges(of: rule, in: source).filter { range in
+                !edits.contains { NSIntersectionRange($0.range, range).length > 0 }
             }
+            guard !ranges.isEmpty else { continue }
+
+            logger.debug(
+                "Applying word replacement \(rule.original, privacy: .private) -> \(rule.replacement, privacy: .private), matches=\(ranges.count, privacy: .public)"
+            )
+            edits += ranges.map { ($0, rule.replacement) }
+            matchedRuleCount += 1
         }
+
+        let output = NSMutableString(string: text)
+        for edit in edits.sorted(by: { $0.range.location > $1.range.location }) {
+            output.replaceCharacters(in: edit.range, with: edit.replacement)
+        }
+        let modifiedText = output as String
 
         logger.debug(
             "Finished word replacement: \(matchedRuleCount, privacy: .public) rule(s) matched; output changed=\(modifiedText != text, privacy: .public)"
         )
 
         return modifiedText
+    }
+
+    private func matchRanges(of rule: PreparedRule, in text: NSString) -> [NSRange] {
+        let fullRange = NSRange(location: 0, length: text.length)
+        if let regex = rule.regex {
+            return regex.matches(in: text as String, range: fullRange).map(\.range)
+        }
+
+        var ranges: [NSRange] = []
+        var searchRange = fullRange
+        while true {
+            let match = text.range(of: rule.original, options: .caseInsensitive, range: searchRange)
+            guard match.location != NSNotFound, match.length > 0 else { return ranges }
+            ranges.append(match)
+            searchRange = NSRange(location: match.upperBound, length: text.length - match.upperBound)
+        }
     }
 
     private func preparedRules(from replacements: [WordReplacement]) -> [PreparedRule] {

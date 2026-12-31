@@ -10,6 +10,8 @@ enum CloudTranscriptionError: Error, LocalizedError {
     case apiRequestFailed(statusCode: Int, message: String)
     case networkError(Error)
     case noTranscriptionReturned
+    /// The service answered with no text, which is what a silent recording produces.
+    case noSpeechDetected
     case dataEncodingError
 
     var errorDescription: String? {
@@ -30,7 +32,7 @@ enum CloudTranscriptionError: Error, LocalizedError {
                 message)
         case .networkError(let error):
             return String(format: String(localized: "A network error occurred: %@"), error.localizedDescription)
-        case .noTranscriptionReturned:
+        case .noTranscriptionReturned, .noSpeechDetected:
             return String(localized: "The API returned an empty or invalid response.")
         case .dataEncodingError:
             return String(localized: "Failed to encode the request body.")
@@ -117,7 +119,7 @@ class CloudTranscriptionService: TranscriptionService {
         case .httpError(let statusCode, let message):
             return .apiRequestFailed(statusCode: statusCode, message: message)
         case .noResultReturned:
-            return .noTranscriptionReturned
+            return .noSpeechDetected
         case .encodingError:
             return .dataEncodingError
         case .networkError(let detail):

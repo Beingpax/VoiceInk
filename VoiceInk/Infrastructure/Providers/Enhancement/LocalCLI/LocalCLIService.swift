@@ -116,85 +116,45 @@ final class LocalCLIService {
         fullPrompt: String,
         timeout: Double
     ) async throws -> String {
-        try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .userInitiated).async {
-                let process = Process()
-                process.executableURL = URL(fileURLWithPath: "/bin/zsh")
-                process.arguments = ["-lc", commandTemplate]
+        let usesArgumentPrompt =
+            commandTemplate == LocalCLITemplate.codex.commandTemplate
+            || commandTemplate == LocalCLITemplate.claude.commandTemplate
 
-                var environment = ProcessInfo.processInfo.environment
-                environment["PATH"] = ShellCommandEnvironment.preferredPATH(fallback: environment["PATH"])
-                environment["VOICEINK_SYSTEM_PROMPT"] = systemPrompt
-                environment["VOICEINK_USER_PROMPT"] = userPrompt
-                environment["VOICEINK_FULL_PROMPT"] = fullPrompt
-                process.environment = environment
-
-                let usesArgumentPrompt =
-                    commandTemplate == LocalCLITemplate.codex.commandTemplate
-                    || commandTemplate == LocalCLITemplate.claude.commandTemplate
-                let inputPipe = usesArgumentPrompt ? nil : Pipe()
-                let outputPipe = Pipe()
-                let errorPipe = Pipe()
-                process.standardInput = inputPipe ?? FileHandle.nullDevice
-                process.standardOutput = outputPipe
-                process.standardError = errorPipe
-
-                do {
-                    try process.run()
-                } catch {
-                    continuation.resume(throwing: LocalCLIError.executionFailed(error.localizedDescription))
-                    return
-                }
-
-                if let inputPipe {
-                    if let inputData = fullPrompt.data(using: .utf8) {
-                        inputPipe.fileHandleForWriting.write(inputData)
-                    }
-                    try? inputPipe.fileHandleForWriting.close()
-                }
-
-                let semaphore = DispatchSemaphore(value: 0)
-                process.terminationHandler = { _ in
-                    semaphore.signal()
-                }
-
-                let waitResult = semaphore.wait(timeout: .now() + timeout)
-                if waitResult == .timedOut {
-                    if process.isRunning {
-                        process.terminate()
-                        _ = semaphore.wait(timeout: .now() + 2)
-                    }
-                    continuation.resume(throwing: LocalCLIError.timeout(seconds: timeout))
-                    return
-                }
-
-                let stdoutData = outputPipe.fileHandleForReading.readDataToEndOfFile()
-                let stderrData = errorPipe.fileHandleForReading.readDataToEndOfFile()
-
-                let stdout = Self.cleanOutput(String(data: stdoutData, encoding: .utf8) ?? "")
-                let stderr = Self.cleanOutput(String(data: stderrData, encoding: .utf8) ?? "")
-
-                if process.terminationStatus != 0 {
-                    let looksLikeCommandNotFound =
-                        process.terminationStatus == 127 || stderr.lowercased().contains("command not found")
-                    if looksLikeCommandNotFound {
-                        continuation.resume(
-                            throwing: LocalCLIError.commandNotFound(stderr.isEmpty ? commandTemplate : stderr))
-                    } else {
-                        continuation.resume(
-                            throwing: LocalCLIError.nonZeroExit(status: Int(process.terminationStatus), stderr: stderr))
-                    }
-                    return
-                }
-
-                guard !stdout.isEmpty else {
-                    continuation.resume(throwing: LocalCLIError.emptyOutput)
-                    return
-                }
-
-                continuation.resume(returning: stdout)
-            }
+        let result: ShellCommandResult
+        do {
+            result = try await ShellCommandRunner.run(
+                command: commandTemplate,
+                environment: {
+                    var environment = ProcessInfo.processInfo.environment
+                    environment["PATH"] = ShellCommandEnvironment.preferredPATH(fallback: environment["PATH"])
+                    environment["VOICEINK_SYSTEM_PROMPT"] = systemPrompt
+                    environment["VOICEINK_USER_PROMPT"] = userPrompt
+                    environment["VOICEINK_FULL_PROMPT"] = fullPrompt
+                    return environment
+                },
+                standardInput: usesArgumentPrompt ? nil : fullPrompt,
+                timeout: timeout
+            )
+        } catch ShellCommandError.launchFailed(let message) {
+            throw LocalCLIError.executionFailed(message)
+        } catch ShellCommandError.timedOut {
+            throw LocalCLIError.timeout(seconds: timeout)
         }
+
+        let stdout = Self.cleanOutput(result.stdout)
+        let stderr = Self.cleanOutput(result.stderr)
+
+        guard result.status == 0 else {
+            if result.status == 127 || stderr.lowercased().contains("command not found") {
+                throw LocalCLIError.commandNotFound(stderr.isEmpty ? commandTemplate : stderr)
+            }
+            throw LocalCLIError.nonZeroExit(status: Int(result.status), stderr: stderr)
+        }
+
+        guard !stdout.isEmpty else {
+            throw LocalCLIError.emptyOutput
+        }
+        return stdout
     }
 
     private static func cleanOutput(_ value: String) -> String {

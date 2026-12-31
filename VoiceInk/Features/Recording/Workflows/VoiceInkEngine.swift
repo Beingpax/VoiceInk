@@ -600,6 +600,7 @@ class VoiceInkEngine: NSObject, ObservableObject {
             SessionMetricRecorder.recordOutcome(of: transcription, in: modelContext)
             try? modelContext.save()
             DashboardStatsCache.statsDidChange()
+            NotificationManager.shared.showNotification(title: transcription.text, type: .error, duration: 5.0)
             recordingState = .idle
             activePipelineUseCase = .newSession
             return
