@@ -150,7 +150,7 @@ final class OnboardingPermissionController {
 
     private func handleMicrophoneAction() {
         if status(for: .microphone).requiresSettings {
-            openPrivacySettings(.microphone)
+            PermissionGuideController.shared.start(for: .microphone)
             startPollingPermissionStatus()
             return
         }
@@ -164,7 +164,7 @@ final class OnboardingPermissionController {
     }
 
     private func requestAccessibility() {
-        ControlPermission.requestAccess()
+        PermissionGuideController.shared.start(for: .accessibility)
         startPollingPermissionStatus()
     }
 
@@ -179,7 +179,7 @@ final class OnboardingPermissionController {
             refreshPermissionStatuses()
 
             if !isGranted {
-                openPrivacySettings(.screenRecording)
+                PrivacySettingsPane.screenRecording.open()
             }
         }
     }
@@ -215,10 +215,5 @@ final class OnboardingPermissionController {
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
         }
-    }
-
-    private func openPrivacySettings(_ pane: PrivacySettingsPane) {
-        guard let url = URL(string: pane.urlString) else { return }
-        NSWorkspace.shared.open(url)
     }
 }

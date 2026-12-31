@@ -82,10 +82,10 @@ class CursorPaster {
         let sessionID = UUID().uuidString
         let method = PasteMethod.current()
         // Every paste method sends keystrokes, which macOS drops without full control access.
-        // Check before touching the clipboard so a refused paste leaves it unchanged.
+        // Keep the text on the clipboard so people can still paste it themselves.
         guard ControlPermission.isGranted else {
             logger.error("Paste skipped: no full control permission id=\(sessionID, privacy: .public) controlPermission=\(ControlPermission.diagnosticValue, privacy: .public)")
-            showControlPermissionNotice()
+            showControlPermissionNotice(copied: ClipboardManager.copyToClipboard(text))
             return (PasteOutcome(result: .commandNotPosted, autoLearnGeneration: nil), nil)
         }
         let originalText = method.usesClipboard ? text : DirectTextTyper.normalizedText(text)
@@ -456,13 +456,14 @@ class CursorPaster {
     }
 
     @MainActor
-    private static func showControlPermissionNotice() {
+    private static func showControlPermissionNotice(copied: Bool) {
         NotificationManager.shared.showNotification(
-            title: ControlPermission.statusNote
-                ?? String(localized: "Couldn't paste. Allow VoiceInk in \(ControlPermission.settingsName)."),
+            title: copied
+                ? String(localized: "Copied to clipboard. VoiceInk needs full access to paste.")
+                : String(localized: "Couldn't paste. Allow VoiceInk in \(ControlPermission.settingsName)."),
             type: .error,
             duration: 7.0,
-            actionButton: (String(localized: "Open Settings"), ControlPermission.openSettings)
+            actionButton: (String(localized: "Open Settings"), { PermissionGuideController.shared.start(for: .accessibility) })
         )
     }
 

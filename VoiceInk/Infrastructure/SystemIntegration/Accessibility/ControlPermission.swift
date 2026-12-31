@@ -1,5 +1,5 @@
-import AppKit
 import ApplicationServices
+import Foundation
 
 /// The macOS permission VoiceInk needs for its shortcuts and for pasting into other apps.
 ///
@@ -45,7 +45,7 @@ enum ControlPermission {
     /// The name System Settings shows for this permission on the running macOS.
     static var settingsName: String {
         if usesProtectionOverride {
-            return String(localized: "System & App Protection Override")
+            return SystemSettingsLabel.overridePane.text
         }
         if ProcessInfo.processInfo.isOperatingSystemAtLeast(
             OperatingSystemVersion(majorVersion: 27, minorVersion: 0, patchVersion: 0))
@@ -60,24 +60,13 @@ enum ControlPermission {
         status == .chosenAppsOnly ? String(localized: "VoiceInk needs full access to work properly.") : nil
     }
 
-    /// Opens the right System Settings pane. The same link opens Accessibility,
-    /// Device Control and Data Access, or System & App Protection Override.
-    static func openSettings() {
-        guard
-            let url = URL(
-                string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")
-        else { return }
-        NSWorkspace.shared.open(url)
-    }
-
-    /// Asks macOS to prompt, then opens System Settings. On macOS 27.3 the request shows no
-    /// prompt and doesn't add VoiceInk to the list, so people add it with + themselves.
+    /// Asks macOS to prompt. macOS 27.3 shows no prompt and doesn't add VoiceInk to the list,
+    /// so people add it with + themselves.
     static func requestAccess() {
         let options: NSDictionary = [
             kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true
         ]
         AXIsProcessTrustedWithOptions(options)
-        openSettings()
     }
 
     /// For diagnostics and system info.

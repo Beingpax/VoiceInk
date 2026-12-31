@@ -1,4 +1,3 @@
-import AppKit
 import SwiftUI
 
 struct AutoLearnSuggestionContent: View {
@@ -81,7 +80,7 @@ struct AutoLearnSuggestionContent: View {
         }
         .padding(16)
         .frame(width: 400)
-        .modifier(AutoLearnSuggestionSurface())
+        .floatingCardSurface()
         .overlay(alignment: .bottom) {
             AutoLearnCountdownView(
                 secondsRemaining: secondsRemaining,
@@ -101,38 +100,6 @@ struct AutoLearnSuggestionContent: View {
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
-}
-
-private struct AutoLearnSuggestionSurface: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    private let shape = RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if reduceTransparency {
-            content.background(AppTheme.Surface.window, in: shape)
-        } else if #available(macOS 26.0, *) {
-            content.glassEffect(.regular, in: shape)
-        } else {
-            content.background {
-                AutoLearnSuggestionBackdrop()
-                    .clipShape(shape)
-                    .allowsHitTesting(false)
-            }
-        }
-    }
-}
-
-private struct AutoLearnSuggestionBackdrop: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = .popover
-        view.blendingMode = .behindWindow
-        view.state = .active
-        return view
-    }
-
-    func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
 
 private struct AutoLearnCountdownView: View {

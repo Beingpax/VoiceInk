@@ -118,6 +118,14 @@ enum OnboardingPermissionKind: String, CaseIterable, Identifiable {
         Self.required.contains(self)
     }
 
+    var settingsPane: PrivacySettingsPane {
+        switch self {
+        case .microphone: return .microphone
+        case .accessibility: return .accessibility
+        case .screenRecording: return .screenRecording
+        }
+    }
+
     var descriptor: OnboardingPermissionDescriptor {
         switch self {
         case .microphone:
@@ -191,23 +199,6 @@ enum OnboardingPermissionStatus: Equatable {
             return AppTheme.Status.error
         case .unknown:
             return AppTheme.Text.secondary
-        }
-    }
-}
-
-enum PrivacySettingsPane {
-    case microphone
-    case accessibility
-    case screenRecording
-
-    var urlString: String {
-        switch self {
-        case .microphone:
-            return "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone"
-        case .accessibility:
-            return "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"
-        case .screenRecording:
-            return "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"
         }
     }
 }

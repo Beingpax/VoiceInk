@@ -37,6 +37,35 @@ extension View {
     }
 }
 
+/// The glass behind cards that float over other apps.
+private struct FloatingCardSurface<S: Shape>: ViewModifier {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    let shape: S
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if reduceTransparency {
+            content.background(AppTheme.Surface.window, in: shape)
+        } else if #available(macOS 26.0, *) {
+            content.glassEffect(.regular, in: shape)
+        } else {
+            content.background {
+                VisualEffectView(material: .popover, blendingMode: .behindWindow)
+                    .clipShape(shape)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+extension View {
+    func floatingCardSurface(
+        in shape: some Shape = RoundedRectangle(cornerRadius: AppTheme.Radius.large, style: .continuous)
+    ) -> some View {
+        modifier(FloatingCardSurface(shape: shape))
+    }
+}
+
 struct AppSurfaceBackground: View {
     @Environment(\.colorScheme) private var colorScheme
 

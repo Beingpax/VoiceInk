@@ -2,7 +2,7 @@ import SwiftUI
 
 struct PermissionStepRow: View {
     let stepNumber: Int
-    let descriptor: OnboardingPermissionDescriptor
+    let permission: OnboardingPermissionKind
     let status: OnboardingPermissionStatus
     let isActive: Bool
     let isLocked: Bool
@@ -13,15 +13,21 @@ struct PermissionStepRow: View {
     let onAction: () -> Void
     let onQuit: () -> Void
 
+    private var descriptor: OnboardingPermissionDescriptor { permission.descriptor }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 14) {
                 stepNumberView
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(LocalizedStringKey(descriptor.title))
-                        .font(.body.weight(.semibold))
-                        .foregroundColor(AppTheme.Text.primary)
+                    HStack(spacing: 6) {
+                        Text(LocalizedStringKey(descriptor.title))
+                            .font(.body.weight(.semibold))
+                            .foregroundColor(AppTheme.Text.primary)
+
+                        PermissionReasonButton(pane: permission.settingsPane)
+                    }
 
                     Text(LocalizedStringKey(descriptor.subtitle))
                         .font(.callout)

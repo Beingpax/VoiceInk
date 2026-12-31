@@ -20,7 +20,7 @@ struct OnboardingPermissionsScreen: View {
             stage: .permissions,
             contentMaxWidth: contentMaxWidth
         ) {
-            permissionList
+            permissionCard
         } bottomBar: {
             OnboardingBottomBar(
                 leadingTitle: "Recheck",
@@ -30,26 +30,6 @@ struct OnboardingPermissionsScreen: View {
                 onPrimary: onContinue
             )
         }
-    }
-
-    private var permissionList: some View {
-        VStack(spacing: 16) {
-            permissionCard
-
-            if let help = currentHelp {
-                PermissionHelpButton(help: help)
-                    .transition(.opacity)
-            }
-        }
-        .animation(.easeInOut(duration: 0.2), value: currentHelp)
-    }
-
-    // The first permission still waiting, starting with the active one.
-    private var currentHelp: OnboardingPermissionHelp? {
-        let waiting = ([activePermission] + OnboardingPermissionKind.allCases)
-            .first { !status($0).isGranted && !isLocked($0) }
-        guard let waiting else { return nil }
-        return OnboardingPermissionHelp.help(for: waiting, status: status(waiting))
     }
 
     private var permissionCard: some View {
@@ -62,7 +42,7 @@ struct OnboardingPermissionsScreen: View {
 
                 PermissionStepRow(
                     stepNumber: stepNumber(permission),
-                    descriptor: permission.descriptor,
+                    permission: permission,
                     status: status(permission),
                     isActive: !isComplete && activePermission == permission,
                     isLocked: isLocked(permission),
@@ -82,75 +62,5 @@ struct OnboardingPermissionsScreen: View {
             }
         }
         .appGroupedCard()
-    }
-}
-
-/// Opens step-by-step help for the permission that's still waiting.
-private struct PermissionHelpButton: View {
-    let help: OnboardingPermissionHelp
-    @State private var isShowingHelp = false
-
-    var body: some View {
-        Button {
-            isShowingHelp.toggle()
-        } label: {
-            Label(help.buttonTitle, systemImage: "questionmark.circle")
-        }
-        .glassSecondaryButton(.regular)
-        .popover(isPresented: $isShowingHelp, arrowEdge: .bottom) {
-            PermissionHelpContent(help: help)
-        }
-        .onChange(of: help) { _, _ in
-            isShowingHelp = false
-        }
-    }
-}
-
-private struct PermissionHelpContent: View {
-    let help: OnboardingPermissionHelp
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(help.title)
-                .font(.body.weight(.semibold))
-                .foregroundColor(AppTheme.Text.primary)
-
-            VStack(alignment: .leading, spacing: 9) {
-                ForEach(Array(help.steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .top, spacing: 10) {
-                        Text(verbatim: "\(index + 1)")
-                            .font(.subheadline.weight(.bold))
-                            .monospacedDigit()
-                            .foregroundColor(AppTheme.Text.primary)
-                            .frame(width: 20, height: 20)
-                            .background(Circle().fill(AppTheme.Surface.controlActive))
-
-                        Text(step)
-                            .font(.callout)
-                            .foregroundColor(AppTheme.Text.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 2)
-                    }
-                }
-            }
-
-            if let fix = help.fix {
-                Text(fix)
-                    .font(.callout)
-                    .foregroundColor(AppTheme.Status.error)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            if let note = help.note {
-                Divider()
-
-                Text(note)
-                    .font(.subheadline)
-                    .foregroundColor(AppTheme.Text.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .padding(18)
-        .frame(width: 340, alignment: .leading)
     }
 }
