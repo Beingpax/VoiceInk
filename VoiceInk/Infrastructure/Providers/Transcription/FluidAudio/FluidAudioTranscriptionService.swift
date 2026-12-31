@@ -1,3 +1,4 @@
+import AVFoundation
 import FluidAudio
 import Foundation
 import os.log
@@ -196,7 +197,14 @@ class FluidAudioTranscriptionService: TranscriptionService {
             let speechAudio = try await preparedSpeechAudio(from: audioURL)
             guard !speechAudio.isEmpty else { return "" }
             result = try await asrManager.transcribe(
-                speechAudio,
+                Self.paddedWithTrailingSilence(speechAudio),
+                decoderState: &decoderState,
+                language: languageHint
+            )
+        } else if Self.canPadAudioFile(at: audioURL) {
+            let samples = try loadAudioSamples(from: audioURL)
+            result = try await asrManager.transcribe(
+                Self.paddedWithTrailingSilence(samples),
                 decoderState: &decoderState,
                 language: languageHint
             )
@@ -209,6 +217,22 @@ class FluidAudioTranscriptionService: TranscriptionService {
         }
 
         return result.text
+    }
+
+    private static let trailingSilenceSamples = ASRConstants.sampleRate
+    private static let maxUnpaddedSamples = ASRConstants.maxModelSamples - trailingSilenceSamples
+
+    static func paddedWithTrailingSilence(_ samples: [Float]) -> [Float] {
+        let minimumSamples = ASRConstants.minimumRequiredSamples(forSampleRate: ASRConstants.sampleRate)
+        guard (minimumSamples...maxUnpaddedSamples).contains(samples.count) else { return samples }
+        return samples + [Float](repeating: 0, count: trailingSilenceSamples)
+    }
+
+    // Keep recordings that cannot fit with padding on FluidAudio's file-backed path.
+    private static func canPadAudioFile(at audioURL: URL) -> Bool {
+        guard let file = try? AVAudioFile(forReading: audioURL) else { return false }
+        let estimatedSamples = Double(file.length) * Double(ASRConstants.sampleRate) / file.processingFormat.sampleRate
+        return estimatedSamples.rounded(.up) <= Double(maxUnpaddedSamples)
     }
 
     private func loadAudioSamples(from audioURL: URL) throws -> [Float] {
