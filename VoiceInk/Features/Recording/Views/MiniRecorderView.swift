@@ -4,10 +4,12 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
     @ObservedObject var stateProvider: S
     @ObservedObject var recorder: Recorder
     @ObservedObject var assistantSession: AssistantSession
+    @ObservedObject private var audioDeviceManager = AudioDeviceManager.shared
     let onRecordButtonTapped: () -> Void
     let onCloseTapped: () -> Void
     let onAssistantFollowUp: (String) -> Void
     @AppStorage(RecorderDisplaySettingsKeys.showLiveTranscript) private var showLiveTranscript = true
+    @AppStorage(RecorderDisplaySettingsKeys.showActiveMicrophone) private var showActiveMicrophone = true
 
     // MARK: - Layout Constants
 
@@ -79,8 +81,28 @@ struct MiniRecorderView<S: RecorderStateProvider & ObservableObject>: View {
         }
     }
 
+    private var activeMicrophoneName: String? {
+        guard showActiveMicrophone, stateProvider.recordingState == .recording else { return nil }
+        return audioDeviceManager.activeRecordingDeviceName
+    }
+
+    @ViewBuilder
+    private var microphoneHeader: some View {
+        if let activeMicrophoneName {
+            Text(activeMicrophoneName)
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(AppTheme.OnDark.textTertiary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .padding(.horizontal, 14)
+                .padding(.top, 5)
+                .padding(.bottom, hasLiveTranscript || hasAssistantResponse ? 2 : 0)
+        }
+    }
+
     var body: some View {
         VStack(spacing: 0) {
+            microphoneHeader
             if hasAssistantResponse {
                 AssistantPanelView(
                     session: assistantSession,

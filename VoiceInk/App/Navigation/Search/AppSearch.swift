@@ -196,6 +196,7 @@ enum AppSearchIndex {
             Entry(String(localized: "Language"), interface, .settings, "app language localization translate", anchor: .appLanguage),
             Entry(String(localized: "Recorder Style"), interface, .settings, "mini notch overlay window recorder", anchor: .recorderStyle),
             Entry(String(localized: "Live Text Display"), interface, .settings, "live transcript streaming preview realtime", anchor: .liveTextDisplay),
+            Entry(String(localized: "Active Microphone Display"), interface, .settings, "microphone mic input mini recorder active", anchor: .activeMicrophoneDisplay),
             Entry(String(localized: "Hide Dock Icon"), general, .settings, "menu bar only dock", anchor: .hideDockIcon),
             Entry(String(localized: "Launch at Login"), general, .settings, "startup open login boot", anchor: .launchAtLogin),
             Entry(String(localized: "Show Announcements"), general, .settings, "news announcements", anchor: .showAnnouncements),
