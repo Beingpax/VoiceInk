@@ -22,7 +22,7 @@ class VoiceInkCSVExportService {
         }
     }
 
-    private func generateCSV(for transcriptions: [Transcription]) -> String {
+    func generateCSV(for transcriptions: [Transcription]) -> String {
         var csvString =
             "Original Transcript,Enhanced Transcript,Enhancement Model,Prompt Name,Transcription Model,Mode,Enhancement Time,Transcription Time,Timestamp,Duration\n"
 
@@ -46,12 +46,13 @@ class VoiceInkCSVExportService {
         return csvString
     }
 
+    /// A field with a comma, a quote or a line break is quoted, and its quotes are doubled (RFC 4180).
     private func escapeCSVString(_ string: String) -> String {
-        let escapedString = string.replacingOccurrences(of: "\"", with: "\"\"")
-        if escapedString.contains(",") || escapedString.contains("\n") {
-            return "\"\(escapedString)\""
-        }
-        return escapedString
+        // Scalars, not characters: to Swift a carriage return followed by a line feed is one character,
+        // and that character is not "\n".
+        let needsQuotes = string.unicodeScalars.contains { $0 == "," || $0 == "\"" || $0 == "\r" || $0 == "\n" }
+        guard needsQuotes else { return string }
+        return "\"" + string.replacingOccurrences(of: "\"", with: "\"\"") + "\""
     }
 
 }
