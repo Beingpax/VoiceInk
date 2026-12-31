@@ -137,7 +137,8 @@ private final class FixedTranscript: TranscriptionSession {
     ) async throws -> ((Data) -> Void)? { nil }
 
     func transcribe(audioURL: URL, vocabulary: RecordingVocabulary) async throws -> String {
-        "a sentence that is long enough to be enhanced"
+        // Longer than 15 words, the highest limit of "Skip short transcriptions", which the tests read from the app's settings.
+        "a transcript of more than fifteen words, so that it is enhanced with any setting for skipping short transcriptions on this Mac"
     }
 
     func cancel() {}
