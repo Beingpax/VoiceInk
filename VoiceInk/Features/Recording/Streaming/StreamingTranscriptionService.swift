@@ -129,12 +129,20 @@ class StreamingTranscriptionService {
     private var stopStartedAt: Date?
     private var firstPartialLogged = false
     private var firstCommitLogged = false
+    /// How long sending the rest of the audio, and then the commit, may take before the recording goes to batch instead.
+    private let sendTimeout: Duration
+    /// Nil for a local engine.
+    private var cloudProvider: (any CloudProvider)?
+    /// Ends the wait for a step that sends to a cloud provider.
+    private var pendingStep: AsyncThrowingStream<Void, Error>.Continuation?
 
     init(
         fluidAudioService: FluidAudioTranscriptionService? = nil,
         transcribeCppService: TranscribeCppTranscriptionService? = nil,
+        sendTimeout: Duration = .seconds(10),
         onPartialTranscript: ((String) -> Void)? = nil
     ) {
+        self.sendTimeout = sendTimeout
         self.fluidAudioService = fluidAudioService
         self.transcribeCppService = transcribeCppService
         self.onPartialTranscript = onPartialTranscript
@@ -166,6 +174,7 @@ class StreamingTranscriptionService {
 
         let provider = createProvider(for: model, vocabulary: context.vocabulary ?? RecordingVocabulary())
         self.provider = provider
+        cloudProvider = CloudProviderRegistry.provider(for: model.provider)
 
         let selectedLanguage = context.language ?? "auto"
         logger.notice(
@@ -228,7 +237,9 @@ class StreamingTranscriptionService {
         )
 
         // Finish the chunk source so the send loop drains remaining chunks and exits naturally.
-        await drainRemainingChunks()
+        guard try await drainRemainingChunks() else { return abandonStalledStream() }
+        // A cancel also ends the send loop, so the drain can finish without an error.
+        guard state == .committing else { throw CancellationError() }
 
         // Providers with a documented terminal acknowledgement expose an authoritative
         // full-transcript stream. All other providers retain the existing committed-event behavior.
@@ -244,7 +255,7 @@ class StreamingTranscriptionService {
 
         // Send commit to finalize any remaining audio
         do {
-            try await provider.commit()
+            guard try await finishesInTime({ try await provider.commit() }) else { return abandonStalledStream() }
         } catch {
             commitSignal?.finish()
             commitSignal = nil
@@ -290,6 +301,9 @@ class StreamingTranscriptionService {
         sendTask = nil
         chunkSource.finish()
 
+        pendingStep?.finish(throwing: CancellationError())
+        pendingStep = nil
+
         // Clean up commit signal if waiting
         commitSignal?.finish()
         commitSignal = nil
@@ -307,7 +321,7 @@ class StreamingTranscriptionService {
 
     // MARK: - Private
 
-    private func createProvider(
+    func createProvider(
         for model: any TranscriptionModel, vocabulary: RecordingVocabulary
     ) -> StreamingTranscriptionProvider {
         if model.provider == .fluidAudio {
@@ -358,6 +372,8 @@ class StreamingTranscriptionService {
 
         sendTask = Task.detached {
             for await chunk in source.stream {
+                // The stream still hands out its buffered chunks after a cancel.
+                if Task.isCancelled { return }
                 do {
                     try await provider?.sendAudioChunk(chunk)
                     metrics.recordSent(chunk.count)
@@ -370,15 +386,58 @@ class StreamingTranscriptionService {
     }
 
     /// Finishes the chunk source and waits for the send loop to process all remaining buffered chunks.
-    private func drainRemainingChunks() async {
+    /// Returns false if a cloud provider doesn't take them in time.
+    private func drainRemainingChunks() async throws -> Bool {
         let start = Date()
         chunkSource.finish()
-        await sendTask?.value
-        sendTask = nil
+        let sendTask = sendTask
+        let isDrained = try await finishesInTime { await sendTask?.value }
         let snapshot = metrics.snapshot()
         logger.notice(
-            "Streaming drain finished elapsed=\(Date().timeIntervalSince(start), format: .fixed(precision: 3), privacy: .public)s receivedChunks=\(snapshot.receivedChunks, privacy: .public) sentChunks=\(snapshot.sentChunks, privacy: .public) droppedChunks=\(snapshot.droppedChunks, privacy: .public) receivedBytes=\(snapshot.receivedBytes, privacy: .public) sentBytes=\(snapshot.sentBytes, privacy: .public) droppedBytes=\(snapshot.droppedBytes, privacy: .public)"
+            "Streaming drain finished drained=\(isDrained, privacy: .public) elapsed=\(Date().timeIntervalSince(start), format: .fixed(precision: 3), privacy: .public)s receivedChunks=\(snapshot.receivedChunks, privacy: .public) sentChunks=\(snapshot.sentChunks, privacy: .public) droppedChunks=\(snapshot.droppedChunks, privacy: .public) receivedBytes=\(snapshot.receivedBytes, privacy: .public) sentBytes=\(snapshot.sentBytes, privacy: .public) droppedBytes=\(snapshot.droppedBytes, privacy: .public)"
         )
+        return isDrained
+    }
+
+    /// Runs a step that sends to the provider. Returns false if a cloud provider doesn't take the data in time.
+    /// The step is left behind then, because a send on a stalled socket ignores cancellation.
+    private func finishesInTime(_ step: @escaping @MainActor () async throws -> Void) async throws -> Bool {
+        // A local engine always gets there, and starting over with the whole recording would take longer.
+        guard let cloudProvider else {
+            try await step()
+            return true
+        }
+
+        let (results, result) = AsyncThrowingStream.makeStream(of: Void.self)
+        pendingStep = result
+        Task {
+            do {
+                try await step()
+                result.yield()
+                result.finish()
+            } catch {
+                result.finish(throwing: error)
+            }
+        }
+        // A streaming-only provider has no batch transcription to fall back to, so only a cancel ends the wait.
+        let timer = cloudProvider.isStreamingOnly ? nil : Task { [sendTimeout] in
+            try await Task.sleep(for: sendTimeout)
+            result.finish()
+        }
+        defer {
+            timer?.cancel()
+            pendingStep = nil
+        }
+
+        for try await _ in results { return true }
+        return false
+    }
+
+    /// Gives up on the connection without waiting for the disconnect, which can be stuck on the same socket.
+    private func abandonStalledStream() -> StreamingStopResult {
+        logger.warning("Streaming connection stalled; using the full recording for batch transcription")
+        cancel()
+        return .requiresBatchFallback
     }
 
     /// Consumes transcription events throughout the session, accumulating committed segments.
