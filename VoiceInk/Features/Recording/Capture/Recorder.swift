@@ -132,12 +132,26 @@ class Recorder: NSObject, ObservableObject {
         audioRestorationTask?.cancel()
         audioRestorationTask = Task {
             if let playbackSessionID {
-                await mediaController.unmuteSystemAudio(sessionID: playbackSessionID)
-                await playbackController.resumeMedia(sessionID: playbackSessionID)
+                await Self.restoreAudio(
+                    delay: mediaController.audioResumptionDelay,
+                    unmute: { await self.mediaController.unmuteSystemAudio(sessionID: playbackSessionID, after: $0) },
+                    resume: { await self.playbackController.resumeMedia(sessionID: playbackSessionID, after: $0) }
+                )
             }
         }
         ScreenSleepPreventer.shared.stopPreventingSleep()
         deviceManager.recordingDidStop()
+    }
+
+    /// Unmutes, then resumes media, with one Resume Delay between the recording and both: when unmuting waited
+    /// for it, resuming does not wait again. With nothing to unmute, resuming waits for it as before.
+    static func restoreAudio(
+        delay: TimeInterval,
+        unmute: (TimeInterval) async -> Bool,
+        resume: (TimeInterval) async -> Void
+    ) async {
+        let delayHasPassed = await unmute(delay)
+        await resume(delayHasPassed ? 0 : delay)
     }
 
     private func muteSystemAudio(sessionID: UUID) {
