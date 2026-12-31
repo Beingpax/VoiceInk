@@ -10,6 +10,9 @@ class MenuBarManager: ObservableObject {
     }
 
     private var engine: VoiceInkEngine?
+    private var statusItemController: MenuBarStatusItemController?
+    private var openWindowAction: OpenWindowAction?
+    private var hasPendingShowMainWindowRequest = false
     private var configuredActivationPolicy: NSApplication.ActivationPolicy {
         isMenuBarOnly ? .accessory : .regular
     }
@@ -22,6 +25,12 @@ class MenuBarManager: ObservableObject {
             self,
             selector: #selector(userFacingWindowWillClose),
             name: NSWindow.willCloseNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(showMainWindowRequested(_:)),
+            name: .showMainWindowRequested,
             object: nil
         )
     }
@@ -44,6 +53,59 @@ class MenuBarManager: ObservableObject {
 
     func configure(engine: VoiceInkEngine) {
         self.engine = engine
+    }
+
+    func configure(statusItemController: MenuBarStatusItemController) {
+        self.statusItemController = statusItemController
+    }
+
+    func installStatusItem() {
+        statusItemController?.install()
+    }
+
+    func setOpenWindowAction(_ action: OpenWindowAction) {
+        openWindowAction = action
+
+        if hasPendingShowMainWindowRequest {
+            hasPendingShowMainWindowRequest = false
+            showMainWindow()
+        }
+    }
+
+    @objc private func showMainWindowRequested(_ notification: Notification) {
+        if Thread.isMainThread {
+            showMainWindow()
+        } else {
+            DispatchQueue.main.async { [weak self] in
+                self?.showMainWindow()
+            }
+        }
+    }
+
+    func showMainWindow() {
+        let existingWindow = WindowManager.shared.currentMainWindow()
+
+        if let openWindowAction {
+            activateForPresentedWindow()
+
+            if existingWindow == nil {
+                WindowManager.shared.prepareForUserRequestedMainWindow()
+                openWindowAction(id: AppWindowID.main)
+            } else {
+                openWindowAction(id: AppWindowID.main)
+                WindowManager.shared.showMainWindow()
+            }
+        } else if existingWindow != nil {
+            activateForPresentedWindow()
+            WindowManager.shared.showMainWindow()
+        } else {
+            hasPendingShowMainWindowRequest = true
+        }
+    }
+
+    func showMainWindowAndNavigate(to destination: String) {
+        MainWindowNavigation.shared.navigate(to: destination)
+        showMainWindow()
     }
 
     func toggleMenuBarOnly() {
@@ -83,7 +145,7 @@ class MenuBarManager: ObservableObject {
     func openQuickHistory() {
         guard let engine else { return }
 
-        // Let the MenuBarExtra close before making the nonactivating panel key.
+        // Let the menu bar panel close before making the nonactivating panel key.
         DispatchQueue.main.async {
             QuickHistoryController.shared.show(modelContext: engine.modelContext, engine: engine)
         }

@@ -28,7 +28,6 @@ struct VoiceInkApp: App {
     @StateObject private var activeWindowService = ActiveWindowService.shared
     @AppStorage(OnboardingSettings.completedV2Key) private var hasCompletedOnboardingV2 = false
     @AppStorage("enableAnnouncements") private var enableAnnouncements = true
-    @State private var showMenuBarIcon = true
     @State private var didShowLaunchReminders = false
 
     // Audio cleanup manager for automatic deletion of old audio files
@@ -177,6 +176,29 @@ struct VoiceInkApp: App {
 
         appDelegate.menuBarManager = menuBarManager
         appDelegate.engine = engine
+
+        let statusItemController = MenuBarStatusItemController { [weak menuBarManager] onDismiss, onContentHeightChange in
+            guard let menuBarManager else { return AnyView(EmptyView()) }
+
+            return AnyView(
+                MenuBarView(
+                    onDismiss: onDismiss,
+                    onContentHeightChange: onContentHeightChange
+                )
+                .environmentObject(engine)
+                .environmentObject(whisperModelManager)
+                .environmentObject(fluidAudioModelManager)
+                .environmentObject(transcriptionModelManager)
+                .environmentObject(recorderUIManager)
+                .environmentObject(recordingShortcutManager)
+                .environmentObject(menuBarManager)
+                .environmentObject(MainWindowNavigation.shared)
+                .environmentObject(updaterViewModel)
+                .environmentObject(aiService)
+                .environmentObject(enhancementService)
+            )
+        }
+        menuBarManager.configure(statusItemController: statusItemController)
 
         // Ensure no lingering recording state from previous runs
         Task {
@@ -375,6 +397,12 @@ struct VoiceInkApp: App {
                 }
             }
             .licenseCelebrationPresenter()
+            // The Window scene's content is created at launch even in menu-bar-only mode
+            // (WindowManager orders the window out once it is configured), so this always
+            // captures the openWindow action. MenuBarManager retains it after the window closes.
+            .background(
+                MainWindowRequestBridge(menuBarManager: menuBarManager)
+            )
             .onReceive(
                 LifecycleObserver.shared.publisher(
                     for: [.applicationDidBecomeActive, .systemDidWake]
@@ -393,32 +421,6 @@ struct VoiceInkApp: App {
                 CheckForUpdatesView(updaterViewModel: updaterViewModel)
             }
         }
-
-        MenuBarExtra(isInserted: $showMenuBarIcon) {
-            MenuBarView()
-                .environmentObject(engine)
-                .environmentObject(whisperModelManager)
-                .environmentObject(fluidAudioModelManager)
-                .environmentObject(transcriptionModelManager)
-                .environmentObject(recorderUIManager)
-                .environmentObject(recordingShortcutManager)
-                .environmentObject(menuBarManager)
-                .environmentObject(mainWindowNavigation)
-                .environmentObject(updaterViewModel)
-                .environmentObject(aiService)
-                .environmentObject(enhancementService)
-        } label: {
-            let image: NSImage = {
-                let ratio = $0.size.height / $0.size.width
-                $0.size.height = 22
-                $0.size.width = 22 / ratio
-                return $0
-            }(NSImage(named: "menuBarIcon")!)
-
-            Image(nsImage: image)
-                .background(MainWindowRequestBridge(menuBarManager: menuBarManager))
-        }
-        .menuBarExtraStyle(.menu)
 
         #if DEBUG
             WindowGroup("Debug") {
@@ -473,18 +475,8 @@ private struct MainWindowRequestBridge: View {
     var body: some View {
         Color.clear
             .frame(width: 0, height: 0)
-            .onReceive(NotificationCenter.default.publisher(for: .showMainWindowRequested)) { _ in
-                let existingWindow = WindowManager.shared.currentMainWindow()
-
-                if existingWindow == nil {
-                    menuBarManager.activateForPresentedWindow()
-                    WindowManager.shared.prepareForUserRequestedMainWindow()
-                    openWindow(id: AppWindowID.main)
-                } else {
-                    menuBarManager.activateForPresentedWindow()
-                    openWindow(id: AppWindowID.main)
-                    WindowManager.shared.showMainWindow()
-                }
+            .onAppear {
+                menuBarManager.setOpenWindowAction(openWindow)
             }
     }
 }
