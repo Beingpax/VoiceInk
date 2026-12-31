@@ -1,0 +1,84 @@
+VoiceInk/Features/PermissionGuide/State/PermissionGuideStepTracker.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 1-67
+VoiceInk/Features/Onboarding/Views/OnboardingPermissionsScreen.swift
+  s_93dbf3a7fec56d::t_a97c94ef29bbe7 45
+  s_93dbf3a7fec56d::t_cac3a0cdf69e88 23
+VoiceInk/Features/PermissionGuide/Views/PermissionGuideCard.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 1-152,155-173
+  s_93dbf3a7fec56d::t_47d67002a8c973 153-154
+VoiceInk/Infrastructure/SystemIntegration/SystemSettings/SystemSettingsWindow.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 1-72
+VoiceInk/Localizable.xcstrings
+  s_93dbf3a7fec56d::t_bfbef706a732fd 245,11116,11144,21845,21901,38029,38035,38041,38047,45131
+  s_93dbf3a7fec56d::t_996ef1bbe9fde6 12289-12312
+  s_93dbf3a7fec56d::t_cd7bf5d5414489 27749-27753,27755-27776,27925-27948,29793-29817,31380-31407,31895-31918,45120-45130,45132-45143
+  s_93dbf3a7fec56d::t_43620feb06b78f 23934,23945,23957
+  s_93dbf3a7fec56d::t_5ce741a13c27f4 11105,11110,11122,11128,11133,11138,11150,11156,11161,11166,11172,11178,11184,20284,20289,20295,20301,20307
+  s_93dbf3a7fec56d::t_cd5469059359c5 234-244,246-261,11189-11191,11196,11202,11208,11214,11219,11224,11230,11236,11242,21834-21839,21851-21895,21907-21983,21985-22040,22042-22058,22060-22068,22070-22119
+  s_93dbf3a7fec56d::t_0fce796d82df14 7687-7714,10712,10717,10723,10729,10735,10740,10745,10751,10757,10763,12205-12228,21984,22041,22059,22069,23939,23951,27754,29182-29205,31152,31157,31163,31169,31175
+VoiceInk/Features/PermissionGuide/Components/PermissionGuideHighlightRing.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 1-30
+VoiceInk/Features/Dictionary/Views/AutoLearnSuggestionContent.swift
+  s_93dbf3a7fec56d::t_fe6672473699a7 83
+VoiceInk/Features/Onboarding/Components/PermissionStepRow.swift
+  s_93dbf3a7fec56d::t_a97c94ef29bbe7 5,16-17,24-28,30
+  s_93dbf3a7fec56d::t_f7d6dc207bf46f 29
+VoiceInk/Features/PermissionGuide/Models/PermissionGuideInstruction.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 1-71
+VoiceInk/Features/PermissionGuide/Models/PermissionGuideStep.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 1-32
+VoiceInk/Features/PermissionGuide/Presentation/PermissionGuideLayout.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 1-33,35-115
+  s_93dbf3a7fec56d::t_6789c6059ccf45 34
+VoiceInk/Features/PermissionGuide/Presentation/PermissionGuidePanel.swift
+  ai_agent 1-75
+VoiceInk/Features/PermissionGuide/Components/PermissionReasonDetails.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 1-44
+VoiceInk/Infrastructure/SystemIntegration/SystemSettings/PrivacySettingsPane.swift
+  ai_agent 1-37
+VoiceInk/DesignSystem/Surfaces/AppSurfaces.swift
+  s_93dbf3a7fec56d::t_183125e5223d34 40-68
+VoiceInk/Features/Dashboard/Views/DashboardContent.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 358
+  s_93dbf3a7fec56d::t_a97c94ef29bbe7 736-741,743
+  s_93dbf3a7fec56d::t_f7d6dc207bf46f 742
+VoiceInk/App/VoiceInk.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 445,453
+VoiceInk/Infrastructure/SystemIntegration/SystemSettings/SystemSettingsLabel.swift
+  s_93dbf3a7fec56d::t_0fce796d82df14 1-57
+VoiceInk/Infrastructure/SystemIntegration/Paste/CursorPaster.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 466
+  s_93dbf3a7fec56d::t_cac3a0cdf69e88 85,88,459,461-463
+VoiceInk/Features/PermissionGuide/State/PermissionGuideController.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 1-21,23-27,29-51,53-132,134-137,139-142,144-148,150-159,161-162,164-168,170-176,180-229
+  s_93dbf3a7fec56d::t_6789c6059ccf45 22,28,52,133,138,143,149,160,163,169,177-179
+VoiceInk/Features/PermissionGuide/Components/PermissionGuideIllustration.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 1-124
+VoiceInk/Features/Onboarding/State/OnboardingPermissionController.swift
+  s_93dbf3a7fec56d::t_a97c94ef29bbe7 182
+  s_93dbf3a7fec56d::t_b32df3496e23ab 153,167
+VoiceInk/Features/PermissionGuide/Components/PermissionReasonButton.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 1-31
+VoiceInk/Features/PermissionGuide/Models/PermissionReason.swift
+  s_93dbf3a7fec56d::t_b32df3496e23ab 3-12,14,16-18,20-22,24,26-30
+VoiceInk/Infrastructure/SystemIntegration/Accessibility/ControlPermission.swift
+  s_93dbf3a7fec56d::t_ab2f6ccebe70d0 2,48,63-64
+VoiceInk/Features/Onboarding/State/OnboardingPermissionModels.swift
+  s_93dbf3a7fec56d::t_f7d6dc207bf46f 121-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.5.2",
+  "base_commit_sha": "403eebfea847f1f4382c85d29434897fc2384047",
+  "prompts": {},
+  "sessions": {
+    "s_93dbf3a7fec56d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e8c0a05-da29-4394-8d2a-3067189fb369",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Prakash Joshi Pax <101010368+Beingpax@users.noreply.github.com>"
+    }
+  }
+}
