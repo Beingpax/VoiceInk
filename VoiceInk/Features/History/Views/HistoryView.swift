@@ -443,55 +443,30 @@ struct HistoryView: View {
         }
     }
 
-    private func performDeletion(for transcription: Transcription) {
-        if let url = transcription.availableHistoryAudioURL {
-            do {
-                try FileManager.default.removeItem(at: url)
-            } catch {
-                print("Error deleting audio file: \(error.localizedDescription)")
-            }
-        }
-
-        if detailTranscription?.id == transcription.id {
-            closeDetail()
-        }
-
-        selectedTranscriptions.remove(transcription)
-        modelContext.delete(transcription)
-    }
-
     private func deleteSelectedTranscriptions() {
-        for transcription in selectedTranscriptions {
-            performDeletion(for: transcription)
-        }
-        selectedTranscriptions.removeAll()
-
-        Task {
-            do {
-                try modelContext.save()
-                NotificationCenter.default.post(name: .transcriptionDeleted, object: nil)
-                loadModeOptions()
-                await loadInitialContent()
-            } catch {
-                print("Error saving deletion: \(error.localizedDescription)")
-                await loadInitialContent()
-            }
-        }
+        deleteTranscriptions(Array(selectedTranscriptions))
     }
 
     private func deleteTranscription(_ transcription: Transcription) {
-        performDeletion(for: transcription)
+        deleteTranscriptions([transcription])
+    }
+
+    private func deleteTranscriptions(_ transcriptions: [Transcription]) {
+        if let detailTranscription, transcriptions.contains(where: { $0.id == detailTranscription.id }) {
+            closeDetail()
+        }
+        selectedTranscriptions.subtract(transcriptions)
+
+        do {
+            try TranscriptionDeletionService().delete(transcriptions, from: modelContext)
+            NotificationCenter.default.post(name: .transcriptionDeleted, object: nil)
+            loadModeOptions()
+        } catch {
+            print("Error saving deletion: \(error.localizedDescription)")
+        }
 
         Task {
-            do {
-                try modelContext.save()
-                NotificationCenter.default.post(name: .transcriptionDeleted, object: nil)
-                loadModeOptions()
-                await loadInitialContent()
-            } catch {
-                print("Error saving deletion: \(error.localizedDescription)")
-                await loadInitialContent()
-            }
+            await loadInitialContent()
         }
     }
 
