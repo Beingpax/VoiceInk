@@ -127,6 +127,7 @@ class AudioTranscriptionManager: ObservableObject {
             modelsDirectory: engine.whisperModelManager.modelsDirectory,
             modelContext: modelContext
         )
+        var audioCopyURL: URL?
 
         do {
             guard
@@ -153,6 +154,7 @@ class AudioTranscriptionManager: ObservableObject {
 
             let fileName = "transcribed_\(UUID().uuidString).wav"
             let permanentURL = recordingsDirectory.appendingPathComponent(fileName)
+            audioCopyURL = permanentURL
 
             // Release the decoded samples before transcription reads the file.
             let duration: Double
@@ -272,6 +274,9 @@ class AudioTranscriptionManager: ObservableObject {
                 )
             }
 
+            // Canceling during enhancement looks like a failed request above. Save nothing, the file is still queued.
+            try Task.checkCancellation()
+
             modelContext.insert(transcription)
             try modelContext.save()
             NotificationCenter.default.post(name: .transcriptionCreated, object: transcription)
@@ -282,7 +287,13 @@ class AudioTranscriptionManager: ObservableObject {
             lastCompletedItemId = item.id
 
         } catch {
-            if Task.isCancelled || error is CancellationError {
+            if Task.isCancelled {
+                // `cancelProcessing` has already put the file back in the queue, and a new run may own it by now.
+                // Only the audio copy of this run is left to clean up.
+                if let audioCopyURL {
+                    try? FileManager.default.removeItem(at: audioCopyURL)
+                }
+            } else if error is CancellationError {
                 item.status = .pending
             } else {
                 logger.error("Transcription error: \(error, privacy: .public)")

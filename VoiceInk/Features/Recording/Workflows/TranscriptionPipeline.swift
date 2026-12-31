@@ -26,6 +26,7 @@ class TranscriptionPipeline {
     private let serviceRegistry: TranscriptionServiceRegistry
     private let enhancementService: AIEnhancementService?
     private let delivery = TranscriptionDelivery()
+    private var enhancementTask: Task<AIEnhancementResult, Error>?
     private let logger = Logger(subsystem: "com.prakashjoshipax.voiceink", category: "TranscriptionPipeline")
 
     init(
@@ -36,6 +37,11 @@ class TranscriptionPipeline {
         self.modelContext = modelContext
         self.serviceRegistry = serviceRegistry
         self.enhancementService = enhancementService
+    }
+
+    /// Stops the AI request of a canceled recording, which would otherwise go on until it finishes or times out.
+    func cancelEnhancement() {
+        enhancementTask?.cancel()
     }
 
     /// Run the full pipeline for a given transcription record.
@@ -230,12 +236,20 @@ class TranscriptionPipeline {
                             resolvedEnhancementConfiguration.modelName
                             ?? resolvedEnhancementConfiguration.provider?.defaultModel
                         transcription.promptName = resolvedEnhancementConfiguration.prompt?.title
-                        let enhancementResult = try await enhancementService.enhance(
-                            textForAI,
-                            configuration: resolvedEnhancementConfiguration,
-                            contextSnapshot: contextSnapshot,
-                            vocabulary: vocabulary
-                        )
+                        let enhancementTask = Task {
+                            try await enhancementService.enhance(
+                                textForAI,
+                                configuration: resolvedEnhancementConfiguration,
+                                contextSnapshot: contextSnapshot,
+                                vocabulary: vocabulary
+                            )
+                        }
+                        self.enhancementTask = enhancementTask
+                        let enhancementResult = try await withTaskCancellationHandler {
+                            try await enhancementTask.value
+                        } onCancel: {
+                            enhancementTask.cancel()
+                        }
                         transcription.enhancedText = enhancementResult.text
                         transcription.promptName =
                             enhancementResult.promptName ?? resolvedEnhancementConfiguration.prompt?.title
@@ -244,6 +258,11 @@ class TranscriptionPipeline {
                         transcription.aiRequestUserMessage = enhancementResult.userMessage
                         finalText = enhancementResult.text
                     } catch {
+                        // A canceled recording has no failure to report.
+                        if shouldCancel() {
+                            await finishCanceledTranscription()
+                            return
+                        }
                         let errorDescription = EnhancementFailureFormatter.description(for: error)
                         let failureMessage = EnhancementFailureFormatter.message(description: errorDescription)
                         transcription.enhancedText = failureMessage
@@ -253,10 +272,6 @@ class TranscriptionPipeline {
                                 title: failureMessage,
                                 type: .warning
                             )
-                        }
-                        if shouldCancel() {
-                            await finishCanceledTranscription()
-                            return
                         }
                     }
                 }
