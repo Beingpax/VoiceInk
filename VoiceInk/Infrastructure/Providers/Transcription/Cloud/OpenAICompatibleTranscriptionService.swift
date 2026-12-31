@@ -17,8 +17,9 @@ class OpenAICompatibleTranscriptionService {
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(model.apiKey)", forHTTPHeaderField: "Authorization")
 
-        let body = try buildRequestBody(
-            audioURL: audioURL, modelName: model.modelName, boundary: boundary, context: context)
+        let body = try Self.requestBody(audioURL: audioURL, model: model, boundary: boundary, context: context)
+        // Encoding takes a moment. A task cancelled meanwhile must not start its upload.
+        try Task.checkCancellation()
         // Ephemeral session per request: the shared session persists Alt-Svc and upgrades
         // new connections to HTTP/3, but QUIC bulk uploads blackhole behind VPNs that drop
         // full-size UDP datagrams (e.g. GlobalProtect), timing out large audio uploads.
@@ -42,13 +43,39 @@ class OpenAICompatibleTranscriptionService {
         }
     }
 
-    private func buildRequestBody(
-        audioURL: URL, modelName: String, boundary: String, context: TranscriptionRequestContext
-    ) throws -> Data {
+    /// The file part of the request.
+    struct UploadFile: Equatable {
+        let data: Data
+        let fileName: String
+        let contentType: String
+    }
+
+    /// The recording as it is, or as AAC when the model compresses its uploads. A recording that cannot be
+    /// encoded goes as it is: the encoder has logged why.
+    static func uploadFile(from audioURL: URL, compressed: Bool) throws -> UploadFile {
         guard let audioData = try? Data(contentsOf: audioURL) else {
             throw CloudTranscriptionError.audioFileNotFound
         }
+        if compressed,
+            let aacData = try? AACAudioEncoder.transcodeToAAC(audioData, inputExtension: audioURL.pathExtension)
+        {
+            let name = audioURL.deletingPathExtension().lastPathComponent
+            return UploadFile(data: aacData, fileName: "\(name).m4a", contentType: "audio/mp4")
+        }
+        return UploadFile(data: audioData, fileName: audioURL.lastPathComponent, contentType: "audio/wav")
+    }
 
+    /// The body of the request for this model: the recording as the model wants it sent, then the form fields.
+    static func requestBody(
+        audioURL: URL, model: CustomCloudModel, boundary: String, context: TranscriptionRequestContext
+    ) throws -> Data {
+        let file = try uploadFile(from: audioURL, compressed: model.compressesAudio)
+        return requestBody(file: file, modelName: model.modelName, boundary: boundary, context: context)
+    }
+
+    static func requestBody(
+        file: UploadFile, modelName: String, boundary: String, context: TranscriptionRequestContext
+    ) -> Data {
         let selectedLanguage = context.language ?? "auto"
         let crlf = "\r\n"
         var body = Data()
@@ -62,9 +89,9 @@ class OpenAICompatibleTranscriptionService {
         }
 
         append("--\(boundary)\(crlf)")
-        append("Content-Disposition: form-data; name=\"file\"; filename=\"\(audioURL.lastPathComponent)\"\(crlf)")
-        append("Content-Type: audio/wav\(crlf)\(crlf)")
-        body.append(audioData)
+        append("Content-Disposition: form-data; name=\"file\"; filename=\"\(file.fileName)\"\(crlf)")
+        append("Content-Type: \(file.contentType)\(crlf)\(crlf)")
+        body.append(file.data)
         append(crlf)
 
         field("model", modelName)

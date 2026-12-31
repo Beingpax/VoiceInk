@@ -11,6 +11,7 @@ struct CustomTranscriptionModelEditorPanel: View {
     @State private var apiKey = ""
     @State private var modelName = ""
     @State private var isMultilingual = true
+    @State private var compressesAudio = false
     @State private var validationErrors: [String] = []
     @State private var isSaving = false
     @State private var connectionTest: ConnectionTestState = .idle
@@ -70,6 +71,11 @@ struct CustomTranscriptionModelEditorPanel: View {
                             CustomModelTextField(
                                 label: "Model Name", placeholder: "gpt-4o-mini-transcribe", text: $modelName)
                             CustomModelToggleRow(title: "Multilingual Model", isOn: $isMultilingual)
+                            CustomModelToggleRow(
+                                title: "Compress Audio", isOn: $compressesAudio,
+                                tip:
+                                    "Sends recordings as AAC instead of WAV. Long recordings get about 7 times smaller. Turn it on when uploads are slow or fail on long recordings. The service must accept m4a files."
+                            )
                             ConnectionTestRow(
                                 state: connectionTest, isDisabled: !canTestConnection, action: runConnectionTest)
                         }
@@ -120,12 +126,14 @@ struct CustomTranscriptionModelEditorPanel: View {
             apiKey = APIKeyManager.shared.getCustomModelAPIKey(forModelId: editingModel.id) ?? ""
             modelName = editingModel.modelName
             isMultilingual = editingModel.isMultilingualModel
+            compressesAudio = editingModel.compressesAudio
         } else {
             displayName = ""
             apiEndpoint = "https://api.openai.com/v1/audio/transcriptions"
             apiKey = ""
             modelName = "gpt-4o-mini-transcribe"
             isMultilingual = true
+            compressesAudio = false
         }
 
         validationErrors = []
@@ -163,7 +171,8 @@ struct CustomTranscriptionModelEditorPanel: View {
                 description: "Custom transcription model",
                 apiEndpoint: trimmedEndpoint,
                 modelName: trimmedModelName,
-                isMultilingual: isMultilingual
+                isMultilingual: isMultilingual,
+                compressesAudio: compressesAudio
             )
 
             guard customModelManager.updateCustomModel(updatedModel, apiKey: trimmedKey) else {
@@ -178,7 +187,8 @@ struct CustomTranscriptionModelEditorPanel: View {
                 description: "Custom transcription model",
                 apiEndpoint: trimmedEndpoint,
                 modelName: trimmedModelName,
-                isMultilingual: isMultilingual
+                isMultilingual: isMultilingual,
+                compressesAudio: compressesAudio
             )
 
             guard customModelManager.addCustomModel(customModel, apiKey: trimmedKey) else {
@@ -545,6 +555,7 @@ private struct ConnectionTestResultBox: View {
 private struct CustomModelToggleRow: View {
     let title: LocalizedStringKey
     @Binding var isOn: Bool
+    var tip: LocalizedStringKey? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -554,6 +565,11 @@ private struct CustomModelToggleRow: View {
                 .frame(width: CustomModelEditorMetrics.labelWidth, alignment: .leading)
 
             SettingsSwitch(isOn: $isOn)
+
+            // After the switch: next to the title it would not fit into the label column.
+            if let tip {
+                InfoTip(tip)
+            }
 
             Spacer(minLength: 0)
         }

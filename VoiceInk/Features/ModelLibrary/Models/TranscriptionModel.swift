@@ -178,6 +178,8 @@ struct CustomCloudModel: TranscriptionModel, Codable {
     let modelName: String
     let isMultilingualModel: Bool
     let supportedLanguages: [String: String]
+    /// Send recordings as AAC instead of WAV. Off unless chosen: not every compatible server accepts m4a.
+    let compressesAudio: Bool
 
     /// API key retrieved from Keychain by model ID.
     var apiKey: String {
@@ -186,7 +188,8 @@ struct CustomCloudModel: TranscriptionModel, Codable {
 
     init(
         id: UUID = UUID(), name: String, displayName: String, description: String, apiEndpoint: String,
-        modelName: String, isMultilingual: Bool = true, supportedLanguages: [String: String]? = nil
+        modelName: String, isMultilingual: Bool = true, supportedLanguages: [String: String]? = nil,
+        compressesAudio: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -195,12 +198,14 @@ struct CustomCloudModel: TranscriptionModel, Codable {
         self.apiEndpoint = apiEndpoint
         self.modelName = modelName
         self.isMultilingualModel = isMultilingual
+        self.compressesAudio = compressesAudio
         self.supportedLanguages = supportedLanguages ?? LanguageDictionary.forProvider(isMultilingual: isMultilingual)
     }
 
     /// Custom Codable to migrate legacy apiKey from JSON to Keychain.
     private enum CodingKeys: String, CodingKey {
         case id, name, displayName, description, apiEndpoint, modelName, isMultilingualModel, supportedLanguages
+        case compressesAudio
         case apiKey
     }
 
@@ -214,6 +219,7 @@ struct CustomCloudModel: TranscriptionModel, Codable {
         modelName = try container.decode(String.self, forKey: .modelName)
         isMultilingualModel = try container.decode(Bool.self, forKey: .isMultilingualModel)
         supportedLanguages = try container.decode([String: String].self, forKey: .supportedLanguages)
+        compressesAudio = try container.decodeIfPresent(Bool.self, forKey: .compressesAudio) ?? false
 
         if let legacyApiKey = try container.decodeIfPresent(String.self, forKey: .apiKey), !legacyApiKey.isEmpty {
             APIKeyManager.shared.saveCustomModelAPIKey(legacyApiKey, forModelId: id)
@@ -230,6 +236,7 @@ struct CustomCloudModel: TranscriptionModel, Codable {
         try container.encode(modelName, forKey: .modelName)
         try container.encode(isMultilingualModel, forKey: .isMultilingualModel)
         try container.encode(supportedLanguages, forKey: .supportedLanguages)
+        try container.encode(compressesAudio, forKey: .compressesAudio)
     }
 }
 
