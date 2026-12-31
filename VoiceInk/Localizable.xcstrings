@@ -39389,6 +39389,62 @@
         }
       }
     },
+    "The server sent no details and answered before the upload finished (%lld%% of %@ sent)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server hat keine Details gesendet und geantwortet, bevor der Upload abgeschlossen war (%1$lld %% von %2$@ gesendet)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur n'a envoyé aucun détail et a répondu avant la fin de l'envoi (%1$lld %% sur %2$@ envoyés)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーは詳細を返さず、アップロードの完了前に応答しました（%2$@ のうち %1$lld%% を送信済み）。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器未返回详细信息，并在上传完成前就已响应（已发送 %2$@ 中的 %1$lld%%）。"
+          }
+        }
+      }
+    },
+    "The server sent no details." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Server hat keine Details gesendet."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le serveur n'a envoyé aucun détail."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サーバーから詳細は返されませんでした。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器未返回详细信息。"
+          }
+        }
+      }
+    },
     "The settings export operation was canceled." : {
       "localizations" : {
         "de" : {
