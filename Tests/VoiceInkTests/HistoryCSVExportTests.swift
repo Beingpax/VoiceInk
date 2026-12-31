@@ -24,6 +24,16 @@ struct HistoryCSVExportTests {
         #expect(rows.first?.first == text)
     }
 
+    @Test(arguments: [
+        "a\"\u{0301}b",
+        "\"\u{0643}\u{062A}\u{0627}\u{0628}\"\u{200C}\u{0647}\u{0627}",
+    ])
+    func aQuoteFollowedByACombiningMarkComesBackAsWritten(text: String) throws {
+        let rows = try exportedRows([Transcription(text: text, duration: 1)])
+        #expect(rows.map(\.count) == [10])
+        #expect(rows.first?.first == text)
+    }
+
     @Test func aCommaNextToQuotesComesBackAsWritten() throws {
         let text = #"a,"b""#
         let rows = try exportedRows([Transcription(text: text, duration: 1)])
@@ -46,14 +56,17 @@ struct HistoryCSVExportTests {
             promptName: "prompt\rname",
             modeName: #"mode "A", the first"#
         )
+        record.enhancementDuration = 1.5
+        record.transcriptionDuration = 0.25
+        record.timestamp = Date(timeIntervalSince1970: 1_767_225_600)
         let rows = try exportedRows([record])
-        #expect(rows.map(\.count) == [10])
         #expect(
-            Array(rows.first?.prefix(6) ?? [])
-                == [
+            rows == [
+                [
                     "transcript", #"say "hi""#, #"an "enhancer""#, "prompt\rname", "model\r\ntwo",
-                    #"mode "A", the first"#,
-                ])
+                    #"mode "A", the first"#, "1.5", "0.25", "2026-01-01T00:00:00Z", "2.0",
+                ]
+            ])
     }
 
     @Test func eachRecordIsOneRow() throws {
@@ -65,9 +78,11 @@ struct HistoryCSVExportTests {
 
     @Test func theHeaderNamesTenColumns() throws {
         let header = try #require(CSVReader.rows(of: VoiceInkCSVExportService().generateCSV(for: []))).first
-        #expect(header?.count == 10)
-        #expect(header?.first == "Original Transcript")
-        #expect(header?.last == "Duration")
+        #expect(
+            header == [
+                "Original Transcript", "Enhanced Transcript", "Enhancement Model", "Prompt Name", "Transcription Model",
+                "Mode", "Enhancement Time", "Transcription Time", "Timestamp", "Duration",
+            ])
     }
 
     /// The rows of the export for these records, without the header. Fails the test if the export is not valid CSV.
@@ -77,9 +92,10 @@ struct HistoryCSVExportTests {
     }
 }
 
-/// Reads CSV as RFC 4180 writes it, and refuses anything else: a quote may open a field only at its start, a
-/// doubled quote inside a quoted field is one quote, and after the closing quote the field must end. A line break
-/// ends the row unless it is inside quotes. Returns nil for text that breaks these rules.
+/// Reads CSV by the quoting rules of RFC 4180 and refuses text that breaks them: a quote may open a field only at
+/// its start, a doubled quote inside a quoted field is one quote, and after the closing quote the field must end.
+/// Outside quotes a CR, an LF or a CRLF ends the row, as in Excel and Python's csv module; RFC 4180 itself names
+/// only CRLF. Returns nil for text that breaks the quoting rules.
 private enum CSVReader {
     static func rows(of text: String) -> [[String]]? {
         var rows: [[String]] = []

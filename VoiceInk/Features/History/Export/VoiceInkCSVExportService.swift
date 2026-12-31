@@ -52,7 +52,8 @@ class VoiceInkCSVExportService {
         // and that character is not "\n".
         let needsQuotes = string.unicodeScalars.contains { $0 == "," || $0 == "\"" || $0 == "\r" || $0 == "\n" }
         guard needsQuotes else { return string }
-        return "\"" + string.replacingOccurrences(of: "\"", with: "\"\"") + "\""
+        // Literal, so that a quote followed by a combining mark, which is one character with it, is doubled too.
+        return "\"" + string.replacingOccurrences(of: "\"", with: "\"\"", options: .literal) + "\""
     }
 
 }
