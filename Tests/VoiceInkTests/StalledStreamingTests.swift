@@ -27,13 +27,15 @@ struct StalledStreamingTests {
         #expect(provider.receivedChunks == 1)
     }
 
-    @Test(arguments: [StalledProvider.Step.send, .commit])
-    func cancelEndsTheWaitForAStalledConnection(at step: StalledProvider.Step) async throws {
+    @Test(arguments: [StalledProvider.Step.send, .commit], [ModelProvider.deepgram, .cartesia])
+    func cancelEndsTheWaitForAStalledConnection(
+        at step: StalledProvider.Step, for modelProvider: ModelProvider
+    ) async throws {
         let provider = StalledProvider(step: step)
 
         await #expect(throws: CancellationError.self) {
             try await transcribe(
-                with: provider, for: .deepgram, sendTimeout: .seconds(10), releasedAfter: .seconds(5),
+                with: provider, for: modelProvider, sendTimeout: .seconds(10), releasedAfter: .seconds(5),
                 canceledWhenStalled: true)
         }
 
@@ -73,11 +75,13 @@ struct StalledStreamingTests {
     }
 
     /// A local engine can lag behind the recording on a slow Mac, and starting over would take even longer.
-    @Test func slowLocalEngineIsWaitedFor() async throws {
+    /// Cartesia has no batch transcription to fall back to.
+    @Test(arguments: [ModelProvider.fluidAudio, .cartesia])
+    func slowProviderWithoutAUsefulFallbackIsWaitedFor(_ modelProvider: ModelProvider) async throws {
         let provider = StalledProvider(step: .send)
 
         let text = try await transcribe(
-            with: provider, for: .fluidAudio, sendTimeout: .milliseconds(100), releasedAfter: .milliseconds(500))
+            with: provider, for: modelProvider, sendTimeout: .milliseconds(100), releasedAfter: .milliseconds(500))
 
         #expect(text == "Streamed transcript")
         #expect(provider.receivedChunks == 3)

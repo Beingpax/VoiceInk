@@ -129,9 +129,10 @@ class StreamingTranscriptionService {
     private var stopStartedAt: Date?
     private var firstPartialLogged = false
     private var firstCommitLogged = false
-    /// How long the rest of the audio, and then the commit, may take to reach a cloud provider after the recording stops.
+    /// How long sending the rest of the audio, and then the commit, may take before the recording goes to batch instead.
     private let sendTimeout: Duration
-    private var usesNetwork = false
+    /// Nil for a local engine.
+    private var cloudProvider: (any CloudProvider)?
     /// Ends the wait for a step that sends to a cloud provider.
     private var pendingStep: AsyncThrowingStream<Void, Error>.Continuation?
 
@@ -173,7 +174,7 @@ class StreamingTranscriptionService {
 
         let provider = createProvider(for: model, vocabulary: context.vocabulary ?? RecordingVocabulary())
         self.provider = provider
-        usesNetwork = model.provider != .fluidAudio && model.provider != .transcribeCpp
+        cloudProvider = CloudProviderRegistry.provider(for: model.provider)
 
         let selectedLanguage = context.language ?? "auto"
         logger.notice(
@@ -402,7 +403,7 @@ class StreamingTranscriptionService {
     /// The step is left behind then, because a send on a stalled socket ignores cancellation.
     private func finishesInTime(_ step: @escaping @MainActor () async throws -> Void) async throws -> Bool {
         // A local engine always gets there, and starting over with the whole recording would take longer.
-        guard usesNetwork else {
+        guard let cloudProvider else {
             try await step()
             return true
         }
@@ -418,12 +419,13 @@ class StreamingTranscriptionService {
                 result.finish(throwing: error)
             }
         }
-        let timer = Task { [sendTimeout] in
+        // A streaming-only provider has no batch transcription to fall back to, so only a cancel ends the wait.
+        let timer = cloudProvider.isStreamingOnly ? nil : Task { [sendTimeout] in
             try await Task.sleep(for: sendTimeout)
             result.finish()
         }
         defer {
-            timer.cancel()
+            timer?.cancel()
             pendingStep = nil
         }
 
