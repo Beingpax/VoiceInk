@@ -268,10 +268,9 @@ private struct EnhancementModelSettingsView: View {
                 SettingsPicker(
                     "Timeout duration",
                     selection: $enhancementTimeoutSeconds,
-                    options: [3, 5, 7, 10, 15, 20, 30, 40, 50, 60]
-                ) { seconds in
-                    String(format: String(localized: "%d seconds"), seconds)
-                }
+                    options: EnhancementRequestSettings.timeoutOptions,
+                    title: EnhancementRequestSettings.title(forTimeout:)
+                )
                 .searchAnchor(.requestTimeout)
 
                 SettingsPicker("On timeout", selection: $retryOnTimeout, options: [false, true]) { retry in
