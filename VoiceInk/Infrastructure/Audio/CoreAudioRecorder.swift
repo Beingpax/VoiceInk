@@ -42,9 +42,8 @@ final class CoreAudioRecorder: @unchecked Sendable {
     // Output format (16kHz mono PCM Int16 for transcription)
     private var outputFormat = AudioStreamBasicDescription()
 
-    // Conversion buffer, used only on audioProcessingQueue.
-    private var conversionBuffer: UnsafeMutablePointer<Int16>?
-    private var conversionBufferSize: UInt32 = 0
+    // Turns one device's buffers into the output format. Used only on audioProcessingQueue while recording.
+    private var resampler: MicrophoneResampler?
 
     // Audio metering. Store bit patterns so the render callback never locks.
     private let averagePowerBits = ManagedAtomic<UInt32>(Float32(-160.0).bitPattern)
@@ -200,7 +199,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
             }
         }
 
-        drainAudioProcessingQueue()
+        drainAudioProcessingQueue(endingStream: true)
         logDroppedInputBufferCounters(context: "stop")
 
         let shouldInvalidatePreparation = capturedTooLittleAudio()
@@ -262,7 +261,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
         }
 
         waitForRenderCallbacksToFinish()
-        drainAudioProcessingQueue()
+        drainAudioProcessingQueue(endingStream: true)
         logDroppedInputBufferCounters(context: "device-switch")
 
         // Step 2: Uninitialize to allow reconfiguration
@@ -328,7 +327,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
         allocateAudioBuffers(
             maxFrames: renderFrameCapacity(for: newDeviceID),
             channelCount: newCaptureChannelCount,
-            inputSampleRate: newDeviceFormat.mSampleRate,
             resetQueuedAudio: true
         )
 
@@ -495,7 +493,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
         allocateAudioBuffers(
             maxFrames: renderFrameCapacity(for: currentDeviceID),
             channelCount: captureChannelCount,
-            inputSampleRate: deviceFormat.mSampleRate,
             resetQueuedAudio: true
         )
     }
@@ -569,7 +566,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
     private func allocateAudioBuffers(
         maxFrames: UInt32,
         channelCount: UInt32,
-        inputSampleRate: Double,
         resetQueuedAudio: Bool
     ) {
         let bufferSamples = maxFrames * channelCount
@@ -586,13 +582,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
                 InputBufferSlot(capacitySamples: bufferSamples)
             }
             inputBufferCapacitySamples = bufferSamples
-        }
-
-        let maxOutputFrames = UInt32(ceil(Double(maxFrames) * (outputFormat.mSampleRate / inputSampleRate))) + 1
-        if maxOutputFrames > conversionBufferSize {
-            conversionBuffer?.deallocate()
-            conversionBuffer = UnsafeMutablePointer<Int16>.allocate(capacity: Int(maxOutputFrames))
-            conversionBufferSize = maxOutputFrames
         }
 
         if resetQueuedAudio {
@@ -766,12 +755,6 @@ final class CoreAudioRecorder: @unchecked Sendable {
 
     private func freeBuffers() {
         drainAudioProcessingQueue()
-
-        if let buffer = conversionBuffer {
-            buffer.deallocate()
-            conversionBuffer = nil
-            conversionBufferSize = 0
-        }
 
         if let buffer = renderBuffer {
             buffer.deallocate()
@@ -990,13 +973,16 @@ final class CoreAudioRecorder: @unchecked Sendable {
         }
     }
 
-    private func drainAudioProcessingQueue() {
-        if DispatchQueue.getSpecific(key: audioProcessingQueueKey) != nil {
+    private func drainAudioProcessingQueue(endingStream: Bool = false) {
+        func drain() {
             processQueuedInputBuffers()
+            if endingStream { finishResampling() }
+        }
+
+        if DispatchQueue.getSpecific(key: audioProcessingQueueKey) != nil {
+            drain()
         } else {
-            audioProcessingQueue.sync {
-                processQueuedInputBuffers()
-            }
+            audioProcessingQueue.sync { drain() }
         }
     }
 
@@ -1021,6 +1007,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
         inputWriteIndex.store(0, ordering: .relaxed)
         inputReadIndex.store(0, ordering: .relaxed)
         audioProcessingScheduled.store(false, ordering: .relaxed)
+        resampler = nil
     }
 
     private func convertAndWriteToFile(
@@ -1029,82 +1016,56 @@ final class CoreAudioRecorder: @unchecked Sendable {
         inputChannels: UInt32,
         inputSampleRate: Double
     ) {
-        guard let file = audioFile else { return }
+        guard audioFile != nil else { return }
 
-        let outputSampleRate = outputFormat.mSampleRate
-
-        // Calculate output frame count after sample rate conversion
-        let ratio = outputSampleRate / inputSampleRate
-        let outputFrameCount = UInt32(Double(frameCount) * ratio)
-
-        guard outputFrameCount > 0,
-            let outputBuffer = conversionBuffer,
-            outputFrameCount <= conversionBufferSize
-        else { return }
-
-        // Convert Float32 multi-channel → Int16 mono (with sample rate conversion if needed)
-        if inputSampleRate == outputSampleRate {
-            // Direct conversion, just format change and channel mixing
-            for i in 0..<Int(frameCount) {
-                var sample: Float32 = 0
-                // Mix all channels to mono
-                for ch in 0..<Int(inputChannels) {
-                    sample += inputSamples[i * Int(inputChannels) + ch]
-                }
-                sample /= Float32(inputChannels)
-
-                // Convert to Int16 with clipping
-                let scaled = sample * 32767.0
-                let clipped = max(-32768.0, min(32767.0, scaled))
-                outputBuffer[i] = Int16(clipped)
+        do {
+            if let resampler, resampler.inputSampleRate != inputSampleRate {
+                finishResampling()
             }
-        } else {
-            // Sample rate conversion needed - use linear interpolation
-            for i in 0..<Int(outputFrameCount) {
-                let inputIndex = Double(i) / ratio
-                let inputIndexInt = Int(inputIndex)
-                let frac = Float32(inputIndex - Double(inputIndexInt))
-
-                var sample: Float32 = 0
-                let idx1 = min(inputIndexInt, Int(frameCount) - 1)
-                let idx2 = min(inputIndexInt + 1, Int(frameCount) - 1)
-
-                // Mix channels and interpolate
-                for ch in 0..<Int(inputChannels) {
-                    let s1 = inputSamples[idx1 * Int(inputChannels) + ch]
-                    let s2 = inputSamples[idx2 * Int(inputChannels) + ch]
-                    sample += s1 + frac * (s2 - s1)
-                }
-                sample /= Float32(inputChannels)
-
-                // Convert to Int16
-                let scaled = sample * 32767.0
-                let clipped = max(-32768.0, min(32767.0, scaled))
-                outputBuffer[i] = Int16(clipped)
-            }
+            let resampler = try self.resampler
+                ?? MicrophoneResampler(inputSampleRate: inputSampleRate, outputSampleRate: outputFormat.mSampleRate)
+            self.resampler = resampler
+            write(
+                try resampler.convert(
+                    inputSamples, frameCount: Int(frameCount), channelCount: Int(inputChannels)))
+        } catch {
+            // Do not carry a broken converter on: the next buffer starts a new stream.
+            resampler = nil
+            logger.error("🎙️ Failed to convert audio: \(error, privacy: .public)")
         }
+    }
 
-        // Write to file
-        var outputBufferList = AudioBufferList(
-            mNumberBuffers: 1,
-            mBuffers: AudioBuffer(
-                mNumberChannels: 1,
-                mDataByteSize: outputFrameCount * 2,
-                mData: outputBuffer
+    /// Writes what the resampler still holds. The next buffer starts a new stream.
+    private func finishResampling() {
+        guard let resampler else { return }
+        self.resampler = nil
+        do {
+            write(try resampler.finish())
+        } catch {
+            logger.error("🎙️ Failed to finish audio conversion: \(error, privacy: .public)")
+        }
+    }
+
+    /// Writes samples in the output format to the file and passes them on for streaming.
+    private func write(_ pcm: Data) {
+        guard let file = audioFile, !pcm.isEmpty else { return }
+
+        let writeStatus = pcm.withUnsafeBytes { bytes in
+            var bufferList = AudioBufferList(
+                mNumberBuffers: 1,
+                mBuffers: AudioBuffer(
+                    mNumberChannels: 1,
+                    mDataByteSize: UInt32(bytes.count),
+                    mData: UnsafeMutableRawPointer(mutating: bytes.baseAddress)
+                )
             )
-        )
-
-        let writeStatus = ExtAudioFileWrite(file, outputFrameCount, &outputBufferList)
+            return ExtAudioFileWrite(file, UInt32(bytes.count) / outputFormat.mBytesPerFrame, &bufferList)
+        }
         if writeStatus != noErr {
             logger.error("🎙️ ExtAudioFileWrite failed with status: \(writeStatus, privacy: .public)")
         }
 
-        // Send the same PCM data to the streaming callback if set.
-        if let audioChunk = onAudioChunk {
-            let byteCount = Int(outputFrameCount) * MemoryLayout<Int16>.size
-            let data = Data(bytes: outputBuffer, count: byteCount)
-            audioChunk(data)
-        }
+        onAudioChunk?(pcm)
     }
 
     private func renderFrameCapacity(for deviceID: AudioDeviceID) -> UInt32 {
