@@ -22,6 +22,33 @@ enum RemoteTextTyper {
     // Matches the pacing used by the remote typing implementation in PR #701.
     private static let interKeyDelayNanoseconds: UInt64 = 5_000_000
 
+    /// Remote viewers discard Unicode and need real key codes. Every other app
+    /// should get Unicode insertion; key codes are what smash the occasional word.
+    nonisolated static func needsHardwareKeys(bundleIdentifier: String?) -> Bool {
+        guard let bundleIdentifier else { return false }
+        let identifier = bundleIdentifier.lowercased()
+        return hardwareKeyBundleMarkers.contains { identifier.contains($0) }
+    }
+
+    nonisolated private static let hardwareKeyBundleMarkers = [
+        "com.microsoft.rdc",
+        "com.parallels.desktop",
+        "com.vmware.",
+        "org.virtualbox.app",
+        "com.realvnc.",
+        "com.philandro.anydesk",
+        "com.meta.virtualdesktop",
+        "com.apple.screensharing",
+        "com.teamviewer.",
+        "com.citrix.",
+        "com.edovia.screens",
+        "com.devolutions.",
+        "com.p5sys.jump",
+        "com.splashtop.",
+        "com.nomachine.",
+        "com.carriez.rustdesk",
+    ]
+
     static func type(_ text: String, sendKey: FinishAndSendKey) async -> Result {
         guard !Task.isCancelled, AXIsProcessTrusted(),
             let source = CGEventSource(stateID: .privateState),
