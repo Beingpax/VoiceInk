@@ -198,7 +198,12 @@ enum TranscriptionModelRegistry {
                 publisher: "Qwen / Alibaba",
                 supportedLanguages: LanguageDictionary.qwen3ASR
             ),
+        ]
 
+        // Telegram TinyASR, one entry per language pack
+        let tinyASRModels: [any TranscriptionModel] = TinyASRModelCatalog.models
+
+        let whisperModels: [any TranscriptionModel] = [
             // Local Models
             WhisperModel(
                 name: "ggml-tiny",
@@ -282,6 +287,6 @@ enum TranscriptionModelRegistry {
             ),
         ]
 
-        return nonCloudModels
+        return nonCloudModels + tinyASRModels + whisperModels
     }()
 }

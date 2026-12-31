@@ -18,6 +18,7 @@ class TranscriptionServiceRegistry {
     private(set) lazy var nativeAppleTranscriptionService = NativeAppleTranscriptionService()
     private(set) lazy var fluidAudioTranscriptionService = FluidAudioTranscriptionService()
     private var cachedTranscribeCppTranscriptionService: TranscribeCppTranscriptionService?
+    private var cachedTinyASRTranscriptionService: TinyASRTranscriptionService?
 
     var transcribeCppTranscriptionService: TranscribeCppTranscriptionService {
         if let cachedTranscribeCppTranscriptionService {
@@ -25,6 +26,15 @@ class TranscriptionServiceRegistry {
         }
         let service = TranscribeCppTranscriptionService()
         cachedTranscribeCppTranscriptionService = service
+        return service
+    }
+
+    var tinyASRTranscriptionService: TinyASRTranscriptionService {
+        if let cachedTinyASRTranscriptionService {
+            return cachedTinyASRTranscriptionService
+        }
+        let service = TinyASRTranscriptionService()
+        cachedTinyASRTranscriptionService = service
         return service
     }
 
@@ -42,6 +52,8 @@ class TranscriptionServiceRegistry {
             return fluidAudioTranscriptionService
         case .transcribeCpp:
             return transcribeCppTranscriptionService
+        case .tinyASR:
+            return tinyASRTranscriptionService
         case .nativeApple:
             return nativeAppleTranscriptionService
         default:
@@ -89,5 +101,6 @@ class TranscriptionServiceRegistry {
     func cleanup() async {
         await fluidAudioTranscriptionService.cleanup()
         await cachedTranscribeCppTranscriptionService?.cleanup()
+        cachedTinyASRTranscriptionService?.cleanup()
     }
 }

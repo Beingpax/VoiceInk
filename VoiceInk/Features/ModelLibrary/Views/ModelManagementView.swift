@@ -9,6 +9,7 @@ struct ModelManagementView: View {
     @EnvironmentObject private var transcriptionModelManager: TranscriptionModelManager
     @EnvironmentObject private var navigation: MainWindowNavigation
     @ObservedObject private var transcribeCppModelManager = TranscribeCppModelManager.shared
+    @ObservedObject private var tinyASRModelManager = TinyASRModelManager.shared
     // Observed so either Refine model's download progress redraws the catalog.
     @ObservedObject private var refineMini = VoiceInkRefineService.mini
     @ObservedObject private var refineV1 = VoiceInkRefineService.v1
@@ -68,6 +69,7 @@ struct ModelManagementView: View {
             whisperModelManager: whisperModelManager,
             fluidAudioModelManager: fluidAudioModelManager,
             transcribeCppModelManager: transcribeCppModelManager,
+            tinyASRModelManager: tinyASRModelManager,
             warmupCoordinator: warmupCoordinator
         )
     }
@@ -75,7 +77,7 @@ struct ModelManagementView: View {
     private var localModels: [any TranscriptionModel] {
         let models = transcriptionModelManager.allAvailableModels.filter {
             ($0.provider == .whisper || $0.provider == .nativeApple || $0.provider == .fluidAudio
-                || $0.provider == .transcribeCpp)
+                || $0.provider == .transcribeCpp || $0.provider == .tinyASR)
                 && transcriptionModelManager.isAvailableOnCurrentOS($0)
         }
         return models.filter { $0.provider == .nativeApple } + models.filter { $0.provider != .nativeApple }

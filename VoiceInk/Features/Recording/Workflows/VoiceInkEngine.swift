@@ -432,6 +432,8 @@ class VoiceInkEngine: NSObject, ObservableObject {
                                 } else if let transcribeCppModel = currentModel as? TranscribeCppModel {
                                     try? await self.serviceRegistry.transcribeCppTranscriptionService.loadModel(
                                         for: transcribeCppModel)
+                                } else if let tinyASRModel = currentModel as? TinyASRModel {
+                                    try? await self.serviceRegistry.tinyASRTranscriptionService.loadModel(for: tinyASRModel)
                                 }
 
                             }

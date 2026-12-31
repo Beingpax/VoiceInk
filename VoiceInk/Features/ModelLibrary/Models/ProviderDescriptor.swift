@@ -54,6 +54,8 @@ struct ProviderDescriptor: Identifiable {
             return "provider-zoomscribe"
         case "speechify":
             return "provider-speechify"
+        case "telegram":
+            return "provider-telegram"
         case "ollama":
             return "provider-ollama"
         case "parakeet":

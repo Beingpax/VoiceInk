@@ -612,7 +612,7 @@ struct ModeConfigFormView: View {
     // Model picker order: local, cloud providers, custom, then OpenRouter.
     private static func pickerGroupRank(_ provider: ModelProvider) -> Int {
         switch provider {
-        case .whisper, .fluidAudio, .transcribeCpp, .nativeApple: return 0
+        case .whisper, .fluidAudio, .transcribeCpp, .tinyASR, .nativeApple: return 0
         case .custom: return 2
         case .openRouter: return 3
         default: return 1
@@ -621,7 +621,7 @@ struct ModeConfigFormView: View {
 
     private static func pickerSection(_ provider: ModelProvider) -> String {
         switch provider {
-        case .whisper, .fluidAudio, .transcribeCpp, .nativeApple: return String(localized: "Local")
+        case .whisper, .fluidAudio, .transcribeCpp, .tinyASR, .nativeApple: return String(localized: "Local")
         case .custom: return String(localized: "Custom")
         default: return provider.rawValue
         }

@@ -141,6 +141,7 @@ enum LocalModelFamily {
     case nemotron
     case whisper
     case transcribeCpp(publisher: String)
+    case tinyASR
     case apple
     case imported
     case refine
@@ -151,6 +152,8 @@ enum LocalModelFamily {
             self = model.name.hasPrefix("nemotron") ? .nemotron : .parakeet
         case let model as TranscribeCppModel:
             self = .transcribeCpp(publisher: model.publisher)
+        case is TinyASRModel:
+            self = .tinyASR
         case is NativeAppleModel:
             self = .apple
         case is ImportedWhisperModel:
@@ -166,6 +169,7 @@ enum LocalModelFamily {
         case .nemotron: return "NVIDIA"
         case .whisper: return "OpenAI · whisper.cpp"
         case .transcribeCpp(let publisher): return publisher
+        case .tinyASR: return "Telegram"
         case .apple: return String(localized: "Built into macOS")
         case .imported: return String(localized: "Imported Whisper model")
         case .refine: return "VoiceInk"
@@ -182,6 +186,7 @@ enum LocalModelFamily {
             if publisher == "IBM" { return .asset("provider-ibm") }
             if publisher == "Sber" { return .asset("provider-sber") }
             return .symbol("waveform")
+        case .tinyASR: return .asset("provider-telegram")
         case .apple: return .symbol("apple.logo")
         case .refine: return .appIcon
         }
@@ -192,6 +197,7 @@ enum LocalModelFamily {
         case .parakeet, .nemotron: return "FluidAudio"
         case .whisper, .imported: return "whisper.cpp"
         case .transcribeCpp: return "transcribe.cpp"
+        case .tinyASR: return "tinyasr"
         case .apple: return "Apple Speech"
         case .refine: return "MLX"
         }
@@ -206,6 +212,7 @@ enum LocalModelFamily {
             if publisher.hasPrefix("Cohere") { return 326 }
             if publisher == "IBM" { return 218 }
             return publisher.contains("Alibaba") ? 26 : 120
+        case .tinyASR: return 199
         case .apple: return 228
         case .imported: return 292
         case .refine: return 266
@@ -236,6 +243,8 @@ struct LocalModelSpecs {
             } else {
                 self.init(registrySize: model.size, ram: model.ramUsage)
             }
+        case let model as TinyASRModel:
+            self.init(registrySize: model.size, ram: model.ramUsage)
         default:
             let bytes = importedFileURL.flatMap(Self.fileSize(at:))
             self.init(
@@ -314,6 +323,7 @@ struct LocalModelController {
     let whisperModelManager: WhisperModelManager
     let fluidAudioModelManager: FluidAudioModelManager
     let transcribeCppModelManager: TranscribeCppModelManager
+    let tinyASRModelManager: TinyASRModelManager
     let warmupCoordinator: WhisperModelWarmupCoordinator
 
     func state(for model: any TranscriptionModel) -> LocalModelInstallState {
@@ -333,6 +343,14 @@ struct LocalModelController {
                 return .downloading(progress: 0, isIndeterminate: true)
             }
             return transcribeCppModelManager.isModelDownloaded(model) ? .downloaded : .notDownloaded
+        case let model as TinyASRModel:
+            if let status = tinyASRModelManager.downloadStatus(for: model) {
+                return .downloading(progress: status.fractionCompleted, isIndeterminate: status.isIndeterminate)
+            }
+            if tinyASRModelManager.isModelDownloading(model) {
+                return .downloading(progress: 0, isIndeterminate: true)
+            }
+            return tinyASRModelManager.isModelDownloaded(model) ? .downloaded : .notDownloaded
         case let model as WhisperModel:
             if whisperModelManager.isDownloading(modelNamed: model.name) {
                 return .downloading(
@@ -391,6 +409,7 @@ struct LocalModelController {
         case let model as WhisperModel: whisperModelManager.startDownload(model)
         case let model as FluidAudioModel: fluidAudioModelManager.startDownload(model)
         case let model as TranscribeCppModel: transcribeCppModelManager.startDownload(model)
+        case let model as TinyASRModel: tinyASRModelManager.startDownload(model)
         default: break
         }
     }
@@ -400,6 +419,7 @@ struct LocalModelController {
         case let model as WhisperModel: whisperModelManager.cancelDownload(model)
         case let model as FluidAudioModel: fluidAudioModelManager.cancelDownload(model)
         case let model as TranscribeCppModel: transcribeCppModelManager.cancelDownload(model)
+        case let model as TinyASRModel: tinyASRModelManager.cancelDownload(model)
         default: break
         }
     }
@@ -410,6 +430,8 @@ struct LocalModelController {
             fluidAudioModelManager.deleteFluidAudioModel(model)
         case let model as TranscribeCppModel:
             transcribeCppModelManager.deleteModel(model)
+        case let model as TinyASRModel:
+            tinyASRModelManager.deleteModel(model)
         default:
             if let file = whisperFile(named: model.name) {
                 await whisperModelManager.deleteModel(file)
@@ -423,6 +445,8 @@ struct LocalModelController {
             fluidAudioModelManager.showFluidAudioModelInFinder(model)
         case let model as TranscribeCppModel:
             transcribeCppModelManager.showModelInFinder(model)
+        case let model as TinyASRModel:
+            tinyASRModelManager.showModelInFinder(model)
         default:
             if let url = fileURL(for: model) {
                 NSWorkspace.shared.selectFile(url.path, inFileViewerRootedAtPath: "")

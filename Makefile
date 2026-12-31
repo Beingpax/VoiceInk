@@ -2,11 +2,12 @@
 DEPS_DIR := $(HOME)/VoiceInk-Dependencies
 WHISPER_CPP_DIR := $(DEPS_DIR)/whisper.cpp
 FRAMEWORK_PATH := $(WHISPER_CPP_DIR)/build-apple/whisper.xcframework
+TINYASR_FRAMEWORK_PATH := $(DEPS_DIR)/tinyasr/tinyasr.xcframework
 LOCAL_DERIVED_DATA := $(CURDIR)/.local-build
 LOCAL_CODESIGN_IDENTITY ?=
 RUN_APP_NAME ?= VoiceInk
 
-.PHONY: all clean whisper setup build local check healthcheck help dev run release release-setup
+.PHONY: all clean whisper tinyasr setup build local check healthcheck help dev run release release-setup
 
 # Default target
 all: check build
@@ -21,6 +22,7 @@ check:
 	@command -v git >/dev/null 2>&1 || { echo "git is not installed"; exit 1; }
 	@command -v xcodebuild >/dev/null 2>&1 || { echo "xcodebuild is not installed (need Xcode)"; exit 1; }
 	@command -v swift >/dev/null 2>&1 || { echo "swift is not installed"; exit 1; }
+	@command -v cargo >/dev/null 2>&1 || { echo "cargo is not installed (need Rust: https://rustup.me)"; exit 1; }
 	@echo "Prerequisites OK"
 
 healthcheck: check
@@ -40,9 +42,13 @@ whisper:
 		echo "whisper.xcframework already built in $(DEPS_DIR), skipping build"; \
 	fi
 
-setup: whisper
+tinyasr:
+	@./scripts/build-tinyasr.sh
+
+setup: whisper tinyasr
 	@echo "Whisper framework is ready at $(FRAMEWORK_PATH)"
-	@echo "Please ensure your Xcode project references the framework from this new location."
+	@echo "TinyASR framework is ready at $(TINYASR_FRAMEWORK_PATH)"
+	@echo "Please ensure your Xcode project references the frameworks from this new location."
 
 build: setup
 	xcodebuild -project VoiceInk.xcodeproj -scheme VoiceInk -configuration Debug CODE_SIGN_IDENTITY="" \
@@ -120,7 +126,7 @@ run:
 	fi
 
 # Build a signed, notarized DMG and matching local Sparkle Appcast.
-release: whisper
+release: whisper tinyasr
 	@if [ -n "$(NOTES)" ]; then \
 		./scripts/release.sh --notes "$(NOTES)" $(RELEASE_ARGS); \
 	else \
@@ -142,7 +148,8 @@ help:
 	@echo "Available targets:"
 	@echo "  check/healthcheck  Check if required CLI tools are installed"
 	@echo "  whisper            Clone and build whisper.cpp XCFramework"
-	@echo "  setup              Copy whisper XCFramework to VoiceInk project"
+	@echo "  tinyasr            Build the pinned TinyASR XCFramework (needs Rust)"
+	@echo "  setup              Prepare whisper and TinyASR XCFrameworks for the Xcode project"
 	@echo "  build              Build the VoiceInk Xcode project"
 	@echo "  local              Build locally with stable signing when available"
 	@echo "    LOCAL_CODESIGN_IDENTITY=<SHA or name> overrides automatic Apple Development detection"
