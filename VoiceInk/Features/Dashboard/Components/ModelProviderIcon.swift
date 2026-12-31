@@ -130,6 +130,8 @@ private struct ModelProviderIdentity {
             )
         case .nativeApple:
             return brand("Native Apple", displayName: "Apple Speech", fallbackSystemImage: "apple.logo")
+        case .tinyASR:
+            return brand("Telegram", displayName: "Telegram", fallbackSystemImage: "paperplane.fill")
         case .custom:
             return initial(of: modelName, providerName: String(localized: "Custom"))
         default:
@@ -216,7 +218,7 @@ private struct ModelProviderIdentity {
 
 /// Whether a transcription model runs on this Mac, using the same lookup as `ModelProviderIcon`.
 enum ModelLocality {
-    private static let onDeviceProviders: Set<ModelProvider> = [.whisper, .fluidAudio, .transcribeCpp, .nativeApple]
+    private static let onDeviceProviders: Set<ModelProvider> = [.whisper, .fluidAudio, .transcribeCpp, .tinyASR, .nativeApple]
 
     static func isOnDevice(transcriptionModelName modelName: String) -> Bool {
         switch TranscriptionModelMatch(modelName: modelName) {

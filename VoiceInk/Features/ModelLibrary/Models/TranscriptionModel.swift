@@ -5,6 +5,7 @@ enum ModelProvider: String, Codable, Hashable, CaseIterable {
     case whisper = "Whisper"
     case fluidAudio = "Parakeet"
     case transcribeCpp = "TranscribeCpp"
+    case tinyASR = "TinyASR"
     case groq = "Groq"
     case elevenLabs = "ElevenLabs"
     case deepgram = "Deepgram"
@@ -135,6 +136,26 @@ struct TranscribeCppModel: TranscriptionModel, Sendable {
     var supportsStreaming = false
 
     var isMultilingualModel: Bool { supportedLanguages.count > 1 }
+}
+
+/// A Telegram TinyASR language pack, run by the tinyasr runtime.
+struct TinyASRModel: TranscriptionModel, Sendable {
+    let id = UUID()
+    let name: String
+    let displayName: String
+    let description: String
+    let provider: ModelProvider = .tinyASR
+    let size: String
+    let speed: Double
+    let accuracy: Double
+    let ramUsage: Double
+    let supportedLanguages: [String: String]
+    var supportsStreaming = false
+
+    var isMultilingualModel: Bool { supportedLanguages.count > 1 }
+
+    /// The catalog entry behind this model.
+    var pack: TinyASRLanguagePack? { TinyASRModelCatalog.pack(for: name) }
 }
 
 // A new struct for cloud models

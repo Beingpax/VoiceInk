@@ -14,6 +14,7 @@ DMG_LAYOUT="$DMG_ASSET_DIR/layout.conf"
 DMG_BACKGROUND="$DMG_ASSET_DIR/background.tiff"
 DMG_VOLUME_ICON="$DMG_ASSET_DIR/volume-icon.icns"
 WHISPER_FRAMEWORK="${VOICEINK_WHISPER_FRAMEWORK:-$HOME/VoiceInk-Dependencies/whisper.cpp/build-apple/whisper.xcframework}"
+TINYASR_FRAMEWORK="${VOICEINK_TINYASR_FRAMEWORK:-$HOME/VoiceInk-Dependencies/tinyasr/tinyasr.xcframework}"
 
 DEVELOPER_IDENTITY="${VOICEINK_DEVELOPER_IDENTITY:-Developer ID Application: Prakash Joshi (V6J6A3VWY2)}"
 NOTARY_PROFILE="${VOICEINK_NOTARY_PROFILE:-VoiceInk-Notarization}"
@@ -178,6 +179,9 @@ if [[ -n "$INPUT_APP" && -n "$INPUT_ARCHIVE" ]]; then
 fi
 if [[ -z "$INPUT_APP" && -z "$INPUT_ARCHIVE" && ! -d "$WHISPER_FRAMEWORK" ]]; then
     fail "Whisper framework not found: $WHISPER_FRAMEWORK. Run: make whisper"
+fi
+if [[ -z "$INPUT_APP" && -z "$INPUT_ARCHIVE" && ! -d "$TINYASR_FRAMEWORK" ]]; then
+    fail "TinyASR framework not found: $TINYASR_FRAMEWORK. Run: make tinyasr"
 fi
 [[ -f "$EXPORT_OPTIONS" ]] || fail "Export options not found: $EXPORT_OPTIONS"
 [[ -f "$DMG_LAYOUT" ]] || fail "DMG layout not found: $DMG_LAYOUT"

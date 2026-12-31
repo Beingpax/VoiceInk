@@ -5,6 +5,7 @@
 - macOS 15.0 or later
 - Xcode with Swift 6.2 or later and Command Line Tools
 - Git
+- [Rust](https://rustup.me) (`cargo`), to build the TinyASR engine
 
 ## Local Build
 
@@ -15,7 +16,7 @@ make local
 open ~/Downloads/VoiceInk.app
 ```
 
-`make local` prepares `whisper.xcframework` in `~/VoiceInk-Dependencies`, builds Release in `.local-build`, and copies `VoiceInk.app` to `~/Downloads`.
+`make local` prepares `whisper.xcframework` and `tinyasr.xcframework` in `~/VoiceInk-Dependencies`, builds Release in `.local-build`, and copies `VoiceInk.app` to `~/Downloads`.
 
 It uses `LocalBuild.xcconfig`, `VoiceInk.local.entitlements`, and the `LOCAL_BUILD` Swift flag. Without an override, it uses the only available Apple Development identity or falls back to ad-hoc signing when none or multiple are found.
 
@@ -37,6 +38,7 @@ Local builds do not include iCloud dictionary sync or automatic updates. Ad-hoc 
 
 - `make check` — verify required tools
 - `make whisper` — prepare `whisper.xcframework`
+- `make tinyasr` — build `tinyasr.xcframework` from the pinned TinyASR source revision
 - `make build` — build the standard Debug configuration
 - `make dev` — build and launch `VoiceInk Dev.app`
 - `make run` — launch `~/Downloads/VoiceInk.app`, or the first app found in DerivedData
@@ -57,7 +59,8 @@ Select the `VoiceInk` scheme. Run builds `VoiceInk Dev.app`; Archive uses Releas
 ## Troubleshooting
 
 - Run `make check` to verify the required tools.
-- Run `make whisper` if the framework is missing.
+- Run `make whisper` if the whisper framework is missing.
+- Run `make tinyasr` if the build cannot import `tinyasr`. It rebuilds whenever the pinned revision in `scripts/build-tinyasr.sh` changes.
 - If the build says the Metal Toolchain is missing, run `xcodebuild -downloadComponent MetalToolchain`.
 - If several Apple Development identities exist, set `LOCAL_CODESIGN_IDENTITY` explicitly.
 - For additional help, open a [GitHub issue](https://github.com/Beingpax/VoiceInk/issues).
