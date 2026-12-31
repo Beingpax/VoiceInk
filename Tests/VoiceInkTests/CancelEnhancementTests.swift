@@ -24,7 +24,6 @@ struct CancelEnhancementTests {
         let run = Task { await recording.run() }
         try await recording.service.waitUntilRequested()
 
-        recording.isCanceled = true
         run.cancel()
         await run.value
 

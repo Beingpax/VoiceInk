@@ -259,7 +259,7 @@ class TranscriptionPipeline {
                         finalText = enhancementResult.text
                     } catch {
                         // A canceled recording has no failure to report.
-                        if shouldCancel() {
+                        if Task.isCancelled || shouldCancel() {
                             await finishCanceledTranscription()
                             return
                         }

@@ -484,9 +484,12 @@ class WhisperModelManager: ObservableObject {
     /// Does NOT call serviceRegistry.cleanup() — that is VoiceInkEngine's responsibility.
     func cleanupResources() async {
         logger.notice("WhisperModelManager.cleanupResources: releasing whisper context")
-        await whisperContext?.releaseResources()
+        // Detach the context before releasing it. The release can wait for a file import, and a recording
+        // that starts in the meantime must not take a context that is about to be freed.
+        let context = whisperContext
         whisperContext = nil
         isModelLoaded = false
+        await context?.releaseResources()
         logger.notice("WhisperModelManager.cleanupResources: completed")
     }
 
