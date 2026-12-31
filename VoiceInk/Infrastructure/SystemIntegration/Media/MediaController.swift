@@ -40,17 +40,19 @@ final class MediaController: ObservableObject {
         return true
     }
 
-    func unmuteSystemAudio(sessionID: UUID) async {
-        guard sessionID == recordingSessionID, !Task.isCancelled, !mutedDevices.isEmpty else { return }
-        let delay = audioResumptionDelay
+    /// Unmutes what the recording muted, after the given delay. Returns whether it waited that delay, which it
+    /// does only when it had muted something.
+    @discardableResult
+    func unmuteSystemAudio(sessionID: UUID, after delay: TimeInterval) async -> Bool {
+        guard sessionID == recordingSessionID, !Task.isCancelled, !mutedDevices.isEmpty else { return false }
         if delay > 0 {
             do {
                 try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
             } catch {
-                return
+                return false
             }
         }
-        guard sessionID == recordingSessionID, !Task.isCancelled else { return }
+        guard sessionID == recordingSessionID, !Task.isCancelled else { return false }
 
         // Restore the devices we actually muted, rather than the current default.
         // Restore ownership even if the preference was disabled during recording.
@@ -59,6 +61,7 @@ final class MediaController: ObservableObject {
                 mutedDevices.remove(deviceID)
             }
         }
+        return true
     }
 
     private func getDefaultOutputDevice() -> AudioDeviceID? {

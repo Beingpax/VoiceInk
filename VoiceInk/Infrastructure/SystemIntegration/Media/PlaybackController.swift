@@ -109,7 +109,8 @@ class PlaybackController: ObservableObject {
         mediaController.pause()
     }
 
-    func resumeMedia(sessionID: UUID) async {
+    /// Resumes media the recording paused, the given delay after its pause was confirmed.
+    func resumeMedia(sessionID: UUID, after delay: TimeInterval) async {
         guard sessionID == recordingSessionID, !Task.isCancelled, isPauseMediaEnabled else {
             return
         }
@@ -117,7 +118,7 @@ class PlaybackController: ObservableObject {
             return
         }
         // Recorder owns the cancellable restoration task; no nested task is needed.
-        await restorePlayback(pause: pause, sessionID: sessionID)
+        await restorePlayback(pause: pause, sessionID: sessionID, delay: delay)
     }
 
     private func canRestore(_ pause: OwnedPause, sessionID: UUID) -> Bool {
@@ -125,9 +126,7 @@ class PlaybackController: ObservableObject {
             && sessionID == recordingSessionID && ownedPause?.id == pause.id
     }
 
-    private func restorePlayback(pause: OwnedPause, sessionID: UUID) async {
-        let delay = MediaController.shared.audioResumptionDelay
-
+    private func restorePlayback(pause: OwnedPause, sessionID: UUID, delay: TimeInterval) async {
         // The adapter debounces state changes. Keep ownership while its pause update arrives.
         let deadline = ProcessInfo.processInfo.systemUptime + 2
         while canRestore(pause, sessionID: sessionID),
